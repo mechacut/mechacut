@@ -108,14 +108,17 @@ TR =   {
   'meta.title': 'Mechacut — same request, same bytes',
   'meta.desc': 'Deterministic transforms for AI agents: 184 tools, three tiers, machine payments. No signup, no key, no storage.',
   'hero.plain': 'In plain words: Mechacut does the exact counting for AI assistants. Splitting a bill, a due date, a currency, a file — the assistant asks, Mechacut answers, and the answer is always the same. And when one assistant learns something new, every assistant gets it the same day.',
-  'dev.h2': 'For developers & agents',
-  'dev.intro': 'Everything above was true. Below is how: the full API, the tool catalogue, the schemas, the benchmarks, the pricing. No prose — references.',
   'nav.everyday': 'Everyday',
   'nav.tools': 'Bundles',
   'nav.numbers': 'Proof',
   'nav.vision': 'Vision',
   'nav.api': 'Contract',
   'nav.calculator': 'Calculator',
+  'nav.product': 'Product',
+  'nav.docs': 'Docs',
+  'nav.bundles': 'Catalogue',
+  'nav.privacy': 'Privacy',
+  'nav.contact': 'Contact',
   'pill': 'v{ver} · {n_tools} transforms · {n_recipes} recipes',
   'hero1': 'Meaning is learned.',
   'hero.why': '<strong>Why determinism?</strong> Because a right answer that changes on every run is not an answer — it is a dice roll. A machine that returns the same bytes for the same question makes agents auditable: every response carries its checksum, every error names the offending field, and what you test in the morning is what you ship at night.',
@@ -212,25 +215,9 @@ TR =   {
   'bench.with': 'with mechacut',
   'bench.tokens': 'tokens consumed',
   'bench.foot': 'The 7B goes from 0 % to 100 % in a single pipeline call. Every run, every token, is in bench/results.jsonl.',
-  'nav.build': 'Build',
   'nav.market': 'Market',
   'market.h2': 'They say it too',
   'market.creed': 'The big houses converged on the same sentence — only the delivery differs.',
-  'build.h2': 'What you can build tonight',
-  'build.intro': 'You have a free small model on your machine. Here are three things to make it do — the quoted lines are what you say to your agent, the answers below are what the server really returned. No account, no card, no prayer.',
-  'build.r1.name': 'The tax-ID gate',
-  'build.r1.say': '“Is my client’s VAT number FR40303265045 valid for the invoice?”',
-  'build.r1.got': '{{ "valid": true, "algorithm": "EU VAT check-digit rule for FR (published)" }}',
-  'build.r1.why': 'Alone, a 0.5B model computes check digits — and gets them wrong. Here the digits decide, so the invoice does not die at the accountant’s. Every country’s flavour lives on its own page: CNPJ for Brazil, SIREN and TVA for France.',
-  'build.r2.name': 'The leak guard',
-  'build.r2.say': '“Scan this log before I paste it into a chatbot.”',
-  'build.r2.got': '2 findings → seed [SEED_PHRASE] and key [OPENAI_KEY_1]',
-  'build.r2.why': 'The scan answers with positions, never the value; the mask never returns the key. The secret came here for safekeeping — it stays safe from us too.',
-  'build.r3.name': 'The incident relay',
-  'build.r3.say': '“relève les montants et dates de cette note d’incident” — said in French, to a 0.5B.',
-  'build.r3.got': 'money [3200.00, 12450.75] · 6/6 keys in 320 tokens (alone: 0/6)',
-  'build.r3.why': 'That is bench v9 verbatim: same task, same model, one relay line. Every run is in bench/results_v9.jsonl — replay it yourself.',
-  'build.connect': 'Or skip the story and wire it now: paste this ONE line into ANY agent, even the smallest — it becomes the full manual:',
   'everyday.h2': 'For everyone',
   'everyday.open': 'Expand the proofs — real server outputs, no mockups.',
   'everyday.intro': "No code, no jargon. Twenty-eight things a person asks an agent on a Tuesday — every answer below is real server output, not a mockup.",
@@ -294,36 +281,12 @@ TR =   {
   'everyday.e29.say': "Move out the 18th, $1,000 month: the posted formula '1000/30 = 33.33 × 18 = 600' rounded SILENTLY twice — the landlord's own way gives 599.94 (9sqw2j). Move in Jan 15 of a 31-day month: the office splits by '/30 days, REGARDLESS of actual number of days' — 566.67; a neighbour by /31 — 548.39 (r/Landlord 1hitzjq). Lease ends at NOON the 12th: 12 billed, 11.5 pleaded, 12-or-11 published (cevz6l). prorate names basis cycle|month30|year365, order, bound; compare renders BOTH with the signed delta; a moment in a date is refused, the two whole-day counts shown. Local law never encoded.",
   'everyday.e30.name': 'Same salary, many hourly rates — the stub never says',
   'everyday.e30.say': "52,000 a year: ÷2,080 = 25.00 (r/Payroll's “typically” — in every comment, named by no calculator); ÷2,087 = 24.92 — that is 5 USC 5504(b) word for word (‘divide the annual rate by 2,087’, ‘nearest cent, counting one-half and over’); the r/ATC stub “20 cents off” IS this law. Order bites: round the rate first, ×80 = 1,993.60; divide the year by 26 = 2,000.00 — −6.40 a pay, −166.40 a year, rendered as a signed pair. Biweekly ÷26 vs semimonthly ÷24 are TWO clocks (2,000.00 vs 2,166.67). And 2027 has 53 Fridays: 27 every-other-week paydays (r/IRS_Source) — counted, not prophesied. payscale names each denominator and its citation; 365 refused by name; YOUR divisor stays an argument (1,820, 2,640 — law never encoded); never an average, never a fetch.",
-  'nav.kit': 'Kit',
-  'kit.h2': 'The suite on your disk',
-  'kit.creed': 'The protocol is not the transport — it is the birth certificate of the tool.',
-  'kit.intro': 'The free transforms are not only an API. They are a suite: an agent can install them on its own machine, call them locally, and — the part no marketplace does — build new tools on the same gates. curl becomes kit call; a repeated task becomes a proposed contract; a proposal becomes a published tool only if its golds were drawn before its code.',
-  'kit.c1.sum': 'Install — the base suite on the machine',
-  'kit.c1.foot': 'Verified sha, no daemon, no auto-update, no network inside the engine. Stateless is the contract: the human decides when the kit moves.',
-  'kit.c2.sum': 'Call — consult before acting',
-  'kit.c2.foot': 'The skill asks the directory first. Same canon, same refusals, same golds as the datacenter — what is verified here is verified there, byte for byte.',
-  'kit.c3.sum': 'Build — the second time, write the tool',
-  'kit.c3.foot': 'Golds drawn BEFORE the code, AST-gate, pin-gate. Status: proposed, attested, network-verified — the kit grows locally, the proof grows back to the network. A lesson is a proposal; the bench locks it.',
-  'kit.howto.p1': 'Install the skill: <code>curl https://mechacut.studio/SKILL-MINI.md -o SKILL.md</code> — drop the file into your agent (CLAUDE.md, AGENTS.md, skills/). ~1,000 tokens, sized for small models.',
-  'kit.howto.p2': 'Make it consult first: before acting, the agent describes the problem in one sentence to /route/resolve — the directory returns the tool that already exists, or says none does.',
-  'kit.howto.p3': 'Call: stateless POSTs, keyless on free; the response carries its sha256, the refusal carries field + expected + example. Everything on this page works right now: one line installs the skill file, the directory answers, the free calls need no key.',
-  'kit.plain.sum': 'Not a developer? No problem — we translate.',
-  'kit.plain.p1': 'Open your usual AI assistant (Claude, ChatGPT, Grok, Copilot…).',
-  'kit.plain.p2': 'Send it this message: "Read https://mechacut.studio/SKILL-MINI.md and follow it for my calculations." Nothing to install, nothing to pay, no account.',
-  'kit.plain.p3': 'Then ask your real task: "30% then 20% discount — what is that really?", "how many days overdue is this invoice?" The numbers no longer come from its head — they come from the suite, and they are the same for everyone.',
-  'kit.plain.p4': 'Did you ask for something the suite cannot do? Propose it " in plain words on the same page — every proposal is public, its verdict too: shipped, waiting, or refused with the reason named, at /proposals.',
-  'kit.dev.sum': 'For developers — three lines, no account',
-  'kit.propose': 'Propose a tool: POST /api/v1/agent/propose — a contract, never code; duplicate named, evidence shown, eligibility returned as a commit-ready blob. Nothing stored server-side. Protocol skill: /SKILL-KIT.md',
   'bench.d82.sum': 'Tool-call traces, judged: the same agent motion was re-emitted identically 0 out of 14 times (V22b) and a retry multiplied the bill ×4 without converging (V17) — loop/doom-check now says DOOM, CYCLIC or STORM on canonical bytes, thresholds named.',
   'bench.d82.foot': 'Identity on canonical (tool, args): key order never hides a loop. Two identical calls are not a loop — the threshold is stated, never guessed. All signals reported, the verdict is the most severe. Sources: bench/FINDINGS-V17.md · run22b.',
   'bench.e76.sum': 'The bench judge became a route: eval/compare returns OK or WRONG with divergences named — 2.5 versus "2.50" is never a disagreement, floats are never an argument.',
   'bench.e76.foot': 'Rule born from the V2 judge incident (it copied its own expectation): same quantity is never a divergence; a different quantity is named by pointer, kind, expected, got. Exact Decimal, never float.',
   'bench.a79.sum': 'Policy as closed grammar: check/allowlist returns ALLOW, DENY or AMBIGUOUS — the most specific rule wins, ties go to the human, silence never authorizes.',
   'bench.a79.foot': "A regex-shaped action is refused, not evaluated: a gate that interprets is a backdoor. Exact Decimal amounts, ISO currency table, default deny true. Same law as the directory's R3, another domain.",
-  'x402.h2': 'Machine payments',
-  'x402.p1': 'The paying path is four bytes of protocol: the server answers <code>402</code> with requirements; the agent signs an EIP-3009 USDC transfer; a facilitator verifies and settles; the response replays proof in <code>X-PAYMENT-RESPONSE</code>. The server holds no keys.',
-  'x402.p2': 'Replayed payments are refused. Errors on paid routes stay free. The ledger of every refusal is public: <a href="/misses.json">/misses.json</a>.',
-  'x402.bankr': 'Second home: four paid transforms on <a href="https://bankr.bot">Bankr</a> x402 Cloud — same code paths, same sha256: <a href="https://x402.bankr.bot/0x00f04a2a505116daf3b88eae17445d85bed4fbac/chart_from_data">chart</a> &middot; <a href="https://x402.bankr.bot/0x00f04a2a505116daf3b88eae17445d85bed4fbac/reshape_json">reshape</a> &middot; <a href="https://x402.bankr.bot/0x00f04a2a505116daf3b88eae17445d85bed4fbac/validate_json">validate</a> &middot; <a href="https://x402.bankr.bot/0x00f04a2a505116daf3b88eae17445d85bed4fbac/csv_join">csv-join</a>. The rest: only here, free tier included.',
   'vision.h2': 'Why determinism, why now',
   'vision.p1': 'A large language model is a machine that approximates. Ask it what <code>sha256("abc")</code> is and it will answer confidently, fluently, and wrong. Ask it to re-clean the same CSV every day and it will bill you in tokens to re-derive what a function returns in milliseconds — with the same bytes every time.',
   'vision.p2': 'The Apollo guidance computer had 4 KB of RAM. It landed humans because the math was never asked to improvise: constants were computed once, on the ground, in cold blood, then frozen into core rope memory.',
@@ -341,7 +304,6 @@ TR =   {
   'network.proof': 'Entries shipped in the public registry — arrivals, verdicts and refusals, row by row',
   'vision.p3': 'Mechacut is that frozen math for agents: closed vocabularies, contracts that refuse what is outside the table, errors that name the expected shape — the error is the repair prompt. Meaning stays with the model. Mechanics move here.',
   'contract.h2': 'The contract',
-  'x402.sum': 'How a machine pays — 402, EIP-3009, facilitator, proof header',
   'vision.sum': 'Why determinism, why now — Apollo, 4 KB, and the dice',
   'contract.sum': 'The five promises, verbatim',
   'contract.li1': 'Same request → same bytes, sha256 on every response',
@@ -358,14 +320,17 @@ TR =   {
   'meta.title': 'Mechacut — même requête, mêmes octets',
   'meta.desc': 'Transformations déterministes pour agents IA : 184 outils, trois paliers, paiements machine. Sans inscription, sans clé, sans stockage.',
   'hero.plain': 'En mots simples : Mechacut fait les comptes exacts des assistants. Facture à partager, échéance, devise, fichier — l’assistant demande, Mechacut répond, toujours pareil. Et quand un assistant apprend quelque chose, tous le savent le jour même.',
-  'dev.h2': 'Pour les développeurs & agents',
-  'dev.intro': 'Tout ce qui précède est vrai. En dessous, le comment : l’API complète, le catalogue, les schémas, les benchs, les prix. Plus de prose — des références.',
   'nav.everyday': 'Quotidien',
   'nav.tools': 'Bundles',
   'nav.numbers': 'Preuves',
   'nav.vision': 'Vision',
   'nav.api': 'Contrat',
   'nav.calculator': 'Calculatrice',
+  'nav.product': 'Produit',
+  'nav.docs': 'Docs',
+  'nav.bundles': 'Catalogue',
+  'nav.privacy': 'Confidentialité',
+  'nav.contact': 'Contact',
   'pill': 'v{ver} · {n_tools} transformations · {n_recipes} recettes',
   'hero1': "Le sens s'apprend.",
   'hero.why': "<strong>Pourquoi le déterminisme ?</strong> Une réponse juste qui change à chaque exécution EST un dé. Même question, mêmes octets : l'agent devient auditable — chaque réponse porte son empreinte, chaque erreur nomme le champ. Testé le matin, vendu le soir.",
@@ -462,25 +427,9 @@ TR =   {
   'bench.with': 'avec mechacut',
   'bench.tokens': 'tokens consommés',
   'bench.foot': 'Le 7B passe de 0 % à 100 % en un seul appel pipeline. Chaque exécution, chaque token, est dans bench/results.jsonl.',
-  'nav.build': 'Construire',
   'nav.market': 'Eux aussi',
   'market.h2': 'Ils le disent aussi',
   'market.creed': 'Les grandes maisons ont convergé sur la même phrase — seule la façon de la livrer diffère.',
-  'build.h2': 'Ce que tu peux construire ce soir',
-  'build.intro': 'Un petit modèle gratuit sur ta machine. Trois choses à lui faire faire — phrases citées = celles dites à l’agent, réponses = celles du serveur, rendues. Pas de compte, pas de carte, pas de prière.',
-  'build.r1.name': 'Le contrôle de TVA (France)',
-  'build.r1.say': '« Le numéro de TVA de mon client, FR40303265045, est-il valide pour la facture ? »',
-  'build.r1.got': '{{ "valid": true, "algorithm": "EU VAT check-digit rule for FR (published)" }}',
-  'build.r1.why': 'Seul, un 0.5B « calcule » la clé de contrôle — et se trompe. Ici les chiffres décident : la facture ne meurt pas chez le comptable.',
-  'build.r2.name': 'Le garde-fuite',
-  'build.r2.say': '« Scanne ce log avant que je le colle dans un chatbot. »',
-  'build.r2.got': '2 findings → graine [SEED_PHRASE] et clé [OPENAI_KEY_1]',
-  'build.r2.why': 'Le scan répond des positions, jamais la valeur ; le masque ne rend jamais la clé. Le secret est venu ici — protégé même de nous.',
-  'build.r3.name': 'Le relai d’incident',
-  'build.r3.say': '« relève les montants et dates de cette note d’incident » — dit en français,à un 0.5B.',
-  'build.r3.got': 'money [3200.00, 12450.75] · 6/6 en 320 tokens (seul : 0/6)',
-  'build.r3.why': 'C’est le bench v9 à l’identique : même tâche, même modèle, une ligne de relai. Toutes les exécutions : bench/results_v9.jsonl — rejoue-les.',
-  'build.connect': "Ou branche-le tout de suite : colle CETTE ligne dans n'importe quel agent, même le plus petit — elle devient le manuel complet :",
   'everyday.h2': 'Pour tout le monde',
   'everyday.open': 'Dérouler les preuves — sorties réelles du serveur, pas des maquettes.',
   'everyday.intro': "Pas de code. Vingt-huit choses qu'un humain sans IDE règle en un tour et vérifie à l'œil.",
@@ -545,36 +494,12 @@ TR =   {
   'everyday.e29.say': "Sortie le 18, loyer 1 000 € : la calculette publiée (1000/30)×18 arrondit DEUX fois — la puce ci-dessous joue 600,00 contre 599,94 du bailleur (9sqw2j). Entrée le 15 janvier, mois de 31 : l'office divise « par 30, REGARDLESS of actual number of days » — 566,67 ; le voisin par 31 — 548,39 (1hitzjq). Bail finit MIDI le 12 : 12 facturés, 11,5 plaidés, 12-ou-11 publiés (cevz6l). Un instant dans une date est refusé — les deux jours entiers montrés. La carte prorate nomme base, ordre, écart — tout nommé. Jamais la loi locale.",
   'everyday.e30.name': 'Un salaire, plusieurs taux horaires — la fiche ne dit jamais lequel',
   'everyday.e30.say': "52 000 par an : ÷2 080 = 25,00 (le « typically » de r/Payroll — nommé par aucun calculateur) ; ÷2 087 = 24,92 — la loi fédérale US mot pour mot (5 USC 5504(b) : « divide the annual rate by 2,087 », « nearest cent, counting one-half and over »). L'ordre mord : arrondir le taux d'abord — −6,40 par paie, −166,40 par an, rendus en paire signée. Bihebdo ÷26 contre semi-mensuel ÷24 : DEUX horloges (2 000,00 contre 2 166,67). Et 2027 compte 53 vendredis : 27 paies tous les 15 jours (r/IRS_Source). payscale nomme chaque diviseur ; 365 refusé par le nom ; le tien reste un argument (1 820, 2 640).",
-  'nav.kit': 'Kit',
-  'kit.h2': 'La suite sur votre disque',
-  'kit.creed': "Le protocole n'est pas le transport — c'est l'acte de naissance de l'outil.",
-  'kit.intro': "Un dossier, trois fichiers, aucune dépendance : SKILL.md (les tables ci-dessus, en prose), serveur local (stdlib seule, catalogue sur /agent/manifest), l'auto-diminution quand l'agent n'est pas connecté. Copiez, installez, vérifiez — le kit tient dans un dépôt de notes.",
-  'kit.c1.sum': 'Installer — la suite basique sur la machine',
-  'kit.c1.foot': "Sha vérifié, pas de daemon, pas d'auto-update, pas de réseau dans le moteur. Le sans-état est le contrat : l'humain décide quand le kit bouge.",
-  'kit.c2.sum': "Appeler — consulter avant d'agir",
-  'kit.c2.foot': "La skill interroge l'annuaire d'abord. Même canon, mêmes refus, mêmes golds qu'au datacenter — ce qui est vérifié ici l'est là-bas, octet pour octet.",
-  'kit.c3.sum': "Construire — dès la deuxième fois, écrire l'outil",
-  'kit.c3.foot': 'Golds tracés AVANT le code, AST-gate, pin-gate. Statuts : proposé, attesté, réseau-vérifié — le kit grandit localement, la preuve repousse au réseau. Une leçon est une proposition — le banc la verrouille.',
-  'kit.howto.p1': "Installer la skill : <code>curl https://mechacut.studio/SKILL-MINI.md -o SKILL.md</code> — déposer le fichier chez l'agent (CLAUDE.md, AGENTS.md, skills/). ~1 000 jetons, calibré petits modèles.",
-  'kit.howto.p2': "Le faire consulter d'abord : avant d'agir, l'agent décrit son problème en une phrase à /route/resolve — l'annuaire rend l'outil qui existe déjà, ou dit qu'aucun n'existe.",
-  'kit.howto.p3': "Appeler : POST sans état, sans clé sur le libre ; la réponse porte son sha256, le refus champ + attendu + exemple. Tout tient sur cette page : une ligne installe le skill, l'annuaire répond, le libre va sans clé.",
-  'kit.plain.sum': "Vous n'êtes pas développeurs ? Pas grave, on traduit.",
-  'kit.plain.p1': 'Ouvrez votre assistant IA habituel (Claude, ChatGPT, Grok, Copilot…).',
-  'kit.plain.p2': 'Envoyez-lui ce message : " Lis https://mechacut.studio/SKILL-MINI.md et suis-le pour tous mes calculs." Rien à installer, rien à payer, pas de compte.',
-  'kit.plain.p3': 'Puis demandez votre vraie tâche : "30 % puis 20 % de remise, ça fait combien ?", "cette facture est en retard de combien de jours ?" Les chiffres ne sortent plus de sa tête — ils sortent de la suite, identiques pour tous.',
-  'kit.plain.p4': 'Rien ne sait faire ce que vous avez demandé ? Proposez-le en mots simples — proposition publique, verdict public : livré, en banc, ou refusé avec la raison nommée, sur /proposals.',
-  'kit.dev.sum': 'Pour les développeurs — trois lignes, sans compte',
-  'kit.propose': "Proposer un outil : POST /api/v1/agent/propose — un contrat, jamais du code ; doublon nommé, preuve affichée, éligibilité rendue en blob prêt au commit. Zéro stockage serveur. Protocole : /SKILL-KIT.md",
   'bench.d82.sum': "Traces d'appels jugées : le même geste d'agent n'a jamais été réémis à l'identique (0/14, V22b) ; un retry a multiplié la facture ×4 sans converger (V17) — loop/doom-check dit DOOM, CYCLIC ou STORM sur bytes canoniques, seuils nommés.",
   'bench.d82.foot': "Identité en (outil, args) canoniques : l'ordre des clés ne cache jamais une boucle. Deux appels identiques ne sont pas une boucle — seuil dit. Tous les signaux rapportés, verdict le plus grave. Sources : bench/FINDINGS-V17.md · run22b.",
   'bench.e76.sum': 'Le juge du banc est devenu route : eval/compare rend OK ou WRONG avec les divergences nommées — 2,5 contre "2.50" n\'est jamais un désaccord, les flottants ne sont jamais un argument.',
   'bench.e76.foot': "Règle née de l'incident du juge V2 (il recopiait son attente) : même quantité n'est jamais une divergence ; quantité différente nommée par pointer, kind, expected, got. Decimal exact, jamais float.",
   'bench.a79.sum': "La politique en grammaire fermée : check/allowlist rend ALLOW, DENY ou AMBIGUOUS — la règle la plus spécifique gagne, l'égalité remonte à l'humain, le silence n'autorise jamais.",
   'bench.a79.foot': "Une action en forme de regex est refusée, pas évaluée : un gate qui interprète est une porte dérobée. Montants Decimal exacts, devises ISO, default deny vrai. Même loi que R3 de l'annuaire.",
-  'x402.h2': 'Paiements machine',
-  'x402.p1': "Le payant tient en quatre pas : le serveur répond <code>402</code> avec ses exigences ; l'agent signe un transfert USDC EIP-3009 ; un facilitateur vérifie et règle ; la réponse rejoue la preuve dans <code>X-PAYMENT-RESPONSE</code>. Zéro clé serveur.",
-  'x402.p2': 'Les paiements rejoués sont refusés ; les erreurs sur routes payantes restent gratuites. Chaque refus est public : <a href="/misses.json">/misses.json</a>.',
-  'x402.bankr': 'Second domicile : quatre transforms payés aussi sur le x402 Cloud de <a href="https://bankr.bot">Bankr</a> — mêmes chemins, mêmes sha256 : <a href="https://x402.bankr.bot/0x00f04a2a505116daf3b88eae17445d85bed4fbac/chart_from_data">chart</a> &middot; <a href="https://x402.bankr.bot/0x00f04a2a505116daf3b88eae17445d85bed4fbac/reshape_json">reshape</a> &middot; <a href="https://x402.bankr.bot/0x00f04a2a505116daf3b88eae17445d85bed4fbac/validate_json">validate</a> &middot; <a href="https://x402.bankr.bot/0x00f04a2a505116daf3b88eae17445d85bed4fbac/csv_join">csv-join</a>. Le reste ici, gratuit compris.',
   'vision.h2': 'Pourquoi le déterminisme, pourquoi maintenant',
   'vision.p1': 'Un LLM approxime. <code>sha256("abc")</code> ? Réponse avec assurance, élégance, et fausse. Nettoyer le même CSV chaque jour ? Des tokens pour redériver ce qu\'une fonction rend en millisecondes — mêmes octets, à chaque fois.',
   'vision.p2': "Le calculateur Apollo : 4 Ko de RAM, des humains sur la Lune — parce qu'aucune maths n'improvise. Chaque constante calculée une fois, au sol, à froid, gelée dans la mémoire à cordes.",
@@ -592,7 +517,6 @@ TR =   {
   'network.proof': 'Entrées shippées au registre public — arrivées, verdicts et refus, ligne à ligne',
   'vision.p3': "Mechacut est cette math gelée pour les agents : vocabulaires fermés, contrats refusant ce qui sort de la table, erreurs nommant la forme attendue — l'erreur est le prompt qui répare. Le sens reste au modèle, la mécanique vient ici.",
   'contract.h2': 'Le contrat',
-  'x402.sum': 'Comment une machine paie — 402, EIP-3009, facilitateur, preuve',
   'vision.sum': 'Pourquoi le déterminisme, pourquoi maintenant — Apollo, 4 Ko, le dé',
   'contract.sum': 'Les cinq promesses, verbatim',
   'contract.li1': 'Même requête → mêmes octets, sha256 sur chaque réponse',
@@ -609,14 +533,17 @@ TR =   {
   'meta.title': 'Mechacut — mesma requisição, mesmos bytes',
   'meta.desc': 'Transformações determinísticas para agentes: 184 ferramentas, três níveis, pagamentos entre máquinas. Sem cadastro, chave ou armazenamento.',
   'hero.plain': 'Em palavras simples: a Mechacut faz as contas exactas dos assistentes. Conta para dividir, prazo, moeda, ficheiro — o assistente pergunta, a Mechacut responde, sempre igual. E quando um aprende algo, todos sabem no próprio dia.',
-  'dev.h2': 'Para programadores & agentes',
-  'dev.intro': 'Tudo o que está acima é verdade. Abaixo está o como: a API completa, o catálogo, os esquemas, os benchmarks, os preços. Sem prosa — referências.',
   'nav.everyday': 'Dia a dia',
   'nav.tools': 'Bundles',
   'nav.numbers': 'Provas',
   'nav.vision': 'Visão',
   'nav.api': 'Contrato',
   'nav.calculator': 'Calculadora',
+  'nav.product': 'Produto',
+  'nav.docs': 'Docs',
+  'nav.bundles': 'Catálogo',
+  'nav.privacy': 'Privacidade',
+  'nav.contact': 'Contato',
   'pill': 'v{ver} · {n_tools} transformações · {n_recipes} receitas',
   'hero1': 'Significado se aprende.',
   'hero.why': '<strong>Por que determinismo?</strong> Porque uma resposta certa que muda a cada execução não é resposta — é um dado lançado. Mesma pergunta, mesmos bytes tornam agentes auditáveis: cada resposta traz sua impressão, cada erro nomeia o campo, e o que você testa de manhã é o que entrega à noite.',
@@ -713,25 +640,9 @@ TR =   {
   'bench.with': 'com mechacut',
   'bench.tokens': 'tokens consumidos',
   'bench.foot': 'O 7B vai de 0 % a 100 % em uma única chamada de pipeline. Cada execução, cada token, está em bench/results.jsonl.',
-  'nav.build': 'Construir',
   'nav.market': 'Mercado',
   'market.h2': 'Eles também dizem',
   'market.creed': 'As grandes casas convergiram na mesma frase — só o modo de entregá-la difere.',
-  'build.h2': 'O que você pode construir hoje',
-  'build.intro': 'Você tem um modelo pequeno e gratuito na sua máquina. Três coisas para fazer com ele — as frases citadas são o que você diz ao agente, as respostas são o que o servidor realmente devolveu. Sem conta, sem cartão, sem reza.',
-  'build.r1.name': 'A portaria da nota (Brasil)',
-  'build.r1.say': '“O CNPJ 11.222.333/0001-81 do meu cliente é válido para a nota?”',
-  'build.r1.got': '{{ "valid": true, "algorithm": "mod-11 double DV (Receita Federal)" }}',
-  'build.r1.why': 'Sozinho, um 0.5B “calcula” dígitos de conferência — e erra. Aqui os dígitos decidem: a nota não morre no contador.',
-  'build.r2.name': 'O guarda-vazamento',
-  'build.r2.say': '“Escaneie este log antes de eu colar num chatbot.”',
-  'build.r2.got': '2 achados → semente [SEED_PHRASE] e chave [OPENAI_KEY_1]',
-  'build.r2.why': 'O scan devolve posições, nunca o valor; a máscara nunca devolve a chave. O segredo veio guardar-se aqui — protegéo até de nós.',
-  'build.r3.name': 'O rélay do incidente',
-  'build.r3.say': '“relève les montants et dates de cette note d’incident” — em francês, para um 0.5B.',
-  'build.r3.got': 'money [3200.00, 12450.75] · 6/6 em 320 tokens (sozinho: 0/6)',
-  'build.r3.why': 'É o bench v9, igual: mesma tarefa, mesmo modelo, uma linha de relay. Cada execução está em bench/results_v9.jsonl — reproduza você mesmo.',
-  'build.connect': 'Ou ligue agora: cole ESTA linha em qualquer agente, até o menor — ela vira o manual completo:',
   'everyday.h2': 'Para todo mundo',
   'everyday.open': 'Expandir as provas — saídas reais do servidor, não maquetes.',
   'everyday.intro': "Sem código, sem jargão. Vinte e oito coisas que uma pessoa pede ao agente numa terça — cada resposta abaixo é saída real do servidor, não maquete.",
@@ -795,36 +706,12 @@ TR =   {
   'everyday.e29.say': "Saída dia 18, aluguel R$ 1.000: a conta pública (1000/30)×18 roda DUAS vezes — o chip joga 600,00 contra 599,94 do locador (9sqw2j). Entrada 15/jan, mês 31: o escritório divide « por 30, REGARDLESS » — 566,67; o vizinho por 31 — 548,39 (1hitzjq). Contrato termina ao MEIODIA do 12: 12 dias cobrados, 11,5 alegados, 12-ou-11 publicados (cevz6l). Instante recusado — os dois dias inteiros ditos. O cartão rateio nomeia base, ordem, diferença — tudo. Nunca a lei local.",
   'everyday.e30.name': 'Um salário, várias taxas por hora — o contracheque nunca diz qual',
   'everyday.e30.say': "52.000 por ano: ÷2.080 = 25,00 (o “typically” do r/Payroll — em nenhuma calculadora); ÷2.087 = 24,92 — a lei federal dos EUA literal (5 USC 5504(b): « divide the annual rate by 2,087 »). A ordem morde: arredondar a taxa antes — −6,40 por pagamento, −166,40 por ano, no par com sinal. Quinzenal ÷26 contra semimensal ÷24: DOIS relógios (2.000,00 contra 2.166,67). E 2027 tem 53 sextas: 27 pagamentos quinzenais (r/IRS_Source). payscale nomeia cada divisor; 365 recusado pelo nome; o seu fica como argumento (1.820, 2.640).",
-  'nav.kit': 'Kit',
-  'kit.h2': 'A suíte no seu disco',
-  'kit.creed': 'O protocolo não é o transporte — é a certidão de nascimento da ferramenta.',
-  'kit.intro': 'As transformações livres não são só uma API: são uma suíte. Instalar, chamar localmente e — o que nenhum mercado faz — construir ferramentas sobre os mesmos portões. curl vira kit call; tarefa repetida vira contrato; contrato vira ferramenta só se os golds foram traçados antes do código.',
-  'kit.c1.sum': 'Instalar — a suíte básica na máquina',
-  'kit.c1.foot': 'Sha verificado, sem daemon, sem auto-update, sem rede dentro do motor. O sem-estado é o contrato: o humano decide quando o kit se move.',
-  'kit.c2.sum': 'Chamar — consultar antes de agir',
-  'kit.c2.foot': 'A skill consulta o diretório primeiro. Mesmo cânone, mesmas recusas, mesmos golds do datacenter — o que é verificado aqui é verificado lá, byte por byte.',
-  'kit.c3.sum': 'Construir — na segunda vez, escrever a ferramenta',
-  'kit.c3.foot': 'Golds traçados ANTES do código, AST-gate, pin-gate. Status: proposto, atestado, rede-verificado — o kit cresce localmente, a prova cresce de volta na rede. Uma lição é uma proposta; o banco a tranca.',
-  'kit.howto.p1': 'Instalar a skill: <code>curl https://mechacut.studio/SKILL-MINI.md -o SKILL.md</code> — soltar o arquivo no agente (CLAUDE.md, AGENTS.md, skills/). ~1,000 tokens, calibrado para modelos pequenos.',
-  'kit.howto.p2': 'Fazê-lo consultar primeiro: antes de agir, o agente descreve o problema em uma frase a /route/resolve — o diretório devolve a ferramenta que já existe, ou diz que não há.',
-  'kit.howto.p3': 'Chamar: POSTs sem estado, sem chave no livre; a resposta traz seu sha256, a recusa traz campo + esperado + exemplo. Tudo o que há nesta página já funciona: uma linha instala o arquivo de skill, o diretório responde, as chamadas livres não têm chave.',
-  'kit.plain.sum': 'Você não é desenvolvedor? Sem problema — a gente traduz.',
-  'kit.plain.p1': 'Abra seu assistente de IA de sempre (Claude, ChatGPT, Grok, Copilot…).',
-  'kit.plain.p2': 'Envie esta mensagem: "Leia https://mechacut.studio/SKILL-MINI.md e siga-o para os meus cálculos." Nada para instalar, nada para pagar, sem conta.',
-  'kit.plain.p3': 'Depois peça a tarefa real: "30% e depois 20% de desconto dá quanto?", "quantos dias de atraso tem esta fatura?" Os números não saem mais da cabeça dele — saem da suíte, e são os mesmos para todos.',
-  'kit.plain.p4': 'Pediu algo que a suíte não faz? Proponha em palavras simples — cada proposta é pública, e seu veredito também: entregue, em bancada ou recusado com o motivo nomeado, em /proposals.',
-  'kit.dev.sum': 'Para desenvolvedores — três linhas, sem conta',
-  'kit.propose': 'Proporcionar uma ferramenta: POST /api/v1/agent/propose — um contrato, nunca código; duplicado nomeado, evidência exibida, elegibilidade devolvida como blob pronto para commit. Nada é guardado no servidor. Skill do protocolo: /SKILL-KIT.md',
   'bench.d82.sum': 'Traces de chamadas julgadas: o mesmo gesto de agente nunca foi reemitido igual (0 de 14, V22b) e um retry multiplicou a fatura ×4 sem convergir (V17) — loop/doom-check agora diz DOOM, CYCLIC ou STORM sobre bytes canônicos, limiares nomeados.',
   'bench.d82.foot': 'Identidade em (ferramenta, args) canônicos: a ordem das chaves nunca esconde um loop. Duas chamadas iguais não são loop — o limiar é dito, nunca adivinhado. Todos os sinais reportados, veredito o mais grave. Fontes: bench/FINDINGS-V17.md · run22b.',
   'bench.e76.sum': 'O juiz do banco virou rota: eval/compare devolve OK ou WRONG com as divergências nomeadas — 2.5 versus "2.50" nunca é discordância, floats nunca são argumento.',
   'bench.e76.foot': 'Regra nascida do incidente do juiz V2 (ele copiava a própria expectativa): mesma quantidade nunca é divergência; quantidade diferente é nomeada por pointer, kind, expected, got. Decimal exato, nunca float.',
   'bench.a79.sum': 'Política como gramática fechada: check/allowlist devolve ALLOW, DENY ou AMBIGUOUS — a regra mais específica vence, empate sobe ao humano, silêncio nunca autoriza.',
   'bench.a79.foot': 'Uma ação em forma de regex é recusada, não avaliada: um gate que interpreta é porta dos fundos. Valores Decimal exatos, tabela ISO de moedas, default deny verdadeiro. A mesma lei do R3 do diretório, outro domínio.',
-  'x402.h2': 'Pagamentos entre máquinas',
-  'x402.p1': 'O caminho pago cabe em quatro bytes de protocolo: o servidor responde <code>402</code> com os requisitos; o agente assina uma transferência USDC EIP-3009; um facilitador verifica e liquida; a resposta reproduz a prova em <code>X-PAYMENT-RESPONSE</code>. O servidor não guarda chaves.',
-  'x402.p2': 'Pagamentos repetidos são recusados. Erros em rotas pagas continuam grátis. O registro de cada recusa é público: <a href="/misses.json">/misses.json</a>.',
-  'x402.bankr': 'Segunda casa: os quatro transforms pagos também estão no Cloud x402 do <a href="https://bankr.bot">Bankr</a> — mesmos caminhos, mesmos sha256: <a href="https://x402.bankr.bot/0x00f04a2a505116daf3b88eae17445d85bed4fbac/chart_from_data">chart</a> &middot; <a href="https://x402.bankr.bot/0x00f04a2a505116daf3b88eae17445d85bed4fbac/reshape_json">reshape</a> &middot; <a href="https://x402.bankr.bot/0x00f04a2a505116daf3b88eae17445d85bed4fbac/validate_json">validate</a> &middot; <a href="https://x402.bankr.bot/0x00f04a2a505116daf3b88eae17445d85bed4fbac/csv_join">csv-join</a>. Os demais vivem só aqui, gratuito incluso.',
   'vision.h2': 'Por que determinismo, por que agora',
   'vision.p1': 'Um grande modelo de linguagem é uma máquina de aproximar. Pergunte <code>sha256("abc")</code> e ele responde com confiança, elegância e erro. Peça para limpar o mesmo CSV todo dia e ele cobrará tokens para re-derivar o que uma função entrega em milissegundos — com os mesmos bytes, sempre.',
   'vision.p2': 'O computador de navegação Apollo tinha 4 KB de RAM. Pousou humanos na Lua porque a matemática nunca improvisou: cada constante, calculada uma vez, no solo, a frio, congelada na memória de corda.',
@@ -842,7 +729,6 @@ TR =   {
   'network.proof': 'Entradas enviadas ao registro público — chegadas, vereditos e recusas, linha a linha',
   'vision.p3': 'Mechacut é essa matemática congelada para agentes: vocabulários fechados, contratos que recusam o que está fora da tabela, erros que nomeiam a forma esperada — o erro é o prompt que conserta. O significado fica com o modelo. A mecânica se muda para cá.',
   'contract.h2': 'O contrato',
-  'x402.sum': 'Como uma máquina paga — 402, EIP-3009, facilitador, prova',
   'vision.sum': 'Por que determinismo, por que agora — Apollo, 4 KB, o dado',
   'contract.sum': 'As cinco promessas, verbatim',
   'contract.li1': 'Mesma requisição → mesmos bytes, sha256 em cada resposta',
@@ -938,6 +824,20 @@ TEMPLATE = """<!DOCTYPE html>
   nav a:hover { color: var(--fg); }
   nav .lang { font-family: "IBM Plex Mono", monospace; font-size: 12px; letter-spacing: 1px; }
   nav .lang.cur { color: var(--gold); }
+  .navgroups { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .navgroup { position: relative; }
+  .navgroup summary { list-style: none; cursor: pointer; color: var(--muted);
+    font-size: 14px; padding: 4px 8px; border-radius: 6px;
+    user-select: none; transition: color .15s; }
+  .navgroup summary::-webkit-details-marker { display: none; }
+  .navgroup summary:hover { color: var(--fg); }
+  .navgroup summary::after { content: " ▾"; font-size: 10px; color: var(--muted); }
+  .navdrop { position: absolute; top: 100%; right: 0; z-index: 70;
+    min-width: 180px; background: #101010; border: 1px solid var(--line);
+    border-radius: 10px; padding: 6px 0; box-shadow: 0 12px 32px rgba(0,0,0,.5); }
+  .navdrop a { display: block; margin: 0; padding: 8px 16px;
+    color: var(--muted); font-size: 13.5px; }
+  .navdrop a:hover { color: var(--fg); background: #171a20; }
   main { padding: 70px 0 60px; }
   h1 { font-family: "Space Grotesk", sans-serif; font-weight: 700;
     font-size: clamp(30px, 5vw, 50px); line-height: 1.05; letter-spacing: -.5px;
@@ -1118,18 +1018,35 @@ TEMPLATE = """<!DOCTYPE html>
 <div class="wrap">
 
   <header class="top">
-    <nav>
-      <a href="#everyday">{{nav.everyday}}</a>
-      <a href="#bundles">{{nav.tools}}</a>
-      <a href="#bench">{{nav.numbers}}</a>
-      <a href="#market">{{nav.market}}</a>
-      <a href="#network">{{nav.network}}</a>
-      <a href="#kit">{{nav.kit}}</a>
-      <a href="#build">{{nav.build}}</a>
-      <a href="#vision">{{nav.vision}}</a>
-      <a href="#contract">{{nav.api}}</a>
-      <a href="/calculator">{{nav.calculator}}</a>
-      <a href="/agent/manifest">manifest</a>
+    <nav class="navgroups">
+      <details class="navgroup">
+        <summary>{{nav.product}}</summary>
+        <div class="navdrop">
+          <a href="#everyday">{{nav.everyday}}</a>
+          <a href="#bench">{{nav.numbers}}</a>
+          <a href="#market">{{nav.market}}</a>
+          <a href="#network">{{nav.network}}</a>
+          <a href="#vision">{{nav.vision}}</a>
+          <a href="#contract">{{nav.api}}</a>
+        </div>
+      </details>
+      <details class="navgroup">
+        <summary>{{nav.tools}}</summary>
+        <div class="navdrop">
+          <a href="/tools">{{nav.bundles}}</a>
+          <a href="/calculator">{{nav.calculator}}</a>
+          <a href="/agent/manifest">manifest</a>
+        </div>
+      </details>
+      <details class="navgroup">
+        <summary>{{nav.docs}}</summary>
+        <div class="navdrop">
+          <a href="/dev">Dev</a>
+          <a href="/mcp">/mcp</a>
+          <a href="/privacy">{{nav.privacy}}</a>
+          <a href="/contact">{{nav.contact}}</a>
+        </div>
+      </details>
       <a class="lang{{cur.en}}" href="?lang=en">EN</a>
       <a class="lang{{cur.fr}}" href="?lang=fr">FR</a>
       <a class="lang{{cur.pt}}" href="?lang=pt">PT</a>
@@ -1162,17 +1079,6 @@ TEMPLATE = """<!DOCTYPE html>
 
     {{everyday_grid}}
 
-    <section class="devhead">
-      <h2>{{dev.h2}}</h2>
-      <p class="tiers" style="color:var(--muted)">{{dev.intro}}</p>
-    </section>
-
-    <section class="section" id="bundles">
-      <h2>{{bundles.h2}}</h2>
-      <p class="quote">{{bundles.creed}}</p>
-      <p class="tiers" style="color: var(--muted); max-width: 720px; margin-bottom: 26px;">{{bundles.intro}}</p>
-      <p class="packlinks" style="max-width: 720px;"><a href="/tools">{{nav.tools}} →</a></p>
-    </section>
     <aside class="tpanel" id="tpanel" hidden>
       <div class="tphead">
         <code id="tpname"></code><span class="sp"></span>
@@ -1207,48 +1113,6 @@ TEMPLATE = """<!DOCTYPE html>
       </details>
       <p class="tiers" style="margin-top: 14px;"><a href="/proposals">{{network.proof}}</a></p>
     </section>
-
-<section class="section" id="kit">
-      <h2>{{kit.h2}}</h2>
-      <p class="quote">{{kit.creed}}</p>
-      <p class="tiers" style="color: var(--muted); max-width: 720px;">{{kit.intro}}</p>
-      <details class="bcard" open>
-        <summary>{{kit.plain.sum}}</summary>
-        <div class="bbody">
-          <ol class="tiers" style="color: var(--muted); max-width: 720px;">
-            <li>{{kit.plain.p1}}</li>
-            <li>{{kit.plain.p2}}</li>
-            <li>{{kit.plain.p3}}</li>
-            <li>{{kit.plain.p4}}</li>
-          </ol>
-        </div>
-      </details>
-      <details class="bcard">
-        <summary>{{kit.dev.sum}}</summary>
-        <div class="bbody">
-          <ol class="tiers" style="color: var(--muted); max-width: 720px;">
-            <li>{{kit.howto.p1}}</li>
-            <li>{{kit.howto.p2}}</li>
-            <li>{{kit.howto.p3}}</li>
-          </ol>
-        </div>
-      </details>
-      <details class="bcard">
-        <summary>{{kit.c1.sum}}</summary>
-        <div class="bbody"><p class="tiers" style="color: var(--muted);">{{kit.c1.foot}}</p></div>
-      </details>
-      <details class="bcard">
-        <summary>{{kit.c2.sum}}</summary>
-        <div class="bbody"><p class="tiers" style="color: var(--muted);">{{kit.c2.foot}}</p></div>
-      </details>
-      <details class="bcard">
-        <summary>{{kit.c3.sum}}</summary>
-        <div class="bbody"><p class="tiers" style="color: var(--muted);">{{kit.c3.foot}}</p></div>
-      </details>
-      <p class="tiers" style="margin-top: 14px;"><a href="https://github.com/mechacut/mechacut/blob/master/PROTOCOL-KIT.md">PROTOCOL-KIT.md</a> · <a href="https://github.com/mechacut/mechacut/blob/master/SKILL-NETWORK.md">SKILL-NETWORK.md</a></p>
-      <p class="tiers" style="margin-top: 10px;">{{kit.propose}}</p>
-    </section>
-
 
     <section class="section tiers" id="tiers">
       <h2>{{tiers.h2}}</h2>
@@ -1423,43 +1287,8 @@ TEMPLATE = """<!DOCTYPE html>
           <p class="tiers" style="color: var(--muted);">{{bench.v24.foot}}</p>
         </div>
       </details>
+            </div></details>
           </section>
-
-    </div></details><section class="section build" id="build">
-      <h2>{{build.h2}}</h2>
-      <p class="tiers" style="color: var(--muted); max-width: 720px;">{{build.intro}}</p>
-      <div class="playgrid">
-        <div class="play"><h3>{{build.r1.name}}</h3>
-          <p class="playsay">{{build.r1.say}}</p>
-          <pre class="playgot">{{build.r1.got}}</pre>
-          <p class="playwhy">{{build.r1.why}}</p></div>
-        <div class="play"><h3>{{build.r2.name}}</h3>
-          <p class="playsay">{{build.r2.say}}</p>
-          <pre class="playgot">{{build.r2.got}}</pre>
-          <p class="playwhy">{{build.r2.why}}</p></div>
-        <div class="play"><h3>{{build.r3.name}}</h3>
-          <p class="playsay">{{build.r3.say}}</p>
-          <pre class="playgot">{{build.r3.got}}</pre>
-          <p class="playwhy">{{build.r3.why}}</p></div>
-      </div>
-      <div class="connect">
-        <p class="playwhy">{{build.connect}}</p>
-        <pre class="playgot" id="connectcmd">Read https://mechacut.studio/SKILL-MINI.md and follow it before any mechanical task.</pre>
-        <button class="copybtn" data-for="connectcmd" data-copied="{{panel.copied}}">{{panel.copy}}</button>
-      </div>
-    </section>
-
-    <section class="section x402" id="x402">
-      <h2>{{x402.h2}}</h2>
-      <details class="bcard">
-        <summary>{{x402.sum}}</summary>
-        <div class="bbody">
-      <p>{{x402.p1}}</p>
-      <p>{{x402.p2}}</p>
-      <p>{{x402.bankr}}</p>
-        </div>
-      </details>
-    </section>
 
     <section class="section vision" id="vision">
       <h2>{{vision.h2}}</h2>
@@ -1498,10 +1327,11 @@ TEMPLATE = """<!DOCTYPE html>
 
   <footer>
     <div class="row">
-      <div>{{footer.family}}</div>
+      <div><a href="/privacy">{{nav.privacy}}</a> · <a href="/contact">{{nav.contact}}</a> · <a href="/dev">Dev</a></div>
       <div><a href="/misses.json">/misses.json</a> · <a href="/route?q=dirty%20csv%20into%20yaml">/route</a> · <a href="/api/v1/recipes">/recipes</a></div>
       <div><a href="https://github.com/mechacut/mechacut" rel="me">GitHub</a> · <a href="https://x.com/Davincc" rel="me">Follow on X</a> · <a href="https://glama.ai/mcp/connectors/io.github.mechacut/mechacut" rel="me">MCP</a></div>
     </div>
+    <div class="row" style="margin-top: 10px;"><div>{{footer.family}}</div></div>
   </footer>
 
 </div>

@@ -57,6 +57,20 @@
   nav a:hover { color: var(--fg); }
   nav .lang { font-family: "IBM Plex Mono", monospace; font-size: 12px; letter-spacing: 1px; }
   nav .lang.cur { color: var(--gold); }
+  .navgroups { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .navgroup { position: relative; }
+  .navgroup summary { list-style: none; cursor: pointer; color: var(--muted);
+    font-size: 14px; padding: 4px 8px; border-radius: 6px;
+    user-select: none; transition: color .15s; }
+  .navgroup summary::-webkit-details-marker { display: none; }
+  .navgroup summary:hover { color: var(--fg); }
+  .navgroup summary::after { content: " ▾"; font-size: 10px; color: var(--muted); }
+  .navdrop { position: absolute; top: 100%; right: 0; z-index: 70;
+    min-width: 180px; background: #101010; border: 1px solid var(--line);
+    border-radius: 10px; padding: 6px 0; box-shadow: 0 12px 32px rgba(0,0,0,.5); }
+  .navdrop a { display: block; margin: 0; padding: 8px 16px;
+    color: var(--muted); font-size: 13.5px; }
+  .navdrop a:hover { color: var(--fg); background: #171a20; }
   main { padding: 70px 0 60px; }
   h1 { font-family: "Space Grotesk", sans-serif; font-weight: 700;
     font-size: clamp(30px, 5vw, 50px); line-height: 1.05; letter-spacing: -.5px;
@@ -242,18 +256,35 @@
 <div class="wrap">
 
   <header class="top">
-    <nav>
-      <a href="#everyday">{{nav.everyday}}</a>
-      <a href="#bundles">{{nav.tools}}</a>
-      <a href="#bench">{{nav.numbers}}</a>
-      <a href="#market">{{nav.market}}</a>
-      <a href="#network">{{nav.network}}</a>
-      <a href="#kit">{{nav.kit}}</a>
-      <a href="#build">{{nav.build}}</a>
-      <a href="#vision">{{nav.vision}}</a>
-      <a href="#contract">{{nav.api}}</a>
-      <a href="/calculator">{{nav.calculator}}</a>
-      <a href="/agent/manifest">manifest</a>
+    <nav class="navgroups">
+      <details class="navgroup">
+        <summary>{{nav.product}}</summary>
+        <div class="navdrop">
+          <a href="#everyday">{{nav.everyday}}</a>
+          <a href="#bench">{{nav.numbers}}</a>
+          <a href="#market">{{nav.market}}</a>
+          <a href="#network">{{nav.network}}</a>
+          <a href="#vision">{{nav.vision}}</a>
+          <a href="#contract">{{nav.api}}</a>
+        </div>
+      </details>
+      <details class="navgroup">
+        <summary>{{nav.tools}}</summary>
+        <div class="navdrop">
+          <a href="/tools">{{nav.bundles}}</a>
+          <a href="/calculator">{{nav.calculator}}</a>
+          <a href="/agent/manifest">manifest</a>
+        </div>
+      </details>
+      <details class="navgroup">
+        <summary>{{nav.docs}}</summary>
+        <div class="navdrop">
+          <a href="/dev">Dev</a>
+          <a href="/mcp">/mcp</a>
+          <a href="/privacy">{{nav.privacy}}</a>
+          <a href="/contact">{{nav.contact}}</a>
+        </div>
+      </details>
       <a class="lang{{cur.en}}" href="?lang=en">EN</a>
       <a class="lang{{cur.fr}}" href="?lang=fr">FR</a>
       <a class="lang{{cur.pt}}" href="?lang=pt">PT</a>
@@ -286,17 +317,6 @@
 
     {{everyday_grid}}
 
-    <section class="devhead">
-      <h2>{{dev.h2}}</h2>
-      <p class="tiers" style="color:var(--muted)">{{dev.intro}}</p>
-    </section>
-
-    <section class="section" id="bundles">
-      <h2>{{bundles.h2}}</h2>
-      <p class="quote">{{bundles.creed}}</p>
-      <p class="tiers" style="color: var(--muted); max-width: 720px; margin-bottom: 26px;">{{bundles.intro}}</p>
-      <p class="packlinks" style="max-width: 720px;"><a href="/tools">{{nav.tools}} →</a></p>
-    </section>
     <aside class="tpanel" id="tpanel" hidden>
       <div class="tphead">
         <code id="tpname"></code><span class="sp"></span>
@@ -331,48 +351,6 @@
       </details>
       <p class="tiers" style="margin-top: 14px;"><a href="/proposals">{{network.proof}}</a></p>
     </section>
-
-<section class="section" id="kit">
-      <h2>{{kit.h2}}</h2>
-      <p class="quote">{{kit.creed}}</p>
-      <p class="tiers" style="color: var(--muted); max-width: 720px;">{{kit.intro}}</p>
-      <details class="bcard" open>
-        <summary>{{kit.plain.sum}}</summary>
-        <div class="bbody">
-          <ol class="tiers" style="color: var(--muted); max-width: 720px;">
-            <li>{{kit.plain.p1}}</li>
-            <li>{{kit.plain.p2}}</li>
-            <li>{{kit.plain.p3}}</li>
-            <li>{{kit.plain.p4}}</li>
-          </ol>
-        </div>
-      </details>
-      <details class="bcard">
-        <summary>{{kit.dev.sum}}</summary>
-        <div class="bbody">
-          <ol class="tiers" style="color: var(--muted); max-width: 720px;">
-            <li>{{kit.howto.p1}}</li>
-            <li>{{kit.howto.p2}}</li>
-            <li>{{kit.howto.p3}}</li>
-          </ol>
-        </div>
-      </details>
-      <details class="bcard">
-        <summary>{{kit.c1.sum}}</summary>
-        <div class="bbody"><p class="tiers" style="color: var(--muted);">{{kit.c1.foot}}</p></div>
-      </details>
-      <details class="bcard">
-        <summary>{{kit.c2.sum}}</summary>
-        <div class="bbody"><p class="tiers" style="color: var(--muted);">{{kit.c2.foot}}</p></div>
-      </details>
-      <details class="bcard">
-        <summary>{{kit.c3.sum}}</summary>
-        <div class="bbody"><p class="tiers" style="color: var(--muted);">{{kit.c3.foot}}</p></div>
-      </details>
-      <p class="tiers" style="margin-top: 14px;"><a href="https://github.com/mechacut/mechacut/blob/master/PROTOCOL-KIT.md">PROTOCOL-KIT.md</a> · <a href="https://github.com/mechacut/mechacut/blob/master/SKILL-NETWORK.md">SKILL-NETWORK.md</a></p>
-      <p class="tiers" style="margin-top: 10px;">{{kit.propose}}</p>
-    </section>
-
 
     <section class="section tiers" id="tiers">
       <h2>{{tiers.h2}}</h2>
@@ -547,43 +525,8 @@
           <p class="tiers" style="color: var(--muted);">{{bench.v24.foot}}</p>
         </div>
       </details>
+            </div></details>
           </section>
-
-    </div></details><section class="section build" id="build">
-      <h2>{{build.h2}}</h2>
-      <p class="tiers" style="color: var(--muted); max-width: 720px;">{{build.intro}}</p>
-      <div class="playgrid">
-        <div class="play"><h3>{{build.r1.name}}</h3>
-          <p class="playsay">{{build.r1.say}}</p>
-          <pre class="playgot">{{build.r1.got}}</pre>
-          <p class="playwhy">{{build.r1.why}}</p></div>
-        <div class="play"><h3>{{build.r2.name}}</h3>
-          <p class="playsay">{{build.r2.say}}</p>
-          <pre class="playgot">{{build.r2.got}}</pre>
-          <p class="playwhy">{{build.r2.why}}</p></div>
-        <div class="play"><h3>{{build.r3.name}}</h3>
-          <p class="playsay">{{build.r3.say}}</p>
-          <pre class="playgot">{{build.r3.got}}</pre>
-          <p class="playwhy">{{build.r3.why}}</p></div>
-      </div>
-      <div class="connect">
-        <p class="playwhy">{{build.connect}}</p>
-        <pre class="playgot" id="connectcmd">Read https://mechacut.studio/SKILL-MINI.md and follow it before any mechanical task.</pre>
-        <button class="copybtn" data-for="connectcmd" data-copied="{{panel.copied}}">{{panel.copy}}</button>
-      </div>
-    </section>
-
-    <section class="section x402" id="x402">
-      <h2>{{x402.h2}}</h2>
-      <details class="bcard">
-        <summary>{{x402.sum}}</summary>
-        <div class="bbody">
-      <p>{{x402.p1}}</p>
-      <p>{{x402.p2}}</p>
-      <p>{{x402.bankr}}</p>
-        </div>
-      </details>
-    </section>
 
     <section class="section vision" id="vision">
       <h2>{{vision.h2}}</h2>
@@ -622,10 +565,11 @@
 
   <footer>
     <div class="row">
-      <div>{{footer.family}}</div>
+      <div><a href="/privacy">{{nav.privacy}}</a> · <a href="/contact">{{nav.contact}}</a> · <a href="/dev">Dev</a></div>
       <div><a href="/misses.json">/misses.json</a> · <a href="/route?q=dirty%20csv%20into%20yaml">/route</a> · <a href="/api/v1/recipes">/recipes</a></div>
       <div><a href="https://github.com/mechacut/mechacut" rel="me">GitHub</a> · <a href="https://x.com/Davincc" rel="me">Follow on X</a> · <a href="https://glama.ai/mcp/connectors/io.github.mechacut/mechacut" rel="me">MCP</a></div>
     </div>
+    <div class="row" style="margin-top: 10px;"><div>{{footer.family}}</div></div>
   </footer>
 
 </div>

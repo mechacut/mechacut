@@ -17361,6 +17361,16 @@ def contact_page():
     return HTMLResponse(path.read_text())
 
 
+@app.get("/dev", response_class=HTMLResponse)
+def dev_page():
+    # la page développeur (légère) : config MCP, manifest, catalogue, refs.
+    # le catalogue complet vit sur /tools ; ici on se branche, pas on liste.
+    path = Path(__file__).parent / "static" / "dev.html"
+    if not path.exists():
+        return HTMLResponse("<h1>dev page not found</h1>", status_code=404)
+    return HTMLResponse(path.read_text())
+
+
 @app.get("/privacy", response_class=HTMLResponse)
 def privacy_page():
     # privacy policy (exigée par les répertoires de soumission) — contenu statique.

@@ -80,10 +80,12 @@ def test_no_match_offers_the_x_draft_scrubbed():
     assert ("A" * 16) not in x["url"]
 
 
-def test_landing_bakes_the_connect_block():
-    html = open("static/landing.html", encoding="utf-8").read()
-    assert 'id="connectcmd"' in html
+def test_dev_page_bakes_the_connect_block():
+    # refonte home/dev 02-12 : le bloc « connect the agent » (SKILL-MINI)
+    # a migré de la landing vers /dev — la home ne porte plus le dev.
+    html = open("static/dev.html", encoding="utf-8").read()
     assert "/SKILL-MINI.md" in html
+    assert "/agent/manifest" in html
 
 
 def test_everyday_section_is_built_from_real_answers():

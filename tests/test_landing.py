@@ -121,9 +121,11 @@ def test_landing_budget():
         # SERVIS, marges 271 / 108 / 66 — marge que le cycle prochain
         # paiera.
         assert len(_landing(_l).encode("utf-8")) + 367 < 181_000, _l
-    # fixed section skeleton: five landmark anchors, never one per tool
-    for anchor in ('id="bundles"', 'id="tiers"', 'id="bench"', 'id="build"',
-                   'id="vision"', 'id="contract"'):
+    # fixed section skeleton: landmark anchors, never one per tool.
+    # (refonte home/dev 02-12 : bundles/build/x402/kit/devhead ont migré
+    # hors de la landing — la home ne garde que les sections grand public.)
+    for anchor in ('id="everyday"', 'id="market"', 'id="network"', 'id="tiers"',
+                   'id="bench"', 'id="vision"', 'id="contract"'):
         assert html.count(anchor) == 1
 
 

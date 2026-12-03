@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mechacut — for developers</title>
+<link rel="canonical" href="https://mechacut.studio/dev">
+<link rel="icon" type="image/png" href="/static/brand/favicon-512.png">
+<style>
+  :root {
+    --bg: #0f1115; --bg2: #171a20; --panel: #1c2027; --txt: #e8ebf0;
+    --muted: #8b93a3; --gold: #e3b341; --border: #2b3240; --ok: #4ec27a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--txt); line-height: 1.6; min-height: 100vh; padding: 40px 20px;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  a { color: var(--gold); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .brand { font-weight: 600; font-size: 14px; letter-spacing: .2px; margin-bottom: 30px; }
+  .brand small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -.4px; margin-bottom: 8px; }
+  .lede { color: var(--muted); font-size: 15px; margin-bottom: 36px; max-width: 620px; }
+  h2 { font-size: 18px; font-weight: 600; margin: 32px 0 12px; }
+  .block { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 16px; }
+  pre { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #0d1117;
+    border-radius: 8px; padding: 12px 14px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 10px; }
+  .ok { color: var(--ok); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px 24px; font-size: 13px; color: var(--muted); margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">Mechacut <small>for developers · mechacut.studio</small></div>
+  <h1>Wire your agent to exact arithmetic.</h1>
+  <p class="lede">Mechacut is a keyless network of deterministic transforms — exact math, money, dates, units, hashes. Same request, same bytes: every response carries its own <code>sha256</code> and every refusal names the field it rejected.</p>
+
+  <h2>Connect as an MCP server</h2>
+  <div class="block">
+    <pre>{
+  "mcpServers": {
+    "mechacut": {
+      "type": "streamable-http",
+      "url": "https://mechacut.studio/mcp"
+    }
+  }
+}</pre>
+    <pre style="margin-top:10px;">claude mcp add --transport http mechacut https://mechacut.studio/mcp</pre>
+    <p class="note">Keyless free tier — no signup, 30 req/min. Mounts in about ten minutes.</p>
+  </div>
+
+  <h2>One request, the whole suite</h2>
+  <div class="block">
+    <pre>curl -s https://mechacut.studio/agent/manifest</pre>
+    <p class="note">The full catalogue in a single response. <a href="/tools">Browse the catalogue in your browser →</a> or let <a href="/route?q=dirty%20csv%20into%20yaml"><code>GET /route</code></a> pick the tool.</p>
+  </div>
+
+  <h2>Reference</h2>
+  <div class="block">
+    <p><a href="/SKILL-MINI.md">SKILL-MINI.md</a> — the contract your agent follows before any mechanical task.</p>
+    <p><a href="/SKILL.md">SKILL.md</a> — the full skill, served live.</p>
+    <p><a href="/openapi.json">/openapi.json</a> — the machine-readable API surface.</p>
+    <p><a href="/api/v1/recipes">/api/v1/recipes</a> — the named recipes.</p>
+    <p><a href="/misses.json">/misses.json</a> — every refusal, public.</p>
+  </div>
+
+  <div class="row">
+    <span><a href="/">← home</a></span>
+    <span><a href="/tools">catalogue</a></span>
+    <span><a href="/calculator">calculator</a></span>
+    <span><a href="/privacy">privacy</a></span>
+    <span><a href="/contact">contact</a></span>
+  </div>
+</div>
+</body>
+</html>
