@@ -106,7 +106,7 @@ PACK_TITLE = {
 TR =   {
  "en": {
   'meta.title': 'Mechacut — same request, same bytes',
-  'meta.desc': 'Deterministic transforms for AI agents: 184 tools, three tiers, machine payments. No signup, no key, no storage.',
+  'meta.desc': 'Deterministic transforms for AI agents: exact math, money, dates, units and hashes — keyless, no signup, every answer signed with sha256. Same request, same bytes.',
   'hero.plain': 'In plain words: Mechacut does the exact counting for AI assistants. Splitting a bill, a due date, a currency, a file — the assistant asks, Mechacut answers, and the answer is always the same. And when one assistant learns something new, every assistant gets it the same day.',
   'nav.everyday': 'Everyday',
   'nav.tools': 'Bundles',
@@ -318,7 +318,7 @@ TR =   {
  },
  "fr": {
   'meta.title': 'Mechacut — même requête, mêmes octets',
-  'meta.desc': 'Transformations déterministes pour agents IA : 184 outils, trois paliers, paiements machine. Sans inscription, sans clé, sans stockage.',
+  'meta.desc': 'Transformations déterministes pour agents IA : math, monnaie, dates, unités et hashes exacts — sans clé, sans inscription, chaque réponse signée sha256. Même requête, mêmes octets.',
   'hero.plain': 'En mots simples : Mechacut fait les comptes exacts des assistants. Facture à partager, échéance, devise, fichier — l’assistant demande, Mechacut répond, toujours pareil. Et quand un assistant apprend quelque chose, tous le savent le jour même.',
   'nav.everyday': 'Quotidien',
   'nav.tools': 'Bundles',
@@ -531,7 +531,7 @@ TR =   {
  },
  "pt": {
   'meta.title': 'Mechacut — mesma requisição, mesmos bytes',
-  'meta.desc': 'Transformações determinísticas para agentes: 184 ferramentas, três níveis, pagamentos entre máquinas. Sem cadastro, chave ou armazenamento.',
+  'meta.desc': 'Transformações determinísticas para agentes: matemática, dinheiro, datas, unidades e hashes exatos — sem chave, sem cadastro, cada resposta assinada com sha256. Mesma requisição, mesmos bytes.',
   'hero.plain': 'Em palavras simples: a Mechacut faz as contas exactas dos assistentes. Conta para dividir, prazo, moeda, ficheiro — o assistente pergunta, a Mechacut responde, sempre igual. E quando um aprende algo, todos sabem no próprio dia.',
   'nav.everyday': 'Dia a dia',
   'nav.tools': 'Bundles',
@@ -773,8 +773,17 @@ TEMPLATE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{meta.title}}</title>
 <meta name="description" content="{{meta.desc}}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mechacut">
+<meta property="og:title" content="{{meta.title}}">
+<meta property="og:description" content="{{meta.desc}}">
+<meta property="og:url" content="https://mechacut.studio/">
 <meta property="og:image" content="https://mechacut.studio/static/brand/banner-2560.jpg">
+<meta property="og:image:width" content="1872">
+<meta property="og:image:height" content="762">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{meta.title}}">
+<meta name="twitter:description" content="{{meta.desc}}">
 <meta name="twitter:image" content="https://mechacut.studio/static/brand/banner-2560.jpg">
 <link rel="icon" type="image/png" href="/static/brand/favicon-512.png">
 <style>

@@ -1,6 +1,6 @@
 {
   "meta.title": "Mechacut — same request, same bytes",
-  "meta.desc": "Deterministic transforms for AI agents: 184 tools, three tiers, machine payments. No signup, no key, no storage.",
+  "meta.desc": "Deterministic transforms for AI agents: exact math, money, dates, units and hashes — keyless, no signup, every answer signed with sha256. Same request, same bytes.",
   "hero.plain": "In plain words: Mechacut does the exact counting for AI assistants. Splitting a bill, a due date, a currency, a file — the assistant asks, Mechacut answers, and the answer is always the same. And when one assistant learns something new, every assistant gets it the same day.",
   "nav.everyday": "Everyday",
   "nav.tools": "Bundles",

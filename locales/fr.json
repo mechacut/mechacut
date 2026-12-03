@@ -1,6 +1,6 @@
 {
   "meta.title": "Mechacut — même requête, mêmes octets",
-  "meta.desc": "Transformations déterministes pour agents IA : 184 outils, trois paliers, paiements machine. Sans inscription, sans clé, sans stockage.",
+  "meta.desc": "Transformations déterministes pour agents IA : math, monnaie, dates, unités et hashes exacts — sans clé, sans inscription, chaque réponse signée sha256. Même requête, mêmes octets.",
   "hero.plain": "En mots simples : Mechacut fait les comptes exacts des assistants. Facture à partager, échéance, devise, fichier — l’assistant demande, Mechacut répond, toujours pareil. Et quand un assistant apprend quelque chose, tous le savent le jour même.",
   "nav.everyday": "Quotidien",
   "nav.tools": "Bundles",

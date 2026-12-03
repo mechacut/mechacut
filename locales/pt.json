@@ -1,6 +1,6 @@
 {
   "meta.title": "Mechacut — mesma requisição, mesmos bytes",
-  "meta.desc": "Transformações determinísticas para agentes: 184 ferramentas, três níveis, pagamentos entre máquinas. Sem cadastro, chave ou armazenamento.",
+  "meta.desc": "Transformações determinísticas para agentes: matemática, dinheiro, datas, unidades e hashes exatos — sem chave, sem cadastro, cada resposta assinada com sha256. Mesma requisição, mesmos bytes.",
   "hero.plain": "Em palavras simples: a Mechacut faz as contas exactas dos assistentes. Conta para dividir, prazo, moeda, ficheiro — o assistente pergunta, a Mechacut responde, sempre igual. E quando um aprende algo, todos sabem no próprio dia.",
   "nav.everyday": "Dia a dia",
   "nav.tools": "Bundles",
