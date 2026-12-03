@@ -71,6 +71,8 @@
   .navdrop a { display: block; margin: 0; padding: 8px 16px;
     color: var(--muted); font-size: 13.5px; }
   .navdrop a:hover { color: var(--fg); background: #171a20; }
+  .devlink { color: var(--gold); font-size: 14px; margin-left: 10px; }
+  .devlink:hover { color: var(--fg); }
   main { padding: 70px 0 60px; }
   h1 { font-family: "Space Grotesk", sans-serif; font-weight: 700;
     font-size: clamp(30px, 5vw, 50px); line-height: 1.05; letter-spacing: -.5px;
@@ -279,12 +281,12 @@
       <details class="navgroup">
         <summary>{{nav.docs}}</summary>
         <div class="navdrop">
-          <a href="/dev">Dev</a>
           <a href="/mcp">/mcp</a>
           <a href="/privacy">{{nav.privacy}}</a>
           <a href="/contact">{{nav.contact}}</a>
         </div>
       </details>
+      <a class="devlink" href="/dev">Dev</a>
       <a class="lang{{cur.en}}" href="?lang=en">EN</a>
       <a class="lang{{cur.fr}}" href="?lang=fr">FR</a>
       <a class="lang{{cur.pt}}" href="?lang=pt">PT</a>
