@@ -309,6 +309,17 @@ l'intervalle d'ARRONDI, money_columns le séparateur d'une MÊME colonne — auc
 DEUX montants), prod 1.78.0→1.79.0, suite 2 785, pins 512→515 adds-only, MCP 236→237,
 routing.TABLE 247→248. 4 rouges pré-existants ATTRIBUÉS jamais commités (bundle90 drift
 sœur ×3 + bundle114 artifact worktree latest.json).
+(x) 03-12 ~21h : 237→238 (money_vatnetgross, bundle168 — LE RETOURNEMENT TVA HT<->TTC :
+un modèle lit « 120 € TTC à 20 % » et calcule le HT en 120 × 0,8 = 96, alors que le taux
+s'applique au HT : TTC = HT × 1,2, donc HT = 120 ÷ 1,2 = 100. Le tool rend net/gross/vat
+en Decimal exact ET le piège ×(1−taux) NOM (wrong_multiply 96 + wrong_gap 4) — une faute
+que keisoku/houseofcalculator/daftra documentent mot pour mot, jamais dénoncée par un
+transform. Q5 : eu_vat_rate_table = table de TAUX, money_discount = % d'un prix, rien ne
+fait le HT<->TTC ni n'arbitre le piège ; + la sayings portait une entrée ORPHELINE
+« /api/v1/deal/vat » (404 en prod) que ce module devient), prod 1.81.0→1.82.0, suite
+2 847, pins 522 INCHANGÉES (zéro pin neuve), MCP 242→243, routing.TABLE 253→254.
+5 rouges pré-existants ATTRIBUÉS jamais commités (bundle114 artifact + 4 landing
+creed/scroll de la refonte home/dev 626ee8c).
 
 ---
 
@@ -322,7 +333,7 @@ keeps building the second word.
 I know what the first word costs, because we priced it.
 
 [mechacut.studio](https://mechacut.studio) is a deterministic transform suite for
-agents: **237 transforms + 12 named chain recipes, and growing**, stateless, keyless at
+agents: **238 transforms + 16 named chain recipes, and growing**, stateless, keyless at
 30 requests/minute. Every response carries its own `sha256`. Every 400 carries the
 field, the expected format and an example — the error is the prompt that fixes the
 next call. And a surface we shipped this week, `/api/v1/router/apply`, takes a
@@ -382,7 +393,7 @@ construit le deuxième mot.
 Le premier mot, on sait ce qu'il coûte : on l'a chiffré.
 
 [mechacut.studio](https://mechacut.studio) est une suite de transforms
-déterministes pour agents : **237 transforms + 12 recettes-chaînes nommées, et ça grandit**,
+déterministes pour agents : **238 transforms + 16 recettes-chaînes nommées, et ça grandit**,
 sans état, 30 requêtes/minute sans clé. Chaque réponse porte son propre
 `sha256`. Chaque 400 porte le champ, le format attendu et un exemple —
 l'erreur est le prompt qui répare l'appel suivant. Et une surface sortie cette
