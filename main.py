@@ -340,6 +340,7 @@ import toolcallkit
 import partialkit
 import copycheckkit
 import basispointskit
+import vatnetkit
 import settlementkit
 import cliffkit
 import payscalekit
@@ -442,7 +443,7 @@ def record_miss(path: str, kind: str) -> None:
 
 app = FastAPI(
     title="MechaCut",
-    version="1.81.0",
+    version="1.82.0",
     # Agent-first surface: the docs endpoints are fingerprintable extra doors
     # and the contract is already public at /openapi.json.
     docs_url=None,
@@ -6995,6 +6996,35 @@ def api_basis_points(req: BasisPointsRequest):
     return err if err else body
 
 
+# -------------------------------------- bundle 168: money vat-net-gross
+
+class VatNetGrossRequest(BaseModel):
+    amount: Union[int, float, str]
+    rate: Union[int, float, str]
+    direction: str
+
+
+def run_vat_net_gross(args: dict):
+    if args.get("amount") is None or args.get("rate") is None \
+            or args.get("direction") is None:
+        return None, bad_request(
+            [{"field": "amount/rate/direction",
+              "message": "amount, rate and direction are required"}],
+            "invalid_input")
+    try:
+        out = vatnetkit.vat_net_gross(args["amount"], args["rate"],
+                                      args["direction"])
+    except vatnetkit.VatNetError as e:
+        return None, bad_request([{"field": e.field, "message": e.message}])
+    return out, None
+
+
+@app.post("/api/v1/money/vat-net-gross")
+def api_vat_net_gross(req: VatNetGrossRequest):
+    body, err = run_vat_net_gross(req.model_dump())
+    return err if err else body
+
+
 # -------------------------------------- bundle 14: extraction (capped)
 
 class ExtractFactsRequest(BaseModel):
@@ -9873,6 +9903,7 @@ TOOL_RUN = {
            "check_partial": run_check_partial,
            "money_copycheck": run_money_copy_check,
            "money_basispoints": run_basis_points,
+           "money_vatnetgross": run_vat_net_gross,
            "extract_facts": run_extract_facts,
            "recipe_facts": run_recipe_facts,
            "intent_card": run_intent_card,
@@ -13305,6 +13336,31 @@ MCP_TOOLS = [
                 "from_unit": {"type": "string"},
                 "to_rate": {"type": ["number", "string"]},
                 "to_unit": {"type": "string"},
+            },
+        },
+    },
+    {
+        "name": "money_vatnetgross",
+        "description": (
+            "Net-vs-gross VAT reversal and the multiplication trap "
+            "named. A model reads '120 includes 20% VAT' and computes "
+            "120 × 0.8 = 96 (subtracts 20% of the gross), when the "
+            "rate applies to the NET: gross = net × (1 + rate/100), "
+            "so net = 120 / 1.2 = 100. Renders BOTH directions on "
+            "exact Decimal (gross_to_net / net_to_gross), and on a "
+            "gross-to-net call also returns wrong_multiply (the "
+            "×(1−rate) lie) and wrong_gap (the named shortfall) so "
+            "the error cannot pass silently. No LLM, no network, no "
+            "clock. Free."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "required": ["amount", "rate", "direction"],
+            "properties": {
+                "amount": {"type": ["number", "string"]},
+                "rate": {"type": ["number", "string"]},
+                "direction": {"type": "string",
+                              "enum": ["gross_to_net", "net_to_gross"]},
             },
         },
     },

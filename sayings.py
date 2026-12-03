@@ -671,6 +671,13 @@ SAY = {
               "échelle de taux, ou sépare un écart en points vs en % relatif",
         "pt": "25 pontos-base são 0,25% — nunca 25%. converta qualquer escala "
               "de taxa, ou separe uma variação em pontos vs em % relativo"},
+    "/api/v1/money/vat-net-gross": {
+        "en": "120 with 20% VAT — the net is 100, never 96. reverse "
+              "net↔gross, and see the ×(1−rate) trap named and counted",
+        "fr": "120 € TTC à 20 % — le HT est 100, jamais 96. retourne "
+              "HT↔TTC, et montre le piège ×(1−taux) nommé et chiffré",
+        "pt": "120 com 20% de imposto — o líquido é 100, nunca 96. reverta "
+              "bruto↔líquido e veja a armadilha ×(1−taxa) nomeada e contada"},
     "/api/v1/deal/vat": {
         "en": "what's the VAT on $200 at 8.25%?",
         "fr": "quelle TVA sur 200 € HT à 20 % ?",

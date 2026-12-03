@@ -158,6 +158,13 @@ TABLE = (
      "0.25% 25bp point de base pour cent pourmille taux echelle "
      "conversion variation ecart relatif absolu difference puntos base "
      "taxa percentual conversao variacao percentual pontos percentuais"),
+    ("money_vatnetgross", "/api/v1/money/vat-net-gross", "numbers",
+     "net<->gross VAT reversal + the ×(1−rate) trap NAMED (120 TTC @20% "
+     "= 100 HT, never 96)",
+     "vat net gross reverse charge tva ht ttc hors taxe net excl tax "
+     "inclusive amount rate percent pour cent percentage imposto valor "
+     "sem exact divide multiply 1.2 0.8 reverse-charge decote ajoute "
+     "incluida imposto sobre o valor bruto liquido taxa porcentagem"),
     ("money_prorate", "/api/v1/money/prorate", "numbers",
      "proration with named basis and order",
      "money prorate split invoice tax period days fraction refund "
