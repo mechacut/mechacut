@@ -1,0 +1,30 @@
+{
+ "name": "recipe_consistency_check_pin",
+ "path": "/api/v1/recipe/consistency-check",
+ "body": {
+  "lines": [
+   {
+    "qty": "1",
+    "unit_price": "100.00",
+    "tax_rate": "20"
+   }
+  ],
+  "declared": {
+   "subtotal": "100.00",
+   "tax": "20.00",
+   "total": "120.00"
+  },
+  "claims": [
+   {
+    "claim": "120",
+    "op": "identity",
+    "inputs": [
+     {
+      "value": "120.00",
+      "step": "10"
+     }
+    ]
+   }
+  ]
+ }
+}

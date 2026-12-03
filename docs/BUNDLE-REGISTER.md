@@ -295,3 +295,23 @@ change, ce fichier ment — le corriger fait partie de la taxe.
   pour survivre aux redeploys ; sans volume, stored:false annonce la
   remise a zero. Zero ligne TABLE, zero octet manifest (marge 3
   preseree ; SKILL-MINI serre de 45 octets pour sa ligne, marge 46).
+
+- **167_hermes v1.81.0** : SERIE RECETTES — 4 SHIPPED, 1 RESTEE.
+  recipe_consistency_check (invoice_validate_totals x
+  rounded_figure_consistency : un dossier, un CONTRADICTED — les deux
+  bras, jamais l'un sans l'autre en 2 appels), recipe_payment_run
+  (apply + bilan mensuel, aucun nombre reinvente : « paid » est le mot
+  de la brique, pas « settled » — corrige a l'ancre live),
+  recipe_contact_verify (champ invalide = fait du dossier 200 nomme,
+  erreur de contrat = 400 propage ; postal sans pays refuse),
+  recipe_iso_bundle (UNE parse, date+semaine+ancrage ; meant_in sans
+  run_in refuse — nanobot #408 traverse la recette).
+  recipe_iban_ci RESTEE a la confrontation live, pas a l'opinion :
+  check_format ne connait PAS 'iban' (jeu ferme 400 lu) et
+  validate_iban fait deja casse/espaces/61 pays/BBAN/mod-97 — zero
+  capacite ajoutee, DUPLICATE-OF nomme. La recette ne vole pas le
+  vocabulaire de sa brique : 'semaine iso 53' reste a date/week
+  (b49) — tag de la recette degrade a dessein, consigne.
+  17 tests or ancores sur reponses LIVE (3 golds corriges par les
+  briques elles-memes : paid, NONE, W29-1). Pins mesures : 237/16/253,
+  mcp 242, golden 522, marge 500, suite 2834+2.

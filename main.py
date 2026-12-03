@@ -442,7 +442,7 @@ def record_miss(path: str, kind: str) -> None:
 
 app = FastAPI(
     title="MechaCut",
-    version="1.80.0",
+    version="1.81.0",
     # Agent-first surface: the docs endpoints are fingerprintable extra doors
     # and the contract is already public at /openapi.json.
     docs_url=None,
@@ -6337,6 +6337,265 @@ def api_rounded_consistency(req: RoundedConsistencyRequest):
     return err if err else body
 
 
+# ---------------- bundle 167_hermes: la serie recettes (4 composees)
+# Regles de la maison pour les recettes : elles ASSEMBLENT des briques
+# existantes via leurs run_* — jamais leur propre mathématique ; un
+# 400 de brique de DONNEE (check_failed : la valeur est invalide,
+# c'est un fait du dossier) devient un verdict de champ ; un 400 de
+# CONTRAT (invalid_input : l'appelant s'est trompe d'usage) se propage
+# tel quel, remediation comprise.
+
+class RecipeConsistencyCheckRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    lines: Optional[List[Dict[str, Any]]] = None
+    declared: Optional[Dict[str, Any]] = None
+    tax_mode: Optional[str] = None
+    currency: Optional[str] = None
+    claims: Optional[List[Dict[str, Any]]] = None
+
+
+def _sub_verdict(out: dict):
+    # extrait du JSON d'une erreur de brique; None si absent
+    try:
+        body = json.loads(out.body)
+        return body
+    except Exception:
+        return None
+
+
+def run_recipe_consistency_check(args: dict):
+    req = RecipeConsistencyCheckRequest(**args)
+    if req.lines is None and not req.claims:
+        return None, bad_request(
+            [{"field": "lines",
+              "message": "give the invoice arms (lines + declared) or "
+                         "claims — this recipe exists to run BOTH in one "
+                         "call; with neither there is nothing to check"}],
+            tool="recipe_consistency_check")
+    if req.lines is not None and req.declared is None:
+        return None, bad_request(
+            [{"field": "declared",
+              "message": "lines without declared totals cannot be "
+                         "checked for internal contradiction — pass the "
+                         "totals the document itself claims"}],
+            tool="recipe_consistency_check")
+    out: dict = {"checks_run": 0}
+    contradicted = []
+    if req.lines is not None:
+        sub = {"lines": req.lines, "declared": req.declared}
+        if req.tax_mode:
+            sub["tax_mode"] = req.tax_mode
+        if req.currency:
+            sub["currency"] = req.currency
+        t, err = run_invoice_validate_totals(sub)
+        if err is not None:
+            return None, err
+        out["totals"] = {k: t.get(k) for k in
+                         ("verdict", "rounding", "subtotal_source",
+                          "tax_mode", "checks") if k in t}
+        contradicted.append(t.get("verdict") == "CONTRADICTED")
+        out["checks_run"] += 1
+    if req.claims:
+        cres = []
+        for cl in req.claims:
+            o, e = run_rounded_figure_consistency(cl)
+            if e is not None:
+                return None, e
+            cres.append({k: o.get(k) for k in
+                         ("claim", "op", "verdict", "gap", "contact",
+                          "interval") if k in o})
+            contradicted.append(o.get("verdict") == "contradicted")
+        out["claims"] = cres
+        out["checks_run"] += len(cres)
+    out["verdict"] = "CONTRADICTED" if any(contradicted) else "CONSISTENT"
+    out["sha256"] = canon(out)
+    return out, None
+
+
+class RecipePaymentRunRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    invoices: List[Dict[str, Any]]
+    payments: List[Dict[str, Any]]
+    opening_balance: Optional[str] = None
+
+
+def run_recipe_payment_run(args: dict):
+    req = RecipePaymentRunRequest(**args)
+    if not req.payments:
+        return None, bad_request(
+            [{"field": "payments",
+              "message": "a payment run with zero payments is a balance "
+                         "sheet, not a run — pass the payments"}],
+            tool="recipe_payment_run")
+    a, err = run_ledger_apply_payments({"invoices": req.invoices,
+                                        "payments": req.payments})
+    if err is not None:
+        return None, err
+    entries = [{"date": p["date"], "amount": p["amount"]}
+               for p in req.payments]
+    s, err = run_ledger_summary({"entries": entries,
+                                 "opening_balance": req.opening_balance
+                                 or "0.00"})
+    if err is not None:
+        return None, err
+    out = {"allocation": {k: a[k] for k in ("invoices", "payments")
+                          if k in a},
+           "summary": {k: s[k] for k in ("months", "months_emitted",
+                                         "opening_balance") if k in s},
+           "verdict": "APPLIED",
+           "note": ("the run states what the ledger says after applying: "
+                    "allocation per invoice, month balance — the recipe "
+                    "invents no number the bricks did not emit")}
+    out["sha256"] = canon(out)
+    return out, None
+
+
+class RecipeContactVerifyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    postal: Optional[str] = None
+    country: Optional[str] = None
+    default_country: Optional[str] = None
+
+
+def _field_verdict(runner, sub_args, value_field):
+    """200 -> la reponse de la brique ; 400 check_failed -> {valid:
+    False, reason} (fait du dossier) ; tout autre 400 -> propagate."""
+    o, e = runner(sub_args)
+    if e is None:
+        o = dict(o)
+        o.pop("sha256", None)
+        return o, None
+    body = _sub_verdict(e)
+    if isinstance(body, dict) and body.get("error") == "check_failed":
+        msgs = [er.get("message", "") for er in body.get("errors", [])]
+        return {"valid": False, "reason": msgs[0] if msgs else
+                "check failed"}, None
+    return None, e
+
+
+def run_recipe_contact_verify(args: dict):
+    req = RecipeContactVerifyRequest(**args)
+    if not any((req.email, req.phone, req.postal)):
+        return None, bad_request(
+            [{"field": "email",
+              "message": "verify at least one of email/phone/postal — "
+                         "an empty contact card proves nothing"}],
+            tool="recipe_contact_verify")
+    if req.postal and not req.country:
+        return None, bad_request(
+            [{"field": "country",
+              "message": "a postal code is only valid AGAINST a country: "
+                         "75001 is a street number elsewhere — name the "
+                         "country or drop the postal check"}],
+            tool="recipe_contact_verify")
+    out: dict = {}
+    bad = []
+    if req.email:
+        v, e = _field_verdict(run_validate_email, {"email": req.email},
+                              "email")
+        if e is not None:
+            return None, e
+        out["email"] = v
+        bad.append(v.get("valid") is False)
+    if req.phone:
+        sub = {"phone": req.phone}
+        if req.default_country:
+            sub["default_country"] = req.default_country
+        v, e = _field_verdict(run_validate_phone, sub, "phone")
+        if e is not None:
+            return None, e
+        out["phone"] = v
+        bad.append(v.get("valid") is False)
+    if req.postal:
+        v, e = _field_verdict(run_validate_postal,
+                              {"code": req.postal,
+                               "country": req.country}, "postal")
+        if e is not None:
+            return None, e
+        out["postal"] = v
+        bad.append(v.get("valid") is False)
+    out["verdict"] = "INVALID-FIELDS" if any(bad) else "ALL-VALID"
+    out["sha256"] = canon(out)
+    return out, None
+
+
+class RecipeIsoBundleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str
+    prefer: Optional[str] = None
+    meant_in: Optional[str] = None
+    run_in: Optional[str] = None
+
+
+def run_recipe_iso_bundle(args: dict):
+    req = RecipeIsoBundleRequest(**args)
+    d, err = run_date_parse({"text": req.text,
+                             **({"prefer": req.prefer}
+                                if req.prefer else {})})
+    if err is not None:
+        return None, err
+    if not d.get("date"):
+        return None, bad_request(
+            [{"field": "text",
+              "message": "the brick parsed no calendar date — no bundle "
+                         "is emitted on a non-date"}],
+            tool="recipe_iso_bundle")
+    w, err = run_date_week({"date": d["date"]})
+    if err is not None:
+        return None, err
+    out = {"date": d["date"],
+           "source_parse": {k: d.get(k) for k in
+                            ("iso", "weekday", "iso_week", "naive",
+                             "source", "ambiguity") if k in d},
+           "week": {k: w.get(k) for k in ("mode", "date", "weekday",
+                                          "iso") if k in w}}
+    if req.meant_in:
+        if not req.run_in:
+            return None, bad_request(
+                [{"field": "run_in",
+                  "message": "meant_in without run_in is a half-anchored "
+                             "instant: the anchor brick refuses to guess "
+                             "the machine's zone (nanobot #408) — and so "
+                             "does the recipe"}],
+                tool="recipe_iso_bundle")
+        a, err = run_date_tz_anchor({"stamp": req.text,
+                                     "meant_in": req.meant_in,
+                                     "run_in": req.run_in})
+        if err is not None:
+            return None, err
+        out["anchor"] = {k: a.get(k) for k in ("stamp", "stamp_kind",
+                                               "meant_in", "verdict")
+                         if k in a}
+    out["sha256"] = canon(out)
+    return out, None
+
+
+@app.post("/api/v1/recipe/consistency-check")
+def api_recipe_consistency_check(req: RecipeConsistencyCheckRequest):
+    body, err = run_recipe_consistency_check(req.model_dump())
+    return err if err else body
+
+
+@app.post("/api/v1/recipe/payment-run")
+def api_recipe_payment_run(req: RecipePaymentRunRequest):
+    body, err = run_recipe_payment_run(req.model_dump())
+    return err if err else body
+
+
+@app.post("/api/v1/recipe/contact-verify")
+def api_recipe_contact_verify(req: RecipeContactVerifyRequest):
+    body, err = run_recipe_contact_verify(req.model_dump())
+    return err if err else body
+
+
+@app.post("/api/v1/recipe/iso-bundle")
+def api_recipe_iso_bundle(req: RecipeIsoBundleRequest):
+    body, err = run_recipe_iso_bundle(req.model_dump())
+    return err if err else body
+
+
 # --------------------------------------------- bundle 7.1: text tools
 
 class TextCountRequest(BaseModel):
@@ -7886,6 +8145,52 @@ def agent_manifest(response: Response):
 
 
 RECIPE_SPECS = [
+    {"name": "recipe_consistency_check",
+     "description": "One call: invoice arms (lines + declared totals) AND/OR "
+                    "prose claims -> totals verdict + interval verdicts + "
+                    "one overall CONTRADICTED/CONSISTENT. Composes "
+                    "invoice_validate_totals + "
+                    "rounded_figure_consistency; neither alone sees the "
+                    "other's contradictions. Free.",
+     "inputSchema": {"type": "object", "properties": {
+         "lines": {"type": "array"},
+         "declared": {"type": "object"},
+         "tax_mode": {"type": "string"},
+         "currency": {"type": "string"},
+         "claims": {"type": "array", "items": {"type": "object"}}}}},
+    {"name": "recipe_payment_run",
+     "description": "One call: invoices + payments -> allocation per "
+                    "invoice AND month-by-month balance in one answer "
+                    "(ledger_apply_payments + ledger_summary; two calls, "
+                    "one verdict, no re-computation). Free.",
+     "inputSchema": {"type": "object", "required": ["invoices",
+                                                    "payments"],
+                     "properties": {"invoices": {"type": "array"},
+                                    "payments": {"type": "array"},
+                                    "opening_balance":
+                                        {"type": "string"}}}},
+    {"name": "recipe_contact_verify",
+     "description": "One call: a contact card (email / phone / "
+                    "postal+country) -> per-field verdicts, a bad field "
+                    "never kills the call (check_failed becomes a named "
+                    "field fact), the caller's own misuse still 400s. "
+                    "Free.",
+     "inputSchema": {"type": "object", "properties": {
+         "email": {"type": "string"},
+         "phone": {"type": "string"},
+         "postal": {"type": "string"},
+         "country": {"type": "string"},
+         "default_country": {"type": "string"}}}},
+    {"name": "recipe_iso_bundle",
+     "description": "One call: a date said in prose -> calendar date + "
+                    "ISO week bundle from a SINGLE parse (date_parse + "
+                    "date_week + optional date_tz_anchor, meant_in and "
+                    "run_in both named, never guessed). Free.",
+     "inputSchema": {"type": "object", "required": ["text"],
+                     "properties": {"text": {"type": "string"},
+                                    "prefer": {"type": "string"},
+                                    "meant_in": {"type": "string"},
+                                    "run_in": {"type": "string"}}}},
     {"name": "recipe_clean_table",
      "description": "One call: dirty CSV -> fix -> types -> dedupe -> "
                     "typed unique rows (GET /api/v1/recipes). Free.",
@@ -9486,6 +9791,10 @@ TOOL_RUN = {
            "weighted_mean_exact": run_weighted_mean_exact,
            "utc_tt_offset_named_table": run_utc_tt_offset_named_table,
            "rounded_figure_consistency": run_rounded_figure_consistency,
+           "recipe_consistency_check": run_recipe_consistency_check,
+           "recipe_payment_run": run_recipe_payment_run,
+           "recipe_contact_verify": run_recipe_contact_verify,
+           "recipe_iso_bundle": run_recipe_iso_bundle,
            "stats_chi2": run_stats_chi2,
            "benford_digit_test": run_benford_digit_test,
            "date_julian_gregorian": run_date_julian_gregorian,
@@ -12310,6 +12619,46 @@ MCP_TOOLS = [
                   "difference", "percent_change"]},
              "inputs": {"type": "array", "items": {"type": "object"}}},
              "required": ["claim", "op", "inputs"]}},
+        {"name": "recipe_consistency_check",
+         "description": "Facture + assertions prose en un seul POST: "
+                        "invoice_validate_totals ET rounded_figure_"
+                        "consistency composés — verdict global CONTRADICTED/"
+                        "CONSISTENT, les contradictions internes seulement, "
+                        "jamais l'intention.",
+         "inputSchema": {"type": "object", "properties": {
+             "lines": {"type": "array"}, "declared": {"type": "object"},
+             "tax_mode": {"type": "string"},
+             "currency": {"type": "string"},
+             "claims": {"type": "array"}}}},
+        {"name": "recipe_payment_run",
+         "description": "Rune de paiements en un appel: allocation par "
+                        "facture (ledger_apply_payments) + bilan mensuel "
+                        "(ledger_summary), aucun nombre réinventé.",
+         "inputSchema": {"type": "object", "required": ["invoices",
+                                                        "payments"],
+                         "properties": {"invoices": {"type": "array"},
+                                        "payments": {"type": "array"},
+                                        "opening_balance":
+                                            {"type": "string"}}}},
+        {"name": "recipe_contact_verify",
+         "description": "Carte de contact vérifiée en un appel: email + "
+                        "téléphone E.164 + postal contre pays. Un champ "
+                        "mauvais ne tue pas l'appel: verdict par champ, "
+                        "raison nommée.",
+         "inputSchema": {"type": "object", "properties": {
+             "email": {"type": "string"}, "phone": {"type": "string"},
+             "postal": {"type": "string"}, "country": {"type": "string"},
+             "default_country": {"type": "string"}}}},
+        {"name": "recipe_iso_bundle",
+         "description": "Date en prose -> bundle: valeur calendaire + "
+                        "semaine ISO (+ ancrage tz si meant_in ET run_in "
+                        "nommés) depuis UNE seule parse. Ambiguïté "
+                        "propagée par nom, jamais tranchée.",
+         "inputSchema": {"type": "object", "required": ["text"],
+                         "properties": {"text": {"type": "string"},
+                                        "prefer": {"type": "string"},
+                                        "meant_in": {"type": "string"},
+                                        "run_in": {"type": "string"}}}},
     {
         "name": "text_mojibake",
         "description": (

@@ -6091,6 +6091,50 @@
   },
   {
    "body": {
+    "claims": [
+     {
+      "claim": "120",
+      "inputs": [
+       {
+        "step": "10",
+        "value": "120.00"
+       }
+      ],
+      "op": "identity"
+     }
+    ],
+    "declared": {
+     "subtotal": "100.00",
+     "tax": "20.00",
+     "total": "120.00"
+    },
+    "lines": [
+     {
+      "qty": "1",
+      "tax_rate": "20",
+      "unit_price": "100.00"
+     }
+    ]
+   },
+   "name": "recipe_consistency_check_pin",
+   "path": "/api/v1/recipe/consistency-check",
+   "sha256": "955ed989650a8415d02999c347db5274ec164c93e4f518f95c62bc7c228eb7e3",
+   "status": 200
+  },
+  {
+   "body": {
+    "country": "FR",
+    "email": "a.b+c@mechacut.studio",
+    "phone": "+33 6 12 34 56 78",
+    "postal": "75001"
+   },
+   "name": "recipe_contact_verify_pin",
+   "path": "/api/v1/recipe/contact-verify",
+   "sha256": "433b239754346f2f023dfcd4f1c10e7905754f4f37a85377990e59b2a8d75c9a",
+   "status": 200
+  },
+  {
+   "body": {
     "text": "INCIDENT 2026-11-18 14:05 UTC \u2014 checkout degraded. api-gateway p99 rose to 2140ms. 6.2% of requests timed out on https://api.pay.eu/v1/checkout; roll back scheduled 2026-11-19 03:00 UTC; SLA credit $4,300.00 (payments), $910.50 (search-api), retry window 2026-11-25, 12.5% retried, 3.1% dropped, ops@pay.eu notified, 1,842 failed checkouts."
    },
    "name": "recipe_facts_incident",
@@ -6121,6 +6165,37 @@
    "name": "recipe_invoice_fr",
    "path": "/api/v1/recipe/invoice",
    "sha256": "417deba32bc52a4385e0b29abfb4a7d56249e541a1ddaf14091546bfe435bd47",
+   "status": 200
+  },
+  {
+   "body": {
+    "text": "13 July 2026"
+   },
+   "name": "recipe_iso_bundle_pin",
+   "path": "/api/v1/recipe/iso-bundle",
+   "sha256": "95239f13f85ca2b1b03bb2b13cb362a7e826941192222081c15527295950da1c",
+   "status": 200
+  },
+  {
+   "body": {
+    "invoices": [
+     {
+      "amount": "100.00",
+      "due": "2026-01-15",
+      "id": "F1"
+     }
+    ],
+    "payments": [
+     {
+      "amount": "40.00",
+      "date": "2026-02-03",
+      "id": "P1"
+     }
+    ]
+   },
+   "name": "recipe_payment_run_pin",
+   "path": "/api/v1/recipe/payment-run",
+   "sha256": "c1093691a949b2b4b7857cca80e829a6eceb8ef6b6fd5c0690da9df36e51303f",
    "status": 200
   },
   {

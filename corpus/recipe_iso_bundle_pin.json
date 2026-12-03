@@ -1,0 +1,7 @@
+{
+ "name": "recipe_iso_bundle_pin",
+ "path": "/api/v1/recipe/iso-bundle",
+ "body": {
+  "text": "13 July 2026"
+ }
+}

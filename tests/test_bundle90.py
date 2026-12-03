@@ -53,7 +53,7 @@ def _p(body):
     return r.status_code, r.json()
 
 
-ORDER = ["http_ratelimit", "number_words_pair", "date_window", "date_deemed", "text_fold_report", "text_novel_words", "address_parse", "date_civil", "money_tip", "money_split", "date_slash_ambiguity", "stats_rate_ci", "pdf_provenance", "text_mojibake", "text_claimsweep", "doi_name_equivalence", "xbrl_decimals_calc_consistency", "fx_cross_named_direction", "fx_quote_cross", "seat_allocation", "erc20_raw_units", "eu_vat_rate_table", "json_canonical_rfc8785", "date_julian_gregorian", "sec_due_date_rule_0_3", "standings_tiebreak_named", "cvss_base_score", "ecb_target_reference_day", "ecb_rates_history", "pep440_sort", "spdx_expression", "display_eei_eu", "energy_class_eu", "series_date_order", "weighted_mean_exact", "sec_13f_value_unit", "marc008_date_range", "lcc_main_class", "wayback_timestamp", "warc_payload_digest", "pdf_pdfa_claim", "scholarly_preprint_id", "date_edtf_interval", "date_interval_within", "date_partial", "rounded_figure_consistency", "theory_fit_sigma", "els_scan_expected", "benford_digit_test", "stats_chi2_critical", "eu_ccd_apr_annex", "stats_chi2_gof", "swhid_compute", "forge_repo_url_equivalence", "utc_tt_offset_named_table", "shadow_length_sun_elevation", "euro_legacy_convert", "price_index_adjust", "public_domain_status", "geodesic_wgs84_inverse", "horizon_hidden_height", "median_time_past", "easter_computus", "maya_long_count", "astro_precess_equatorial", "units_freq_wavelength", "bigear_snr_decode", "refs_biblio_scan", "foia_sheet_audit", "money_split_basket", "semver_satisfies", "pdf_provenance_audit", "recipe_biblio_verify", "recipe_invoice_due", "recipe_provenance_report", "recipe_consistency_check", "recipe_payment_run", "recipe_verify_roundtrip", "recipe_contact_verify", "recipe_deadline_stack", "recipe_iso_bundle", "recipe_iban_ci", "recipe_json_repair_canonical", "recipe_loan_timeline", "recipe_settle_round", "recipe_web_audit", "recipe_csv_repair", "recipe_ics_roundtrip"]
+ORDER = ['http_ratelimit', 'number_words_pair', 'date_window', 'date_deemed', 'text_fold_report', 'text_novel_words', 'address_parse', 'date_civil', 'money_tip', 'money_split', 'date_slash_ambiguity', 'stats_rate_ci', 'pdf_provenance', 'text_mojibake', 'text_claimsweep', 'doi_name_equivalence', 'xbrl_decimals_calc_consistency', 'fx_cross_named_direction', 'fx_quote_cross', 'seat_allocation', 'erc20_raw_units', 'eu_vat_rate_table', 'json_canonical_rfc8785', 'date_julian_gregorian', 'sec_due_date_rule_0_3', 'standings_tiebreak_named', 'cvss_base_score', 'ecb_target_reference_day', 'ecb_rates_history', 'pep440_sort', 'spdx_expression', 'display_eei_eu', 'energy_class_eu', 'series_date_order', 'weighted_mean_exact', 'sec_13f_value_unit', 'marc008_date_range', 'lcc_main_class', 'wayback_timestamp', 'warc_payload_digest', 'pdf_pdfa_claim', 'scholarly_preprint_id', 'date_edtf_interval', 'date_interval_within', 'date_partial', 'rounded_figure_consistency', 'theory_fit_sigma', 'els_scan_expected', 'benford_digit_test', 'stats_chi2_critical', 'eu_ccd_apr_annex', 'stats_chi2_gof', 'swhid_compute', 'forge_repo_url_equivalence', 'utc_tt_offset_named_table', 'shadow_length_sun_elevation', 'euro_legacy_convert', 'price_index_adjust', 'public_domain_status', 'geodesic_wgs84_inverse', 'horizon_hidden_height', 'median_time_past', 'easter_computus', 'maya_long_count', 'astro_precess_equatorial', 'units_freq_wavelength', 'bigear_snr_decode', 'refs_biblio_scan', 'foia_sheet_audit', 'money_split_basket', 'semver_satisfies', 'pdf_provenance_audit', 'recipe_biblio_verify', 'recipe_invoice_due', 'recipe_provenance_report', 'recipe_consistency_check', 'recipe_payment_run', 'recipe_verify_roundtrip', 'recipe_contact_verify', 'recipe_deadline_stack', 'recipe_iso_bundle', 'recipe_iban_ci', 'recipe_json_repair_canonical', 'recipe_loan_timeline', 'recipe_settle_round', 'recipe_web_audit', 'recipe_csv_repair', 'recipe_ics_roundtrip', 'mecha_scientific_calc']
 
 
 def test_l1_listed_in_file_order_with_said_dates():
@@ -71,8 +71,8 @@ def test_l1_listed_in_file_order_with_said_dates():
     # pdf_provenance, text_mojibake shipped + text_claimsweep d'abord en-banc puis SHIPPED 27-11 (127_hermes). Pin aligne sur le fichier ;
     # date_civil/address_parse flips accepted->shipped (outils reels
     # dans le manifest, le statut mentait). Pin aligne sur le fichier.
-    assert b["counts"]["status"] == {'proposed': 0, 'shipped': 51, 'accepted': 9, 'en-banc': 1, 'refuse': 27}  # regenerated 01-12 (88 rows)
-    assert b["counts"]["total"] == 88  # regenerated 01-12
+    assert b["counts"]["status"] == {'proposed': 0, 'shipped': 59, 'accepted': 1, 'en-banc': 1, 'refuse': 28}  # regenerated 01-12 (88 rows)
+    assert b["counts"]["total"] == 89  # +4 shipped +1 refuse flips 167 (03-12)
     for e in b["entries"]:
         assert len(e["arrival"]) == 10 and e["arrival"][4] == "-"
     assert b["registry"] == "docs/proposals/registry.jsonl"
@@ -80,8 +80,8 @@ def test_l1_listed_in_file_order_with_said_dates():
 
 def test_l2_latest_is_a_window_not_a_promise():
     s, b = _q({"latest": 3})
-    assert [e["name"] for e in b["entries"]] == ['recipe_web_audit', 'recipe_csv_repair', 'recipe_ics_roundtrip']
-    assert b["counts"] == {"shown": 3, "total": 88}
+    assert [e["name"] for e in b["entries"]] == ['recipe_csv_repair', 'recipe_ics_roundtrip', 'mecha_scientific_calc']
+    assert b["counts"] == {"shown": 3, "total": 89}
     s, b = _q({"latest": 64})
     assert [e["name"] for e in b["entries"]] == ORDER[-64:]  # clamp 64 = les 64 derniers
     s, b = _q({"latest": 65})
@@ -99,7 +99,7 @@ def test_l3_search_one_named_proposal():
 def test_l4_refused_carries_the_why_and_the_empty_is_a_fact():
     s, b = _q({"status": "refuse"})
     assert s == 200 and b["verdict"] == "FILTERED"
-    assert [e["name"] for e in b["entries"]] == ['money_split', 'fx_quote_cross', 'json_canonical_rfc8785', 'sec_due_date_rule_0_3', 'ecb_target_reference_day', 'ecb_rates_history', 'sec_13f_value_unit', 'lcc_main_class', 'wayback_timestamp', 'pdf_pdfa_claim', 'scholarly_preprint_id', 'date_partial', 'theory_fit_sigma', 'els_scan_expected', 'eu_ccd_apr_annex', 'forge_repo_url_equivalence', 'price_index_adjust', 'public_domain_status', 'median_time_past', 'recipe_verify_roundtrip', 'recipe_deadline_stack', 'recipe_json_repair_canonical', 'recipe_loan_timeline', 'recipe_settle_round', 'recipe_web_audit', 'recipe_csv_repair', 'recipe_ics_roundtrip']
+    assert [e["name"] for e in b["entries"]] == ['money_split', 'fx_quote_cross', 'json_canonical_rfc8785', 'sec_due_date_rule_0_3', 'ecb_target_reference_day', 'ecb_rates_history', 'sec_13f_value_unit', 'lcc_main_class', 'wayback_timestamp', 'pdf_pdfa_claim', 'scholarly_preprint_id', 'date_partial', 'theory_fit_sigma', 'els_scan_expected', 'eu_ccd_apr_annex', 'forge_repo_url_equivalence', 'price_index_adjust', 'public_domain_status', 'median_time_past', 'recipe_verify_roundtrip', 'recipe_deadline_stack', 'recipe_iban_ci', 'recipe_json_repair_canonical', 'recipe_loan_timeline', 'recipe_settle_round', 'recipe_web_audit', 'recipe_csv_repair', 'recipe_ics_roundtrip']
     assert "sha256" in next(e["reason"] for e in b["entries"] if e["name"]=='money_split')
     s, b = _q({"status": "en-banc"})
     assert [e["name"] for e in b["entries"]] == ["money_tip"]  # text_claimsweep shipped (flip b127)
@@ -146,6 +146,6 @@ def test_b90_surfaces():
     # derniers montre desormais les recettes recentes (recipe_*), les
     # anciens noms (foia_sheet_audit, money_split_basket) sont sortis de la
     # fenetre — le fenetrage est une fenetre, pas une promesse.
-    assert "recipe_contact_verify" in page and "recipe_web_audit" in page and "recipe_ics_roundtrip" in page
+    assert all(n in page for n in ['recipe_web_audit', 'recipe_ics_roundtrip', 'recipe_iso_bundle'])
     assert "foia_sheet_audit" not in page
     assert "Dernières arrivées" in page or "Latest arrivals" in page

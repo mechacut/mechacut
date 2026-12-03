@@ -86,7 +86,7 @@ def test_skill_packs_partition_the_suite():
         ls = body.rstrip("\n").split("\n")
         assert ls[-1] == "# sha256=" + _sha("\n".join(ls[:-1]))
         seen += body.count("\n## ")
-    assert seen == len(routing.TABLE) == 249  # +money_basispoints bundle166 ; +check_partial bundle164 ; +recipe_provenance_report +recipe_biblio_verify +recipe_invoice_due ; +agent_toolcallboundary bundle161 ; +money_copycheck bundle165
+    assert seen == len(routing.TABLE) == 253  # +4 recettes 167_hermes  # +money_basispoints bundle166 ; +check_partial bundle164 ; +recipe_provenance_report +recipe_biblio_verify +recipe_invoice_due ; +agent_toolcallboundary bundle161 ; +money_copycheck bundle165
     # (23-11 bundle96) ; était 179 avec agent_mcpaudit (bundle92)
 
 
@@ -188,11 +188,10 @@ def test_recipes_registry():
     r = client.get("/api/v1/recipes")
     b = r.json()
     assert sorted(b["recipes"]) == ["biblio-verify", "clean-json",
-                                       "clean-table",
-                                       "data-trio", "facts", "invoice",
-                                       "invoice-due", "partage-reste",
-                                       "provenance-report",
-                                       "schedule", "shop-reste", "soldes2"]
+        "clean-table", "consistency-check", "contact-verify",
+        "data-trio", "facts", "invoice", "invoice-due",
+        "iso-bundle", "partage-reste", "payment-run",
+        "provenance-report", "schedule", "shop-reste", "soldes2"]
     # le registre vendait 4 lignes alors que le manifest promet 9 recettes
     # depuis des bundles — la liste est désormais DÉRIVÉE de RECIPE_SPECS,
     # plus de main.py énuméré à la main (consigné bundle86, 24-11)

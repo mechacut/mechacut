@@ -1,0 +1,20 @@
+{
+ "name": "recipe_payment_run_pin",
+ "path": "/api/v1/recipe/payment-run",
+ "body": {
+  "invoices": [
+   {
+    "id": "F1",
+    "amount": "100.00",
+    "due": "2026-01-15"
+   }
+  ],
+  "payments": [
+   {
+    "id": "P1",
+    "amount": "40.00",
+    "date": "2026-02-03"
+   }
+  ]
+ }
+}

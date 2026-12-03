@@ -908,6 +908,21 @@ TABLE = (
     ("eu_vat_rate_table", "/api/v1/vat/rates", "numbers",
      "taux de TVA officiel par pays, date et categorie (TEDB)",
      "vat tva tedb taux standard reduced super exempt country date member declare drift facture invoice commission union liste publiee"),
+    ("recipe_consistency_check", "/api/v1/recipe/consistency-check",
+     "checks",
+     "facture et assertions en un appel: verdict interne CONTRADICTED",
+     "consistency invoice totals claims tax contradiction coherent "
+     "verifier facture assertions"),
+    ("recipe_payment_run", "/api/v1/recipe/payment-run", "numbers",
+     "paiements: allocation par facture et bilan mensuel en un appel",
+     "payment run ledger allocation invoices balance mois reglement "
+     "suivi paiements solde"),
+    ("recipe_contact_verify", "/api/v1/recipe/contact-verify", "checks",
+     "carte contact: email + phone E.164 + postal contre pays",
+     "contact verify email phone postal country carte champ invalide"),
+    ("recipe_iso_bundle", "/api/v1/recipe/iso-bundle", "dates",
+     "date en prose: bundle calendaire complet (+ fuseau nommé)",
+     "bundle prose trio calendrier complet parse une seule fois"),
     ("series_date_order", "/api/v1/series/date-order", "dates",
      "timestamps + pas declare : doublons, retours, trous nommes",
      "serie heures epoch pas entier croissance doublons retours temps "
