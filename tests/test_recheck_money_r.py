@@ -43,7 +43,27 @@ def test_r1_math_calc_negative_floor_division_kept():
     assert code == 200 and body["value"] == "1", body
 
 
-# --------------------------------------------------------------- R2 euro_legacy
+def test_r1_math_calc_negative_big_integers_are_exact():
+    # Python-int ground truth: -(10**60+3)%7 == 3, (-(10**60+3))//10**59 == -11.
+    # The unary minus and abs must NOT round at ctx.prec=50.
+    for expr, expected in (("-(10**60+3)%7", "3"),
+                           ("(-(10**60+3))//10**59", "-11"),
+                           ("-(10**60)%7", "6")):
+        code, body = _post("/api/v1/math/calc", {"expr": expr})
+        assert code == 200, (expr, body)
+        assert body["value"] == expected, (expr, body)
+
+
+def test_r1_math_calc_zero_pow_negative_and_uncomputable_are_400():
+    # 0**-1 raised a raw ZeroDivisionError (500); round on an over-precise
+    # value raised InvalidOperation (500). Both must be a named 400.
+    code, body = _post("/api/v1/math/calc", {"expr": "0**-1"})
+    assert code == 400, body
+    code, body = _post("/api/v1/math/calc", {"expr": "round(10**60/7,5)"})
+    assert code == 400, body
+
+
+# --------------------------------------------------------------- R4 money_split
 def test_r2_euro_legacy_tiny_exponent_is_fast_400():
     code, body = _post("/api/v1/money/euro-legacy",
                        {"amount": "1e-999999999", "from": "DEM"})

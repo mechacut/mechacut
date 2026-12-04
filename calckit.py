@@ -124,6 +124,11 @@ def _ev(node, source):
     if isinstance(node, ast.UnaryOp):
         v = _ev(node.operand, source)
         if isinstance(node.op, ast.USub):
+            # Exact negation: Decimal.__neg__ rounds at ctx.prec for >50-digit
+            # integral values (it turns -(10**60+3) into -1.0000...E+60 and
+            # silently drops the +3). Go through int when exact.
+            if _integral(v):
+                return _exact_int(-int(v))
             return -v
         if isinstance(node.op, ast.UAdd):
             return v
@@ -150,6 +155,10 @@ def _ev(node, source):
             if args[0] < 0:
                 raise CalcError("sqrt of a negative — refused, no i")
             return args[0].sqrt()
+        # abs(): exact on integrals (Decimal.copy_abs() rounds at ctx.prec
+        # for >50-digit values, dropping low digits).
+        if _integral(args[0]):
+            return _exact_int(abs(int(args[0])))
         return abs(args[0])
     raise CalcError("expression language is closed: numbers, + - * / "
                     "// % ** ( ) round/sqrt/abs only")
@@ -172,7 +181,14 @@ def calc(expr, digits=None):
         raise CalcError("not a valid expression: %s" % e.msg)
     with localcontext() as ctx:
         ctx.prec = 50
-        value = _ev(tree, expr)
+        try:
+            value = _ev(tree, expr)
+        except ArithmeticError as e:
+            # 0**-1 -> ZeroDivisionError, round(x) on an over-precise value
+            # -> InvalidOperation; a 500 here would leak a raw crash instead
+            # of the named refusal the closed language promises.
+            raise CalcError("cannot compute %r exactly: %s"
+                            % (expr, e.__class__.__name__))
         norm_value = None
         if "round(" not in expr:
             # normalize INSIDE the raised context: outside it, normalize()
