@@ -91,3 +91,12 @@ def test_path_normalize_relative_never_climbs_above_start():
     assert d["path"] == "etc/passwd"
     d2 = edits.path_normalize("C:/foo", target_os="posix")
     assert d2["absolute"] is False
+
+
+# --- FAIL 9: text_chunk overlap covering the whole take must still advance ---
+
+def test_chunk_overlap_covering_budget_terminates():
+    d = context.text_chunk("Hi. Hi. Hi. This is a longer sentence indeed.",
+                           budget=10, overlap=9)
+    assert d["count"] >= 1
+    assert all(c["text"] for c in d["chunks"])
