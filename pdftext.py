@@ -547,6 +547,11 @@ def _pdf_date(s):
     if not (vals[1] <= 12 and vals[2] <= 31
             and vals[3] <= 23 and vals[4] <= 59 and vals[5] <= 60):
         return None
+    from datetime import date as _date
+    try:
+        _date(vals[0], vals[1], vals[2])   # Feb 29 on a non-leap year -> None
+    except ValueError:
+        return None
     iso = "%s-%s-%sT%s:%s:%s" % (y, mo, d, hh, mi, ss)
     rest = t[i:]
     if rest.startswith("Z"):
