@@ -50,6 +50,23 @@ def _num_text(source, node):
         raise CalcError("bad number %r" % t)
 
 
+def _integral(x):
+    """True quand x est un entier fini — test INDÉPENDANT de la précision
+    du contexte (un Decimal dont le coefficient dépasse 50 chiffres est
+    quand même un entier ; to_integral_value() l'arrondirait)."""
+    return x.is_finite() and x.as_tuple().exponent >= 0
+
+
+def _exact_int(v):
+    """Un int Python -> Decimal exact, refusant un entier trop grand pour
+    être rendu (évite de fabriquer un Decimal/string gigantesque)."""
+    if not isinstance(v, int):
+        return Decimal(v)
+    if v.bit_length() > 3322:  # ~1000 chiffres décimaux
+        raise CalcError("result over %d digits — refused" % MAX_DIGITS)
+    return Decimal(v)
+
+
 def _ev(node, source):
     if isinstance(node, ast.Expression):
         return _ev(node.body, source)
@@ -68,23 +85,40 @@ def _ev(node, source):
                 raise CalcError("fractional exponents refused")
             if abs(b) > MAX_EXP:
                 raise CalcError("exponent over %d refused" % MAX_EXP)
+            if _integral(a) and _integral(b):
+                # Exact integer power via Python int (a Decimal base over
+                # 50 significant digits is truncated at ctx.prec=50 during
+                # `a ** b`, which would silently corrupt big-integer math).
+                n = int(a) ** int(b)
+                if n.bit_length() > 3322:
+                    raise CalcError("result over %d digits — refused"
+                                    % MAX_DIGITS)
+                return Decimal(n)
             return a ** b
         if op in ("/", "//", "%") and b == 0:
             raise CalcError("division by zero — refused, not infinity")
         if op == "+":
-            return a + b
+            return a + b if not (_integral(a) and _integral(b)) \
+                else _exact_int(int(a) + int(b))
         if op == "-":
-            return a - b
+            return a - b if not (_integral(a) and _integral(b)) \
+                else _exact_int(int(a) - int(b))
         if op == "*":
-            return a * b
+            return a * b if not (_integral(a) and _integral(b)) \
+                else _exact_int(int(a) * int(b))
         if op == "/":
             return a / b
         if op == "//":
             # Python integer floor division: -7 // 2 == -4, while Decimal's
-            # `//` truncates toward zero (-3). Floor the exact quotient.
+            # `//` truncates toward zero (-3). For integral operands do it in
+            # exact int arithmetic (a Decimal division rounds at ctx.prec).
+            if _integral(a) and _integral(b):
+                return _exact_int(int(a) // int(b))
             return (a / b).to_integral_value(rounding=ROUND_FLOOR)
         # % is DEFINED from that floor quotient: a - floor(a/b) * b (Python
         # semantics, e.g. -7 % 4 == 1), never Decimal's sign-toward-dividend.
+        if _integral(a) and _integral(b):
+            return _exact_int(int(a) % int(b))
         q = (a / b).to_integral_value(rounding=ROUND_FLOOR)
         return a - q * b
     if isinstance(node, ast.UnaryOp):
