@@ -139,6 +139,8 @@ def test_age_end_of_month_days_extra_never_breaks():
         ("2000-01-31", "2000-02-29", 0, 1, 0),     # 31 jan -> 29 fév = 1 mois
         ("2000-01-31", "2000-03-01", 0, 1, 1),     # clamp fin de mois
         ("1999-03-01", "2000-02-29", 0, 11, 28),   # dernier jour d'un bissextile
+        ("2000-02-29", "2001-02-28", 1, 0, 0),     # anniversaire 29 fév en année non-bissextile (convention clampée)
+        ("1990-06-15", "2026-12-04", 36, 5, 19),   # le cas qui a révélé le bug
     ]
     for base, on, y, m, d in cases:
         r = client.post("/api/v1/date/calc",
