@@ -1210,6 +1210,13 @@ TABLE = (
      "one call: invoice amounts + the real due date under jurisdiction",
      "invoice due date payment echeance facture net jurisdiction "
      "deadline statutory roll weekend bgb échéance délai paiement"),
+    ("recipe_number_clean", "/api/v1/recipe/number-clean", "numbers",
+     "one call: messy localized number -> exact decimal -> rounded "
+     "significant figure -> target locale rendering, no transcription",
+     "clean tidy scrub a figure significant figure normalize a value "
+     "foreign fullwidth accounting spread number cell ready for "
+     "nettoyer ranger un chiffre chiffre significatif valeur propre "
+     "cellule feuille rapprochement"),
     ("recipe_facts", "/api/v1/recipe/facts", "extract",
      "one call: messy text -> sorted money/percent/date/url inventory + total",
      "extract all numbers dates amounts urls emails from text inventory "

@@ -7640,6 +7640,94 @@ def api_recipe_biblio_verify(req: RecipeBiblioVerifyRequest):
     return err if err else body
 
 
+# --------------------------------- recipe_number_clean (recette)
+# Recette numbers : un nombre sale et localisé (séparateurs, virgule
+# décimale, %, devise) -> décimal non ambigu -> arrondi (décimales ou
+# chiffres significatifs) -> rendu cible (locale/style). COMPOSE
+# num_parse (refuse l'ambiguïté, ne devine jamais le séparateur) +
+# num_round (Decimal exact, jamais binaire64) + num_format (table de
+# locales fermée). Un seul POST, zéro transcription du float
+# intermédiaire par l'appelant — le maillon que les modèles ratent
+# quand ils copient le 9.1875 au lieu de la fraction exacte.
+
+
+class RecipeNumberCleanRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str
+    prefer: Optional[Literal["decimal", "group"]] = None
+    places: Optional[int] = Field(default=None, ge=0, le=30)
+    significant: bool = False
+    mode: Literal["half_even", "half_up", "half_down", "ceil", "floor",
+                  "trunc", "up"] = "half_even"
+    locale: str = "en-US"
+    style: Literal["number", "currency", "percent"] = "number"
+    currency: Optional[str] = None
+    decimals: Optional[int] = None
+
+
+def run_recipe_number_clean(args: dict):
+    try:
+        req = RecipeNumberCleanRequest(**args)
+    except Exception as e:
+        return None, bad_request(_pyd_errors(e),
+                                 tool="recipe_number_clean")
+
+    # 1) num_parse : ambiguïté refusée par le nom, jamais devinée.
+    parsed, err = run_num_parse({"text": req.text, "prefer": req.prefer})
+    if err is not None or parsed is None:
+        return None, err if err is not None else bad_request(
+            [{"field": "text",
+              "message": "num_parse returned no body"}],
+            tool="recipe_number_clean")
+
+    # 2) num_round : de l'arrondi exact sur le décimal non ambigu.
+    if req.places is None:
+        # pas d'arrondi demandé : on garde la valeur parsee telle quelle.
+        round_value = parsed["decimal_string"]
+        round_out = None
+    else:
+        rounded, rerr = run_num_round({
+            "value": parsed["decimal_string"],
+            "places": req.places,
+            "mode": req.mode,
+            "significant": req.significant})
+        if rerr is not None or rounded is None:
+            return None, rerr if rerr is not None else bad_request(
+                [{"field": "places",
+                  "message": "num_round returned no body"}],
+                tool="recipe_number_clean")
+        round_value = rounded["result"]
+        round_out = rounded
+
+    # 3) num_format : rendu cible fermé (locale/style).
+    fmt, ferr = run_num_format({
+        "value": round_value,
+        "locale": req.locale,
+        "style": req.style,
+        "currency": req.currency,
+        "decimals": req.decimals})
+    if ferr is not None or fmt is None:
+        return None, ferr if ferr is not None else bad_request(
+            [{"field": "locale",
+              "message": "num_format returned no body"}],
+            tool="recipe_number_clean")
+
+    out = {"parsed": {"decimal_string": parsed["decimal_string"],
+                      "is_integer": parsed["is_integer"]},
+           "rounded": round_out,
+           "formatted": fmt["formatted"],
+           "locale": fmt["locale"],
+           "style": fmt["style"]}
+    out["sha256"] = canon(out)
+    return out, None
+
+
+@app.post("/api/v1/recipe/number-clean")
+def api_recipe_number_clean(req: RecipeNumberCleanRequest):
+    body, err = run_recipe_number_clean(req.model_dump())
+    return err if err else body
+
+
 class FicheRequest(BaseModel):
     slots: Optional[dict] = None
 
@@ -8444,6 +8532,37 @@ RECIPE_SPECS = [
                          "words_lang": {"type": "string",
                                         "enum": ["en", "fr", "pt"],
                                         "default": "fr"}}}},
+    {"name": "recipe_number_clean",
+     "description": "One call: a messy localized number (separators, "
+                    "decimal comma, %, currency) -> unambiguous decimal "
+                    "-> rounded (decimals OR significant figures) -> "
+                    "target locale/style rendering. Composes num_parse "
+                    "(refuses ambiguity, never guesses the separator) + "
+                    "num_round (exact Decimal) + num_format (closed "
+                    "locale table); the caller never transcribes the "
+                    "intermediate float. Free.",
+     "inputSchema": {"type": "object", "required": ["text"],
+                     "properties": {
+                         "text": {"type": "string"},
+                         "prefer": {"type": "string",
+                                    "enum": ["decimal", "group"]},
+                         "places": {"type": "integer",
+                                    "minimum": 0, "maximum": 30},
+                         "significant": {"type": "boolean",
+                                         "default": False},
+                         "mode": {"type": "string",
+                                  "enum": ["half_even", "half_up",
+                                           "half_down", "ceil", "floor",
+                                           "trunc", "up"],
+                                  "default": "half_even"},
+                         "locale": {"type": "string",
+                                    "default": "en-US"},
+                         "style": {"type": "string",
+                                   "enum": ["number", "currency",
+                                            "percent"],
+                                   "default": "number"},
+                         "currency": {"type": "string"},
+                         "decimals": {"type": "integer"}}}},
 ]
 def all_specs():
     # MCP_TOOLS is the literal list further down the module; recipes
@@ -10026,6 +10145,7 @@ TOOL_RUN = {
            "recipe_partage_reste": lambda a: _run_fiche("partage_reste", a),
            "recipe_soldes2": lambda a: _run_fiche("soldes2", a),
            "recipe_provenance_report": run_recipe_provenance_report,
+           "recipe_number_clean": run_recipe_number_clean,
            }
 
 # ---------------------------------------------------------------- MCP

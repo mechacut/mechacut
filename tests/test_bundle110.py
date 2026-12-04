@@ -403,7 +403,7 @@ def test_manifest_182_et_ligne_lu():
     # le meme nom) — le compteur lu reste le test : TABLE 193 -
     # recipes 9 = 184 transforms, compte a la main.
     # b113 relève : TABLE 194 - recipes 9 = 185 transforms, compte à la main.
-    assert "240 transforms + 16 recipes" in body  # +money_tip bundle170 ; +pdf_provenance_audit bundle169 ; +money_vatnetgross bundle168 ; 167_hermes : +4 recettes
+    assert "240 transforms + 17 recipes" in body  # +money_tip bundle170 ; +pdf_provenance_audit bundle169 ; +money_vatnetgross bundle168 ; 167_hermes : +4 recettes ; bundle172 : +recipe_number_clean
     assert "shop_soldes_lu /api/v1/shop/soldes-lu" in body  # b132: la gouttiere a paye l elagage ; b133: le label « free » est TOMBE de la ligne (eiquette pliee — la lecon b132 « la gouttiere est LUE » rejouee : cette assertion se SYNCHRONE ici, cap/paid restent nommes)
     assert len(body.encode("utf-8")) < 10240  # plafond 10 Kio porte 01-12 R1 (Vince)
 
