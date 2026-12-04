@@ -7,6 +7,7 @@ Ici la reponse EST la fraction (116/13 du rapport), la somme des poids
 est RENDUE (0.3+0.7 = 1, pas 0.9999999999999999), et l'affichage decimal
 n'est qu'un rendu NOMME (exact s'il est fini, arrondi sinon — dit).
 """
+from decimal import Decimal, localcontext
 from fractions import Fraction
 
 
@@ -63,7 +64,16 @@ def weighted_mean(values, weights):
         out["decimal"] = dec
         out["decimal_exact"] = True
     else:
-        out["decimal"] = str(float(fr))[:14]
+        # The exact value is a fraction whose decimal never terminates.
+        # float() would collapse big magnitudes ("3.33...e+19" cut at the
+        # 14-char mark) and lose the exponent. Render via Decimal at enough
+        # precision to keep the magnitude and ~14 significant digits, as a
+        # named rendering — never as the value.
+        with localcontext() as ctx:
+            ctx.prec = 30
+            dec = Decimal(fr.numerator) / Decimal(fr.denominator)
+        _sig = 14
+        out["decimal"] = format(dec, ".%de" % (_sig - 1))
         out["decimal_exact"] = False
         out["note"] = ("the exact answer is the fraction: the decimal "
                        "shown is a named rendering, not the value")

@@ -81,8 +81,8 @@ _UNIT_ALIASES = {
     "basispoints": "basis_point",
     "%": "percent", "percent": "percent", "pct": "percent",
     "fraction": "fraction", "frac": "fraction", "decimal": "fraction",
-    "per_mille": "permille", "permille": "permille", "permyriad": "permille",
-    "\u2030": "permille",
+    "per_mille": "permille", "permille": "permille", "permyriad": "basis_point",
+    "\u2030": "permille", "\u2031": "basis_point",
 }
 
 

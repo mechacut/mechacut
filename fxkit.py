@@ -46,7 +46,46 @@ def _frac_rate(value, field):
     if not _DEC.match(s) or Decimal(s) <= 0:
         raise FxError("rate must be a positive plain decimal string (the "
                       "quote 1 BASE = rate QUOTE): %r" % (value,), field)
-    return Fraction(Decimal(s))
+    # Parse the EXACT decimal digits, never through Decimal: a 60-digit
+    # rate would otherwise be rounded to the working precision before the
+    # last digit, silently moving a half-up tie.
+    return Fraction(s)
+
+
+def _round_frac(q, places, mode):
+    """Round a POSITIVE Fraction to `places` decimals via integer divmod.
+
+    Returns the scaled integer (value * 10**places). Immune to the Decimal
+    working precision: a 40-digit rate is never cut, so 10**40 does not
+    raise InvalidOperation and a 60-digit near-tie keeps its last digit.
+    """
+    scale = 10 ** places
+    num = q.numerator * scale
+    den = q.denominator
+    whole, rem = divmod(num, den)
+    if mode == "ceil":
+        if rem:
+            whole += 1
+    elif mode == "floor":
+        pass
+    elif mode == "half-even":
+        if 2 * rem > den or (2 * rem == den and (whole & 1)):
+            whole += 1
+    else:  # half-up
+        if 2 * rem >= den:
+            whole += 1
+    return whole
+
+
+def _fmt_scaled(q, places):
+    """Render a non-negative integer scaled by 10**places with exactly
+    `places` decimals (no exponent, trailing zeros kept)."""
+    if places == 0:
+        return str(q)
+    s = str(q)
+    if len(s) <= places:
+        s = "0" * (places + 1 - len(s)) + s
+    return s[:-places] + "." + s[-places:]
 
 
 def fx_cross(legs, want, places, mode="half-up"):
@@ -122,26 +161,20 @@ def fx_cross(legs, want, places, mode="half-up"):
                else "chain(%s)" % " x ".join(
                    nm if not inv else "inverse(%s)" % nm
                    for nm, inv in steps))
-    with localcontext() as ctx:
-        ctx.prec = 44
-        dec = (Decimal(frac.numerator) / Decimal(frac.denominator))
-        rate = str(dec.quantize(Decimal(1).scaleb(-n),
-                                rounding=_MODES[md]))
+    q_rate = _round_frac(frac, n, md)
+    rate = _fmt_scaled(q_rate, n)
     q_ccy = wb
     if q_ccy not in ISO_DECIMALS:
         raise FxError("quote currency %s is outside the house ISO-4217 "
                       "exponent table — minor_units would be invented, so "
                       "nothing is returned" % q_ccy, "want")
     qd = ISO_DECIMALS[q_ccy]
-    with localcontext() as ctx:
-        ctx.prec = 44
-        iso = (Decimal(frac.numerator) / Decimal(frac.denominator)) \
-            .quantize(Decimal(1).scaleb(-qd), rounding=ROUND_HALF_UP)
+    q_iso = _round_frac(frac, qd, "half-up")
     return {"rate": rate, "places": n, "mode": md,
             "path": path,
             "derived": derived,
             "want": "%s/%s" % (wa, wb),
             "exact_fraction": "%d/%d" % (frac.numerator, frac.denominator),
             "quote_ccy": q_ccy, "quote_decimals": qd,
-            "rate_iso": str(iso),
-            "minor_units": int(iso.scaleb(qd))}
+            "rate_iso": _fmt_scaled(q_iso, qd),
+            "minor_units": q_iso}

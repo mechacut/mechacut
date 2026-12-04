@@ -41,6 +41,7 @@ le transporteur PEUT, ne DOIT pas ; la route le DIT, ne choisit pas.
 
 import re
 from datetime import date
+from decimal import Decimal
 from fractions import Fraction
 
 _APPLIES_B = date(2027, 10, 23)   # Reg. (EU) 2026/2202, Art. 3
@@ -233,6 +234,14 @@ def _disp(fr):
     if fr.denominator == 1:
         return "%d" % fr
     return "%.2f" % float(fr)
+
+
+def _disp_distance(fr):
+    """The supplied distance, verbatim and exact — never rounded. Only money
+    amounts (compensation, reductions) go through `_disp`."""
+    if fr.denominator == 1:
+        return "%d" % fr
+    return format(Decimal(fr.numerator) / Decimal(fr.denominator), "f")
 
 
 def decide(args):
@@ -516,7 +525,7 @@ def decide(args):
 
     owed_display = "%s%s" % (symbol, _disp(owed))
     verdict = ("under %s, flight %s, %s km band %s, %s: %s%s" % (
-        table["id"], fd.isoformat(), _disp(d_km), band, event,
+        table["id"], fd.isoformat(), _disp_distance(d_km), band, event,
         owed_display,
         " — %d reduction option(s) the carrier MAY take" % len(reductions)
         if reductions else ""))
@@ -525,7 +534,7 @@ def decide(args):
         "regime": regime,
         "flight_date": fd.isoformat(),
         "event": event,
-        "distance_km": _disp(d_km),
+        "distance_km": _disp_distance(d_km),
         "band": {"letter": band, "cite": band_rule},
         "table": table,
         "threshold": threshold,

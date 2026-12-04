@@ -20,6 +20,7 @@ import base64
 import hashlib
 import re
 from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
+from fractions import Fraction
 
 _MODES = {"100644": "file", "100755": "executable", "120000": "symlink",
           "40000": "directory", "160000": "gitlink"}
@@ -137,6 +138,22 @@ EUR_LEGACY = {
 }
 
 
+def _round_fraction_half_up(q, places):
+    """Round a Fraction to `places` decimals, HALF-UP, via integer divmod.
+
+    Decimal division rounds at the working precision and re-rounds a long
+    decimal amount into a false tie (the true quotient 1.005 - 1e-40 must
+    stay 1.00, never 1.01). Integer divmod is exact at any length.
+    """
+    neg = q < 0
+    a = -q if neg else q
+    scale = 10 ** places
+    whole, rem = divmod(a.numerator * scale, a.denominator)
+    if 2 * rem >= a.denominator:
+        whole += 1
+    return -whole if neg else whole
+
+
 def euro_legacy_convert(amount, frm):
     code = str(frm or "").strip().upper()
     if code not in EUR_LEGACY:
@@ -146,15 +163,22 @@ def euro_legacy_convert(amount, frm):
             "outside the euro area were never fixed and are not "
             "invented here)" % (code or frm,), "from")
     rate, eff = EUR_LEGACY[code]
+    raw = str(amount).replace(",", ".")
     try:
-        amt = Decimal(str(amount).replace(",", "."))
+        amt = Decimal(raw)
     except InvalidOperation:
         raise ArchError("amount must be a plain decimal number as a "
                         "string, e.g. \"7388.68\"", "amount")
+    if not amt.is_finite():
+        raise ArchError("amount must be finite — NaN/Infinity is not "
+                        "a legacy amount to convert", "amount")
     exact = amt / Decimal(rate)
-    rounded = exact.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    cents = _round_fraction_half_up(Fraction(raw) / Fraction(rate), 2)
+    sign = "-" if cents < 0 else ""
+    ac = abs(cents)
+    rounded = "%s%d.%02d" % (sign, ac // 100, ac % 100)
     return {"eur_exact": str(exact),
-            "eur_rounded": str(rounded),
+            "eur_rounded": rounded,
             "rate": rate,
             "effective": eff,
             "rounding": "half-up 2dp (Reg 1103/97 art.5)",

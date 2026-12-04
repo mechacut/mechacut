@@ -8,7 +8,7 @@ documented rules, no heuristics that change with the wind.
 Same request -> same bytes. No LLM, no network, no state.
 """
 import base64
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 import re
 import unicodedata
 
@@ -71,7 +71,7 @@ _DEC = (("B", 1), ("kB", 10 ** 3), ("MB", 10 ** 6), ("GB", 10 ** 9),
 def num_human(value, kind, style=None):
     try:
         n = Decimal(str(value).strip())
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, InvalidOperation):
         raise MicroError("value must be numeric")
     # F10 (audit Cursor 04-12): float collapsait 2**53+1 et tronquait
     # 1.9s en silence. La duree est comptee en Decimal entier, la
@@ -95,16 +95,25 @@ def num_human(value, kind, style=None):
         return {"human": sign + " ".join(parts), "kind": kind,
                 "total_seconds": int(n)}
     if kind == "bytes":
-        n = float(value)  # F10: l'echelle reste flottante, seule la
-                          # duree exigeait l'entier exact
+        # A byte count must stay EXACT: float() collapses 2**53+1 back onto
+        # 2**53 (both render "8 PiB", same sha256). Count on the integer and
+        # refuse the collapsed range instead of rounding two sizes together.
+        if n != n.to_integral_value():
+            raise MicroError(
+                "bytes wants a whole count, got a fraction: %r" % value)
+        count = int(n)
+        if abs(count) > 2 ** 53:
+            raise MicroError(
+                "byte counts above 2**53 are refused — a float would "
+                "collapse 2**53+1 onto 2**53; split the count upstream")
         binary = style != "decimal"
         table = _UNITS if binary else _DEC
         chosen = table[0]
         for u, size in table:
-            if abs(n) >= size:
+            if abs(count) >= size:
                 chosen = (u, size)
         u, size = chosen
-        q = n / size
+        q = count / size
         human = ("%d %s" % (q, u)) if q == int(q) \
             else ("%.2f %s" % (q, u))
         return {"human": human, "kind": kind, "unit": u,

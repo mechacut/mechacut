@@ -8,7 +8,7 @@ from decimal import Decimal, localcontext, ROUND_HALF_EVEN, ROUND_HALF_UP, ROUND
     ROUND_FLOOR, ROUND_DOWN
 import re
 
-from numfmt import _dec  # shared value -> Decimal coercion (raises NumberError)
+from numfmt import _dec, NumberError  # shared value -> Decimal coercion (raises NumberError)
 from dates import parse_date, DateError
 
 _MODES = {
@@ -22,7 +22,13 @@ class MoneyError(Exception):
 
 
 def _d(s):
-    return _dec(s)
+    try:
+        return _dec(s)
+    except NumberError as e:
+        # A bargain on the input (NaN, Infinity, a locale-grouped string, an
+        # empty total) is a data error, not a crash: every run_* handler in
+        # the suite catches MoneyError and turns it into a named 400.
+        raise MoneyError(str(e))
 
 
 def money_prorate(amount, cycle_start, cycle_end, service_start, service_end,
@@ -35,9 +41,10 @@ def money_prorate(amount, cycle_start, cycle_end, service_start, service_end,
       prorated = amount * covered_days / cycle_days
 
     cycle_days counts days from cycle_start to cycle_end, inclusive of both
-    ends when `inclusive` (the default); service window clamped to the cycle
-    when `clamp` (else days outside simply don't count). covered_days uses
-    the same inclusiveness. Exact fraction reported before rounding.
+    ends when `inclusive` (the default); the service window is always
+    intersected with the cycle, so days outside the cycle never count
+    (an entirely out-of-cycle window yields zero covered days). covered_days
+    uses the same inclusiveness. Exact fraction reported before rounding.
 
     CONVENTIONS (bundle 119) -- the rent-proration fight published in
     full: r/personalfinance 9sqw2j (two formulas in ONE thread:
@@ -108,10 +115,11 @@ def money_prorate(amount, cycle_start, cycle_end, service_start, service_end,
     cycle_days = (ce_d - cs_d).days + span
     if cycle_days <= 0:
         raise MoneyError("cycle spans zero days")
-    lo, hi = (ss_d, se_d)
-    if clamp:
-        lo = max(lo, cs_d)
-        hi = min(hi, ce_d)
+    # The service window is ALWAYS intersected with the cycle: a day outside
+    # the cycle never counts, with or without `clamp`. A window entirely
+    # outside the cycle yields zero covered days, never its raw length.
+    lo = max(ss_d, cs_d)
+    hi = min(se_d, ce_d)
     covered = (hi - lo).days + span
     if covered < 0:
         covered = 0
@@ -241,13 +249,19 @@ def money_split(total, participants, mode="remainder_order"):
     """Split `total` among participants deterministically to the cent:
     equal share floor + the leftover cents handed out by the closed rule.
 
-    mode "remainder_order": leftover cents go to the first participants in
-    list order (stable, auditable — who got the extra cent is a function of
+    mode "remainder_order": leftover cents go to the participants with the
+    LARGEST fractional remainder, ties broken by list order (stable, and
+    inspectable — who got the extra cent is a function of the remainder and
     position, not of hashing luck).
     participants: list of names, OR list of {name, weight?} — weights split
-    proportionally, floor to places, remainder by order.
+    proportionally, floor to places, largest-remainder hand-out.
     """
     amt = _d(total)
+    # Round the total to whole cents HALF-UP once at the boundary: a
+    # sub-cent total (10.015) is a malformed money amount — it becomes the
+    # 10.02 the participants actually split, so nothing leaks and the
+    # assigned + unassigned == total identity holds.
+    amt = amt.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     if not isinstance(participants, list) or not participants:
         raise MoneyError("participants must be a non-empty list")
     names, weights = [], []
@@ -275,9 +289,7 @@ def money_split(total, participants, mode="remainder_order"):
     cents = amt * 100
     raw = [cents * w / total_w for w in weights]
     floors = [r.quantize(Decimal(1), rounding=ROUND_FLOOR) for r in raw]
-    leftover = int(cents.quantize(Decimal("0.01"),
-                                  rounding=ROUND_HALF_EVEN)
-                   - sum(floors))
+    leftover = int(cents - sum(floors))
     if leftover < 0:
         leftover = 0
     # hand out leftover cents by fractional part desc, ties by order

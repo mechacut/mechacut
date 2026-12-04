@@ -56,17 +56,23 @@ class VatNetError(Exception):
 def _dec(raw, field):
     if isinstance(raw, bool):
         raise VatNetError(field, "value must be a number, not a boolean")
+    d = None
     if isinstance(raw, (int, float)):
-        return Decimal(str(raw))
-    if isinstance(raw, str):
+        d = Decimal(str(raw))
+    elif isinstance(raw, str):
         s = raw.strip()
         if not s:
             raise VatNetError(field, "value is empty")
         try:
-            return Decimal(s)
+            d = Decimal(s)
         except InvalidOperation:
             raise VatNetError(field, "value %r is not a plain number" % raw)
-    raise VatNetError(field, "value must be a number or numeric string")
+    else:
+        raise VatNetError(field, "value must be a number or numeric string")
+    if not d.is_finite():
+        raise VatNetError(field, "value must be finite — NaN/Infinity "
+                                 "are not a money amount or a tax rate")
+    return d
 
 
 def _resolve_direction(raw):

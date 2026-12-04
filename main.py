@@ -4047,11 +4047,16 @@ def run_amortize(args: dict):
 
 
 def run_interest(args: dict):
+    # Substitute 12 only when the field is ABSENT: an explicit 0 must reach
+    # the module and be refused (m < 1), never silently become 12.
+    cpy = args.get("compounds_per_year")
+    if cpy is None:
+        cpy = 12
     try:
         out = amortize.money_interest(args.get("principal"),
                                       args.get("annual_rate_pct"),
                                       args.get("years"),
-                                      args.get("compounds_per_year") or 12)
+                                      cpy)
     except amortize.MoneyError as e:
         return None, bad_request([{"field": "principal",
                                    "message": "interest: %s" % e}])

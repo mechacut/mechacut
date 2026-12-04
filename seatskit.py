@@ -103,6 +103,11 @@ def allocate(method, seats, votes, threshold=None):
             trace = ["%s/%s" % (k, d) for _, k, d in winners]
     else:
         total = sum(kept.values())
+        if total == 0:
+            raise SeatError(
+                "total vote is zero — no list has any votes, so a seat "
+                "cannot be allocated to nobody (refuse, never divide by a "
+                "zero quota)", "votes")
         quota = total / seats
         base = {k: int(kept[k] / quota) for k in kept}
         rem = sorted(((kept[k] - base[k] * quota, k) for k in sorted(kept)),

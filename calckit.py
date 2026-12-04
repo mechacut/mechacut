@@ -20,7 +20,7 @@ C'est le socle du catalogue de formules (catalogue de formules) : une formule
 """
 import ast
 import re
-from decimal import (Decimal, InvalidOperation, ROUND_HALF_UP,
+from decimal import (Decimal, InvalidOperation, ROUND_HALF_UP, ROUND_FLOOR,
                      localcontext)
 
 MAX_EXPR = 512
@@ -80,8 +80,13 @@ def _ev(node, source):
         if op == "/":
             return a / b
         if op == "//":
-            return a // b
-        return a % b
+            # Python integer floor division: -7 // 2 == -4, while Decimal's
+            # `//` truncates toward zero (-3). Floor the exact quotient.
+            return (a / b).to_integral_value(rounding=ROUND_FLOOR)
+        # % is DEFINED from that floor quotient: a - floor(a/b) * b (Python
+        # semantics, e.g. -7 % 4 == 1), never Decimal's sign-toward-dividend.
+        q = (a / b).to_integral_value(rounding=ROUND_FLOOR)
+        return a - q * b
     if isinstance(node, ast.UnaryOp):
         v = _ev(node.operand, source)
         if isinstance(node.op, ast.USub):
