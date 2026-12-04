@@ -214,6 +214,11 @@ def _esc(seg):
     return str(seg).replace("~", "~0").replace("/", "~1")
 
 
+# RFC 6901: an array index is "0" or a non-zero digit followed by digits —
+# a leading zero (e.g. "01") is NOT a valid index.
+_ARRAY_INDEX = re.compile(r"0|[1-9]\d*")
+
+
 def json_diff(a, b):
     """Structural diff: sorted list of {op, path, value|before/after}."""
 
@@ -276,7 +281,7 @@ def _get(doc, toks, idx, what):
         elif isinstance(cur, list):
             if k == "-":
                 raise PatchError(idx, "%s: cannot read '-'" % what)
-            if not k.isdigit():
+            if not _ARRAY_INDEX.fullmatch(k):
                 raise PatchError(idx, "%s: invalid array index: %s" % (what, k))
             i = int(k)
             if i >= len(cur):
@@ -299,7 +304,7 @@ def _insert(container, key, value, idx):
         if key == "-":
             container.append(value)
             return
-        if not key.isdigit():
+        if not _ARRAY_INDEX.fullmatch(key):
             raise PatchError(idx, "invalid array index: %s" % key)
         i = int(key)
         if i > len(container):
@@ -315,7 +320,7 @@ def _remove(container, key, idx):
             raise PatchError(idx, "key not found: %s" % key)
         return container.pop(key)
     if isinstance(container, list):
-        if not key.isdigit() or int(key) >= len(container):
+        if not _ARRAY_INDEX.fullmatch(key) or int(key) >= len(container):
             raise PatchError(idx, "invalid array index: %s" % key)
         return container.pop(int(key))
     raise PatchError(idx, "parent is not a container")
@@ -365,7 +370,7 @@ def json_patch(document, ops):
                         raise PatchError(idx, "key not found: %s" % key)
                     par[key] = copy.deepcopy(op["value"])
                 elif isinstance(par, list):
-                    if not key.isdigit() or int(key) >= len(par):
+                    if not _ARRAY_INDEX.fullmatch(key) or int(key) >= len(par):
                         raise PatchError(idx, "invalid array index: %s" % key)
                     par[int(key)] = copy.deepcopy(op["value"])
                 else:
@@ -375,15 +380,16 @@ def json_patch(document, ops):
             if not isinstance(src, str):
                 raise PatchError(idx, "%s requires a string 'from'" % kind)
             stoks = _tokens(src, idx)
-            if not stoks:
-                raise PatchError(idx, "cannot %s from the root" % kind)
-            if kind == "move" and (path == src or path.startswith(src + "/")):
-                raise PatchError(idx, "cannot move a location below itself")
-            val = _get(doc, stoks, idx, kind)
-            if kind == "copy":
-                val = copy.deepcopy(val)
-            else:
+            if kind == "move":
+                if not stoks:
+                    raise PatchError(idx, "cannot move from the root")
+                if path == src or path.startswith(src + "/"):
+                    raise PatchError(idx, "cannot move a location below itself")
                 val = _remove(_parent(doc, stoks, idx, kind), stoks[-1], idx)
+            else:
+                # RFC 6902: the empty pointer references the whole document.
+                val = copy.deepcopy(doc if not stoks
+                                    else _get(doc, stoks, idx, kind))
             if not toks:
                 doc = val
             else:

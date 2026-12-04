@@ -125,3 +125,17 @@ def test_check_url_ipv6_host_bracketed():
 def test_html_text_entity_decoded_once():
     assert htmltext.html_text("<p>&amp;</p>")["text"] == "&"
     assert htmltext.html_text("<p>&amp;amp;</p>")["text"] == "&amp;"
+
+
+# --- FAIL 13: json_patch — RFC 6901 array index, RFC 6902 copy from root ---
+
+def test_json_patch_array_index_no_leading_zero():
+    with pytest.raises(repair.PatchError):
+        repair.json_patch(["a", "b", "c"], [{"op": "add", "path": "/01",
+                                             "value": "z"}])
+
+
+def test_json_patch_copy_from_root():
+    assert repair.json_patch({"a": 1},
+                             [{"op": "copy", "from": "", "path": "/b"}]) \
+        == {"a": 1, "b": {"a": 1}}
