@@ -136,9 +136,22 @@ _SELECTOR_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 def _canonical_type(t):
     """True iff t is a canonical Solidity type for a selector: uint<M>
     / int<M> (8..256 step 8), bytes<M> (1..32), bytes, address, bool,
-    string, with optional array suffixes. Bare uint/int are NOT canonical
-    and are refused — the selector must hash a real type, not a guess."""
-    m = re.match(r"^([A-Za-z0-9]+)((?:\[\d*\])*)$", t)
+    string, with optional array suffixes — plus parenthesised tuples,
+    recursing on their components. Bare uint/int are NOT canonical and are
+    refused — the selector must hash a real type, not a guess."""
+    orig = t
+    # strip trailing array suffixes: [], [N] (one or more)
+    array_suffixes = 0
+    while re.search(r"\[\d*\]$", t):
+        t = t[:t.rfind("[")]
+        array_suffixes += 1
+    if t.startswith("("):
+        if not t.endswith(")"):
+            return False
+        inner = t[1:-1]
+        comps = [c for c in _split_top(inner) if c != ""]
+        return bool(comps) and all(_canonical_type(c) for c in comps)
+    m = re.match(r"^([A-Za-z0-9]+)$", t)
     if not m:
         return False
     base = m.group(1)
@@ -153,6 +166,28 @@ def _canonical_type(t):
         n = int(mb.group(1))
         return 1 <= n <= 32
     return base in ("address", "bool", "string", "bytes")
+
+
+def _split_top(s):
+    """Split an argument string on top-level commas only (a comma inside a
+    parenthesised tuple stays within its component)."""
+    parts, depth, cur = [], 0, []
+    for ch in s:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth < 0:
+                return None
+        if ch == "," and depth == 0:
+            parts.append("".join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+    if depth != 0:
+        return None
+    parts.append("".join(cur))
+    return parts
 
 
 def eth_selector(signature):
@@ -171,9 +206,11 @@ def eth_selector(signature):
     name, _, argstr = signature[:-1].partition("(")
     if not _SELECTOR_NAME.match(name):
         raise EthError("function name must be an identifier")
-    types = [t for t in argstr.split(",") if t != ""]
+    types = _split_top(argstr)
+    if types is None:
+        raise EthError("unbalanced parentheses in the type list")
     for t in types:
-        if not _canonical_type(t):
+        if t != "" and not _canonical_type(t):
             raise EthError("non-canonical type %r — Solidity selector "
                            "types are canonical (e.g. uint256, not uint)"
                            % t)
