@@ -536,6 +536,18 @@ def _pyd_errors(e):
              "expected": "a body this contract can parse"}]
 
 
+def _malformed_400(tool, field, e):
+    """F29: une entrée malformée qui glissait jusqu'à un 500 (TypeError,
+    decimal.InvalidOperation, AttributeError, OverflowError…) est refusée
+    PAR SON NOM, jamais un crash serveur."""
+    return None, bad_request(
+        [{"field": field,
+          "message": "%s: malformed input (%s: %s)"
+                     % (tool, type(e).__name__, str(e)[:160]),
+          "expected": "/tools/%s.json — field: %s" % (tool, field)}],
+        tool=tool)
+
+
 @app.exception_handler(RequestValidationError)
 async def _validation_handler(request: Request, exc: RequestValidationError):
     return bad_request(_pyd_errors(exc))
@@ -1155,6 +1167,8 @@ def run_table_pivot(args: dict):
                                        req.var_name, req.value_name)
     except (chart.ChartError, tables.TransformError) as e:
         return None, bad_request([{"field": "data", "message": str(e)}])
+    except Exception as e:
+        return _malformed_400("table_pivot", "data", e)
     return {"output": out, "sha256": canon(out)}, None
 
 
@@ -2512,6 +2526,8 @@ def run_agent_context_tax(args: dict):
         return None, bad_request(
             [{"field": e.field, "message": e.message,
               "expected": e.expected}])
+    except Exception as e:
+        return _malformed_400("agent_contexttax", "tools", e)
     out["sha256"] = canon(out)
     return out, None
 
@@ -2544,6 +2560,8 @@ def run_agent_cost_diff(args: dict):
         return None, bad_request(
             [{"field": e.field, "message": e.message,
               "expected": e.expected}])
+    except Exception as e:
+        return _malformed_400("agent_costdiff", "tools_before", e)
     out["sha256"] = canon(out)
     return out, None
 
@@ -2755,6 +2773,8 @@ def run_shop_discount_audit(args: dict):
         return None, bad_request(
             [{"field": e.field, "message": e.message,
               "expected": e.expected}])
+    except Exception as e:
+        return _malformed_400("shop_discount_audit", "history", e)
     out["sha256"] = canon(out)
     return out, None
 
@@ -2800,6 +2820,8 @@ def run_ledger_summary(args: dict):
               "expected": "date ISO YYYY-MM-DD; amount signed plain "
                           "decimal string at most 2 places; optional "
                           "opening_balance same form"}])
+    except Exception as e:
+        return _malformed_400("ledger_summary", "entries", e)
     out["sha256"] = canon(out)
     return out, None
 
@@ -2919,6 +2941,8 @@ def run_shop_pricedrop_refund(args: dict):
         return None, bad_request(
             [{"field": e.field, "message": e.message,
               "expected": e.expected}])
+    except Exception as e:
+        return _malformed_400("shop_pricedrop_refund", "purchase_date", e)
     out["sha256"] = canon(out)
     return out, None
 
@@ -3778,6 +3802,8 @@ def run_check_format(args: dict):
     except formatkit.FormatError as e:
         return None, bad_request([{"field": "formats",
                                    "message": "check/format: %s" % e}])
+    except Exception as e:
+        return _malformed_400("check_format", "payload", e)
     out["sha256"] = canon(out)
     return out, None
 
@@ -3802,6 +3828,8 @@ def run_money_columns(args: dict):
     except moneykit.MoneyError as e:
         return None, bad_request([{"field": "csv",
                                    "message": "money_columns: %s" % e}])
+    except Exception as e:
+        return _malformed_400("csv_money_columns", "csv", e)
     out["sha256"] = canon(out)
     return out, None
 
@@ -3966,6 +3994,8 @@ def run_rightsize(args: dict):
     except pngkit.PngError as e:
         return None, bad_request([{"field": "data_b64",
                                    "message": "rightsize: %s" % e}])
+    except Exception as e:
+        return _malformed_400("image_rightsize", "data_b64", e)
     res = {"source": {"width": img["w"], "height": img["h"],
                       "depth": img["depth"],
                       "channels": img["channels"]},
@@ -3994,6 +4024,8 @@ def run_doc_text(args: dict):
     except pdftext.PdfError as e:
         return None, bad_request([{"field": "pdf_b64",
                                    "message": "pdf: %s" % e}])
+    except Exception as e:
+        return _malformed_400("doc_text", "pdf_b64", e)
     pg = args.get("page")
     if pg is not None:
         if not isinstance(pg, int) or not 1 <= pg <= out["page_count"]:
@@ -4184,6 +4216,8 @@ def run_csv_diff(args: dict):
     except tables.TransformError as e:
         return None, bad_request([{"field": "left",
                                    "message": "diff: %s" % e}])
+    except Exception as e:
+        return _malformed_400("csv_diff", "key", e)
     out["sha256"] = canon(out)
     return out, None
 
@@ -4656,6 +4690,8 @@ def run_json_map(args: dict):
     except (micro.MicroError, TypeError) as e:
         return None, bad_request([{"field": "items",
                                    "message": "json/map: %s" % e}])
+    except Exception as e:
+        return _malformed_400("json_map", "items", e)
     out["sha256"] = canon(out)
     return out, None
 
@@ -5860,6 +5896,8 @@ def run_foia_sheet_audit(args: dict):
     except foiakit.FoiaKitError as e:
         return None, bad_request([{"field": e.field, "message": e.msg}],
                                  tool="foia_sheet_audit")
+    except Exception as e:
+        return _malformed_400("foia_sheet_audit", "lines", e)
     out["sha256"] = canon(out)
     return out, None
 
@@ -6083,6 +6121,8 @@ def run_display_eei_eu(args: dict):
     except energykit.EnergyError as e:
         return None, bad_request([{"field": e.field, "message": e.msg}],
                                  tool="display_eei_eu")
+    except Exception as e:
+        return _malformed_400("display_eei_eu", "power_w", e)
     out["sha256"] = canon(out)
     return out, None
 
@@ -6422,33 +6462,39 @@ class RecipePaymentRunRequest(BaseModel):
 
 
 def run_recipe_payment_run(args: dict):
-    req = RecipePaymentRunRequest(**args)
+    try:
+        req = RecipePaymentRunRequest(**args)
+    except Exception as e:
+        return _malformed_400("recipe_payment_run", "payments", e)
     if not req.payments:
         return None, bad_request(
             [{"field": "payments",
               "message": "a payment run with zero payments is a balance "
                          "sheet, not a run — pass the payments"}],
             tool="recipe_payment_run")
-    a, err = run_ledger_apply_payments({"invoices": req.invoices,
-                                        "payments": req.payments})
-    if err is not None:
-        return None, err
-    entries = [{"date": p["date"], "amount": p["amount"]}
-               for p in req.payments]
-    s, err = run_ledger_summary({"entries": entries,
-                                 "opening_balance": req.opening_balance
-                                 or "0.00"})
-    if err is not None:
-        return None, err
-    out = {"allocation": {k: a[k] for k in ("invoices", "payments")
-                          if k in a},
-           "summary": {k: s[k] for k in ("months", "months_emitted",
-                                         "opening_balance") if k in s},
-           "verdict": "APPLIED",
-           "note": ("the run states what the ledger says after applying: "
-                    "allocation per invoice, month balance — the recipe "
-                    "invents no number the bricks did not emit")}
-    out["sha256"] = canon(out)
+    try:
+        a, err = run_ledger_apply_payments({"invoices": req.invoices,
+                                            "payments": req.payments})
+        if err is not None:
+            return None, err
+        entries = [{"date": p["date"], "amount": p["amount"]}
+                   for p in req.payments]
+        s, err = run_ledger_summary({"entries": entries,
+                                     "opening_balance": req.opening_balance
+                                     or "0.00"})
+        if err is not None:
+            return None, err
+        out = {"allocation": {k: a[k] for k in ("invoices", "payments")
+                              if k in a},
+               "summary": {k: s[k] for k in ("months", "months_emitted",
+                                             "opening_balance") if k in s},
+               "verdict": "APPLIED",
+               "note": ("the run states what the ledger says after applying: "
+                        "allocation per invoice, month balance — the recipe "
+                        "invents no number the bricks did not emit")}
+        out["sha256"] = canon(out)
+    except Exception as e:
+        return _malformed_400("recipe_payment_run", "payments", e)
     return out, None
 
 
@@ -7282,13 +7328,14 @@ def run_recipe_invoice(args: dict):
         try:
             qty = Decimal(str(it.get("qty", 1)))
             price = Decimal(str(it.get("unit_price", 0)))
+            line = (qty * price).quantize(Decimal("0.01"),
+                                           rounding=ROUND_HALF_EVEN)
         except Exception:
             return None, bad_request(
                 [{"field": "line_items[%d]" % i,
-                  "message": "qty/unit_price must be numeric strings or "
-                             "numbers"}], "invalid_input")
-        line = (qty * price).quantize(Decimal("0.01"),
-                                       rounding=ROUND_HALF_EVEN)
+                  "message": "qty/unit_price must be finite numeric strings "
+                             "within the exact range (at most 28 digits)"}],
+                "invalid_input", tool="recipe_invoice")
         sub += line
         rows.append({"desc": str(it["desc"]), "qty": str(qty),
                      "unit_price": str(price), "line_total": str(line)})
@@ -7303,8 +7350,15 @@ def run_recipe_invoice(args: dict):
         return None, bad_request(
             [{"field": "vat_percent", "message": "numeric string"}],
             "invalid_input")
-    vat = (sub * vat_p / Decimal(100)).quantize(
-        Decimal("0.01"), rounding=ROUND_HALF_EVEN)
+    try:
+        vat = (sub * vat_p / Decimal(100)).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_EVEN)
+    except Exception:
+        return None, bad_request(
+            [{"field": "vat_percent",
+              "message": "vat_percent beyond the exact range (at most 28 "
+                         "significant digits)"}],
+            "invalid_input", tool="recipe_invoice")
     total = sub + vat
     spelled, err = run_number_spell({"value": str(total),
                                      "lang": args.get("words_lang", "fr"),
@@ -7351,16 +7405,20 @@ def run_recipe_schedule(args: dict):
     except dates.DateError as e:
         return None, bad_request(
             [{"field": "cron", "message": str(e)}], "invalid_input")
-    events = [{"summary": args.get("summary", "Appointment"),
-               "start": t["iso"],
-               "duration": "PT%dM" % int(args.get("duration_minutes", 60)),
-               "tz": args.get("timezone", "UTC")}
-              for t in runs["runs"]]
+    except Exception as e:
+        return _malformed_400("recipe_schedule", "cron", e)
     try:
+        events = [{"summary": args.get("summary", "Appointment"),
+                   "start": t["iso"],
+                   "duration": "PT%dM" % int(args.get("duration_minutes", 60)),
+                   "tz": args.get("timezone", "UTC")}
+                  for t in runs["runs"]]
         ics_text = dates.ics_generate(events)
     except dates.DateError as e:
         return None, bad_request(
             [{"field": "events", "message": str(e)}], "invalid_input")
+    except Exception as e:
+        return _malformed_400("recipe_schedule", "duration_minutes", e)
     out = {"expression": runs["expression"], "tz": runs["tz"],
            "occurrences": events, "ics": ics_text}
     out["sha256"] = canon(out)
@@ -8778,6 +8836,8 @@ def run_units_shoe_size(args: dict):
         return None, bad_request(
             [{"field": e.field, "message": e.message,
               "expected": e.expected}])
+    except Exception as e:
+        return _malformed_400("units_shoe_size", "foot_mm", e)
     out["sha256"] = canon(out)
     return out, None
 
@@ -8999,6 +9059,8 @@ def run_csv_excel_display(args: dict):
         return None, bad_request(
             [{"field": e.field, "message": str(e.message),
               "expected": e.expected}])
+    except Exception as e:
+        return _malformed_400("csv_excel_display", "value", e)
     out["sha256"] = canon(out)
     return out, None
 
@@ -9051,6 +9113,8 @@ def run_money_points(args: dict):
         return None, bad_request(
             [{"field": e.field, "message": str(e.message),
               "expected": e.expected}])
+    except Exception as e:
+        return _malformed_400("money_points", "routes", e)
     out["sha256"] = canon(out)
     return out, None
 
