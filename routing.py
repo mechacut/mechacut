@@ -399,6 +399,13 @@ TABLE = (
      "manquantes boucle "
      "paginacao paginas cursor ferramentas ausentes truncada "
      "incompleta laco"),
+    ("proposals_registry", "/api/v1/agent/proposals", "checks",
+     "the public registry of tool proposals: arrivals + the named bench "
+     "result, file-backed append-only, authoritative ?name= status check",
+     "proposal registry arrivals status shipped accepted refuse bench "
+     "receipt sha propose "
+     "proposition registre arrivees statut expedie accepte refuse recu "
+     "propostas registro chegadas status enviado aceito recusado"),
     ("json_bigint", "/api/v1/json/bigint", "repair",
      "which JSON integers lie past 2^53: exact binary64 bytes AND the "
      "JS print, per reader, collisions named, quote-patch on demand",
@@ -1227,7 +1234,8 @@ TABLE = (
      "created modified metadata audit document header sniff type de fichier "
      "signature provenca tipo arquivo assinatura procedencia"),
     ("recipe_biblio_verify", "/api/v1/recipe/biblio-verify", "extract",
-     "one call: raw bibliography -> parsed DOIs + existence flags",
+     "one call: raw bibliography -> parsed DOIs + syntax flags (existence "
+     "never claimed)",
      "bibliography references doi parse verify existence check citation "
      "biblio références vérifier existence identifiant citação conferir"),
     ("text_decode", "/api/v1/text/decode", "text",
@@ -1767,7 +1775,6 @@ def manifest_text(version):
                           ("%s %s" % (name, path) if t == "free"
                            else "%s %s %s" % (name, path, t)))
         return "\n".join(ls) + "\n"
-
     body = render(True, None)
     if len(body.encode()) > 8800:
         # b106 elagage MESURE (consigne b105 « le manifest a encore

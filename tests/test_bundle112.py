@@ -35,8 +35,9 @@ Vecteurs :
   V5 Noël 2026 : due vendredi 25-déc. FR facture RESTE au 25 (vide
      lu) ; FR lettre de change -> SAMEDI 26 (jour OUVRABLE, samedi
      compte — l'atterrissage n'est pas un workday) ; DE -> 28 ;
-     GB -> 29 (chaîne 26 samedi holiday par Schedule 1 + 28
-     substitut proclamé) ; settlement : settle 28, interest dès le
+     GB -> 27 (bank holiday seul : 25 Xmas, 26 Boxing Schedule 1 — le
+     dimanche 27 n'est PAS holiday, donc pas de roll au-delà, BFDA
+     s.1(4)) ; settlement : settle 28, interest dès le
      26 (directive 2011/7 art. 3, lu).
   V6 absorption : 2027-05-01 = samedi + fermeture TARGET : zéro jour
      de plus que le week-end, closing ABSORBÉE nommée ; DE -> 3.
@@ -153,9 +154,10 @@ def test_d1_noel_trois_etages_une_date():
     # due vendredi 25-déc-2026 : FR facture reste au 25 (VIDE LU) ;
     # FR lettre de change -> SAMEDI 26 (atterrissage OUVRABLE, pas
     # workday — com_l511_79 dit « premier jour ouvrable ») ; DE -> 28
-    # (§ 193 : 25 férié, 26 Sonnabend+férié, 27 dimanche) ; GB -> 29
-    # (25 Xmas, 26 Boxing par Schedule 1 même un samedi, 28 substitut
-    # proclamé — chaîne de DEUX jours fériés + week-end).
+    # (§ 193 : 25 férié, 26 Sonnabend+férié, 27 dimanche) ; GB -> 27
+    # (25 Xmas + 26 Boxing par Schedule 1 même un samedi ; le dimanche
+    # 27 n'est PAS un bank holiday — BFDA s.1(4) ne roule QUE les bank
+    # holidays, pas le week-end).
     base = dict(invoice_date="2026-11-25", terms="net 30")
     out = k.payment_due(**base, jurisdiction="fr")
     assert out["jurisdictions"]["fr"]["legal_due"] == "2026-12-25"
@@ -164,7 +166,7 @@ def test_d1_noel_trois_etages_une_date():
     assert lc["jurisdictions"]["fr"]["legal_due"] == "2026-12-26"
     assert lc["jurisdictions"]["fr"]["roll_rule"] == "com_l511_79"
     assert lc["jurisdictions"]["de"]["legal_due"] == "2026-12-28"
-    assert lc["jurisdictions"]["gb"]["legal_due"] == "2026-12-29"
+    assert lc["jurisdictions"]["gb"]["legal_due"] == "2026-12-27"
     # settlement sur la due APPLIQUÉE FR = 25-déc, fermé :
     s = out["settlement_target2"]
     assert s["settle_on"] == "2026-12-28"

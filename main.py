@@ -199,6 +199,7 @@ process keeps is the rate-limit window (IPs, one minute, in memory), the
 miss ledger (60 min, no payloads) and the payment-nonce replay set.
 """
 
+import asyncio
 import base64
 import difflib
 import hashlib
@@ -217,7 +218,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError, UnknownType
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 import chart
@@ -417,6 +418,7 @@ def _pick_lang(request: Request) -> str:
 
 RATE_LIMIT = 30  # requests per minute per IP
 MAX_BODY_BYTES = 5 * 1024 * 1024  # request bodies above this are refused (413)
+REQUEST_TIMEOUT_S = 15  # a hung transform (catastrophic regex) is cut, never an infinite hang
 HITS: Dict[str, deque] = {}
 
 # --- public misses ledger (anonymized, in-memory, nothing persisted) ---
@@ -551,6 +553,17 @@ async def _http_handler(request: Request, exc: StarletteHTTPException):
         exc.status_code, "http_error")
     return JSONResponse(status_code=exc.status_code,
                         content={"error": kind})
+
+
+@app.exception_handler(Exception)
+async def _uncaught_handler(request: Request, exc: Exception):
+    """No uncaught exception may leak as the plain-text 500 — the JSON
+    envelope is the same shape every refusal uses, and the path is named."""
+    return JSONResponse(
+        status_code=500,
+        content={"error": "internal_error",
+                 "message": "%s: %s" % (type(exc).__name__, exc),
+                 "path": request.url.path})
 
 
 @app.middleware("http")
@@ -754,6 +767,46 @@ async def browser_door(request: Request, call_next):
     return response
 
 
+def _payload_too_large():
+    """The 413 is built once: it carries the security headers too, so an
+    oversized upload is refused with the same hardening as a 200."""
+    resp = JSONResponse(
+        status_code=413,
+        content={"error": "payload_too_large",
+                 "field": "request body",
+                 "message": f"body over {MAX_BODY_BYTES} bytes",
+                 "expected": (f"Content-Length or streamed body <= "
+                              f"{MAX_BODY_BYTES}"),
+                 "repair": f"b64 payloads: source file max "
+                           f"{(MAX_BODY_BYTES - 32) * 3 // 4} bytes "
+                           "(base64 expands 4/3); batch: <=100 "
+                           "payloads; tier caps may bind earlier "
+                           "(free <=32 KB) — /tools/<name>.json "
+                           "states each."},
+    )
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("X-Frame-Options", "DENY")
+    resp.headers.setdefault("Referrer-Policy", "no-referrer")
+    return resp
+
+
+async def _read_body_capped(request: Request):
+    """Stream the body once, under MAX_BODY_BYTES, and cache it for the
+    route parser. Returns the body, or None when it crosses the cap —
+    so a chunked upload (no Content-Length) is refused the same way."""
+    if getattr(request, "_body", None) is not None:
+        return request._body
+    chunks, size = [], 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > MAX_BODY_BYTES:
+            return None
+        chunks.append(chunk)
+    body = b"".join(chunks)
+    request._body = body
+    return body
+
+
 @app.middleware("http")
 async def hardening(request: Request, call_next):
     """Outermost: oversized bodies never reach payment or route code, and
@@ -761,20 +814,20 @@ async def hardening(request: Request, call_next):
     if request.method in ("POST", "PUT", "PATCH"):
         cl = request.headers.get("content-length", "")
         if cl.isdigit() and int(cl) > MAX_BODY_BYTES:
-            return JSONResponse(
-                status_code=413,
-                content={"error": "payload_too_large",
-                         "field": "request body (Content-Length)",
-                         "message": f"body over {MAX_BODY_BYTES} bytes",
-                         "expected": f"Content-Length <= {MAX_BODY_BYTES}",
-                         "repair": f"b64 payloads: source file max "
-                                   f"{(MAX_BODY_BYTES - 32) * 3 // 4} bytes "
-                                   "(base64 expands 4/3); batch: <=100 "
-                                   "payloads; tier caps may bind earlier "
-                                   "(free <=32 KB) — /tools/<name>.json "
-                                   "states each."},
-            )
-    response = await call_next(request)
+            return _payload_too_large()
+        # chunked or absent Content-Length: cap the streamed body so an
+        # over-limit upload is a 413, not a downstream 400/500.
+        if await _read_body_capped(request) is None:
+            return _payload_too_large()
+    try:
+        response = await asyncio.wait_for(call_next(request),
+                                          timeout=REQUEST_TIMEOUT_S)
+    except asyncio.TimeoutError:
+        return JSONResponse(
+            status_code=504,
+            content={"error": "timeout",
+                     "path": request.url.path,
+                     "message": "request exceeded %ss" % REQUEST_TIMEOUT_S})
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
@@ -1893,7 +1946,7 @@ class AllowRuleModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
     subject: str
     action: str
-    allow: bool = True
+    allow: StrictBool = True
     max_amount: Optional[str] = None
     currencies: Optional[List[str]] = None
 
@@ -1911,7 +1964,7 @@ class CheckAllowlistRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     rules: List[AllowRuleModel]
     requests: List[AllowRequestModel]
-    default_deny: bool = True
+    default_deny: StrictBool = True
 
 
 def run_check_allowlist(args: dict):
@@ -2503,7 +2556,7 @@ def api_agent_mcp_surface(req: AgentMcpSurfaceRequest):
 class AgentContextTaxRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     tools: List[Dict[str, Any]]
-    window: Optional[int] = None
+    window: Optional[StrictInt] = None
     turns: Optional[int] = None
     input_per_mtok: Optional[str] = None
 
@@ -2534,7 +2587,7 @@ class AgentCostDiffRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     tools_before: List[Dict[str, Any]]
     tools_after: List[Dict[str, Any]]
-    window: Optional[int] = None
+    window: Optional[StrictInt] = None
     turns: Optional[int] = None
     input_per_mtok: Optional[str] = None
 
@@ -2567,7 +2620,7 @@ class AgentToolTrimRequest(BaseModel):
     tools: List[Dict[str, Any]]
     budget: Optional[int] = None
     budget_pct: Optional[int] = None
-    window: Optional[int] = None
+    window: Optional[StrictInt] = None
     keep: Optional[List[str]] = None
     usage: Optional[Dict[str, int]] = None
     turns: Optional[int] = None
@@ -2628,7 +2681,7 @@ def api_agent_tool_overlap(req: AgentToolOverlapRequest):
 class AgentMcpListCompleteRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     pages: List[Dict[str, Any]]
-    declared_count: Optional[int] = None
+    declared_count: Optional[StrictInt] = None
     declared_names: Optional[List[str]] = None
 
 
@@ -3474,8 +3527,9 @@ def run_net_ip(args: dict):
     except micro.MicroError as e:
         return None, bad_request([{"field": "value",
                                    "message": "net/ip: %s" % e,
-                                   "expected": "an IPv4/IPv6 address or "
-                                               "a CIDR block"}])
+                                   "expected": "an IPv4 or IPv6 address "
+                                               "(a CIDR block is "
+                                               "/api/v1/net/cidr)"}])
     out["sha256"] = canon(out)
     return out, None
 
@@ -6441,8 +6495,14 @@ def run_recipe_payment_run(args: dict):
                                         "payments": req.payments})
     if err is not None:
         return None, err
-    entries = [{"date": p["date"], "amount": p["amount"]}
-               for p in req.payments]
+    # the summary receives BOTH sides of the ledger: each invoice is an
+    # inflow (a receivable dated at its due), each payment the opposite
+    # sign (an outflow that settles it) — so the month chain closes on
+    # the open total, never on payments alone.
+    entries = [{"date": inv["due"], "amount": inv["amount"]}
+               for inv in a["invoices"]]
+    entries += [{"date": p["date"], "amount": "-" + p["amount"]}
+                for p in req.payments]
     s, err = run_ledger_summary({"entries": entries,
                                  "opening_balance": req.opening_balance
                                  or "0.00"})
@@ -7304,7 +7364,7 @@ class RecipeInvoiceRequest(BaseModel):
 
 
 def run_recipe_invoice(args: dict):
-    from decimal import Decimal, ROUND_HALF_EVEN
+    from decimal import Decimal, ROUND_HALF_UP
     items = args.get("line_items")
     if (not isinstance(items, list) or not items
             or len(items) > 200):
@@ -7329,7 +7389,7 @@ def run_recipe_invoice(args: dict):
                   "message": "qty/unit_price must be numeric strings or "
                              "numbers"}], "invalid_input")
         line = (qty * price).quantize(Decimal("0.01"),
-                                       rounding=ROUND_HALF_EVEN)
+                                       rounding=ROUND_HALF_UP)
         sub += line
         rows.append({"desc": str(it["desc"]), "qty": str(qty),
                      "unit_price": str(price), "line_total": str(line)})
@@ -7345,7 +7405,7 @@ def run_recipe_invoice(args: dict):
             [{"field": "vat_percent", "message": "numeric string"}],
             "invalid_input")
     vat = (sub * vat_p / Decimal(100)).quantize(
-        Decimal("0.01"), rounding=ROUND_HALF_EVEN)
+        Decimal("0.01"), rounding=ROUND_HALF_UP)
     total = sub + vat
     spelled, err = run_number_spell({"value": str(total),
                                      "lang": args.get("words_lang", "fr"),
@@ -7357,21 +7417,32 @@ def run_recipe_invoice(args: dict):
     if args.get("date"):
         due_days = int(args.get("due_days") or 0)
         try:
-            calc = dates.date_calc(
-                args["date"], "add",
-                {"duration": "%dd" % max(due_days, 0)})
+            if due_days < 0:
+                # date_calc's add grammar is non-negative; a negative
+                # term shifts the due date BACKWARD, never clamped to 0.
+                from datetime import date as _date, timedelta as _td
+                base = _date.fromisoformat(str(args["date"])[:10])
+                due = (base + _td(days=due_days)).isoformat()
+            else:
+                calc = dates.date_calc(
+                    args["date"], "add",
+                    {"duration": "%dd" % due_days})
+                due = calc.get("result")
         except OverflowError:
-            # D5 (audit Cursor 04-12): due_days astronomique sort du
-            # range civil — timedelta leve en ArithmeticError, la
-            # recette le dit sur due_days, jamais un 500 muet.
+            # due_days beyond the civil range raises in timedelta — the
+            # recipe says it ON the field, never a silent 500.
             return None, bad_request(
                 [{"field": "due_days",
                   "message": "due_days is outside the civil range this "
                              "tool can add"}], "invalid_input")
+        except ValueError:
+            return None, bad_request(
+                [{"field": "date",
+                  "message": "date must be a real YYYY-MM-DD calendar "
+                             "date"}], "invalid_input")
         except dates.DateError as e:
             return None, bad_request(
                 [{"field": "date", "message": str(e)}], "invalid_input")
-        due = calc.get("result")
     out = {"currency": args.get("currency", "EUR"), "items": rows,
            "subtotal": str(sub), "vat_percent": str(vat_p),
            "vat": str(vat), "total": str(total),
@@ -7393,6 +7464,13 @@ class RecipeScheduleRequest(BaseModel):
 
 
 def run_recipe_schedule(args: dict):
+    if not args.get("cron"):
+        return None, bad_request(
+            [{"field": "cron",
+              "message": "cron is required — a schedule without an "
+                         "expression is a wish, not a schedule",
+              "expected": "cron: a 5-field expression, e.g. '0 9 * * 1'"}],
+            "invalid_input", tool="recipe_schedule")
     try:
         runs = dates.cron_next(args["cron"], int(args.get("count", 6)),
                                args.get("start"), args.get("timezone",
@@ -7563,11 +7641,12 @@ def api_recipe_provenance_report(req: RecipeProvenanceReportRequest):
 # Recette (registre L73, contrat contract-recipe_biblio_verify.json) :
 # les papiers d'etudiants citent des DOI — le seul artefact verifiable est
 # l'identifiant. Une POST transforme une biblio brute en identifiants
-# parses avec leurs drapeaux d'existence, en COMPOSANT refs_biblio_scan
-# (parse le texte cite, ne fetche jamais) + check_refs (flag existence,
-# jamais resolution) + doi_name_equivalence (grammaire DOI §4.3, deja
-# mariee dans le record doikit). Jamais n'ingere le document, jamais ne
-# dit qui l'a ecrit. Detection d'identifiants, jamais d'auteurs.
+# parses avec leur statut SYNTAXE (jamais d'existence, jamais de
+# resolution au registre), en COMPOSANT refs_biblio_scan (parse le texte
+# cite + grammaire DOI §4.3 via doikit.parse_doi, ne fetche jamais).
+# L'existence vit AU REGISTRE NOMME, jamais conflatée ici. Jamais
+# n'ingere le document, jamais ne dit qui l'a ecrit. Detection
+# d'identifiants, jamais d'auteurs.
 
 _RBV_INFO = (
     "the recipe parses and normalizes the references it is given; it never "
@@ -7607,11 +7686,9 @@ def run_recipe_biblio_verify(args: dict):
         for d in one["ids"]:
             if d["kind"] != "doi":
                 continue
-            # compose check_refs : flagger que la citation porte bien
-            # CET identifiant (jamais resolu au registre — le statut
-            # « unchecked » dit l'absence de resolution, pas un verdict).
-            run_check_refs({"text": raw, "sources": [d["normalized"]],
-                            "kinds": ["urls", "numbers", "hex", "uuid"]})
+            # existence is NOT checked here — refs_biblio_scan already
+            # judged the DOI grammar (§4.3 via doikit.parse_doi); the
+            # existence flag lives with the name registry, never here.
             dois.append({"kind": "doi", "normalized": d["normalized"],
                          "valid": d["valid"]})
             if d.get("registrant_code") == "0000":
@@ -7832,9 +7909,30 @@ class CheckRedlinesRequest(BaseModel):
     rules: Dict[str, Any]
 
 
+# The same syntactic ReDoS guard the regex_test door uses (context.py): a
+# group already quantified and quantified again — (a+)+ — or four adjacent
+# quantified atoms. check_redlines runs caller regexes directly, so it must
+# refuse the catastrophic shapes BEFORE the C engine backtracks forever.
+_REDOS_NESTED = re.compile(r"\([^()]*[+*][^()]*\)[+*{]")
+_REDOS_ADJACENT = re.compile(
+    r"(?:(?:\\[dDwWsS]|\\[^\]]*\\]|[A-Za-z0-9.])[+*]){4}")
+
+
 def run_check_redlines(args: dict):
+    rules = args.get("rules")
+    if isinstance(rules, dict):
+        for r in (rules.get("forbid_regex") or []):
+            r = str(r)
+            if _REDOS_NESTED.search(r) or _REDOS_ADJACENT.search(r):
+                return None, bad_request(
+                    [{"field": "forbid_regex",
+                      "message": "pattern refused: nested or repeated "
+                                 "overlapping quantifiers (syntactic "
+                                 "guard, not a linear-time proof)",
+                      "expected": "a regex without catastrophic "
+                                  "backtracking"}], "invalid_input")
     try:
-        out = redlines.check_redlines(args.get("text"), args.get("rules"))
+        out = redlines.check_redlines(args.get("text"), rules)
     except ValueError as e:
         return None, bad_request([{"field": "rules",
                                    "message": str(e)}])
@@ -8060,6 +8158,12 @@ def run_text_escape(args: dict):
 
 
 def run_text_normalize(args: dict):
+    if not isinstance(args.get("text"), str):
+        return None, bad_request(
+            [{"field": "text",
+              "message": "text is required and must be a string",
+              "expected": "a string of Unicode text to normalize"}],
+            "invalid_input")
     try:
         out = micro.text_normalize(
             args["text"], args.get("form", "NFC"),
@@ -8420,9 +8524,10 @@ RECIPE_SPECS = [
                      "properties": {"blob": {"type": "string"}}}},
     {"name": "recipe_biblio_verify",
      "description": "One call: raw bibliography -> each reference's DOIs "
-                    "parsed + existence flags. Composes refs_biblio_scan "
-                    "+ check_refs; never fetches the document and never "
-                    "names an author. Free.",
+                    "parsed + syntax flags (existence is checked at the "
+                    "named registry, never claimed here). Composes "
+                    "refs_biblio_scan; never fetches the document and "
+                    "never names an author. Free.",
      "inputSchema": {"type": "object", "required": ["refs"],
                      "properties": {"refs": {"type": "array",
                                              "items": {"type":
@@ -9473,22 +9578,31 @@ def _normalize_clean_cell(v, rule, counters):
     jamais devinée cellule par cellule ; '25/12/...' est unambiguous
     et passe dans les deux règles."""
     import re as _re
+    from datetime import date as _date
     t = str(v).strip()
     m = _YMD_SLASH.match(t)
     if m:
         y, mo, d = (int(x) for x in m.groups())
-        if 1 <= mo <= 12 and 1 <= d <= 31:
-            counters["dates"] += 1
-            return "%04d-%02d-%02d" % (y, mo, d)
+        try:
+            dd = _date(y, mo, d)
+        except ValueError:
+            # 31/04 n'existe pas : la cellule est GARDÉE telle quelle,
+            # la date invalide est COMPTÉE, jamais ré-inventée.
+            counters["dates_invalid_kept"] += 1
+            return t
+        counters["dates"] += 1
+        return "%04d-%02d-%02d" % (dd.year, dd.month, dd.day)
     m = _DMY_SLASH.match(t)
     if m:
         a1, b1, y = (int(x) for x in m.groups())
         first, second = (a1, b1) if rule == "dmy" else (b1, a1)
-        if 1 <= second <= 12 and 1 <= first <= 31:
-            counters["dates"] += 1
-            return "%04d-%02d-%02d" % (y, second, first)
-        counters["dates_invalid_kept"] += 1
-        return t
+        try:
+            dd = _date(y, second, first)
+        except ValueError:
+            counters["dates_invalid_kept"] += 1
+            return t
+        counters["dates"] += 1
+        return "%04d-%02d-%02d" % (dd.year, dd.month, dd.day)
     if _GROUPS.match(t):
         counters["milliers"] += 1
         return t.replace(",", "")
@@ -9539,6 +9653,10 @@ def _recipe_clean_table(req):
     if counters["milliers"]:
         notes = notes + ["thousands_commas_stripped:%d"
                          % counters["milliers"]]
+    if counters["dates_invalid_kept"]:
+        notes = notes + ["dates_invalid_kept:%d (cell kept as-is — a date "
+                         "not on the calendar is never re-invented)"
+                         % counters["dates_invalid_kept"]]
     out, err = run_csv_types({"csv": fixed})
     if err:
         return None, err
@@ -9564,7 +9682,9 @@ def _recipe_clean_json(req):
     if err:
         return None, err
     value, repairs = out["output"], out["repairs"]
-    out, err = run_json_canonical({"input": value, "style": req.style})
+    out, err = run_json_canonical({"input": value,
+                                   "style": getattr(req, "style",
+                                                    "minified")})
     if err:
         return None, err
     body = {"recipe": "clean-json",
@@ -9729,8 +9849,9 @@ def run_pipeline(args: dict):
             return None, bad_request(
                 [{"field": "steps[%d].tool" % i,
                   "message": "unknown tool %r" % step.tool,
-                  "expected": "one of the 53 tool names "
-                              "(GET /agent/manifest)"}],
+                  "expected": "one of the %d tool names "
+                              "(GET /agent/manifest)"
+                              % len(routing.TABLE)}],
                 "pipeline_failed")
         try:
             subbed = _subst(step.args, results, i)
@@ -9742,7 +9863,19 @@ def run_pipeline(args: dict):
         guard = _pipeline_payment_guard(i, step, subbed)
         if guard is not None:
             return None, guard
-        body, err = runner(subbed)
+        try:
+            body, err = runner(subbed)
+        except Exception as e:
+            # a tool that RAISES (missing key, bad type) is a 400 with the
+            # step named, never a bare 500 — the pipeline is the caller's
+            # assembler, so its failures carry the step index.
+            return None, bad_request(
+                [{"field": "steps[%d].args" % i,
+                  "message": "tool %r failed: %s" % (step.tool, e),
+                  "expected": "arguments the tool accepts"}],
+                "pipeline_failed",
+                extra={"step": i, "tool": step.tool,
+                       "chain": [t.tool for t in req.steps]})
         if err is not None:
             content = json.loads(err.body)
             content["step"] = i
@@ -9803,6 +9936,7 @@ TOOL_RUN = {
            "num_round": run_num_round,
            "units_convert": run_units_convert,
            "money_prorate": run_money_prorate,
+           "money_aging": run_money_aging,
            "money_split": run_money_split,
            "money_split_basket": run_money_split_basket,
            "money_settle": run_money_settle,
@@ -17058,6 +17192,13 @@ MCP_TOOLS = [
 ]
 
 
+# b-REC (couche livraison) : align MCP_TOOLS == TOOL_RUN == TABLE. Les
+# recettes absentes de la liste litterale y sont rejointes depuis
+# RECIPE_SPECS (celles deja presentes ne sont pas dupliquees).
+_MCP_NAMES = {t["name"] for t in MCP_TOOLS}
+MCP_TOOLS += [sp for sp in RECIPE_SPECS if sp["name"] not in _MCP_NAMES]
+
+
 @app.get("/mcp")
 def mcp_info():
     return {
@@ -17447,7 +17588,7 @@ def index(request: Request):
             "/api/v1/router/plan": "POST texte -> prescribed fiche + slots + transport rule, each entry cited to a published bench line; never guesses (free)",
             "/api/v1/router/apply": "POST texte -> closed-grammar match: the server extracts verbatim slots and RUNS the fiche, zero LM calls; else named refusal + fill-in prompt (free)",
             "/api/v1/recipe/facts": "POST free text -> normalized fact inventory + money total in one call (free)",
-            "/api/v1/recipe/biblio-verify": "POST refs[] -> each reference's DOIs parsed + existence flags, one call (free)",
+            "/api/v1/recipe/biblio-verify": "POST refs[] -> each reference's DOIs parsed + syntax flags (existence checked at the named registry, never claimed), one call (free)",
             "/api/v1/intent/card": "POST a human sentence -> tool choice + pre-filled form or the exact missing-field question (free)",
             "/api/v1/intent/check": "POST tool + filled args -> ok or the exact fields still missing (free)",
             "/api/v1/check/agreement": "POST 2-8 payloads -> do they describe the same deal? every divergence with its pointer (free)",

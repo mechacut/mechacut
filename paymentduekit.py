@@ -368,7 +368,8 @@ def _legal_due(raw, jur, clause=None, document="invoice"):
     due, rolls = raw, 0
     lc = (jur == "fr" and document == "lettre_de_change")
     lands = (lambda d: _ouvrable_day(d, "fr")) if lc else \
-            (lambda d: _worked_day(d, jur)) if jur != "fr" else \
+            (lambda d: _worked_day(d, jur)) if jur == "de" else \
+            (lambda d: d.isoformat() not in _gb_dates(d.year)) if jur == "gb" else \
             (lambda d: True)
     while _rolls(due, jur, document):
         due += timedelta(days=1)
