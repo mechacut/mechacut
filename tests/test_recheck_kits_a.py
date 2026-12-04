@@ -47,3 +47,11 @@ def test_file_identify_bom_text():
     blob = base64.b64encode(b"\xef\xbb\xbfhello").decode()
     d = micro.file_identify(blob)
     assert d["detected"] == "text/text"
+
+
+# --- FAIL 4: json_map round keeps an integral Decimal as an int ---
+
+def test_json_map_round_integral_stays_int():
+    d = micro.json_map([9007199254740993], [{"op": "round", "places": 0}])
+    assert d["mapped"] == [9007199254740993]
+    assert isinstance(d["mapped"][0], int)

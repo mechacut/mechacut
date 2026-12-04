@@ -269,7 +269,13 @@ def json_map(items, ops):
                 q = D.Decimal(str(cur)).quantize(
                     D.Decimal(1).scaleb(-int(o.get("places", 2))),
                     rounding=D.ROUND_HALF_EVEN)
-                cur = float(q) if abs(q) >= 1e-12 else 0.0
+                # An integral result must not collapse through float:
+                # float(2**53 + 1) already loses the unit. Keep whole
+                # Decimals as int, only fractional values become float.
+                if q == q.to_integral_value():
+                    cur = int(q)
+                else:
+                    cur = float(q) if abs(q) >= 1e-12 else 0.0
             elif op == "int":
                 cur = int(D.Decimal(str(cur)))
             elif op == "str":
