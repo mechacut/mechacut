@@ -106,7 +106,7 @@ def eth_address(address, allowlist=None):
         raise EthError('address must be 40 hex chars, e.g. '
                        '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed')
     raw = address.strip()
-    body = raw[2:]
+    body = raw[2:] if raw.startswith("0x") else raw
     canonical = _checksum(body)
     lowered = raw.lower()
     is_lower = body == body.lower()
