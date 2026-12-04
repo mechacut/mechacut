@@ -38,11 +38,17 @@ def text_decode(text, target="utf-8"):
     def _fix(m):
         nonlocal repairs
         bad = m.group(0)
-        try:
-            good = bad.encode("latin-1").decode("utf-8")
-        except (UnicodeEncodeError, UnicodeDecodeError):
-            return bad
-        if good != bad and "\ufffd" not in good:
+        good = None
+        # Latin-1 first (the C3/C2 accent sequences); CP1252 covers the
+        # 0x80-0x9F punctuation bytes Latin-1 cannot encode — the
+        # en/em-dash and smart-quote mojibake round-trips only in CP1252.
+        for enc in ("latin-1", "cp1252"):
+            try:
+                good = bad.encode(enc).decode("utf-8")
+                break
+            except (UnicodeEncodeError, UnicodeDecodeError):
+                continue
+        if good is not None and good != bad and "\ufffd" not in good:
             repairs += 1
             return good
         return bad
@@ -50,10 +56,12 @@ def text_decode(text, target="utf-8"):
     fixed = re.sub(
         r"[\u00c2-\u00f4][\u0080-\u00bf]+"
         r"|[\u00c2-\u00f3][\u0080-\u00bf]"
-        r"|\u00e2\u0080[\u0093-\u009d]"
+        r"|\u00e2\u20ac[\u201a\u201e\u2018\u2019\u201c\u201d\u2022\u2013"
+        r"\u2014\u2020\u2021\u2026\u2030\u2039\u203a\u0160\u0161\u017d"
+        r"\u017e\u0178\u0152\u0153\u0192\u02c6\u02dc\u2122\u00a0-\u00bf]"
         r"|\u00c3[\u0080-\u00bf]"
         r"|\u00c2[\u0080-\u00bf]"
-        r"|\u00e2\u0082\u00ac"
+        r"|\u00e2\u201a\u00ac"
         r"|\u00ef\u00bb\u00bf", _fix, text)
     markers = sum(1 for m in _FRENCH if m in text)
     return {"text": fixed, "repaired": repairs > 0, "repairs": repairs,
