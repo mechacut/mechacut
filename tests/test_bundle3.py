@@ -270,3 +270,90 @@ def test_mcp_dates_tools():
                                              "arguments":
                                                  {"text": "2026-01-01"}}})
     assert "2026-01-01" in r.json()["result"]["content"][0]["text"]
+
+
+# ------------------------------------------------- régressions calendaires (04-12)
+# F01..F05 rendues rouges par l'audit indépendant, fixées en TDD.
+# Références indépendantes : zoneinfo (stdlib) et dateutil.relativedelta.
+
+def test_calc_age_ignores_time_of_day():
+    # F01 : 18 j 15 h -> 18 jours pleins, pas 19 — l'ancien days_extra
+    # comptait la fraction d'heure comme un jour écoulé.
+    r = client.post("/api/v1/date/calc", json={
+        "base": "1990-06-15T18:00", "op": "age",
+        "params": {"on": "2026-12-04T09:00"}})
+    assert r.status_code == 200, r.text
+    b = r.json()
+    assert (b["years"], b["months_extra"], b["days_extra"]) == (36, 5, 18)
+
+
+def test_calc_diff_calendar_follows_relativedelta():
+    # F02 : décision Vince — suivre dateutil.relativedelta. 31 jan + 1 mois
+    # clamps à 29 fév = 1m0d (l'ancien rendait 0m29d).
+    from datetime import date as _date
+    from dateutil.relativedelta import relativedelta
+    for base, until in (("2024-01-31", "2024-02-29"),
+                        ("2000-02-29", "2001-02-28"),
+                        ("2020-03-31", "2020-04-30"),
+                        ("1999-03-01", "2000-02-29")):
+        r = client.post("/api/v1/date/calc", json={
+            "base": base, "op": "diff",
+            "params": {"unit": "calendar", "until": until}})
+        assert r.status_code == 200, r.text
+        b = r.json()
+        rd = relativedelta(_date.fromisoformat(until),
+                           _date.fromisoformat(base))
+        assert b["months"] == rd.years * 12 + rd.months, (base, until, b)
+        assert b["days"] == rd.days, (base, until, b)
+
+
+def test_calc_add_keeps_zone_across_dst():
+    # F03 : +1j à travers le DST de Paris garde l'heure MURALE et re-dérive
+    # +02:00 — l'offset +01:00 était figé par _parse_instant.
+    r = client.post("/api/v1/date/calc", json={
+        "base": "2026-03-28T12:00", "op": "add", "tz": "Europe/Paris",
+        "params": {"duration": "1d"}})
+    assert r.status_code == 200, r.text
+    assert r.json()["result"] == "2026-03-29T12:00:00+02:00"
+
+
+def test_calc_boundary_uses_day_offset():
+    # F04 : l'offset du 31 mars (+02:00) ne colle pas au 1er mars (+01:00).
+    r = client.post("/api/v1/date/calc", json={
+        "base": "2026-03-31T12:00", "op": "boundary", "tz": "Europe/Paris",
+        "params": {"unit": "month", "edge": "start"}})
+    assert r.status_code == 200, r.text
+    assert r.json()["result"] == "2026-03-01T00:00:00+01:00"
+
+
+def test_calc_malformed_base_never_500():
+    # malformed -> 4xx, jamais 5xx (outil date_calc)
+    r = client.post("/api/v1/date/calc", json={
+        "base": "2026-02-30", "op": "add", "params": {"duration": "1d"}})
+    assert r.status_code == 400
+
+
+def test_cron_next_sparse_leap_day_horizon_widened():
+    # F05 : « 0 0 29 2 * » ne rendait qu'UN run (horizon 366*5 jours) — les 4
+    # prochains 29 février attendus, horizon élargi, pas de troncature.
+    r = client.post("/api/v1/cron/next", json={
+        "expression": "0 0 29 2 *", "count": 4,
+        "after": "2026-01-01T00:00:00Z", "tz": "UTC"})
+    assert r.status_code == 200, r.text
+    b = r.json()
+    assert [x["iso"][:10] for x in b["runs"]] == [
+        "2028-02-29", "2032-02-29", "2036-02-29", "2040-02-29"]
+    assert "never_fires" not in b
+    assert "truncated" not in b
+
+
+def test_cron_next_signals_truncation():
+    # la troncature au plafond de l'an 9999 est SIGNÉE (clé truncated),
+    # jamais une liste muette.
+    r = client.post("/api/v1/cron/next", json={
+        "expression": "0 0 29 2 *", "count": 3,
+        "after": "9996-01-01T00:00:00Z", "tz": "UTC"})
+    assert r.status_code == 200, r.text
+    b = r.json()
+    assert b["truncated"] is True
+    assert len(b["runs"]) < 3

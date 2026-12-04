@@ -189,7 +189,17 @@ def parse_date(text, prefer=None, tz=None):
 
 def _parse_instant(value, tz=None):
     r = parse_date(value, tz=tz)
-    return datetime.fromisoformat(r["iso"])
+    dt = datetime.fromisoformat(r["iso"])
+    # Un wall clock naïf interprété dans une zone IANA doit GARDER la zone
+    # (règles DST), pas l'offset figé que fromisoformat recuit depuis
+    # « +01:00 ». Sinon +1j à travers le DST rend +01:00 au lieu de +02:00
+    # (F03), et l'offset du 31 mars colle au 1er mars (F04). Un offset
+    # EXPLICITE dans l'entrée est une paire (mur, offset) autoritaire : on
+    # n'y touche pas.
+    if tz is not None and dt.tzinfo is not None:
+        if parse_date(value).get("naive"):
+            dt = dt.replace(tzinfo=_zone(tz))
+    return dt
 
 
 # ---------------------------------------------------------------- date/tz
@@ -395,18 +405,22 @@ def date_calc(base, op, params=None, tz=None):
             return {"human": _human_diff(td), "total_seconds":
                     int(td.total_seconds())}
         if unit == "calendar":
-            # calendar-aware: whole months + residual days (+ time if zoned)
-            sign = 1 if other >= dt else -1
-            a, b = (dt, other) if sign == 1 else (other, dt)
-            months = (b.year - a.year) * 12 + (b.month - a.month)
-            if b.day < a.day or (b.day == a.day and b.time() < a.time()):
-                months -= 1
-            y, mo = divmod(a.month - 1 + months, 12)
-            anchor = a.replace(year=a.year + y, month=mo + 1,
-                               day=min(a.day, calendar.monthrange(
-                                   a.year + y, mo + 1)[1]))
-            rem = (b - anchor).days
-            return {"months": sign * months, "days": sign * rem}
+            # Décision Vince : suivre dateutil.relativedelta exactement,
+            # porté en stdlib pur. Le plus grand entier de mois entiers
+            # (clamp fin de mois) qui tient dans [dt, other], puis le reste
+            # en jours. 31 jan + 1 mois clamps à 29 fév = 1m0d (l'ancien
+            # rendait 0m29d).
+            months = (other.year - dt.year) * 12 + (other.month - dt.month)
+            dtm = _add_calendar(dt, months=months)
+            if other < dt:
+                while other > dtm:
+                    months += 1
+                    dtm = _add_calendar(dt, months=months)
+            else:
+                while other < dtm:
+                    months -= 1
+                    dtm = _add_calendar(dt, months=months)
+            return {"months": months, "days": (other - dtm).days}
         raise DateError('diff unit must be one of days|business_days|'
                         'human|calendar')
     if op == "boundary":
@@ -468,7 +482,9 @@ def date_calc(base, op, params=None, tz=None):
                 dt, years=years, months=months + 1) <= other:
             months += 1
         anchor = _add_calendar(dt, years=years, months=months)
-        days = (other.date() - anchor.date()).days
+        # le jour non écoulé (fraction d'heure) n'est PAS un jour : 18 j 15 h
+        # = 18 jours pleins, pas 19 (F01).
+        days = (other - anchor).days
         return {"years": years, "months_extra": months,
                 "days_extra": days,
                 "total_days": (other.date() - dt.date()).days}
@@ -590,7 +606,12 @@ def cron_next(expression, count=1, after=None, tz="UTC"):
     cur = base.replace(second=0, microsecond=0) + timedelta(minutes=1)
     results = []
     skipped = []
-    horizon = cur + timedelta(days=366 * 5)
+    # Horizon élargi et borné : un 29 février est l'occurrence la plus rare
+    # d'une expression valide (8 ans max entre deux bissextiles) — l'ancien
+    # 366*5 jours n'en rendait qu'UN pour « 0 0 29 2 * ». Borne à l'an 9999
+    # (un jump de mois depuis décembre 9998 ne déborde jamais : y<=9999).
+    # Si la borne précède count, la troncature est signée (clé truncated).
+    horizon = datetime(min(cur.year + 8 * count + 1, 9999), 1, 1, tzinfo=z)
     dom_or_dow = f["dom_restricted"] and f["dow_restricted"]
     while len(results) < count and cur < horizon:
         if cur.month not in f["month"]:
@@ -651,6 +672,8 @@ def cron_next(expression, count=1, after=None, tz="UTC"):
         out["never_fires"] = never
     if skipped:
         out["skipped"] = skipped
+    if len(results) < count and never is None:
+        out["truncated"] = True
     return out
 
 
