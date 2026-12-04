@@ -8,6 +8,21 @@ resolves by name in the Hermes plugin catalog (tier community); the Git
 install was proven 23-11 — the desktop Plugins panel's "Install from Git"
 flow installed and activated the plugin, and the CLI lines below match
 `hermes plugins install`'s own grammar (catalog name, Git URL, or owner/repo).
+NUMBERS 04-12 ~16h: 240 transforms + 16 recipes, suite 2 945 passed (worktree,
+5 rouges pré-existants sœur : bundle114 artifact latest.json gitignored + 4
+landing creed/scroll de la refonte home/dev 626ee8c), pins 528, prod v1.85.0 —
+chacun lu live de /agent/manifest et /integrity.json, jamais de mémoire.
+Passe de correctifs (recheck 04-12, segments A→D + bundle171) : aucun transform
+ni recette neuf, TABLE inchangée à 256. A — dates/cron/ICS (gap après add, fold
+DST aux deux instants, mur inexistant refusé, dow7, 1X au 10, bord ouvert
+OUTSIDE_BOTH, marc008, 23:59:60/MJD, jour observé US, RRULE/CATEGORIES) ;
+B — money (BGN 1.95583, Kelvin 20 décimales, 1e400→null, quatre-vingts millions,
+benford first_two table unique de 90, num_human Decimal entier, NaN refusé) ;
+C — identité (padding b64 canonique, BOM UTF-32, url-escape gate, semver, caip,
+postal NG/IE/CA, pkg_name, ethabi plage+padding, CUSIP) ;
+D — media/recettes (image_rightsize 1 Mi, regex nested, provenance date_unparsed,
+due_days, net_ratelimit, QR penalty réécrit, recipe_biblio syntax_only). 45 tests
+de preuve ajoutés, aucun nouveau rouge.
 NUMBERS 04-12 ~15h: 240 transforms + 16 recipes, suite 2 874 passed (worktree,
 5 rouges pré-existants sœur : bundle114 artifact latest.json gitignored + 4
 landing creed/scroll de la refonte home/dev 626ee8c), pins 528, prod v1.84.0 —
