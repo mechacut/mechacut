@@ -455,15 +455,22 @@ def date_calc(base, op, params=None, tz=None):
         other = _parse_instant(params["on"], tz=tz)
         if other < dt:
             raise DateError("age.on must not be before base")
+        # découpage calendaire propre, cohérent avec le clamp de fin de mois
+        # du reste du fichier : l'âge = le plus grand (années, mois) entiers
+        # écoulés, puis les jours restants. L'ancien (diff mois*100 + diff
+        # jours) sortait des days_extra absurdes (99, 70, 85) dès que le jour
+        # sautait une fin de mois (ex. 1990-12-31 -> 2026-11-30 = « 99 jours »).
         years = other.year - dt.year
-        mdiff = (other.month - dt.month) * 100 + (other.day - dt.day)
-        if other.time() < dt.time():
-            mdiff -= 100
-        if mdiff < 0:
+        while years > 0 and _add_calendar(dt, years=years) > other:
             years -= 1
-            mdiff += 1200
-        return {"years": years, "months_extra": mdiff // 100,
-                "days_extra": mdiff % 100,
+        months = 0
+        while months < 11 and _add_calendar(
+                dt, years=years, months=months + 1) <= other:
+            months += 1
+        anchor = _add_calendar(dt, years=years, months=months)
+        days = (other.date() - anchor.date()).days
+        return {"years": years, "months_extra": months,
+                "days_extra": days,
                 "total_days": (other.date() - dt.date()).days}
     raise DateError("unknown op: %r (add|business_days|diff|boundary|age)"
                     % op)
