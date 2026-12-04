@@ -117,8 +117,9 @@ def judge(claim, op, inputs, claim_step=None, rule=None,
                              "interval [%s, %s] contains 0 — the ratio "
                              "is undefined there, and no verdict is "
                              "issued" % (_s(a[0]), _s(a[1])), "inputs")
-        lo = (b[0] - a[1]) / a[1] * 100
-        hi = (b[1] - a[0]) / a[0] * 100
+        corners = [(bb - aa) / aa * 100
+                   for aa in (a[0], a[1]) for bb in (b[0], b[1])]
+        lo, hi = min(corners), max(corners)
     gap = F(0)
     contact = None
     if ci[1] < lo:
