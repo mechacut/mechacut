@@ -217,6 +217,9 @@ def abi_decode(types, data):
 
     def decode_static(off, base):
         if base == "address":
+            if int.from_bytes(raw[off:off + 12], "big") != 0:
+                raise EthError("address must have 12 zero padding bytes "
+                               "before the 20-byte address")
             return "0x" + raw[off + 12:off + 32].hex()
         if base == "bool":
             w = _word(raw, off)
@@ -227,6 +230,9 @@ def abi_decode(types, data):
             return w == 1
         if base.startswith("bytes") and base != "bytes":
             n = int(base[5:])
+            if raw[off + n:off + 32].strip(b"\x00"):
+                raise EthError("bytes%d must be right-padded with zero "
+                               "bytes to 32" % n)
             return "0x" + raw[off:off + n].hex()
         if base.startswith("uint"):
             val = _word(raw, off)
@@ -237,8 +243,11 @@ def abi_decode(types, data):
                 raise EthError("value out of range for %s" % base)
             return str(val)
         if base.startswith("int"):
-            return str(int.from_bytes(raw[off:off + 32], "big",
-                                      signed=True))
+            nbits = int(base[3:] or "256")
+            val = int.from_bytes(raw[off:off + 32], "big", signed=True)
+            if not -(2 ** (nbits - 1)) <= val < 2 ** (nbits - 1):
+                raise EthError("value out of range for %s" % base)
+            return str(val)
         raise EthError("cannot decode %r" % (base,))
 
     out = []

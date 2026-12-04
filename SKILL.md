@@ -18,7 +18,7 @@ stay here.
 
 ## Discovery — don't read this whole file
 `GET /agent/manifest` -> every tool, one line each (~4 KB, sha256 on it).
-`GET /tools/<name>.json` -> one full schema on demand, not all 53.
+`GET /tools/<name>.json` -> one full schema on demand, not all 256.
 `GET /SKILL-<pack>.md` -> install only your bundle (core|repair|code|
 dates|numbers|identity|checks|text|design). Start with the manifest,
 pull what you need, skip the rest.

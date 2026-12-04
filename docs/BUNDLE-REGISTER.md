@@ -315,3 +315,32 @@ change, ce fichier ment — le corriger fait partie de la taxe.
   17 tests or ancores sur reponses LIVE (3 golds corriges par les
   briques elles-memes : paid, NONE, W29-1). Pins mesures : 237/16/253,
   mcp 242, golden 522, marge 500, suite 2834+2.
+
+- **168_hermes v1.82.0** : money_vatnetgross — retournement TVA HT<->TTC en
+  Decimal exact + le piege x(1-taux) NOMME (120 TTC a 20 % = 100 HT, jamais
+  96) ; net/gross/vat rendus, wrong_multiply 96 + wrong_gap 4 dits, jamais
+  choisis. 237->238 transforms, MCP 242->243, TABLE 253->254.
+
+- **169_hermes v1.83.0** : pdf_provenance_audit — le juge de provenance,
+  jamais l'auteur : recoit les champs deja extraits (producer/creator/dates)
+  et juge les contradictions (re-rendu web vs editeur, date impossible) —
+  MATCH/MISMATCH/NON_VERIFIE, zero binaire, zero paternite. 238->239
+  transforms, MCP 243->244, TABLE 254->255.
+
+- **170_hermes v1.84.0** : money_tip — le pourboire sur la BONNE base :
+  tip_on (pre_tax | post_tax), l'AUTRE base rendue cote a cote (wrong_base_tip/
+  wrong_base_total), fees jamais pourboirees, split cent-exact repris de
+  money_split. 239->240 transforms, MCP 244->245, TABLE 255->256.
+
+- **171_hermes v1.85.0** : PASSE DE CORRECTIFS (recheck 04-12, segments A->D)
+  + 45 tests de preuve — aucun transform/recette neuf, TABLE inchangee a 256.
+  A (dates/cron/ICS : gap apres add, fold DST aux deux instants, mur inexistant
+  refuse, dow7, 1X au 10, bord ouvert OUTSIDE_BOTH, marc008 13e mois, 23:59:60
+  seulement MJD 57753, jour observe US, RRULE/CATEGORIES bruts) / B (money :
+  BGN 1.95583 + GRD 340.750, Kelvin 20 decimales, 1e400->null, quatre-vingts
+  millions, benford first_two table unique de 90, num_human Decimal entier,
+  NaN/Infinity refuses par nom) / C (identite : padding b64 canonique, BOM
+  UTF-32, url-escape gate, semver, caip 534/534352, postal NG/IE/CA, pkg_name
+  scope+blacklist, ethabi plage+padding, CUSIP) / D (media/recettes :
+  image_rightsize 1 Mi, regex nested, provenance date_unparsed, due_days borne,
+  net_ratelimit reset+quota, QR penalty reecrit, recipe_biblio syntax_only).

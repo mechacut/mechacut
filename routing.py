@@ -2,8 +2,8 @@
 
 When the suite grows, routing is the real token cost for a weak agent, so
 the entry point is one fetch: GET /agent/manifest, one line per tool
-(~500 tokens for all 53 — portable even on a 0.5B model). Detail is
-pulled on demand: GET /tools/<name>.json returns one schema, not 53.
+(~500 tokens for all 256 — portable even on a 0.5B model). Detail is
+pulled on demand: GET /tools/<name>.json returns one schema, not 256.
 Skill packs (/SKILL-<pack>.md) let an agent install only its bundle:
 Mechacut's growth costs nothing in prompt to those who skip the rest.
 

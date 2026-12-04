@@ -26,8 +26,8 @@ def propose(name, purpose, why, examples, source,
               as_of, base_account=None):
     if not NAME_RE.match(name or ""):
         raise ProposeError(
-            "bad_name: %r — grammar ^[a-z][a-z0-9]{2,39}$ "
-            "(lowercase snake_case, 3..40)" % name)
+            "bad_name: %r — grammar %s "
+            "(lowercase snake_case, 3..40)" % (name, NAME_RE.pattern))
     if not isinstance(purpose, str) or not 20 <= len(purpose) <= 140:
         raise ProposeError("purpose_grammar: purpose must be a single "
                            "factual sentence of 20..140 characters — it "

@@ -193,7 +193,7 @@ def check_filled(tool, args, schemas):
     args = args if isinstance(args, dict) else {}
     problems = []
     for fname in required:
-        if fname not in args or args[fname] in (None, "", []):
+        if fname not in args:
             spec = props.get(fname) or {}
             problems.append({
                 "field": fname,

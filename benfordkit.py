@@ -235,6 +235,14 @@ def test_run(test, counts, vmin, vmax):
                               "(decimal strings or integers) — the "
                               "span ratio is exact or it is not made",
                               "min")
+    if not lo.is_finite():
+        raise BenfordKitError("min must be a finite number: NaN/Infinity "
+                              "are not a span bound the MAD/chi2 ratios "
+                              "can be divided against", "min")
+    if not hi.is_finite():
+        raise BenfordKitError("max must be a finite number: NaN/Infinity "
+                              "are not a span bound the MAD/chi2 ratios "
+                              "can be divided against", "max")
     if lo <= 0:
         raise BenfordKitError(
             "min must be > 0: the span rule R-SPAN divides by it — "
