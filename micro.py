@@ -653,14 +653,15 @@ def file_identify(blob):
         return {"detected": best[1], "typical_ext": best[2],
                 "signature_hex": best[0].hex(), "total_bytes": len(raw)}
     try:
-        head = raw[:64].decode("utf-8")
-        sample = raw[:32]
+        text_raw = raw[3:] if raw.startswith(b"\xef\xbb\xbf") else raw
+        head = text_raw[:64].decode("utf-8")
+        sample = text_raw[:32]
         printable = sum(1 for b_ in sample
                         if 0x20 <= b_ <= 0x7E or b_ in (9, 10, 13)
                         or b_ >= 0xC2)
         if sample and printable / len(sample) >= 0.8 \
                 and any(0x20 <= b_ <= 0x7E for b_ in sample) \
-                and _TEXT_HEAD.match(raw[:64]):
+                and _TEXT_HEAD.match(text_raw[:64]):
             kind = "text"
             hl = head.lower().lstrip()
             if hl.startswith("<?xml"):

@@ -39,3 +39,11 @@ def test_punycode_homoglyph_mixed_script():
     assert micro.text_punycode("раypal.com")["homoglyph"] is True
     # two labels, each single-script, is NOT mixed
     assert micro.text_punycode("münchen.рф")["homoglyph"] is False
+
+
+# --- FAIL 3: file_identify strips a leading UTF-8 BOM before the text gate ---
+
+def test_file_identify_bom_text():
+    blob = base64.b64encode(b"\xef\xbb\xbfhello").decode()
+    d = micro.file_identify(blob)
+    assert d["detected"] == "text/text"
