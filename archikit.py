@@ -172,6 +172,13 @@ def euro_legacy_convert(amount, frm):
     if not amt.is_finite():
         raise ArchError("amount must be finite — NaN/Infinity is not "
                         "a legacy amount to convert", "amount")
+    # Bound the SIZE before any Fraction/Decimal arithmetic: a string like
+    # "1e-999999999" is a finite Decimal whose fraction form has a
+    # 10^999999999 denominator (and "1e999999999" a matching numerator) —
+    # building it hangs the process. Refuse by magnitude, fast, by name.
+    if amt.adjusted() > 40 or amt.adjusted() < -40:
+        raise ArchError("amount magnitude out of range — a legacy "
+                        "currency amount stays within 10^40", "amount")
     exact = amt / Decimal(rate)
     cents = _round_fraction_half_up(Fraction(raw) / Fraction(rate), 2)
     sign = "-" if cents < 0 else ""
