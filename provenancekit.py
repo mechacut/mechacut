@@ -238,6 +238,17 @@ def provenance_audit(fields):
     # Axe 2 : date impossible (création APRÈS modification).
     c_dt = _parse_dt(creation_date)
     m_dt = _parse_dt(mod_date)
+    # D3 (audit Cursor 04-12): une date FOURNIE mais illisible n'est
+    # pas une date absente — l'appeler. « garbage »/« garbage » ne
+    # peut plus finir MATCH : l'audit dit NON_VERIFIE, date_unparsed.
+    for _label, _raw, _parsed in (("creation_date", creation_date, c_dt),
+                                  ("mod_date", mod_date, m_dt)):
+        if _raw not in (None, "") and _parsed is None:
+            issues.append({
+                "kind": "date_unparsed",
+                "detail": ("%s %r is not a date this audit can read "
+                           "(ISO or PDF D: forms only)" % (_label, _raw)),
+            })
     if c_dt is not None and m_dt is not None:
         if c_dt > m_dt:
             issues.append({
@@ -248,7 +259,9 @@ def provenance_audit(fields):
             })
 
     # verdict
-    if issues:
+    _unparsed_only = bool(issues) and all(
+        i["kind"] == "date_unparsed" for i in issues)
+    if issues and not _unparsed_only:
         verdict = "MISMATCH"
         # chaque issue a une raison ; on concatène les kinds, borné.
         reasons = "; ".join(i["kind"] for i in issues)
@@ -256,6 +269,10 @@ def provenance_audit(fields):
         verdict = "NON_VERIFIE"
         reasons = ("no metadata provided — nothing to judge, never a "
                    "suspicion by default")
+    elif _unparsed_only:
+        verdict = "NON_VERIFIE"
+        reasons = ("date_unparsed — les dates fournies sont illisibles, "
+                   "la coherence n'est pas jugeable, pas declaree bonne")
     else:
         verdict = "MATCH"
         reasons = ("producer/creator and date order are coherent; "

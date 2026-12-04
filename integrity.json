@@ -1784,7 +1784,7 @@
    },
    "name": "benford_digit_test_first_digit_pin",
    "path": "/api/v1/stats/benford",
-   "sha256": "facef3d7be6ea17375570e686315b239e77c14461000b03c605e2dfcfc73e25c",
+   "sha256": "33da481787949803ae1c31f5e435a88e45924a0a9b63f7d149bb0c761f9e6311",
    "status": 200
   },
   {
@@ -7939,7 +7939,7 @@
    },
    "name": "text_url_canonical_rfc",
    "path": "/api/v1/text/url_canonical",
-   "sha256": "43ced4fdcd55d70b62fd9f9886554f369795941a9a4d4215b69a421aac84d43d",
+   "sha256": "6a06c3a7b03c19a8037db410583b20b3fe368dd8dd37bab7f572cc02ae25e172",
    "status": 200
   },
   {

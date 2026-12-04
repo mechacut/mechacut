@@ -13,7 +13,7 @@
   "nav.bundles": "Catalogue",
   "nav.privacy": "Privacy",
   "nav.contact": "Contact",
-  "pill": "v1.84.0 · 240 transforms · 16 recipes",
+  "pill": "v1.85.0 · 240 transforms · 16 recipes",
   "hero1": "Meaning is learned.",
   "hero.why": "<strong>Why determinism?</strong> Because a right answer that changes on every run is not an answer — it is a dice roll. A machine that returns the same bytes for the same question makes agents auditable: every response carries its checksum, every error names the offending field, and what you test in the morning is what you ship at night.",
   "demo.title": "ASK THE BENCH — live, keyless, same bytes every run",

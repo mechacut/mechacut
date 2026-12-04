@@ -315,40 +315,71 @@ def _place_format(m, ecl, mask):
 
 
 def _penalty(m):
-    """The four published evaluation conditions of ISO 18004 (N1=3/5+,
-    N2=3 per 2x2 block, N3=40 per 1:1:3:1:1 pattern + 10 bonus,
-    N4=10 per 5% deviation from 50% dark)."""
+    """N1..N4 d'ISO 18004 section 7.8.3.3, avec la lecture des deux
+    referenceurs independentes (segno 1.6.6, qrcode) — D7 (audit Cursor
+    04-12): l'ancienne version exigeait une fenetre 1:1:3:1:1+4 LUMIERE
+    EN LIGNE ENTIERE et refusait le bord comme cote clair: N3 etait
+    sous-compte, le masque 2 gagnait la ou les referenceurs lisent 6.
+    N1 = 3 + (n-5) par run >=5; N2 = 3 par bloc 2x2 monochrome;
+    N3 = 40 par motif 1011101 avec un cote (ou bord) de <=4 clairs,
+    reprise idx+7 apres match compte, idx+4 sinon; N4 = 10 par pas de
+    5% d'ecart a 50% de modules sombres."""
     size = len(m)
-    score = 0
-    for line in list(m) + [[m[r][c] for r in range(size)]
-                           for c in range(size)]:
-        run, prev = 1, line[0]
-        for x in line[1:]:
-            if x == prev:
-                run += 1
+    pat = bytearray((1, 0, 1, 1, 1, 0, 1))
+
+    def n3_line(seq):
+        c = 0
+        idx = seq.find(pat)
+        while idx != -1:
+            end = idx + 7
+            if idx in (0, size - 7) \
+                    or not any(seq[max(idx - 4, 0):idx]) \
+                    or not any(seq[end:min(end + 4, size)]):
+                c += 40
+                idx = seq.find(pat, end)
             else:
-                if run >= 5:
-                    score += 3 + (run - 5)
-                run, prev = 1, x
-        if run >= 5:
-            score += 3 + (run - 5)
-    for r in range(size - 1):
-        for c in range(size - 1):
-            x = m[r][c]
-            if x == m[r][c + 1] == m[r + 1][c] == m[r + 1][c + 1]:
-                score += 3
-    pat = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0]
-    rpat = pat[::-1]
-    for line in list(m) + [[m[r][c] for r in range(size)]
-                           for c in range(size)]:
-        for i in range(size - 11 + 1):
-            w = line[i:i + 11]
-            if w == pat[:11] or w == rpat:
-                score += 40
-    dark = sum(sum(row) for row in m)
-    pct = dark * 100 // (size * size)
-    score += 10 * (min(abs(pct - 50) // 5, 10))
-    return score
+                idx = seq.find(pat, idx + 4)
+        return c
+
+    n1 = n2 = n3 = 0
+    dark = 0
+    last = None
+    n3col = bytearray(size)
+    for r in range(size):
+        row = m[r]
+        run_r = run_c = 0
+        prev_r = prev_c = -1
+        for cc in range(size):
+            rb = row[cc]
+            cb = m[cc][r]
+            n3col[cc] = cb
+            dark += rb
+            if rb == prev_r:
+                run_r += 1
+            else:
+                if run_r >= 5:
+                    n1 += run_r - 2
+                run_r = 1
+            if cb == prev_c:
+                run_c += 1
+            else:
+                if run_c >= 5:
+                    n1 += run_c - 2
+                run_c = 1
+            if last is not None and cc \
+                    and rb == prev_r == last[cc] == last[cc - 1]:
+                n2 += 3
+            prev_r = rb
+            prev_c = cb
+        if run_r >= 5:
+            n1 += run_r - 2
+        if run_c >= 5:
+            n1 += run_c - 2
+        last = row
+        n3 += n3_line(bytearray(row)) + n3_line(n3col)
+    pct = float(dark) / (size * size)
+    n4 = 10 * int(abs(pct * 100 - 50) / 5)
+    return n1 + n2 + n3 + n4
 
 
 def qr_matrix(text, ecl="M", version=None):

@@ -27,6 +27,9 @@ from fractions import Fraction
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 MAX_PIXELS = 5_000_000           # decoded input guard (bombs)
 MAX_OUT_SIDE = 4096              # output guard
+MAX_OUT_PIXELS = 1024 * 1024     # D1 (audit Cursor 04-12): ~1,7s en
+                                 # bilinear sur la machine d'audit ;
+                                 # 4096^2 coutait 39,8s en Python pur
 FP = 65536                       # 1/65536 fixed-point unit
 
 
@@ -325,6 +328,11 @@ def rightsize(img, width=None, height=None, mode="fit", resample="box"):
         raise PngError("give width and/or height")
     w0, h0 = img["w"], img["h"]
     tw, th = _target(w0, h0, width, height, mode)
+    if tw * th > MAX_OUT_PIXELS:
+        raise PngError(
+            "output %dx%d exceeds %d pixels — refused, not started; "
+            "this box computes bilinear in Python and a 4096^2 request "
+            "was a 40-second call" % (tw, th, MAX_OUT_PIXELS))
     algo_extra = ""
     fn = RESAMPLE[resample]
     if resample == "box" and (tw > w0 or th > h0):

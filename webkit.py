@@ -293,12 +293,26 @@ def rate_limit(headers, now, status=None):
         elif status == 429:
             out["verdict"] = "BLOCKED"
             out["source"] = winners[0]
-        else:
+            out["retry_after_seconds"] = str(best)
+        elif (out["remaining"] is None or out["remaining"] <= 0
+              or "retry-after" in candidates
+              or "retry-after-ms" in candidates):
             out["verdict"] = "THROTTLED"
             out["source"] = winners[0]
-        out["retry_after_seconds"] = str(best)
-        out["earliest_retry"] = (
-            now_dt + _dt.timedelta(seconds=best)).isoformat()
+            out["retry_after_seconds"] = str(best)
+        else:
+            # D6 (audit Cursor 04-12): x-ratelimit-reset present sur une
+            # reponse 200 AVEC quota restant = fin de fenetre, pas ordre
+            # d'attendre (GitHub le documente ainsi). Les WAIT-headers
+            # (Retry-After/-ms) restent souverains ; 429 = BLOCKED.
+            out["verdict"] = "OPEN"
+            out["source"] = None
+            out["retry_after_seconds"] = None
+        if out["retry_after_seconds"] is not None:
+            out["earliest_retry"] = (
+                now_dt + _dt.timedelta(seconds=best)).isoformat()
+        else:
+            out["earliest_retry"] = None
     elif ra is not None or reset is not None:
         out["verdict"] = "UNKNOWN"   # header présent, non pasé : dit, pas choisi
     if status == 429 and out["verdict"] == "OPEN":

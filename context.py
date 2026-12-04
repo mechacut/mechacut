@@ -198,6 +198,13 @@ _FLAGS = {"i": re.IGNORECASE, "m": re.MULTILINE, "s": re.DOTALL,
 _MODES = ("test", "findall", "groups", "replace")
 
 
+_REDOS_NESTED = re.compile(r"\([^()]*[+*][^()]*\)[+*{]")
+# groupe deja quantifie, quantifie encore : (a+)+ , (\d*)*
+_REDOS_ADJACENT = re.compile(
+    r"(?:(?:\\[dDwWsS]|\\[^\\]]*\\]|[A-Za-z0-9.])[+*]){4}")
+# quatre atomes quantifies contigus : a*a*a*a* , \\d+\\d+\\d+\\d+
+
+
 def regex_test(pattern, text, flags="u", mode="test", template=None,
                count=0):
     if not isinstance(pattern, str) or not isinstance(text, str):
@@ -205,6 +212,16 @@ def regex_test(pattern, text, flags="u", mode="test", template=None,
     if len(text) > 65536:
         raise ContextError("regex input capped at 65536 characters "
                            "(ReDoS blast-radius rule)")
+
+    # D2 (audit Cursor 04-12): le detecteur de la PR #3 (tout «)» suivi
+    # d'un quantificateur) refusait (\d{3})+ — un motif LINEAIRE CORRECT
+    # — et laissait passer a*a*a*a*b. Le garde est double : quantificateur
+    # NESTE sur groupe lui-meme quantifie, OU quatre atomes quantifies
+    # contigus. Syntactique, pas une preuve de temps lineaire — dit.
+    if _REDOS_NESTED.search(pattern) or _REDOS_ADJACENT.search(pattern):
+        raise ContextError(
+            "pattern refused: nested or repeated overlapping quantifiers "
+            "(syntactic guard, not a linear-time proof)")
     if mode not in _MODES:
         raise ContextError("mode must be one of: %s" % ", ".join(_MODES))
     f = re.UNICODE

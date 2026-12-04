@@ -446,7 +446,7 @@ def record_miss(path: str, kind: str) -> None:
 
 app = FastAPI(
     title="MechaCut",
-    version="1.84.0",
+    version="1.85.0",
     # Agent-first surface: the docs endpoints are fingerprintable extra doors
     # and the contract is already public at /openapi.json.
     docs_url=None,
@@ -7360,6 +7360,14 @@ def run_recipe_invoice(args: dict):
             calc = dates.date_calc(
                 args["date"], "add",
                 {"duration": "%dd" % max(due_days, 0)})
+        except OverflowError:
+            # D5 (audit Cursor 04-12): due_days astronomique sort du
+            # range civil — timedelta leve en ArithmeticError, la
+            # recette le dit sur due_days, jamais un 500 muet.
+            return None, bad_request(
+                [{"field": "due_days",
+                  "message": "due_days is outside the civil range this "
+                             "tool can add"}], "invalid_input")
         except dates.DateError as e:
             return None, bad_request(
                 [{"field": "date", "message": str(e)}], "invalid_input")
@@ -7613,7 +7621,7 @@ def run_recipe_biblio_verify(args: dict):
                 dois[-1]["note"] = _RBV_EXISTENCE
         entry = {"raw": raw, "dois": dois}
         if dois:
-            entry["status"] = "does_exist_or_unchecked"
+            entry["status"] = "syntax_only"  # D8: syntaxe != existence
             any_verified = True
         else:
             entry["status"] = "no_ids_extracted"

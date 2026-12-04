@@ -47,13 +47,13 @@ def test_g1_two_refs_dois_and_existence_flags():
         {"kind": "doi", "normalized": "10.1038/s41586-020-0000",
          "valid": True},
     ]
-    assert d["results"][0]["status"] == "does_exist_or_unchecked"
+    assert d["results"][0]["status"] == "syntax_only"  # D8 bouge avec le champ
     assert d["results"][1]["raw"] == refs[1]
     assert d["results"][1]["dois"] == [
         {"kind": "doi", "normalized": "10.0000/not-real", "valid": True,
          "note": EXISTENCE},
     ]
-    assert d["results"][1]["status"] == "does_exist_or_unchecked"
+    assert d["results"][1]["status"] == "syntax_only"
     assert len(d["sha256"]) == 64
 
 
