@@ -66,11 +66,16 @@ def parse(text, country=None):
     for p in parts:
         if p in cparts:
             continue
-        token, rest = (p.split(" ", 1) + [""])[:2] if " " in p else (p, "")
-        if not rest:
-            token, rest = p, ""
-        cand = token if _POSTALISH.fullmatch(token) else (
-            p if _POSTALISH.fullmatch(p) else None)
+        full_matches = _match_ccs(p)
+        if full_matches:
+            cand, rest_line = p, ""
+        else:
+            token, rest = (p.split(" ", 1) + [""])[:2] if " " in p else (p, "")
+            if not rest:
+                token, rest = p, ""
+            cand = token if _POSTALISH.fullmatch(token) else (
+                p if _POSTALISH.fullmatch(p) else None)
+            rest_line = rest or ""
         if cand and postal is None:
             postal = cand
             if c:
@@ -82,11 +87,10 @@ def parse(text, country=None):
                                     % (cand, c))
                     postcc = None
             else:
-                candidates = _match_ccs(cand)
+                candidates = full_matches if full_matches else _match_ccs(cand)
                 if len(candidates) == 1:
                     postcc = candidates[0]
                     c, csrc = postcc, "scan"
-            rest_line = rest or ("" if cand == p else "")
             if rest_line:
                 resolved.append(rest_line)
         elif cand:
