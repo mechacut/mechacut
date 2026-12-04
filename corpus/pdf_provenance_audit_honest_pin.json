@@ -1,0 +1,6 @@
+{
+  "name": "pdf_provenance_audit_honest_pin",
+  "path": "/api/v1/pdf/provenance-audit",
+  "method": "POST",
+  "body": {"producer": "Microsoft Word", "creator": "Microsoft Word", "creation_date": "2026-01-15", "mod_date": "2026-01-15"}
+}

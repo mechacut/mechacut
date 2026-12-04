@@ -5998,6 +5998,35 @@
    "status": 200
   },
   {
+   "body": {},
+   "name": "pdf_provenance_audit_empty_pin",
+   "path": "/api/v1/pdf/provenance-audit",
+   "sha256": "3eff36c7d851b991b121ed51bdb70f9a61259426427dbd83cb5e79b907a88730",
+   "status": 200
+  },
+  {
+   "body": {
+    "creation_date": "2026-01-15",
+    "creator": "Microsoft Word",
+    "mod_date": "2026-01-15",
+    "producer": "Microsoft Word"
+   },
+   "name": "pdf_provenance_audit_honest_pin",
+   "path": "/api/v1/pdf/provenance-audit",
+   "sha256": "d828f0f0e0f2569b27d40e9b0ce6eca27af5207c41e3c36aae23aa058daf1954",
+   "status": 200
+  },
+  {
+   "body": {
+    "creator": "Microsoft Word",
+    "producer": "Skia/PDFium"
+   },
+   "name": "pdf_provenance_audit_rerender_pin",
+   "path": "/api/v1/pdf/provenance-audit",
+   "sha256": "524fab288ced32733ee906448ef336ff7e77ee89d6d56fc5c23ef894ee1de6a4",
+   "status": 200
+  },
+  {
    "body": {
     "pdf_b64": "JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZz4+ZW5kb2JqCjIgMCBvYmo8PC9Qcm9kdWNlciAoUHJvdmVuYW5jZUtpdCAxLjApL0NyZWF0aW9uRGF0ZSAoRDoyMDE4MDUxNzEyMDAwMFopL01vZERhdGUgKEQ6MjAxOTAxMDEwMDAwMDBaKT4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK"
    },

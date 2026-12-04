@@ -8,6 +8,15 @@ resolves by name in the Hermes plugin catalog (tier community); the Git
 install was proven 23-11 — the desktop Plugins panel's "Install from Git"
 flow installed and activated the plugin, and the CLI lines below match
 `hermes plugins install`'s own grammar (catalog name, Git URL, or owner/repo).
+NUMBERS 04-12 ~04h: 239 transforms + 16 recipes, suite 2 857 passed (worktree,
+5 rouges pré-existants sœur : bundle114 artifact latest.json gitignored + 4
+landing creed/scroll de la refonte home/dev 626ee8c), pins 525, prod v1.83.0 —
+chacun lu live de /agent/manifest et /integrity.json, jamais de mémoire.
+pdf_provenance_audit (bundle169) ajoute l'AUDITEUR de provenance : il reçoit les
+champs de métadonnées DÉJÀ extraits (producer/creator/dates) et juge les
+contradictions — re-rendu web (Skia) marié à un éditeur (Word), date impossible —
+MATCH/MISMATCH/NON_VERIFIE, jamais l'auteur. +1 transform (238→239), +3 pins
+(522→525), +10 tests, version 1.82.0→1.83.0, MCP 243→244, routing.TABLE 254→255.
 NUMBERS 03-12 ~21h: 238 transforms + 16 recipes, suite 2 847 passed (worktree,
 5 rouges pré-existants sœur : bundle114 artifact latest.json gitignored + 4
 landing creed/scroll de la refonte home/dev 626ee8c), pins 522, prod v1.82.0 —
@@ -173,7 +182,7 @@ One install, two skills, **pure text** — nothing executes on your machine,
 no daemon, no MCP server required:
 
 - **mechacut** teaches your agent the surface of `mechacut.studio`:
-  **238 deterministic transforms + 16 named recipes — and growing** — rounding, money
+  **239 deterministic transforms + 16 named recipes — and growing** — rounding, money
   splits, dates, hashes, unit conversions, redaction, CSV, cron, QR, diff.
   Keyless, no signup, 30/min. `curl https://mechacut.studio/agent/manifest`
   lists all of them, today, in plain text. Every response carries its
@@ -333,7 +342,7 @@ Une installation, deux skills, **du texte pur** — rien ne s'exécute sur ta
 machine, pas de daemon, pas de serveur MCP obligatoire :
 
 - **mechacut** apprend à ton agent la surface de `mechacut.studio` :
-  **238 transformations déterministes + 16 recettes nommées — et ça grandit** — arrondis,
+  **239 transformations déterministes + 16 recettes nommées — et ça grandit** — arrondis,
   partages d'argent, dates, hashes, conversions, masquage, CSV, cron, QR,
   diff. Sans clé, sans inscription, 30/min. `curl
   https://mechacut.studio/agent/manifest` les liste toutes, aujourd'hui, en

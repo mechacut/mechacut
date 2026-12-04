@@ -341,6 +341,7 @@ import partialkit
 import copycheckkit
 import basispointskit
 import vatnetkit
+import provenancekit
 import settlementkit
 import cliffkit
 import payscalekit
@@ -443,7 +444,7 @@ def record_miss(path: str, kind: str) -> None:
 
 app = FastAPI(
     title="MechaCut",
-    version="1.82.0",
+    version="1.83.0",
     # Agent-first surface: the docs endpoints are fingerprintable extra doors
     # and the contract is already public at /openapi.json.
     docs_url=None,
@@ -7025,6 +7026,40 @@ def api_vat_net_gross(req: VatNetGrossRequest):
     return err if err else body
 
 
+# -------------------------------------- bundle 169: pdf provenance-audit
+
+class ProvAuditRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    producer: Optional[str] = None
+    creator: Optional[str] = None
+    title: Optional[str] = None
+    author: Optional[str] = None
+    creation_date: Optional[str] = None
+    mod_date: Optional[str] = None
+    pdf_version: Optional[str] = None
+    linearized: Optional[Union[bool, str]] = None
+    encrypted: Optional[Union[bool, str]] = None
+
+
+def run_pdf_provenance_audit(args: dict):
+    try:
+        req = ProvAuditRequest(**args)
+    except Exception as e:
+        return None, bad_request(_pyd_errors(e))
+    try:
+        out = provenancekit.provenance_audit(req.model_dump())
+    except provenancekit.ProvAuditError as e:
+        return None, bad_request([{"field": e.field, "message": e.message}])
+    out["sha256"] = canon(out)
+    return out, None
+
+
+@app.post("/api/v1/pdf/provenance-audit")
+def api_pdf_provenance_audit(req: ProvAuditRequest):
+    body, err = run_pdf_provenance_audit(req.model_dump())
+    return err if err else body
+
+
 # -------------------------------------- bundle 14: extraction (capped)
 
 class ExtractFactsRequest(BaseModel):
@@ -9904,6 +9939,7 @@ TOOL_RUN = {
            "money_copycheck": run_money_copy_check,
            "money_basispoints": run_basis_points,
            "money_vatnetgross": run_vat_net_gross,
+           "pdf_provenance_audit": run_pdf_provenance_audit,
            "extract_facts": run_extract_facts,
            "recipe_facts": run_recipe_facts,
            "intent_card": run_intent_card,
@@ -13361,6 +13397,37 @@ MCP_TOOLS = [
                 "rate": {"type": ["number", "string"]},
                 "direction": {"type": "string",
                               "enum": ["gross_to_net", "net_to_gross"]},
+            },
+        },
+    },
+    {
+        "name": "pdf_provenance_audit",
+        "description": (
+            "Judge whether already-extracted PDF metadata FIELDS tell the "
+            "truth about their own provenance — never the bytes, never the "
+            "text, never the author. Two real cheat axes are caught: a "
+            "render-engine producer (Skia/PDFium/Chromium…) married to an "
+            "office-editor creator (Microsoft Word/LibreOffice…) = "
+            "MISMATCH (a re-rendered copy-paste, not a native export), and "
+            "a creation_date after mod_date = MISMATCH (impossible). The "
+            "honest case (coherent fields) yields MATCH; an empty object "
+            "yields NON_VERIFIE, never a suspicion by default. Malleable "
+            "fields (creator/title/author/dates) are returned separately "
+            "from structural ones (producer/pdf_version/linearized/"
+            "encrypted). No LLM, no network, no clock. Free."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "producer": {"type": "string"},
+                "creator": {"type": "string"},
+                "title": {"type": "string"},
+                "author": {"type": "string"},
+                "creation_date": {"type": "string"},
+                "mod_date": {"type": "string"},
+                "pdf_version": {"type": "string"},
+                "linearized": {"type": ["boolean", "string"]},
+                "encrypted": {"type": ["boolean", "string"]},
             },
         },
     },

@@ -700,6 +700,14 @@ TABLE = (
      "PDF producer/dates read from the bytes, order named",
      "pdf provenance metadata producer creation moddate forensic tampon "
      "certifie conforme regeneration dates document"),
+    ("pdf_provenance_audit", "/api/v1/pdf/provenance-audit", "extract",
+     "judge PDF provenance FIELDS: renderer-vs-editor and impossible-date "
+     "contradictions named, MATCH/MISMATCH/NON_VERIFIE, never authorship",
+     "pdf provenance audit producer creator contradiction renderer editor "
+     "skia pdfium word libreoffice re-render copier coller copied paste "
+     "date impossible creation modification metadata verify verifier "
+     "teacher enseignant triche fraude honestamente autoria autor "
+     "verificacao contradicao"),
     ("money_amortize", "/api/v1/money/amortize", "numbers",
      "loan schedule: annuity payments, interest per month, balance to 0.00",
      "loan amortization mortgage financiamento empréstimo pret crédito "

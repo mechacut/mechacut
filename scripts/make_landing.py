@@ -1598,7 +1598,9 @@ PURPOSES = {  # catalogue FR/PT — traduits 24-11 par trois enfants,
         "foia_sheet_audit":
             "total vs lignes vs numéros vs codes 5 U.S.C. 552(b)",
 "pdf_provenance":
-            "ce que les octets d'un PDF avouent : outil qui l'a écrit, dates prétendues, ordre possible ou NON",
+    "ce que les octets d'un PDF avouent : outil qui l'a écrit, dates prétendues, ordre possible ou NON",
+"pdf_provenance_audit":
+    "les champs de métadonnées se contredisent-ils ? re-rendu web (Skia) marié à un éditeur (Word), date impossible — MATCH/MISMATCH/NON_VERIFIE, jamais l'auteur",
         "text_mojibake":
             "scan deux couches SANS réparer : familles d'encodage comptées, needles de contexte nommés",
         "address_parse":
@@ -2063,6 +2065,8 @@ PURPOSES = {  # catalogue FR/PT — traduits 24-11 par trois enfants,
             "total vs linhas vs números vs códigos 5 U.S.C. 552(b)",
 "pdf_provenance":
             "o que os bytes do PDF confessam: qual ferramenta o escreveu, que datas alega, se a ordem ao menos faz sentido",
+"pdf_provenance_audit":
+            "os campos de metadados se contradizem? re-render web (Skia) casado com editor (Word), data impossível — MATCH/MISMATCH/NON_VERIFIE, nunca o autor",
         "text_mojibake":
             "varredura em duas camadas SEM consertar: famílias de codificação contadas, agulhas de contexto nomeadas",
         "address_parse":

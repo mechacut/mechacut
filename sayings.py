@@ -678,6 +678,13 @@ SAY = {
               "HT↔TTC, et montre le piège ×(1−taux) nommé et chiffré",
         "pt": "120 com 20% de imposto — o líquido é 100, nunca 96. reverta "
               "bruto↔líquido e veja a armadilha ×(1−taxa) nomeada e contada"},
+    "/api/v1/pdf/provenance-audit": {
+        "en": "producer says Skia but creator claims Word — a re-render, "
+              "not a native export. judge the contradiction, never the author",
+        "fr": "le producer dit Skia, le creator jure Word — un re-rendu, pas "
+              "un export natif. on juge la contradiction, jamais l'auteur",
+        "pt": "o producer diz Skia mas o creator jura Word — um re-render, "
+              "não um export nativo. julgue a contradição, nunca o autor"},
     "/api/v1/deal/vat": {
         "en": "what's the VAT on $200 at 8.25%?",
         "fr": "quelle TVA sur 200 € HT à 20 % ?",

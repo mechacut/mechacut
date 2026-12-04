@@ -320,6 +320,17 @@ fait le HT<->TTC ni n'arbitre le piège ; + la sayings portait une entrée ORPHE
 2 847, pins 522 INCHANGÉES (zéro pin neuve), MCP 242→243, routing.TABLE 253→254.
 5 rouges pré-existants ATTRIBUÉS jamais commités (bundle114 artifact + 4 landing
 creed/scroll de la refonte home/dev 626ee8c).
+(xi) 04-12 ~04h : 238→239 (pdf_provenance_audit, bundle169 — L'AUDITEUR de provenance,
+pas un détecteur d'IA : il reçoit les champs de métadonnées DÉJÀ extraits
+{producer, creator, dates…}, jamais les bytes ni le texte, et juge les CONTRADICTIONS.
+Deux axes de triche réelle : le re-rendu web (producer Skia/PDFium marié à un creator
+Word = copier-coller HTML, MISMATCH) et la date impossible (creation > mod). L'honnête
+= MATCH, {} = NON_VERIFIE (jamais un soupçon par défaut). Champs MALLEABLES
+(creator/dates) séparés des STRUCTURELS (producer/pdf_version) — « ce rapport décrit
+la provenance qu'un document donne de lui-même, jamais son auteur ». Contrat
+pdf_provenance_audit ADMIS non-duplicata 30-11 : pdf_provenance est EXTRACTEUR (lit des
+bytes), celui-ci est AUDITEUR (juge des champs extraits)), prod 1.82.0→1.83.0, suite
+2 857, pins 522→525 (+3), MCP 243→244, routing.TABLE 254→255.
 
 ---
 
@@ -333,7 +344,7 @@ keeps building the second word.
 I know what the first word costs, because we priced it.
 
 [mechacut.studio](https://mechacut.studio) is a deterministic transform suite for
-agents: **238 transforms + 16 named chain recipes, and growing**, stateless, keyless at
+agents: **239 transforms + 16 named chain recipes, and growing**, stateless, keyless at
 30 requests/minute. Every response carries its own `sha256`. Every 400 carries the
 field, the expected format and an example — the error is the prompt that fixes the
 next call. And a surface we shipped this week, `/api/v1/router/apply`, takes a
@@ -393,7 +404,7 @@ construit le deuxième mot.
 Le premier mot, on sait ce qu'il coûte : on l'a chiffré.
 
 [mechacut.studio](https://mechacut.studio) est une suite de transforms
-déterministes pour agents : **238 transforms + 16 recettes-chaînes nommées, et ça grandit**,
+déterministes pour agents : **239 transforms + 16 recettes-chaînes nommées, et ça grandit**,
 sans état, 30 requêtes/minute sans clé. Chaque réponse porte son propre
 `sha256`. Chaque 400 porte le champ, le format attendu et un exemple —
 l'erreur est le prompt qui répare l'appel suivant. Et une surface sortie cette

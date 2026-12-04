@@ -1,0 +1,6 @@
+{
+  "name": "pdf_provenance_audit_empty_pin",
+  "path": "/api/v1/pdf/provenance-audit",
+  "method": "POST",
+  "body": {}
+}
