@@ -123,24 +123,39 @@ def parse_date(text, prefer=None, tz=None):
             ambiguity = "NONE"
             if a > 12:
                 d_, mo_ = a, b
+                ambiguity = "SINGLE-READING"
             elif b > 12:
                 d_, mo_ = b, a
+                ambiguity = "SINGLE-READING"
             elif a == b:
                 d_, mo_ = a, b  # both readings coincide: one fact
+                ambiguity = "SINGLE-READING"
             elif prefer is None:
                 # the audit of 24-11, applied: refusing here is the
-                # whole difference between a parser and a coin
-                y_ = int(c) + 2000 if len(c) == 2 else int(c)
-                raise DateError(
-                    "slash_ambiguous: %r reads as %04d-%02d-%02d (dmy) "
-                    "OR %04d-%02d-%02d (mdy) — both are valid calendar "
-                    "days; pass prefer=\"dmy\" or prefer=\"mdy\", we "
-                    "refuse to pick" % (s, y_, b, a, y_, a, b))
+                # whole difference between a parser and a coin — but
+                # ONLY when both readings are real calendar days. Two
+                # readings that datetime() rejects are not an
+                # ambiguity, they are an invalid date (cal lot F-1).
+                valid_readings = []
+                for _lbl, _dd, _mm in (("dmy", a, b), ("mdy", b, a)):
+                    try:
+                        datetime(year, _mm, _dd)
+                        valid_readings.append((_dd, _mm))
+                    except ValueError:
+                        pass
+                if len(valid_readings) == 2:
+                    raise DateError(
+                        "slash_ambiguous: %r reads as %04d-%02d-%02d (dmy) "
+                        "OR %04d-%02d-%02d (mdy) — both are valid calendar "
+                        "days; pass prefer=\"dmy\" or prefer=\"mdy\", we "
+                        "refuse to pick" % (s, year, b, a, year, a, b))
+                if not valid_readings:
+                    raise DateError("invalid calendar date: %r" % s)
+                d_, mo_ = valid_readings[0]
+                ambiguity = "SINGLE-READING"
             else:
                 d_, mo_ = (a, b) if prefer == "dmy" else (b, a)
                 ambiguity = "RESOLVED-BY-PREFER"
-            if a == b or a > 12 or b > 12:
-                ambiguity = "SINGLE-READING"
             try:
                 naive = datetime(year, mo_, d_)
             except ValueError:
@@ -220,6 +235,8 @@ def tz_convert(value, source="UTC", targets=("UTC",), date_at=None):
         # ne s'est JAMAIS produit (trou DST, jour saute a Apia) etait
         # converti en inventant un instant. Sonde maison d'abord.
         _guard_wall_gap(dt, source)
+        # Lot CAL : le repli d'automne est refuse par nom lui aussi.
+        _guard_wall_fold(dt, source)
         dt = dt.replace(tzinfo=_zone(source))
     src = dt.astimezone()
     out = []
@@ -347,6 +364,31 @@ def _guard_wall_gap(wall_naive, zone_name):
         raise DateError(
             "the add lands on %s in %s, a wall clock that never happens "
             "(spring-forward gap) — refused, not moved to a neighbour"
+            % (wall, zone_name))
+
+
+def _guard_wall_fold(wall_naive, zone_name):
+    # Lot CAL : le repli d'automne rend une heure murale DEUX FOIS
+    # (fall-back fold). date/tz resolvait fold=0 en silence (un seul
+    # instant) — meme traitement que le trou de printemps : refuse,
+    # nomme, jamais un voisin choisi en silence. La sonde maison est
+    # INTERROGEE, jamais dupliquee.
+    if zone_name is None or wall_naive is None or wall_naive.tzinfo is not None:
+        return
+    try:
+        from tzambkit import TzAmbError, classify
+    except Exception:
+        return
+    wall = wall_naive.strftime("%Y-%m-%dT%H:%M:%S")
+    try:
+        kind = classify(zone_name, wall).get("kind")
+    except TzAmbError:
+        return
+    if kind == "fold":
+        raise DateError(
+            "the wall clock %s in %s happens TWICE (fall-back fold) — "
+            "refused by name like the spring-forward gap; pass an explicit "
+            "offset, or read both instants from date/tz_ambiguity"
             % (wall, zone_name))
 
 

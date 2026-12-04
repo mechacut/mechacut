@@ -27,11 +27,12 @@ de calendrier : 2026-01-01 jeudi (b80 dit 23-nov Monday — cohérent),
       panier du MÊME site publie « 27 décembre 2027 » — coquille
       officielle CONFLIT NOMMÉ, la note légale dit 2026.
   dell, achat 2026-12-10, livr.
-      2026-12-20                   -> max(15-jan, 20-déc+29=18-jan)
-      = 2027-01-18 LUNDI (la clause « ou 30 jours à compter de la
+      2026-12-20                   -> max(15-jan, 20-déc+30=19-jan)
+      = 2027-01-19 MARDI (la clause « ou 30 jours à compter de la
       date de livraison, la date la plus tardive des deux
-      prévalant » bat la date dure — grammaire later-of FR) ;
-      livraison 2026-11-10 : +29 = 9-déc < 15-jan -> date dure.
+      prévalant » bat la date dure — grammaire later-of FR, CPC
+      art.641 : le jour de départ ne compte pas) ;
+      livraison 2026-11-10 : +30 = 10-déc < 15-jan -> date dure.
   amazon.fr, achat 2026-12-20,
       livraison 2027-01-05         -> 5-jan+29 = 2027-02-03,
       MERCREDI (même mécanique qu'Amazon UK, clause FR).
@@ -178,11 +179,11 @@ def test_boulanger_official_typo_is_named_conflict():
 def test_dell_later_of_beats_hard_date():
     out = return_deadline("dell", "2026-12-10", country="FR",
                           delivery_date="2026-12-20")
-    assert out["return_by"] == "2027-01-18"
-    assert out["return_by_weekday"] == "Monday"
+    assert out["return_by"] == "2027-01-19"
+    assert out["return_by_weekday"] == "Tuesday"
     assert out["rule_applied"] == "holiday-extension-later-of"
     assert out["later_of"] == {"fixed": "2027-01-15",
-                               "delivery_plus_30": "2027-01-18"}
+                               "delivery_plus_30": "2027-01-19"}
 
 
 def test_dell_hard_date_wins_when_delivery_early():
@@ -205,7 +206,7 @@ def test_dell_outside_window_refused_and_eligibility_named():
     # la machine (et la page officielle) ont raison.
     out_in = return_deadline("dell", "2026-12-28", country="FR",
                              delivery_date="2027-01-02")
-    assert out_in["return_by"] == "2027-01-31"  # 2-jan+29 > 15-jan
+    assert out_in["return_by"] == "2027-02-01"  # 2-jan+30 > 15-jan
     with pytest.raises(ReturnDeadError) as e:
         return_deadline("dell", "2026-12-31", country="FR",
                         delivery_date="2027-01-02")

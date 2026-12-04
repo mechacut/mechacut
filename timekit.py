@@ -125,7 +125,11 @@ _NAMES = {"month": {1: "jan", 2: "feb", 3: "mar", 4: "apr", 5: "may",
                     11: "nov", 12: "dec"},
           "dow": {0: "sun", 1: "mon", 2: "tue", 3: "wed", 4: "thu",
                   5: "fri", 6: "sat"}}
-_ALIAS = {v: k for f in _NAMES for k, v in _NAMES[f].items()}
+# cal lot F-4 : UNE table par champ. « jan » n'est pas un jour de
+# semaine, « mon » n'est pas un mois — l'ancien _ALIAS commun acceptait
+# l'un dans le champ de l'autre.
+_MONTH_ALIAS = {v: k for k, v in _NAMES["month"].items()}
+_DOW_ALIAS = {v: k for k, v in _NAMES["dow"].items()}
 
 _FIELD_SPEC = [  # (name, min, max)
     ("minute", 0, 59), ("hour", 0, 23), ("dom", 1, 31),
@@ -172,9 +176,11 @@ def _parse_field(token, name, lo, hi):
 
 
 def _one(text, name, lo, hi):
-    if name in ("month", "dow") and text.lower() in _ALIAS:
-        v = _ALIAS[text.lower()]
-        if name == "dow" and v == 7:
+    if name == "month" and text.lower() in _MONTH_ALIAS:
+        return _MONTH_ALIAS[text.lower()]
+    if name == "dow" and text.lower() in _DOW_ALIAS:
+        v = _DOW_ALIAS[text.lower()]
+        if v == 7:
             v = 0
         return v
     if not re.match(r"^\d+$", text):
@@ -254,12 +260,15 @@ def cron_next(expr, at, count=5):
     dom = parsed["dom"]
     dow = parsed["dow"]
     cur = t0.replace(second=0, microsecond=0) + timedelta(minutes=1)
-    day_limit = t0 + timedelta(days=1500)
+    # cal lot F-4 : le plus grand écart entre deux 29 février est de 8 ans
+    # (1896→1904 : 1900 n'est pas bissextile). 1500 jours étaient trop
+    # courts pour « 0 0 29 2 * » depuis 1900-01-01 (1904-02-29 = +1519 j).
+    day_limit = t0 + timedelta(days=366 * 8)
     while len(runs) < count:
         if cur > day_limit:
             return {"expr": expr, "runs": [_iso(x) for x in runs],
-                    "exhausted": "no further run within 1500 days "
-                                 "(leap-year-safe horizon)"}
+                    "exhausted": "no further run within %d days "
+                                 "(leap-year-safe horizon)" % (366 * 8)}
         day_match = cur.month in month and (
             dom_star or _dom_ok(cur, dom)) and (
             dow_star or ((cur.weekday() + 1) % 7) in dow)

@@ -449,7 +449,8 @@ RETAILERS = {
     ("FR", "dell"): {
         "window": ("2026-11-01", "2026-12-29"),
         "extension": "2027-01-15",
-        "extension_later_of": {"days": 30, "basis": "delivery"},
+        "extension_later_of": {"days": 30, "basis": "delivery",
+                               "convention": "art641"},
         "later_of_label": "Dell France",
         "later_of_quote": ("« jusqu'au 15 janvier 2027 ou 30 jours à "
                            "compter de la date de livraison, la date "
@@ -615,7 +616,8 @@ RETAILERS = {
         "exceptions": {},
         "standard": {"days": 14, "basis": "delivery",
                      "note": "« 14 jours à compter de la date de "
-                             "livraison » (apple.com/fr, verbatim)"},
+                             "livraison » (apple.com/fr, verbatim)",
+                     "convention": "art641"},
         "eligibility_basis": ("fenêtre jouée sur la date de "
                               "RÉCEPTION (« reçus entre le 6 "
                               "novembre et le 25 décembre », "
@@ -750,6 +752,13 @@ def _last_day(start, days):
     """Convention publiée par Best Buy : 'Day 1 is the date the
     customer acquires the product' → dernier jour = start + days-1."""
     return start + _dt.timedelta(days=days - 1)
+
+
+def _art641(start, days):
+    """CPC art.641 / « à compter de la date de » : le jour de départ ne
+    compte pas → dernier jour = start + days (PAS days-1). La règle
+    Day-1 de Best Buy (_last_day) ne s'applique PAS à ces clauses."""
+    return start + _dt.timedelta(days=days)
 
 def return_deadline(retailer, purchase_date, country="US",
                     category=None, delivery_date=None,
@@ -1020,7 +1029,9 @@ def return_deadline(retailer, purchase_date, country="US",
                                 "zero" % (row["later_of_label"],
                                           row["later_of_quote"]),
                                 "ISO delivery date")
-                        alt = _last_day(dd, lat["days"])
+                        alt = (_art641(dd, lat["days"])
+                               if lat.get("convention") == "art641"
+                               else _last_day(dd, lat["days"]))
                         if alt > deadline:
                             deadline = alt
                             rule = "holiday-extension-later-of"
@@ -1079,7 +1090,9 @@ def return_deadline(retailer, purchase_date, country="US",
                             "(published) — missing_delivery_date" %
                             (days, rn),
                             "ISO delivery date")
-                deadline = _last_day(basis_date, days)
+                deadline = (_art641(basis_date, days)
+                            if std.get("convention") == "art641"
+                            else _last_day(basis_date, days))
                 rule = "standard-window"
                 out["counting_convention"] = _convention(
                     rn, days, published=False)

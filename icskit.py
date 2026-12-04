@@ -11,6 +11,7 @@ Anything the spec leaves as MAY is reported as a warning, never an
 error — a lint that invents rules is worse than no lint.
 """
 import re
+from datetime import date, datetime, timedelta, timezone
 
 _REQ = {
     "VCALENDAR": ["VERSION", "PRODID"],
@@ -24,14 +25,36 @@ _REQ = {
 }
 _ALLOWED_TOP = {"VCALENDAR"}
 _NEST = {"VCALENDAR": {"VEVENT", "VTODO", "VJOURNAL", "VFREEBUSY",
-                       "VALARM", "VTIMEZONE"},
+                       "VTIMEZONE"},
           "VTIMEZONE": {"STANDARD", "DAYLIGHT"},
           "VEVENT": {"VALARM"},
           "VTODO": {"VALARM"},
           "VJOURNAL": {"VALARM"}}
 _DATE_RE = re.compile(r"^\d{8}$")
-_DT_RE = re.compile(r"^\d{8}T\d{6}(Z|[+-]\d{4})?$")
+_DT_RE = re.compile(r"^\d{8}T\d{6}([Zz]|[+-]\d{4})?$")
 _PROP_RE = re.compile(r"^([A-Za-z0-9-]+)((;[^\s:].*)?):(.*)$", re.S)
+
+
+def _moment(v):
+    """Parse an ICS DATE or DATE-TIME VALUE into a comparable datetime.
+    DATE -> naive midnight; DATE-TIME with Z/offset -> aware; DATE-TIME
+    without either -> floating (naive). A numeric offset is NOT floating.
+    Returns None when the value is neither (caller falls back safely)."""
+    if _DATE_RE.match(v):
+        return datetime(int(v[0:4]), int(v[4:6]), int(v[6:8]))
+    m = re.match(r"^(\d{8})T(\d{6})([Zz]|[+-]\d{4})?$", v)
+    if not m:
+        return None
+    dts, tm, off = m.group(1), m.group(2), m.group(3)
+    dt = datetime(int(dts[0:4]), int(dts[4:6]), int(dts[6:8]),
+                  int(tm[0:2]), int(tm[2:4]), int(tm[4:6]))
+    if off in ("Z", "z"):
+        dt = dt.replace(tzinfo=timezone.utc)
+    elif off:
+        sign = 1 if off[0] == "+" else -1
+        dt = dt.replace(tzinfo=timezone(timedelta(
+            hours=sign * int(off[1:3]), minutes=sign * int(off[3:5]))))
+    return dt
 
 
 def _unfold(text):
@@ -64,11 +87,11 @@ def ics_lint(text):
                              "message": "physical line exceeds 75 octets "
                                         "(SHOULD be folded, §3.1)"})
     for i, line in enumerate(lines, 1):
-        m2 = re.match(r"^(BEGIN|END):([A-Za-z0-9-]+)$", line)
+        m2 = re.match(r"^(BEGIN|END):([A-Za-z0-9-]+)$", line, re.I)
         m = None
         if m2:
-            kind, comp = m2.groups()
-            comp = comp.upper()
+            kind = m2.group(1).upper()
+            comp = m2.group(2).upper()
             if kind == "BEGIN":
                 started += 1
                 counts[comp] = counts.get(comp, 0) + 1
@@ -143,7 +166,8 @@ def ics_lint(text):
                                           "DATE-TIME" % v})
                 continue
             if _DT_RE.match(v) and "TZID=" not in start[3].upper() \
-                    and not v.endswith("Z"):
+                    and not v.endswith(("Z", "z")) \
+                    and not re.search(r"[+-]\d{4}$", v):
                 warnings.append({"line": start[2],
                                  "code": "floating_time",
                                  "message": "DTSTART date-time without TZID "
@@ -157,10 +181,24 @@ def ics_lint(text):
                 errors.append({"line": end[2], "code": "dtstart_dtend_mixed",
                                "message": "all-day (DATE) event cannot have "
                                           "a DATE-TIME DTEND or vice versa"})
-            elif ev < sv:
-                errors.append({"line": end[2], "code": "dtend_before_start",
-                               "message": "DTEND %r precedes DTSTART %r"
-                                          % (ev, sv)})
+            else:
+                sm = _moment(sv)
+                em = _moment(ev)
+                if sm is None or em is None:
+                    bad = ev <= sv       # unparseable side: string fallback
+                else:
+                    sc, ec = sm, em
+                    if (sc.tzinfo is None) != (ec.tzinfo is None):
+                        # a floating time next to a fixed one: compare wall
+                        # clocks, never crash.
+                        sc = sc.replace(tzinfo=None)
+                        ec = ec.replace(tzinfo=None)
+                    bad = ec <= sc
+                if bad:
+                    errors.append({
+                        "line": end[2], "code": "dtend_before_start",
+                        "message": "DTEND %r is not strictly after DTSTART %r"
+                                   " (RFC 5545 §3.8.2.2)" % (ev, sv)})
     # VERSION check
     ver = [p for p in props if p[1] == "VERSION"]
     for path, name, value, ln, params in ver:

@@ -573,6 +573,7 @@ def run_recurrence(args):
     until = rule["until"]
     occ = []
     hard_cap_hit = False
+    stopped_by_max_count = False
     for cand in _stream(dt, kind, rule):
         if until is not None and cand > until:
             break
@@ -583,15 +584,15 @@ def run_recurrence(args):
             hard_cap_hit = True
             break
         if len(occ) >= max_count:
+            stopped_by_max_count = True
             break
 
     if hard_cap_hit:
         bound_by = "cap"
+    elif stopped_by_max_count:
+        bound_by = "max_count"
     elif rule["count"] is not None and len(occ) < rule["count"]:
         bound_by = "exhausted"      # scan budget ended short of COUNT
-    elif occ and max_count < CAP and rule["count"] is None and \
-            until is None and len(occ) == max_count:
-        bound_by = "max_count"
     elif rule["count"] is not None:
         bound_by = "count"
     elif until is not None:
@@ -654,7 +655,7 @@ def run_recurrence(args):
     if bound_by == "max_count":
         out["cap_note"] = "stopped at the caller's max_count=%d; the " \
                           "series continues (engine cap %d)" % (max_count, CAP)
-    if bound_by == "exhausted":
+    if bound_by == "exhausted" and not never:
         out["cap_note"] = ("the scan budget (%d windows) ended before "
                            "COUNT was reached — widen with UNTIL windows"
                            % _SCAN_LIMIT[rule["freq"]])
@@ -675,9 +676,15 @@ def _admissible(rule):
             if rule["freq"] == "MONTHLY" and abs(n) > 5:
                 return False
     if rule["bymonthday"]:
-        if rule["bymonth"] and all(m == 2 for m in rule["bymonth"]) \
-                and all(abs(d) > 29 for d in rule["bymonthday"]):
-            return False
+        if rule["bymonth"]:
+            # max possible day across the selected months (Feb = 29 in a
+            # leap year). A BYMONTHDAY whose magnitude exceeds it can
+            # never land: April (30) never hosts 31, Feb (29) never
+            # hosts 30 or 31.
+            maxdim = max(calendar.monthrange(2024, m)[1]
+                         for m in rule["bymonth"])
+            if all(abs(d) > maxdim for d in rule["bymonthday"]):
+                return False
     return None
 
 

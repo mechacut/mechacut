@@ -28,7 +28,7 @@ class DateKitError(Exception):
         self.msg, self.field = msg, field
 
 
-_ELEM = re.compile(r"^(\d[\dX]{3}(?:-[0-1][\dX](?:-[0-3][\dX])?)?)"
+_ELEM = re.compile(r"^(\d[\dX]{3}(?:-[0-1][\dX](?:-(?:[0-3][\dX]|XX))?)?)"
                    r"(\?~|~\?|[?~])?$")
 
 
@@ -74,7 +74,16 @@ def _span(elem, label="text"):
     elif ds[1] == "X":
         # F9: meme borne pour le jour — « 1X » commence au 10.
         d0 = max(1, int(ds[0]) * 10)
-        d1 = min(monthrange(y1, m1)[1], int(ds[0]) * 10 + 9)
+        last = monthrange(y1, m1)[1]
+        if d0 > last:
+            # cal lot F-7 : « 3X » en février commence au 30 alors que
+            # le mois finit au 28 — le sélecteur entier est hors du mois,
+            # refuse nomme (les bornes seraient inversées sinon).
+            raise DateKitError(
+                "day selector %r starts at %d, beyond the last day of "
+                "%04d-%02d (%d) — no such calendar day in the range"
+                % (ds, d0, y1, m1, last), label)
+        d1 = min(last, int(ds[0]) * 10 + 9)
         unspecified = True
     else:
         d0 = d1 = int(ds)

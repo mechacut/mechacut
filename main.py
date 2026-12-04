@@ -2067,6 +2067,16 @@ def run_date_window(args: dict):
               "message": str(e),
               "expected": "event ISO YYYY-MM-DD; direction before|after; "
                           "0 <= min_days <= max_days"}])
+    except OverflowError:
+        # cal lot F-2 : max_days astronomique déporte la fenêtre hors de
+        # la plage datetime (annee <1 ou >9999) — refuse, nomme, jamais 500.
+        return None, bad_request(
+            [{"field": "max_days",
+              "message": "max_days=%r pushes the window outside the "
+                         "proleptic-Gregorian/date range (year < 1 or > "
+                         "9999); reduce it" % (req.max_days,),
+              "expected": "max_days small enough that event ± max_days "
+                          "stays a real calendar date"}])
     out["sha256"] = canon(out)
     return out, None
 
