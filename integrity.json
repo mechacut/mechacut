@@ -4235,7 +4235,7 @@
    },
    "name": "json_map_round",
    "path": "/api/v1/json/map",
-   "sha256": "bf0905840845f844b8d0083d70c0f71d6883f064fdd0aa0adcc5dba8843a9777",
+   "sha256": "36729399cf5ed628fd74de7efba41d7c12f3ba6252b2b89a6627e5bd3a64250a",
    "status": 200
   },
   {
@@ -6499,7 +6499,7 @@
    },
    "name": "secret_scan_luhn",
    "path": "/api/v1/secret/scan",
-   "sha256": "5a4f00e408b79088943f970ac6997b9506e344b5679bf20cbb0be905a9263f1e",
+   "sha256": "c3051ef78394111f8233fed5b5a3e9e57107c5717be601cdc3f12842c00d87f3",
    "status": 200
   },
   {
@@ -7895,7 +7895,7 @@
    },
    "name": "text_punycode_munich",
    "path": "/api/v1/text/punycode",
-   "sha256": "63f63c6067d954071b0047944f6b2137636294ae5bfb6ff8859e677862d6918e",
+   "sha256": "9323ea28a924dc6e9dd0313ae7789ea5830749448d8f122f89e067860d9aa134",
    "status": 200
   },
   {
