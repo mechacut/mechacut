@@ -114,3 +114,16 @@ def test_endpoint_determinisme():
     bad = client.post("/api/v1/date/relative",
                       json={"phrase": "bientôt", "now": SAT})
     assert bad.status_code == 400 and "grammar" in bad.text
+
+
+def test_weekday_table_saturday_sunday_iso():
+    # F18 : samedi=5 et dimanche=6 (weekday ISO, Mon=0) — la table portait
+    # samedi=6/sunday=0, ce qui décalait « next saturday » sur le dimanche.
+    d = reldate.resolve("next saturday", now="2026-12-04T10:00:00+00:00")
+    assert (d["resolved"], d["weekday"]) == ("2026-12-05", "Saturday")
+    d2 = reldate.resolve("sunday", now="2026-12-04T10:00:00+00:00")
+    assert (d2["resolved"], d2["weekday"]) == ("2026-12-06", "Sunday")
+    d3 = reldate.resolve("samedi", now="2026-12-04T10:00:00+00:00")
+    assert d3["resolved"] == "2026-12-05"
+    d4 = reldate.resolve("domingo", now="2026-12-04T10:00:00+00:00")
+    assert d4["resolved"] == "2026-12-06"
