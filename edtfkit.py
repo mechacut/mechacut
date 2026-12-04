@@ -32,10 +32,12 @@ _ELEM = re.compile(r"^(\d[\dX]{3}(?:-[0-1][\dX](?:-[0-3][\dX])?)?)"
                    r"(\?~|~\?|[?~])?$")
 
 
-def _span(elem):
+def _span(elem, label="text"):
     """'198X' -> ('1980-01-01','1989-12-31','year'). X = chiffre non
     specifie : borne basse 0, haute 9, precision dite. Le mois suit la
-    grammaire ISO stricte : 0X -> 01..09, 1X -> 10..12 (12 max)."""
+    grammaire ISO stricte : 0X -> 01..09, 1X -> 10..12 (12 max). Un mois ou
+    un jour pleinement precisé qui n'existe pas (13, 00, 30 fev) est refuse
+    NOMME, jamais recuit en sentinelle ni en 500."""
     ys = elem[:4]
     y0 = int("".join("0" if c == "X" else c for c in ys))
     y1 = int("".join("9" if c == "X" else c for c in ys))
@@ -52,6 +54,11 @@ def _span(elem):
         unspecified = True
     else:
         m0 = m1 = int(ms)
+    if "X" not in ms and not 1 <= m0 <= 12:
+        raise DateKitError(
+            "month out of range 01-12: %r — the closed grammar parses real "
+            "calendar dates only, so 1985-13 is refused not invented"
+            % ms, label)
     if len(parts) == 2:
         return ("%04d-%02d-01" % (y0, m0),
                 "%04d-%02d-%02d" % (y1, m1, monthrange(y1, m1)[1]),
@@ -66,6 +73,10 @@ def _span(elem):
         unspecified = True
     else:
         d0 = d1 = int(ds)
+    if "X" not in ds and not 1 <= d0 <= monthrange(y1, m1)[1]:
+        raise DateKitError(
+            "day out of range for %04d-%02d: %r — no such calendar day"
+            % (y1, m1, ds), label)
     return ("%04d-%02d-%02d" % (y0, m0, d0),
             "%04d-%02d-%02d" % (y1, m1, d1), "day", unspecified)
 
@@ -126,20 +137,19 @@ def parse_edtf(text, label="text"):
     if any_x and "unspecified" not in quals:
         quals.append("unspecified")
     if not interval:
-        e, l, prec, _ = _span(known[0])
+        e, l, prec, _ = _span(known[0], label)
         return {"earliest": e, "latest": l, "precision": prec,
                 "qualifiers": quals, "interval": False,
                 "open_start": False, "open_end": False, "scale": SCALE}
     if sides[0] is None:
         e = None
-        l, _, _, _ = _span(sides[1])
-        l = _span(sides[1])[1]
+        l = _span(sides[1], label)[1]
     elif sides[1] is None:
-        e = _span(sides[0])[0]
+        e = _span(sides[0], label)[0]
         l = None
     else:
-        e = _span(sides[0])[0]
-        l = _span(sides[1])[1]
+        e = _span(sides[0], label)[0]
+        l = _span(sides[1], label)[1]
     if e and l and e > l:
         raise DateKitError(
             "the interval is inverted (%s after %s) — fix the source; "
@@ -232,10 +242,26 @@ def marc008_range(field):
         raise DateKitError("008/06 code %r is not in the closed MARC21 "
                            "set (bd008a, edition 2026-05-27)" % code,
                            "field008")
-    for dd in (d1, d2):
+
+    def _clean(dd):
+        # Le blank des vrais enregistrements MARC est stocké en ESPACES
+        # (4 espaces = fill vide) ; on l'accepte comme l'équivalent de
+        # « #### ». Un fill d'espaces MÊLÉ à d'autres caractères est illégal
+        # (LOC bd008a) et refusé nommé.
+        if dd in ("####", "||||", "    "):
+            return "####"
+        if " " in dd:
+            raise DateKitError("a space fill must occupy all four positions "
+                               "when used — a mix of spaces and other "
+                               "characters is never legal (LOC bd008a)",
+                               "field008")
         if not _DATE_CH.match(dd):
             raise DateKitError("date positions 07-14 accept digits, u, "
                                "# and fill only: %r" % dd, "field008")
+        return dd
+
+    d1 = _clean(d1)
+    d2 = _clean(d2)
     flags = []
     ongoing = code in ("c", "u")
     e = l = None

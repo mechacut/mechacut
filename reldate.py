@@ -39,8 +39,8 @@ DAY_WORDS = {
     "wednesday": 2, "mercredi": 2, "quarta": 2, "quarta-feira": 2,
     "thursday": 3, "jeudi": 3, "quinta": 3, "quinta-feira": 3,
     "friday": 4, "vendredi": 4, "sexta": 4, "sexta-feira": 4,
-    "saturday": 6, "samedi": 6, "sabado": 6,
-    "sunday": 0, "dimanche": 0, "domingo": 0,
+    "saturday": 5, "samedi": 5, "sabado": 5,
+    "sunday": 6, "dimanche": 6, "domingo": 6,
 }
 MONTH_WORDS = {
     "january": 1, "janvier": 1, "janeiro": 1, "february": 2,
