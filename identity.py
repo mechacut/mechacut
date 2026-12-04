@@ -186,28 +186,47 @@ def id_uuid(op="v5", name=None, namespace="url", seed=None, at=None):
         if at is None:
             raise IdentityError("v7 here requires 'at' (ms epoch or ISO) — "
                                 "the wall clock would break same-bytes")
+        # strict type: a v7 'at' is a whole millisecond instant. bools and
+        # floats are refused by name (True->1, 1.5->1 are silent truncations),
+        # not silently coerced.
+        if isinstance(at, bool) or isinstance(at, float) or \
+                not isinstance(at, (str, int)):
+            raise IdentityError("v7 'at' must be an integer millisecond "
+                                "epoch or an ISO instant string — bools and "
+                                "fractions are refused")
         if isinstance(at, str):
             if re.match(r"^\d+$", at.strip()):
-                ms = int(at)
+                ms = int(at.strip())
             else:
-                dt = datetime.fromisoformat(at.replace("Z", "+00:00"))
+                try:
+                    dt = datetime.fromisoformat(at.replace("Z", "+00:00"))
+                except ValueError:
+                    raise IdentityError("v7 'at' must be an integer "
+                                        "millisecond epoch or an ISO instant "
+                                        "string — got %r" % at)
                 ms = int(dt.timestamp() * 1000)
         else:
-            ms = int(at)
-        rnd = hashlib.sha256(("v7:" + str(seed or "") + ":" +
-                              str(ms)).encode()).digest()
+            ms = at
         if not (0 <= ms < 2 ** 48):
             raise IdentityError(
                 "v7 'at' must be a 0..2^48-1 millisecond timestamp")
+        rnd = hashlib.sha256(("v7:" + str(seed or "") + ":" +
+                              str(ms)).encode()).digest()
+        # timestamp_iso is cosmetic; above datetime's own range it is null,
+        # never a crash (2^48-1 ms is year ~10889, past datetime.max).
+        ts_iso = None
+        try:
+            ts_iso = datetime.fromtimestamp(
+                ms / 1000, tz=timezone.utc).isoformat()
+        except (ValueError, OverflowError, OSError):
+            ts_iso = None
         b = bytearray(ms.to_bytes(6, "big") + rnd[:10])
         b[6] = (7 << 4) | (b[6] & 0x0F)              # version 7
         b[8] = (0b10 << 6) | (b[8] & 0b00111111)     # variant
         u = _uuid.UUID(hex=b.hex())   # version bits set above; the stdlib
                                        # constructor only speaks 1/3/4/5
         return {"uuid": str(u), "urn": u.urn, "version": 7,
-                "timestamp_ms": ms,
-                "timestamp_iso": datetime.fromtimestamp(
-                    ms / 1000, tz=timezone.utc).isoformat()}
+                "timestamp_ms": ms, "timestamp_iso": ts_iso}
     raise IdentityError("unknown op: %r (v5 | v4_seeded | v7)" % op)
 
 
