@@ -274,8 +274,12 @@ def check_url(raw):
               (parts.scheme == "https" and port == 443) or \
               (parts.scheme == "ftp" and port == 21)
     netloc = host_puny
+    if ":" in host_puny:
+        # RFC 3986 §3.2.2: an IPv6 host is returned bracketless by urlsplit;
+        # the canonical form keeps the brackets.
+        netloc = "[%s]" % host_puny
     if port is not None and not default:
-        netloc = "%s:%d" % (host_puny, port)
+        netloc = "%s:%d" % (netloc, port)
     if parts.username:
         userinfo = parts.username
         if parts.password:

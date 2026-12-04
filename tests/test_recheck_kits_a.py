@@ -109,3 +109,12 @@ def test_redact_keeps_space_after_card():
     t = "pay 4111111111111111 key redacted:%s end" % AK
     r = leakkit.redact(t)
     assert r["redacted"] == "pay [VISA_1] key redacted:[AWS_ACCESS_KEY_1] end"
+
+
+# --- FAIL 11: validate_url brackets an IPv6 host (RFC 3986 §3.2.2) ---
+
+def test_check_url_ipv6_host_bracketed():
+    assert checkers.check_url("http://[::1]/foo/../bar")["canonical"] \
+        == "http://[::1]/bar"
+    assert checkers.check_url("http://[::1]:8080/")["canonical"] \
+        == "http://[::1]:8080/"
