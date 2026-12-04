@@ -216,6 +216,10 @@ def tz_convert(value, source="UTC", targets=("UTC",), date_at=None):
         hh, mm = (date_at or "00:00").split(":")
         dt = dt.replace(hour=int(hh), minute=int(mm))
     if dt.tzinfo is None:
+        # F7 (audit Cursor 04-12): un mur naive dans une zone IANA qui
+        # ne s'est JAMAIS produit (trou DST, jour saute a Apia) etait
+        # converti en inventant un instant. Sonde maison d'abord.
+        _guard_wall_gap(dt, source)
         dt = dt.replace(tzinfo=_zone(source))
     src = dt.astimezone()
     out = []
@@ -243,6 +247,11 @@ def _fmt_off(td):
     s = int(td.total_seconds())
     sign = "+" if s >= 0 else "-"
     s = abs(s)
+    if s % 60:
+        # F7 (audit Cursor 04-12): les offsets historiques sub-minute
+        # (Paris 1900 = +00:09:21) etaient amputes de leurs secondes.
+        return "%s%02d:%02d:%02d" % (sign, s // 3600, (s % 3600) // 60,
+                                     s % 60)
     return "%s%02d:%02d" % (sign, s // 3600, (s % 3600) // 60)
 
 
@@ -315,6 +324,32 @@ def _business_shift(dt, n, holidays, weekend):
     return cur
 
 
+def _guard_wall_gap(wall_naive, zone_name):
+    # F1 reste (audit Cursor 04-12): un mur rendu par une ADDITION
+    # peut tomber dans le trou DST (Paris 2026-03-29T01:30 +1h rend
+    # 02:30, minute qui n'existe pas). La sonde de la maison est
+    # INTERROGEE, pas dupliquee; gap = refus nomme, jamais un voisin
+    # choisi en silence. wall_naive est l'heure LOCALE sans tz;
+    # zone_name une chaine IANA. Un offset explicite n'est pas un mur
+    # IANA et ne passe jamais ici.
+    if zone_name is None or wall_naive is None or wall_naive.tzinfo is not None:
+        return
+    try:
+        from tzambkit import TzAmbError, classify
+    except Exception:
+        return
+    wall = wall_naive.strftime("%Y-%m-%dT%H:%M:%S")
+    try:
+        kind = classify(zone_name, wall).get("kind")
+    except TzAmbError:
+        kind = "gap"
+    if kind == "gap":
+        raise DateError(
+            "the add lands on %s in %s, a wall clock that never happens "
+            "(spring-forward gap) — refused, not moved to a neighbour"
+            % (wall, zone_name))
+
+
 def date_calc(base, op, params=None, tz=None):
     """One base date, one operation, deterministic result.
     ops: add | business_days | diff | boundary | age
@@ -344,6 +379,8 @@ def date_calc(base, op, params=None, tz=None):
                             'P — the ISO form "P3D" must be sent as "3D"')
         y, mo, w, d, h, mi, s = (int(g) if g else 0 for g in m.groups())
         out = _add_calendar(dt, y, mo, w, d, h, mi, s)
+        if getattr(out.tzinfo, "key", None):
+            _guard_wall_gap(out.replace(tzinfo=None), tz)
         return {"result": out.isoformat(),
                 "weekday": _DOW_CANON[out.weekday()]}
     if op == "business_days":
@@ -500,7 +537,9 @@ _CRON_MACRO = {
     "@daily": "0 0 * * *", "@midnight": "0 0 * * *",
     "@hourly": "0 * * * *", "@minutely": "* * * * *",
 }
-_FIELD_RANGES = [(0, 59), (0, 23), (1, 31), (1, 12), (0, 6)]
+_FIELD_RANGES = [(0, 59), (0, 23), (1, 31), (1, 12), (0, 7)]
+# F4 (audit Cursor 04-12): POSIX/Vixie — 0 ET 7 sont dimanche. Le
+# remap 7->0 existait mais etait mort: la plage 0-6 rejetait 7 avant.
 _DOW_NAMES = {"sun": 0, "mon": 1, "tue": 2, "wed": 3, "thu": 4, "fri": 5,
               "sat": 6}
 _MON_NAMES = {m.lower(): i for i, m in enumerate(calendar.month_abbr) if m}
@@ -565,6 +604,17 @@ def parse_cron(expression):
             "month": sets[3], "dow": sets[4],
             "dom_restricted": fields[2] != "*",
             "dow_restricted": fields[4] != "*"}
+
+
+def _step_utc(cur, **delta):
+    # F6 (audit Cursor 04-12): (cur + timedelta) sur un ZoneInfo
+    # CONSERVE la fold et saute l'heure repelee apres un fall-back
+    # (America/New_York 2026-11-01: 01:30 existe deux fois). Avancer
+    # en UTC puis revenir render le mur repele.
+    if cur.tzinfo is None or cur.tzinfo is timezone.utc:
+        return cur + timedelta(**delta)
+    return (cur.astimezone(timezone.utc)
+            + timedelta(**delta)).astimezone(cur.tzinfo)
 
 
 def cron_next(expression, count=1, after=None, tz="UTC"):
@@ -635,7 +685,7 @@ def cron_next(expression, count=1, after=None, tz="UTC"):
             continue
         nxtm = [m for m in f["minute"] if m >= cur.minute]
         if not nxtm:
-            cur = cur + timedelta(hours=1)
+            cur = _step_utc(cur, hours=1)
             cur = cur.replace(minute=0)
             continue
         cur = cur.replace(minute=min(nxtm))
@@ -659,14 +709,18 @@ def cron_next(expression, count=1, after=None, tz="UTC"):
                     "zone": tz,
                     "verdict": cl["verdict"],
                     "first_valid_after_jump": near.get("local")})
-                cur = cur + timedelta(minutes=1)
+                cur = _step_utc(cur, minutes=1)
                 continue
         results.append({
             "iso": cur.isoformat(),
             "epoch": int(cur.timestamp()),
             "weekday": _DOW_CANON[cur.weekday()],
         })
-        cur = cur + timedelta(minutes=1)
+        # F6 (audit Cursor 04-12): l'avance APRES match aussi marche en
+        # UTC. L'addition murale depuis la seconde occurrence (fold=1)
+        # RETROGRADE sur l'heure EDT — la boucle tournait en boucle sur
+        # le 01:30 repele.
+        cur = _step_utc(cur, minutes=1)
     out = {"expression": expression, "tz": tz, "runs": results}
     if never is not None:
         out["never_fires"] = never
@@ -834,7 +888,17 @@ def ics_generate(events, prodid="-//mechacut.studio//ICS//EN",
             if key == "organizer" and not str(v).startswith("mailto:"):
                 v = "mailto:" + str(v)
             if key == "categories" and isinstance(v, list):
-                v = ",".join(str(x) for x in v)
+                # F14 (audit Cursor 04-12): la virgule RFC 5545 SEPAIRE
+                # les categories — on escape chaque categorie, puis on
+                # joint par virgule brute.
+                v = ",".join(_esc(str(x)) for x in v)
+                lines.append("CATEGORIES:" + v)
+                continue
+            if key == "rrule":
+                # F14: RRULE est un champ structure, pas du TEXT —
+                # ses ; et , sont des separateurs, jamais a escaper.
+                lines.append("RRULE:" + str(v))
+                continue
             lines.append(key.upper() + ":" + _esc(v))
         lines.append("END:VEVENT")
     lines.append("END:VCALENDAR")
@@ -1085,8 +1149,9 @@ def civil(instant, timezone):
     import datetime as _m
     loc = dt.astimezone(z)
     utc_d = dt.astimezone(_m.timezone.utc).date()
-    off = loc.strftime("%z")
-    off = off[:3] + ":" + off[3:] if off else "+00:00"
+    # F7 (audit Cursor 04-12): le slice du %z rendait +00:0921 sur
+    # les offsets sub-minute. Meme source de verite que tz_convert.
+    off = _fmt_off(loc.utcoffset())
     return {"utc_date": utc_d.isoformat(),
             "civil_date": loc.date().isoformat(),
             "civil_weekday": loc.strftime("%A"),

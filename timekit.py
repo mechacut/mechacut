@@ -165,6 +165,9 @@ def _parse_field(token, name, lo, hi):
         while v <= b:
             values.add(v)
             v += step
+    if name == "dow" and 7 in values:
+        values.discard(7)
+        values.add(0)
     return values
 
 
@@ -177,11 +180,13 @@ def _one(text, name, lo, hi):
     if not re.match(r"^\d+$", text):
         raise TimeError("bad %s value %r" % (name, text))
     v = int(text)
-    if name == "dow" and v == 7:
-        v = 0
-    if not lo <= v <= (6 if name == "dow" else hi):
+    # F4 (audit Cursor 04-12): le 7 NUMERIQUE est dimanche au spec
+    # (max 5e champ = 7). Le repli 7->0 se faitapres expansion des
+    # plages, plus ici — sinon « 5-7 » devenait « 5-0 » descendant.
+    cap = 7 if name == "dow" else hi
+    if not lo <= v <= cap:
         raise TimeError("%s value %d outside %d-%d" % (
-            name, v, lo, 6 if name == "dow" else hi))
+            name, v, lo, cap))
     return v
 
 

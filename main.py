@@ -7465,9 +7465,14 @@ def run_recipe_invoice_due(args: dict):
     per = due.get("jurisdictions", {}).get(jur, {})
     fused = {"terms": req.terms,
              "jurisdiction": (req.jurisdiction or "").upper()}
+    # F15 (audit Cursor 04-12): la recette OUBLIAIT la date quand la
+    # juridiction roule (DE/GB) — le roll est une NOTE, jamais une
+    # substitution de la date calculee par la brique.
+    fused["legal_due"] = per.get("legal_due")
     if per.get("statutory_roll"):
         fused["note"] = _ROLL_NOTE.get(
-            jur, "weekend rolls forward per statute")
+           jur, "weekend rolls forward per statute")
+        fused["shift_days"] = per.get("shift_days")
     else:
         fused["calendar_due"] = per.get("legal_due")
 

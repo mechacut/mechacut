@@ -80,18 +80,25 @@ def offsets(utc):
             raise TTError("time part is not numeric: %r" % (timepart,),
                           "utc")
         if ss == 60:
+            # F12 (audit Cursor 04-12): 23:59:60 est la SEULE forme
+            # d'un second de rattrapage UTC. Un :60 a midi etait
+            # avale; la bascule ne deplace pas le jour calendrier.
+            if hh != 23 or mm != 59:
+                raise TTError(
+                    "a leap second is inserted at 23:59:60 UTC only — "
+                    "%02d:%02d:%02d is not a real insertion" % (hh, mm, ss),
+                    "utc")
             eve = _leap_eves()
             key = day.isoformat()
             if key in eve:
                 leap_now = True
-                day = day - datetime.timedelta(days=1)  # avant la bascule
             else:
                 raise TTError(
                     "no leap second was issued on %s — the 23:59:60 of "
                     "this evening did not exist (the table's %s rows are "
                     "the only leap-second evenings since 1972; 2015-12-31 "
                     "for instance was announced then WITHDRAWN by IERS "
-                    "Bulletin C 49)" % (s[:10], "26"), "utc")
+                    "Bulletin C 49)" % (s[:10], str(len(_leap_eves()))), "utc")
         elif ss > 60 or hh > 23 or mm > 59:
             raise TTError("time part out of range: %r" % (timepart,),
                           "utc")

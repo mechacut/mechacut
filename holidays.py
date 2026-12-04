@@ -235,7 +235,9 @@ def is_holiday(country, day):
     d = day if isinstance(day, date) else date.fromisoformat(str(day))
     h = holidays(country, d.year)
     for x in h["holidays"]:
-        if x["date"] == d.isoformat():
+        # F13 (audit Cursor 04-12): 5 USC 6103(b)-(c) — le jour OBSERVE
+        # est un jour ferie federal, pas seulement le jour nominal.
+        if x["date"] == d.isoformat() or x.get("observed") == d.isoformat():
             return {**h, "query": d.isoformat(), "is_holiday": True,
                     "matched": x}
     # US: a holiday FALLING on the weekend is observed elsewhere —

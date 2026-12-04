@@ -50,7 +50,11 @@ def _span(elem, label="text"):
         m0, m1 = 1, 12
         unspecified = True
     elif ms[1] == "X":
-        m0, m1 = int(ms[0]) * 10 + 1, min(12, int(ms[0]) * 10 + 9)
+        # F9 (audit Cursor 04-12): LoC EDTF — « 1X » commence a 10,
+        # pas 11 (X couvre 0-9 et 10 est un mois reel).
+        m0, m1 = int(ms[0]) * 10, min(12, int(ms[0]) * 10 + 9)
+        if m0 < 1:
+            m0 = 1
         unspecified = True
     else:
         m0 = m1 = int(ms)
@@ -68,7 +72,8 @@ def _span(elem, label="text"):
         d0, d1 = 1, monthrange(y1, m1)[1] if m0 == m1 else 31
         unspecified = True
     elif ds[1] == "X":
-        d0 = int(ds[0]) * 10 + 1
+        # F9: meme borne pour le jour — « 1X » commence au 10.
+        d0 = max(1, int(ds[0]) * 10)
         d1 = min(monthrange(y1, m1)[1], int(ds[0]) * 10 + 9)
         unspecified = True
     else:
@@ -181,8 +186,13 @@ def interval_within(outer, inner):
     ends_after = bool(al) and (bl is None or bl > al)
     ends_after_days = None if (bl is None and al) else (
         (bl - al).days if (al and bl and bl > al) else 0)
-    if ends_after and starts_before_days and ends_after_days:
-        v, gap = "OUTSIDE_BOTH", max(starts_before_days, ends_after_days)
+    # F10 (audit Cursor 04-12): une fin OUVERTE rend ends_after_days
+    # None — l'interieur qui commence avant ET ne finit jamais est
+    # dehors des deux cotes, pas seulement ENDS_AFTER.
+    if ends_after and starts_before_days:
+        v = "OUTSIDE_BOTH"
+        gap = (None if ends_after_days is None
+               else max(starts_before_days, ends_after_days))
     elif ends_after:
         v, gap = "ENDS_AFTER", ends_after_days
     elif starts_before_days:
@@ -276,6 +286,18 @@ def marc008_range(field):
                 l = "%04d-12-31" % yhi
         else:
             m = int(mm)
+            # F11 reste (audit Cursor 04-12): MARC type « e » porte
+            # mmdd reel — un 13e mois ou un 30 fevrier est refuse par
+            # nom, pas echo. Les ## / uu suivent leur chemin.
+            if m < 1 or m > 12:
+                raise DateKitError(
+                    "marc008 type e month %r is not a calendar month"
+                    % mm, "field008")
+            if dd.isdigit() and (int(dd) < 1
+                                 or int(dd) > monthrange(ylo, m)[1]):
+                raise DateKitError(
+                    "marc008 type e day %r does not exist in %04d-%02d"
+                    % (dd, ylo, m), "field008")
             if dd == "##":
                 e = "%04d-%02d-01" % (ylo, m)
                 l = "%04d-%02d-%02d" % (yhi, m, monthrange(yhi, m)[1])

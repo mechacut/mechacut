@@ -282,10 +282,10 @@ def resolve(phrase, now=None, tz=None):
     if ambiguity:
         notes.append("this <weekday> asked ON that weekday: both readings "
                      "kept — primary is today, alt is +7 days")
-    if re.match(r"^(end|fin|fim)\\b", p):
+    if re.match(r"^(end|fin|fim)\b", p):
         notes.append("ISO conventions declared: week = Mon…Sun, "
                      "resolved date is the Sunday")
-    if re.match(r"^(start|beginning|debut|comeco|inicio)\\b", p):
+    if re.match(r"^(start|beginning|debut|comeco|inicio)\b", p):
         notes.append("ISO conventions declared: week starts Monday")
     return {"phrase": phrase, "now_used": now_used.isoformat(),
             "now_echoed_because_absent": echoed,
