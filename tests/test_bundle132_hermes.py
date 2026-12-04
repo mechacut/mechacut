@@ -241,3 +241,29 @@ def test_m_unknown_code_refused():
     r = _m("z", "1963", "####")
     assert r.status_code == 400
     assert "z" in json.dumps(r.json())  # le refus nomme le coupable
+
+
+# ============ régressions d'audit (04-12) : F24 / F25 ============
+
+def test_g12_invalid_calendar_day_refused_never_500():
+    # F24 : 1985-02-30 n'existe pas (refus 4xx) ; un mois hors 01-12 ou un
+    # jour hors du mois ne doit JAMAIS rendre un 500 — refus nommé.
+    for bad in ("1985-02-30", "1985-13", "1985-00", "1985-02-29"):
+        r = edtf(bad)
+        assert r.status_code == 400, (bad, r.text)
+
+
+def test_m_single_date_blank_spaces_accepted():
+    # F25 : les vrais enregistrements MARC stockent un blank en ESPACES —
+    # 4 espaces en date2 = vide accepté (comme ####), jamais refusé.
+    r = marc008("s1999    ")
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["earliest"] == "1999-01-01" and d["latest"] == "1999-12-31"
+    assert d["date_type"] == "s"
+
+
+def test_m_blank_spaces_mixed_refused():
+    # malformed -> 4xx : un fill d'espaces mêlé à des chiffres est illégal.
+    r = marc008("s19 9    ")
+    assert r.status_code == 400
