@@ -126,6 +126,31 @@ def test_calc_diff_human_boundary_age():
     assert (b["years"], b["months_extra"], b["days_extra"]) == (49, 5, 5)
 
 
+def test_age_end_of_month_days_extra_never_breaks():
+    """Régression age (04-12) : l'ancien découpage `(diff_mois*100 +
+    diff_jours)` sortait des days_extra absurdes (99, 70, 85) dès que le
+    jour sautait une fin de mois. Chaque cas doit rendre un âge calendaire
+    juste, toujours >= 0, jamais un artefact d'encodage compacté."""
+    cases = [
+        # (base, on, years, months_extra, days_extra)
+        ("1990-12-31", "2026-11-30", 35, 11, 0),   # était 35y10m99d
+        ("2000-12-31", "2001-01-01", 0, 0, 1),     # était 0y0m70d
+        ("2000-11-30", "2026-12-15", 26, 0, 15),   # était 26y0m85d
+        ("2000-01-31", "2000-02-29", 0, 1, 0),     # 31 jan -> 29 fév = 1 mois
+        ("2000-01-31", "2000-03-01", 0, 1, 1),     # clamp fin de mois
+        ("1999-03-01", "2000-02-29", 0, 11, 28),   # dernier jour d'un bissextile
+    ]
+    for base, on, y, m, d in cases:
+        r = client.post("/api/v1/date/calc",
+                        json={"base": base, "op": "age",
+                              "params": {"on": on}})
+        assert r.status_code == 200, r.text
+        b = r.json()
+        got = (b["years"], b["months_extra"], b["days_extra"])
+        assert got == (y, m, d), f"{base}->{on}: {got} != {(y, m, d)}"
+        assert b["days_extra"] < 32 and b["days_extra"] >= 0
+
+
 # ------------------------------------------------------------------- cron
 
 def test_cron_next_wallclock_pinned():
