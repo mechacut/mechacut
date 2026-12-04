@@ -96,6 +96,25 @@ def test_r3_num_human_normal_bytes_still_work():
     assert code == 200 and body["unit"] == "TiB", body
 
 
+def test_r3_num_human_carry_rolls_to_next_unit():
+    # 1048575 B = 1023.999 KiB used to render "1024.00 KiB"; must roll up.
+    code, body = _post("/api/v1/num/human", {"value": "1048575", "kind": "bytes"})
+    assert code == 200 and body["human"] == "1.00 MiB", body
+    code, body = _post("/api/v1/num/human",
+                       {"value": "999999", "kind": "bytes", "style": "decimal"})
+    assert code == 200 and body["human"] == "1.00 MB", body
+
+
+def test_zero_with_any_exponent_is_zero_not_400():
+    # round-2 item 4: 0E-50 used to be refused as "magnitude out of range" in
+    # num_human and euro_legacy; zero with any exponent is just zero.
+    code, body = _post("/api/v1/num/human", {"value": "0E-50", "kind": "bytes"})
+    assert code == 200 and "0" in body["human"], body
+    code, body = _post("/api/v1/money/euro-legacy",
+                       {"amount": "0E-50", "from": "DEM"})
+    assert code == 200 and body["eur_rounded"] == "0.00", body
+
+
 # --------------------------------------------------------------- R4 money_split
 def test_r4_money_split_half_even_tie_rounds_to_even_cent():
     code, body = _post("/api/v1/money/split",

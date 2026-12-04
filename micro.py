@@ -8,7 +8,7 @@ documented rules, no heuristics that change with the wind.
 Same request -> same bytes. No LLM, no network, no state.
 """
 import base64
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import re
 import unicodedata
 
@@ -81,8 +81,9 @@ def num_human(value, kind, style=None):
     # Bound SIZE before any int()/Decimal materialisation: "1e999999999"
     # is a finite Decimal whose int() has 10^999999999 digits — building it
     # hangs. Refuse by magnitude, fast, by name (no value larger than 10^40
-    # is a real duration, byte count, roman or ordinal).
-    if n.adjusted() > 40 or n.adjusted() < -40:
+    # is a real duration, byte count, roman or ordinal). ZERO with any
+    # exponent is still zero and always valid.
+    if n != 0 and (n.adjusted() > 40 or n.adjusted() < -40):
         raise MicroError("value magnitude out of range")
     if kind == "duration":
         if n != n.to_integral_value():
@@ -114,16 +115,27 @@ def num_human(value, kind, style=None):
                 "collapse 2**53+1 onto 2**53; split the count upstream")
         binary = style != "decimal"
         table = _UNITS if binary else _DEC
-        chosen = table[0]
-        for u, size in table:
-            if abs(count) >= size:
-                chosen = (u, size)
-        u, size = chosen
-        q = count / size
-        human = ("%d %s" % (q, u)) if q == int(q) \
-            else ("%.2f %s" % (q, u))
-        return {"human": human, "kind": kind, "unit": u,
-                "value": q, "base": "1024" if binary else "1000"}
+        base = Decimal(1024 if binary else 1000)
+        ac = abs(count)
+        unit, size = table[0]
+        for u, s in table:
+            if ac >= s:
+                unit, size = u, s
+        idx = [u for u, _ in table].index(unit)
+        q = Decimal(ac) / Decimal(size)
+        # Carry: a sub-unit count that rounds to the base at 2dp must roll to
+        # the next unit (1048575 B -> 1023.999 KiB -> "1024.00 KiB" is wrong;
+        # it is 1.00 MiB). Round the quotient to 2dp: if it reaches the base
+        # and a larger unit exists, use it.
+        if (q.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) >= base
+                and idx + 1 < len(table)):
+            unit, size = table[idx + 1]
+            q = Decimal(ac) / Decimal(size)
+        qf = float(q)
+        human = ("%d %s" % (q, unit)) if q == int(q) \
+            else ("%.2f %s" % (q, unit))
+        return {"human": human, "kind": kind, "unit": unit,
+                "value": qf, "base": "1024" if binary else "1000"}
     if kind == "roman":
         i = int(n)
         if not 1 <= i <= 3999:

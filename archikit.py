@@ -176,7 +176,8 @@ def euro_legacy_convert(amount, frm):
     # "1e-999999999" is a finite Decimal whose fraction form has a
     # 10^999999999 denominator (and "1e999999999" a matching numerator) —
     # building it hangs the process. Refuse by magnitude, fast, by name.
-    if amt.adjusted() > 40 or amt.adjusted() < -40:
+    # ZERO with any exponent is still zero and always valid.
+    if amt != 0 and (amt.adjusted() > 40 or amt.adjusted() < -40):
         raise ArchError("amount magnitude out of range — a legacy "
                         "currency amount stays within 10^40", "amount")
     exact = amt / Decimal(rate)
