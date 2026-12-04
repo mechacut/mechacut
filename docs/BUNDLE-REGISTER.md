@@ -321,7 +321,7 @@ change, ce fichier ment — le corriger fait partie de la taxe.
   96) ; net/gross/vat rendus, wrong_multiply 96 + wrong_gap 4 dits, jamais
   choisis. 237->238 transforms, MCP 242->243, TABLE 253->254.
 
-- **169_hermes v1.83.0** : pdf_provenance_audit — l'AUDITEUR de provenance,
+- **169_hermes v1.83.0** : pdf_provenance_audit — le juge de provenance,
   jamais l'auteur : recoit les champs deja extraits (producer/creator/dates)
   et juge les contradictions (re-rendu web vs editeur, date impossible) —
   MATCH/MISMATCH/NON_VERIFIE, zero binaire, zero paternite. 238->239
