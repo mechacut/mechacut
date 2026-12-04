@@ -196,6 +196,9 @@ def id_uuid(op="v5", name=None, namespace="url", seed=None, at=None):
             ms = int(at)
         rnd = hashlib.sha256(("v7:" + str(seed or "") + ":" +
                               str(ms)).encode()).digest()
+        if not (0 <= ms < 2 ** 48):
+            raise IdentityError(
+                "v7 'at' must be a 0..2^48-1 millisecond timestamp")
         b = bytearray(ms.to_bytes(6, "big") + rnd[:10])
         b[6] = (7 << 4) | (b[6] & 0x0F)              # version 7
         b[8] = (0b10 << 6) | (b[8] & 0b00111111)     # variant

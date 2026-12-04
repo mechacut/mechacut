@@ -73,3 +73,12 @@ def test_ulid_sort_casefold_keeps_each_id():
     d = identity.ulid_op(mode="sort", ids=[U, U.lower(), U])
     assert d["count"] == 3
     assert d["sorted"] == [U, U, U]
+
+
+# --- FAIL 7: UUIDv7 timestamp must fit 48 unsigned bits (400, not 500) ---
+
+def test_uuid_v7_negative_at_is_400_not_500():
+    with pytest.raises(identity.IdentityError):
+        identity.id_uuid(op="v7", at=-1)
+    with pytest.raises(identity.IdentityError):
+        identity.id_uuid(op="v7", at=2 ** 48)
