@@ -5,13 +5,15 @@ published EIP-55 vectors, base58/bech32 shapes. parse + format, never
 a network call."""
 import re
 
+import addrkit
 from eth import EthError, eth_address
 
 EIP155_CHAINS = {
     "1": "Ethereum Mainnet", "10": "OP Mainnet", "56": "BNB Smart Chain",
     "100": "Gnosis Chain", "137": "Polygon PoS", "8453": "Base",
     "42161": "Arbitrum One", "43114": "Avalanche C-Chain",
-    "59144": "Linea", "534": "Scroll", "250": "Fantom Opera",
+    "59144": "Linea", "534": "Candle",
+    "534352": "Scroll",  # C: chainid.network — 534 n'est PAS Scroll "250": "Fantom Opera",
     "84532": "Base Sepolia", "11155111": "Sepolia",
 }
 BIP122_CHAINS = {
@@ -31,10 +33,20 @@ class CaipError(Exception):
 
 
 def _check_eip155_address(addr):
+    # C (audit Cursor 04-12): re-caser un melange de casse QUI NE
+    # VERIFIE PAS, c'est effacer la faute de frappe que le checksum
+    # signalait. Mixte et invalide = refus par nom ; tout-lower et
+    # tout-upper restent acceptes (EIP-55 les declare cas indifferents).
     try:
-        return eth_address(addr)["checksummed"]
+        d = eth_address(addr)
     except EthError as e:
         raise CaipError(str(e))
+    body = addr.strip()[2:] if addr.strip().lower().startswith("0x") \
+        else addr.strip()
+    if not (body == body.lower() or body == body.upper()
+            or d["valid_eip55"]):
+        raise CaipError("EIP-55 checksum does not match")
+    return d["checksummed"]
 
 
 def caip_parse(value):
@@ -78,10 +90,16 @@ def caip_parse(value):
         if ns == "eip155":
             out["address_checksummed"] = _check_eip155_address(addr)
         elif ns == "solana":
-            if not (32 <= len(addr) <= 44
-                    and all(c in _B58 for c in addr)):
-                raise CaipError("solana address must be base58 32-44 chars"
-                                " (no 0 O I l)")
+            # C (audit Cursor 04-12): la longueur EN CARACTERES n'est
+            # pas la longueur EN OCTETS — « 2 » x32 est 32 chars mais
+            # ~23 octets. Le decodage base58 tranche : 32 octets pile.
+            try:
+                raw = addrkit.b58_decode(addr)
+            except Exception:
+                raise CaipError("solana address is not valid base58")
+            if len(raw) != 32:
+                raise CaipError("solana address must decode to 32 bytes "
+                                "(got %d)" % len(raw))
             out["address_checksummed"] = addr
         else:
             if not re.match(r"^[0-9a-zA-Z]{1,84}$", addr):

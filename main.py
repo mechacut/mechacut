@@ -216,6 +216,7 @@ from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from jsonschema import Draft202012Validator
+from jsonschema.exceptions import SchemaError, UnknownType
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -881,11 +882,17 @@ def validate_payload(payload, schema):
     except Exception as e:
         return [{"field": "$schema", "message": f"invalid schema: {e}"}]
     errors = []
-    for e in validator.iter_errors(payload):
-        errors.append({
-            "field": "/" + "/".join(str(p) for p in e.absolute_path),
-            "message": e.message,
-        })
+    try:
+        for e in validator.iter_errors(payload):
+            errors.append({
+                "field": "/" + "/".join(str(p) for p in e.absolute_path),
+                "message": e.message,
+            })
+    except (SchemaError, UnknownType) as e:
+        # C (audit Cursor 04-12): un schema au type inconnu n'est pas
+        # une donnee invalide, c'est un SCHéma invalide — nomme comme
+        # tel (400), jamais le 500 de la bibliotheque.
+        return [{"field": "$schema", "message": "invalid schema: %s" % e}]
     return errors
 
 

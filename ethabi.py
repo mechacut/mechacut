@@ -67,9 +67,14 @@ def _enc_static_value(base, v):
         return bytes(31) + (b"\x01" if v in (True, "true") else b"\x00")
     if base.startswith("bytes"):
         n = int(base[5:])
-        data = (bytes.fromhex(str(v).removeprefix("0x"))
-                if re.fullmatch(r"(0x)?[0-9a-fA-F]*", str(v))
-                else str(v).encode())
+        if re.fullmatch(r"(0x)?[0-9a-fA-F]*", str(v)):
+            h = str(v).removeprefix("0x")
+            if len(h) % 2:
+                raise EthError("bytes%d needs an even number of hex "
+                               "digits" % n)
+            data = bytes.fromhex(h)
+        else:
+            data = str(v).encode()
         if len(data) != n:
             raise EthError("bytes%d needs exactly %d bytes" % (n, n))
         return data + bytes(32 - n)
@@ -96,7 +101,13 @@ def _enc_dynamic_tail(base, v):
     if base in ("string",):
         data = str(v).encode("utf-8")
     elif base == "bytes":
-        data = bytes.fromhex(str(v).removeprefix("0x"))
+        # C (audit Cursor 04-12): hex malforme = 400 nomme, plus de
+        # ValueError qui traverse le handler en 500.
+        h = str(v).removeprefix("0x")
+        try:
+            data = bytes.fromhex(h)
+        except ValueError:
+            raise EthError("bytes value must be even-length hex")
     else:
         raise EthError("not a dynamic base")
     pad = (32 - len(data) % 32) % 32
@@ -208,12 +219,23 @@ def abi_decode(types, data):
         if base == "address":
             return "0x" + raw[off + 12:off + 32].hex()
         if base == "bool":
-            return _word(raw, off) != 0
+            w = _word(raw, off)
+            # C (audit Cursor 04-12): bool = 0 ou 1. Un mot 2 n'etait
+            # pas une donnee invalide, c'etait un true.
+            if w not in (0, 1):
+                raise EthError("bool must be 0 or 1")
+            return w == 1
         if base.startswith("bytes") and base != "bytes":
             n = int(base[5:])
             return "0x" + raw[off:off + n].hex()
         if base.startswith("uint"):
-            return str(_word(raw, off))
+            val = _word(raw, off)
+            # C: uint<M> est un entier M bits — 256 ne tient pas dans
+            # uint8. Hors plage = refuse par nom.
+            nbits = int(base[4:] or "256")
+            if val >= 2 ** nbits:
+                raise EthError("value out of range for %s" % base)
+            return str(val)
         if base.startswith("int"):
             return str(int.from_bytes(raw[off:off + 32], "big",
                                       signed=True))
@@ -228,12 +250,15 @@ def abi_decode(types, data):
             off = _word(raw, head_pos)
         else:
             off = head_pos
-        if base == "string":
+        if base in ("string", "bytes"):
             ln = _word(raw, off)
-            out.append(raw[off + 32:off + 32 + ln].decode("utf-8"))
-        elif base == "bytes":
-            ln = _word(raw, off)
-            out.append("0x" + raw[off + 32:off + 32 + ln].hex())
+            if off + 32 + ln > len(raw):
+                raise EthError("payload truncated: declared length %d "
+                               "overruns the payload" % ln)
+            if base == "string":
+                out.append(raw[off + 32:off + 32 + ln].decode("utf-8"))
+            else:
+                out.append("0x" + raw[off + 32:off + 32 + ln].hex())
         elif dims:
             if dims[0] == "":
                 n = _word(raw, off)
@@ -241,6 +266,8 @@ def abi_decode(types, data):
             else:
                 n = int(dims[0])
                 body = off
+            if body + 32 * n > len(raw):
+                raise EthError("payload truncated: array wants %d elements " % n)
             out.append([decode_static(body + 32 * k, base)
                         for k in range(n)])
         else:
@@ -295,9 +322,9 @@ def _enc_value(v, ftype, structs):
         return enc(v)
     if not isinstance(v, list):
         raise EthError("expected array for %r" % ftype)
-    if dims[0] == "":
-        return len(v).to_bytes(32, "big") + b"".join(enc(x) for x in v)
-    return b"".join(enc(x) for x in v)
+    # EIP-712: arrays (fixed OR dynamic) encode as keccak256 of the
+    # concatenation of their elements' encodings — never a length prefix.
+    return keccak256(b"".join(enc(x) for x in v))
 
 
 def _encode_data(name, obj, structs):

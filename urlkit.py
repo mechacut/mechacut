@@ -160,12 +160,16 @@ def canonicalize(url, strip_tracking=True, sort_params=False,
     if path == "" and authority is not None:
         path = "/"
         actions.append("empty path → /")
-    newpath = _remove_dot_segments(path)
-    if newpath != path:
-        actions.append("dot-segments resolved (§5.2.4)")
-    path = _pct_norm(newpath)
-    if path != newpath:
+    # C (audit Cursor 04-12): RFC 3986 §6.2.2 decode les octets
+    # UNRESERVED AVANT la suppression des segments de point — sinon
+    # %2e%2e survit au filter et ressort « .. » dans la path normalee.
+    pre = _pct_norm(path)
+    if pre != path:
         actions.append("percent-encoding normalized (§6.2.2.2)")
+    newpath = _remove_dot_segments(pre)
+    if newpath != pre:
+        actions.append("dot-segments resolved (§5.2.4)")
+    path = newpath
     params = []
     if query is not None:
         for kv in query.split("&"):

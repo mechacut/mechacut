@@ -35,8 +35,11 @@ def test_gold_fr_calendar_due():
     assert j["vat"] == "4.00"
     assert j["total"] == "24.00"
     assert j["total_words"] == "vingt-quatre euros"
+    # F15 (audit Cursor 04-12) : la recipe rend DESORMAIS legal_due
+    # partout — le pin bouge avec le champ corrige.
     assert j["due"] == {"terms": "net 30",
                         "calendar_due": "2026-12-31",
+                        "legal_due": "2026-12-31",
                         "jurisdiction": "FR"}
 
 
@@ -54,6 +57,8 @@ def test_gold_de_statutory_note():
     assert j["total"] == "100.00"
     assert j["due"] == {"terms": "net 30",
                         "jurisdiction": "DE",
+                        "legal_due": "2026-03-31",
+                        "shift_days": 0,
                         "note": "weekend rolls forward per BGB 193"}
 
 

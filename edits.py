@@ -278,7 +278,11 @@ def env_interpolate(template, variables, strict=True):
     return out, count[0], missing
 
 
-NPM_RE = re.compile(r"^[a-z0-9][a-z0-9._~%+@!-]{0,215}$")
+NPM_RE = re.compile(r"^[a-z0-9._~%+!-]+$")
+# C (audit Cursor 04-12): la grammaire npm accepte le scope
+# « @scope/name » — une seule barre, apres un scope minuscule.
+NPM_SCOPE_RE = re.compile(r"^@[a-z0-9][a-z0-9._~%+-]*/[a-z0-9._~%+-]+$")
+_NPM_BLACKLIST = {"node_modules", "favicon.ico"}
 PYPI_RE = re.compile(r"^([A-Z0-9]|[A-Z0-9][A-Z0-9._-]*[A-Z0-9])$", re.I)
 DOCKER_REPO_RE = re.compile(
     r"^[a-z0-9]+(?:(?:[._]|__|-+)?[a-z0-9]+)*(?:/[a-z0-9]+"
@@ -300,11 +304,14 @@ def pkgname_op(name, kind="npm"):
             errors.append("npm names must be lowercase")
         if name.startswith((".", "_")):
             errors.append("cannot start with . or _")
-        if len(name) > 216:
-            errors.append("longer than 216 chars")
+        if len(name) > 214:
+            errors.append("longer than 214 characters (scope included)")
+        if name in _NPM_BLACKLIST or name.split("/")[-1] in _NPM_BLACKLIST:
+            errors.append("name is reserved by npm")
         if name.strip() != name:
             errors.append("has leading/trailing whitespace")
-        if not NPM_RE.match(name.strip().lower()):
+        low = name.strip().lower()
+        if not (NPM_RE.match(low) or NPM_SCOPE_RE.match(low)):
             errors.append("contains characters outside [a-z0-9._~%+@!-]")
         normalized = name.strip().lower()
     elif kind == "pypi":

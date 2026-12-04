@@ -35,12 +35,24 @@ def _as_bytes(data):
 
 
 def _b64_auto(text):
-    """Strict decode with auto-padding; accepts standard and urlsafe."""
-    t = text.strip().rstrip("=")
-    pad = "=" * (-len(t) % 4)
+    # C-enc (audit Cursor 04-12): le stripping-then-repad tolrait TOUT
+    # padding — « Zm9vYg= » (un = pour deux requis) et « aGVsbG8=== »
+    # passaient. RFC 4648 §3.2-3.3 : padding absent (0) OU canonique,
+    # jamais un compte intermediaire; les = ne sont que terminaux;
+    # pas d'espace interieur (le strip original en creait).
+    t = text.strip()
+    if "=" in t.rstrip("="):
+        raise IdentityError("base64 padding must be trailing")
+    core = t.rstrip("=")
+    pad = len(t) - len(core)
+    need = (-len(core)) % 4
+    if pad not in (0, need):
+        raise IdentityError("invalid base64 padding — expected %d, got %d"
+                           % (need if core else 0, pad))
+    t = core + "=" * need
     for alt in (None, b"-_"):
         try:
-            return base64.b64decode(t + pad, altchars=alt, validate=True)
+            return base64.b64decode(t, altchars=alt, validate=True)
         except (binascii.Error, ValueError):
             continue
     raise IdentityError("not valid base64 (standard or urlsafe)")
@@ -196,7 +208,7 @@ def id_uuid(op="v5", name=None, namespace="url", seed=None, at=None):
     raise IdentityError("unknown op: %r (v5 | v4_seeded | v7)" % op)
 
 
-_SLUG_SEP = re.compile(r"[^a-z0-9]+")
+_SLUG_SEP = re.compile(r"[^a-z0-9]+", re.IGNORECASE)
 
 
 def id_slug(text, sep="-", lower=True, max_len=0):
@@ -216,8 +228,13 @@ def id_slug(text, sep="-", lower=True, max_len=0):
             raise IdentityError("max_len must be a positive integer")
         if len(s) > max_len:
             cut = s[:max_len]
-            if sep in cut:
+            # D4 (audit Cursor 04-12): on ne coupe que si la limite
+            # TOMBE DANS un mot; elle atterrit sur un separateur, le
+            # mot complet reste.
+            if max_len < len(s) and s[max_len] != sep \
+                    and cut and cut[-1] != sep:
                 cut = cut.rsplit(sep, 1)[0] or cut
+            cut = cut.rstrip(sep)
             s, truncated = cut, True
     return {"slug": s, "sep": sep, "truncated": truncated,
             "input": text}

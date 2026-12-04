@@ -154,7 +154,12 @@ def _esc_csv(v):
 def _esc_url(v):
     out = []
     for ch in unicodedata.normalize("NFC", v):
-        if ch.isalnum() or ch in "-._~/?#[]@!$&'()*+,;=":
+        # C (audit Cursor 04-12): le gate d'INJECTION ne peut laisser
+        # passer aucun reserve RFC 3986 — & = ? # sont justement ce
+        # qu'un query string doit coder. isalnum() est Unicode (e
+        # accentue « sur ») : seul l'ASCII alnum est sur, tout le
+        # reste part en octets percent-encoded.
+        if ch.isascii() and (ch.isalnum() or ch in "-._~"):
             out.append(ch)
         else:
             out += ["%%%02X" % b for b in ch.encode("utf-8")]
@@ -323,6 +328,10 @@ def semver_sort(versions):
     if not isinstance(versions, list) or not 1 <= len(versions) <= 2000:
         raise MicroError("versions: list of 1..2000 semver strings")
     for v in versions:
+        # C (audit Cursor 04-12): SEMVER_RE.match sur un INT levait
+        # TypeError — un 500 sur donnee. Garde de type par nom.
+        if not isinstance(v, str):
+            raise MicroError("versions must be semver strings")
         _semver_tuple(v)                     # valide chaque chaîne
     def key(v):
         core, pre = _semver_tuple(v)
@@ -407,6 +416,11 @@ def _expanded_xrange(core_str, pre):
     a, b, c = m.groups()
     def wild(p):
         return p is None or p in ("*", "x", "X")
+    if wild(a):
+        # C (audit Cursor 04-12): « * » couvre TOUS les majors —
+        # l'ancien chemin le lisait comme « major 0.x », d'ou
+        # 2.0.0-invalide. node-semver : * = >=0.0.0 sans borne.
+        return [(">=", "0.0.0")]
     if wild(b):
         # 1 or 1.x or *: >=1.0.0 <2.0.0 (or >=0.0.0 <999999...)
         lo = int(a) if not wild(a) else 0
@@ -494,7 +508,7 @@ def _clause_from_token(token, prefix=None):
         elif pt > 0:
             hi = "0.0.%d" % (pt + 1)
         else:
-            hi = "0.0.0"
+            hi = "0.0.1"    # C: node-semver — ^0.0.0 est >=0.0.0 <0.0.1
         return [(">=", v), ("<", hi)]
     if token.startswith("~"):
         v = token[1:]
@@ -750,11 +764,11 @@ def net_cidr(cidr, contains=None, split_into=None):
 
 
 # ---- text/file encoding (BOM + declared charset honest verdict) ----
-_BOMS = [(b"\xef\xbb\xbf", "utf-8-sig"),
+_BOMS = [(b"\xff\xfe\x00\x00", "utf-32-le"),
+         (b"\x00\x00\xfe\xff", "utf-32-be"),
+         (b"\xef\xbb\xbf", "utf-8-sig"),
          (b"\xff\xfe", "utf-16-le"),
-         (b"\xfe\xff", "utf-16-be"),
-         (b"\x00\x00\xfe\xff", "utf-32-le"),
-         (b"\xff\xfe\x00\x00", "utf-32-be")]
+         (b"\xfe\xff", "utf-16-be")]
 
 
 def file_encoding(blob_b64):

@@ -173,21 +173,43 @@ def check_phone(raw, default_country=None):
     if not digits.isdigit() or len(digits) < 2:
         raise CheckError("not a phone number: %r" % raw)
     # longest-prefix dial code match
-    cc = None
-    national = ""
+    # C (audit Cursor 04-12): le tri alphabetique faisait gagner CA
+    # sur US a chaque +1 — un numero americain etait IMPOSSIBLE a
+    # rendre. On collecte tous les pays du prefixe le plus LONG ; un
+    # code partage rend le pays AMBIGU nomme, jamais devine.
+    best_len = -1
+    hits = []
     for dial, country in sorted(_BY_CODE, key=lambda x: -len(x[0])):
         if digits.startswith(dial):
-            cc = country
-            national = digits[len(dial):]
-            break
-    if cc is None:
+            if len(dial) > best_len:
+                best_len = len(dial)
+                hits = [country]
+            elif len(dial) == best_len:
+                hits.append(country)
+    if not hits:
         raise CheckError("dial code not in closed table: +%s" % digits)
-    lo, hi = _DIAL[cc][1]
+    national = digits[best_len:]
+    if len(hits) == 1:
+        cc = hits[0]
+        lo, hi = _DIAL[cc][1]
+        if not (lo <= len(national) <= hi):
+            raise CheckError("national number has %d digits, expected %d-%d "
+                             "for %s" % (len(national), lo, hi, cc))
+        return {"valid": True, "e164": "+" + digits, "country": cc,
+                "dial_code": _DIAL[cc][0], "national": national}
+    bands = {tuple(_DIAL[h][1]) for h in hits}
+    if len(bands) > 1:
+        raise CheckError("dial code +%s is shared (%s) with conflicting "
+                         "digit bands — add context"
+                         % (digits[:best_len], ",".join(sorted(hits))))
+    lo, hi = next(iter(bands))
     if not (lo <= len(national) <= hi):
         raise CheckError("national number has %d digits, expected %d-%d "
-                         "for %s" % (len(national), lo, hi, cc))
-    return {"valid": True, "e164": "+" + digits, "country": cc,
-            "dial_code": _DIAL[cc][0], "national": national}
+                         "for +%s" % (len(national), lo, hi,
+                                       digits[:best_len]))
+    return {"valid": True, "e164": "+" + digits, "country": None,
+            "countries": sorted(hits), "ambiguous_dial": True,
+            "dial_code": digits[:best_len], "national": national}
 
 
 # ------------------------------------------------------------------ email

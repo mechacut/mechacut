@@ -238,9 +238,11 @@ COUNTRIES = {
 POSTAL = {
     "FR": r"\d{5}", "DE": r"\d{5}", "ES": r"\d{5}", "IT": r"\d{5}",
     "PT": r"\d{4}-?\d{3}", "NL": r"\d{4} ?[A-Z]{2}", "BE": r"\d{4}",
-    "AT": r"\d{4}", "CH": r"\d{4}", "LU": r"\d{4}", "IE": r"[\dA-Z]{6,9}",
+    "AT": r"\d{4}", "CH": r"\d{4}", "LU": r"\d{4}",
+    "IE": r"[AC-FHKNPRTV-Y]\d{2} ?[0-9AC-FHKNPRTV-Y]{4}",
     "GB": r"[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}", "US": r"\d{5}(-\d{4})?",
-    "CA": r"[A-Z]\d[A-Z] ?\d[A-Z]\d", "BR": r"\d{5}-?\d{3}",
+        "CA": r"[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d",
+    "BR": r"\d{5}-?\d{3}",
     "JP": r"\d{3}-?\d{4}", "AU": r"\d{4}", "IN": r"\d{6}",
     "MX": r"\d{5}", "AR": r"[A-Z]?\d{4}[A-Z]?", "ZA": r"\d{4}",
     "SE": r"\d{3} ?\d{2}", "NO": r"\d{4}", "DK": r"\d{4}",
@@ -251,7 +253,8 @@ POSTAL = {
     "UY": r"\d{5}", "PY": r"\d{4}", "BO": r"\d{4}", "VE": r"\d{4}",
     "TR": r"\d{5}", "IL": r"\d{5}(-?\d{2})?", "SA": r"\d{5}",
     "AE": r"[A-Z]?\d{5}", "MA": r"\d{5}", "EG": r"\d{5}",
-    "NG": r"[A-Z]{2,3} ?\d{2,4}", "KE": r"\d{5}",
+    "NG": r"\d{6}",  # C: NIPOST = 6 chiffres
+    "KE": r"\d{5}", "KE": r"\d{5}",
 }
 
 _CANON_POSTAL = {
