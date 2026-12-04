@@ -124,10 +124,11 @@ EUR_LEGACY = {
     "FIM": ("5.94573", "1999-01-01"), "FRF": ("6.55957", "1999-01-01"),
     "GRD": ("340.75", "1999-01-01"), "IEP": ("0.787564", "1999-01-01"),
     "ITL": ("1936.27", "1999-01-01"), "NLG": ("2.20371", "1999-01-01"),
-    "PTE": ("200.482", "1999-01-01"), "CYP": ("0.5852", "2008-01-01"),
-    "MTY": ("0.4293", "2008-01-01"), "SIT": ("239.64", "2007-01-01"),
+    "PTE": ("200.482", "1999-01-01"), "CYP": ("0.585274", "2008-01-01"),
+    "MTL": ("0.429300", "2008-01-01"), "SIT": ("239.64", "2007-01-01"),
     "SKK": ("30.126", "2009-01-01"), "EEK": ("15.6466", "2011-01-01"),
     "LVL": ("0.702804", "2014-01-01"), "LTL": ("3.4528", "2015-01-01"),
+    "LUF": ("40.3399", "1999-01-01"),
     "HRK": ("7.53450", "2023-01-01"),
 }
 
@@ -137,7 +138,7 @@ def euro_legacy_convert(amount, frm):
     if code not in EUR_LEGACY:
         raise ArchError(
             "%r is not in the CLOSED table of irrevocably fixed EU "
-            "conversion rates (the 19 legacy currencies; currencies "
+            "conversion rates (the 20 legacy currencies; currencies "
             "outside the euro area were never fixed and are not "
             "invented here)" % (code or frm,), "from")
     rate, eff = EUR_LEGACY[code]
