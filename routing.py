@@ -165,6 +165,13 @@ TABLE = (
      "inclusive amount rate percent pour cent percentage imposto valor "
      "sem exact divide multiply 1.2 0.8 reverse-charge decote ajoute "
      "incluida imposto sobre o valor bruto liquido taxa porcentagem"),
+    ("money_tip", "/api/v1/money/tip", "numbers",
+     "gratuity on an explicit base (pre_tax|post_tax) + the other base "
+     "named so the divergence is never hidden; fees never tipped",
+     "tip gratuity pourboire gorjeta service charge waiter bill compte "
+     "restaurant pre tax post tax subtotal base order split cent exact "
+     "percent on hundred dollar diviser l'addition tons de conta "
+     "garcom taxa servico porcentagem sobre subtotal"),
     ("money_prorate", "/api/v1/money/prorate", "numbers",
      "proration with named basis and order",
      "money prorate split invoice tax period days fraction refund "

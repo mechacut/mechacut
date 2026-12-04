@@ -48,13 +48,17 @@ def test_g2_suspect_names_evidence():
 
 
 def test_g3_eligible_gets_blob_and_no_storage():
-    s, b = _p({"name": "money_tip", "purpose": "how much to leave as "
-               "gratuity given party size and total", "examples": EX,
-               "why": "waiters split by hand and models fumble 15%"})
+    # money_tip (exemple G3 d'origine) est DÉSORMAIS BÂTI (bundle170) —
+    # re-proposer son nom rend DUPLICATE-OF, correctement. L'exemple du
+    # chemin ELIGIBLE emploie un gap encore ouvert : poker_pot_odds.
+    s, b = _p({"name": "poker_pot_odds", "purpose": "compute pot odds "
+               "from bet size and chips already in the pot",
+               "examples": EX,
+               "why": "players hand-calculate odds and models drop decimals"})
     assert s == 200
     assert b["verdict"] == "ELIGIBLE"
     assert b["stored"] is False
-    assert b["blob"]["name"] == "money_tip"
+    assert b["blob"]["name"] == "poker_pot_odds"
     assert b["blob"]["undated"] is True
     assert b["thresholds"] == {"suspect_min_score": 8,
                                "suspect_min_matched": 2}
@@ -82,8 +86,9 @@ def test_g6_empty_examples_refused():
 
 
 def test_g7_as_of_is_an_argument():
-    s, b = _p({"name": "money_tip", "purpose": "how much to leave as "
-               "gratuity given party size and total", "examples": EX,
+    s, b = _p({"name": "poker_pot_odds", "purpose": "compute pot odds "
+               "from bet size and chips already in the pot",
+               "examples": EX,
                "as_of": "2026-11-24"})
     assert s == 200
     assert b["blob"]["as_of"] == "2026-11-24"

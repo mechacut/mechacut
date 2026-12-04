@@ -342,6 +342,7 @@ import copycheckkit
 import basispointskit
 import vatnetkit
 import provenancekit
+import tipkit
 import settlementkit
 import cliffkit
 import payscalekit
@@ -444,7 +445,7 @@ def record_miss(path: str, kind: str) -> None:
 
 app = FastAPI(
     title="MechaCut",
-    version="1.83.0",
+    version="1.84.0",
     # Agent-first surface: the docs endpoints are fingerprintable extra doors
     # and the contract is already public at /openapi.json.
     docs_url=None,
@@ -7060,6 +7061,39 @@ def api_pdf_provenance_audit(req: ProvAuditRequest):
     return err if err else body
 
 
+# -------------------------------------- bundle 170: money tip
+
+class MoneyTipRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    subtotal: Union[int, float, str]
+    tip_rate: Union[int, float, str]
+    tip_on: Literal["pre_tax", "post_tax"] = "pre_tax"
+    tax_rate: Optional[Union[int, float, str]] = None
+    fees: Optional[Union[int, float, str]] = None
+    participants: Optional[List[Any]] = None
+
+
+def run_money_tip(args: dict):
+    try:
+        req = MoneyTipRequest(**args)
+    except Exception as e:
+        return None, bad_request(_pyd_errors(e))
+    try:
+        out = tipkit.tip(req.subtotal, req.tip_rate, req.tip_on,
+                         tax_rate=req.tax_rate, fees=req.fees,
+                         participants=req.participants)
+    except tipkit.TipError as e:
+        return None, bad_request([{"field": e.field, "message": e.message}])
+    out["sha256"] = canon(out)
+    return out, None
+
+
+@app.post("/api/v1/money/tip")
+def api_money_tip(req: MoneyTipRequest):
+    body, err = run_money_tip(req.model_dump())
+    return err if err else body
+
+
 # -------------------------------------- bundle 14: extraction (capped)
 
 class ExtractFactsRequest(BaseModel):
@@ -9940,6 +9974,7 @@ TOOL_RUN = {
            "money_basispoints": run_basis_points,
            "money_vatnetgross": run_vat_net_gross,
            "pdf_provenance_audit": run_pdf_provenance_audit,
+           "money_tip": run_money_tip,
            "extract_facts": run_extract_facts,
            "recipe_facts": run_recipe_facts,
            "intent_card": run_intent_card,
@@ -13428,6 +13463,39 @@ MCP_TOOLS = [
                 "pdf_version": {"type": "string"},
                 "linearized": {"type": ["boolean", "string"]},
                 "encrypted": {"type": ["boolean", "string"]},
+            },
+        },
+    },
+    {
+        "name": "money_tip",
+        "description": (
+            "Compute a gratuity on an EXPLICIT base, cent-exact, with the "
+            "two silent traps surfaced. A model reads '20% tip' and "
+            "applies it to the pre-tax subtotal or the post-tax total "
+            "without announcing which — two different amounts, one "
+            "confident JSON. tip_on names the base (pre_tax = subtotal, "
+            "post_tax = subtotal + tax), and the OTHER base's tip and "
+            "total are returned side by side (wrong_base_tip / "
+            "wrong_base_total) so the divergence is never hidden. fees "
+            "(corkage, service charge) are added to the total but NEVER "
+            "tipped. Optional participants split the final total with "
+            "the same closed remainder rule as money_split. No LLM, no "
+            "network, no clock. Free."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "required": ["subtotal", "tip_rate"],
+            "properties": {
+                "subtotal": {"type": ["number", "string"]},
+                "tip_rate": {"type": ["number", "string"]},
+                "tip_on": {"type": "string",
+                           "enum": ["pre_tax", "post_tax"]},
+                "tax_rate": {"type": ["number", "string"]},
+                "fees": {"type": ["number", "string"]},
+                "participants": {
+                    "type": "array",
+                    "items": {"type": ["string", "object"]},
+                },
             },
         },
     },

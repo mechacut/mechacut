@@ -403,7 +403,7 @@ def test_manifest_182_et_ligne_lu():
     # le meme nom) — le compteur lu reste le test : TABLE 193 -
     # recipes 9 = 184 transforms, compte a la main.
     # b113 relève : TABLE 194 - recipes 9 = 185 transforms, compte à la main.
-    assert "239 transforms + 16 recipes" in body  # +pdf_provenance_audit bundle169 ; +money_vatnetgross bundle168 ; 167_hermes : +4 recettes
+    assert "240 transforms + 16 recipes" in body  # +money_tip bundle170 ; +pdf_provenance_audit bundle169 ; +money_vatnetgross bundle168 ; 167_hermes : +4 recettes
     assert "shop_soldes_lu /api/v1/shop/soldes-lu" in body  # b132: la gouttiere a paye l elagage ; b133: le label « free » est TOMBE de la ligne (eiquette pliee — la lecon b132 « la gouttiere est LUE » rejouee : cette assertion se SYNCHRONE ici, cap/paid restent nommes)
     assert len(body.encode("utf-8")) < 10240  # plafond 10 Kio porte 01-12 R1 (Vince)
 
@@ -467,7 +467,7 @@ def test_onze_pins_soldeslu_adds_only():
     # b149 relève à 482 : +4 id_checkdigit sepa_ci (valid MT worked
     # example, generate, illustrative-fail AT97, autodetect ES23),
     # adds-only zéro suppression
-    assert len(g) == 525  # +pdf_provenance_audit 3 pins bundle169 ; +money_basispoints 3 pins bundle166 ; +money_copycheck 3 pins bundle165 ; +check_partial 3 pins bundle164 ; +recipe_provenance_report 1 pin bundle173 ; +agent_failchan 3 pins b158 ; previous 498 (b153/b152 display+energy)
+    assert len(g) == 528  # +money_tip 3 pins bundle170 ; +pdf_provenance_audit 3 pins bundle169 ; +money_basispoints 3 pins bundle166 ; +money_copycheck 3 pins bundle165 ; +check_partial 3 pins bundle164 ; +recipe_provenance_report 1 pin bundle173 ; +agent_failchan 3 pins b158 ; previous 498 (b153/b152 display+energy)
     assert g["shop_soldesbe_luxembourg_refuse"].startswith("400:")
 
 

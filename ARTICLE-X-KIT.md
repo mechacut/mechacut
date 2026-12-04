@@ -8,6 +8,16 @@ resolves by name in the Hermes plugin catalog (tier community); the Git
 install was proven 23-11 — the desktop Plugins panel's "Install from Git"
 flow installed and activated the plugin, and the CLI lines below match
 `hermes plugins install`'s own grammar (catalog name, Git URL, or owner/repo).
+NUMBERS 04-12 ~15h: 240 transforms + 16 recipes, suite 2 874 passed (worktree,
+5 rouges pré-existants sœur : bundle114 artifact latest.json gitignored + 4
+landing creed/scroll de la refonte home/dev 626ee8c), pins 528, prod v1.84.0 —
+chacun lu live de /agent/manifest et /integrity.json, jamais de mémoire.
+money_tip (bundle170) ajoute le pourboire sur la BONNE base : tip_on nomme la
+base (pre_tax = sous-total | post_tax = sous-total + taxe) et l'AUTRE base est
+rendue côte à côte (wrong_base_tip/wrong_base_total) — l'écart n'est jamais
+caché ; les fees ne sont jamais pourboirées, le split cent-exact reprend la
+règle fermée money_split. +1 transform (239→240), +3 pins (525→528), +16
+tests, version 1.83.0→1.84.0, MCP 244→245, routing.TABLE 255→256.
 NUMBERS 04-12 ~04h: 239 transforms + 16 recipes, suite 2 857 passed (worktree,
 5 rouges pré-existants sœur : bundle114 artifact latest.json gitignored + 4
 landing creed/scroll de la refonte home/dev 626ee8c), pins 525, prod v1.83.0 —
@@ -182,7 +192,7 @@ One install, two skills, **pure text** — nothing executes on your machine,
 no daemon, no MCP server required:
 
 - **mechacut** teaches your agent the surface of `mechacut.studio`:
-  **239 deterministic transforms + 16 named recipes — and growing** — rounding, money
+  **240 deterministic transforms + 16 named recipes — and growing** — rounding, money
   splits, dates, hashes, unit conversions, redaction, CSV, cron, QR, diff.
   Keyless, no signup, 30/min. `curl https://mechacut.studio/agent/manifest`
   lists all of them, today, in plain text. Every response carries its
@@ -342,7 +352,7 @@ Une installation, deux skills, **du texte pur** — rien ne s'exécute sur ta
 machine, pas de daemon, pas de serveur MCP obligatoire :
 
 - **mechacut** apprend à ton agent la surface de `mechacut.studio` :
-  **239 transformations déterministes + 16 recettes nommées — et ça grandit** — arrondis,
+  **240 transformations déterministes + 16 recettes nommées — et ça grandit** — arrondis,
   partages d'argent, dates, hashes, conversions, masquage, CSV, cron, QR,
   diff. Sans clé, sans inscription, 30/min. `curl
   https://mechacut.studio/agent/manifest` les liste toutes, aujourd'hui, en

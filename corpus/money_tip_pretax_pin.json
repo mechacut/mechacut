@@ -1,0 +1,6 @@
+{
+  "name": "money_tip_pretax_pin",
+  "path": "/api/v1/money/tip",
+  "method": "POST",
+  "body": {"subtotal": "100.00", "tip_rate": "20", "tip_on": "pre_tax", "tax_rate": "8"}
+}

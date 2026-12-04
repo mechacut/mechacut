@@ -678,6 +678,13 @@ SAY = {
               "HT↔TTC, et montre le piège ×(1−taux) nommé et chiffré",
         "pt": "120 com 20% de imposto — o líquido é 100, nunca 96. reverta "
               "bruto↔líquido e veja a armadilha ×(1−taxa) nomeada e contada"},
+    "/api/v1/money/tip": {
+        "en": "20% tip on the pre-tax subtotal, or the post-tax total? two "
+              "different dollars — name the base and see the other one",
+        "fr": "20 % de pourboire sur le sous-total HT, ou sur le TTC ? deux "
+              "euros différents — nommez la base et voyez l'autre",
+        "pt": "20% de gorjeta sobre o subtotal, ou sobre o total com imposto? "
+              "dois valores diferentes — nomeie a base e veja a outra"},
     "/api/v1/pdf/provenance-audit": {
         "en": "producer says Skia but creator claims Word — a re-render, "
               "not a native export. judge the contradiction, never the author",

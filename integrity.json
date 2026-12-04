@@ -5688,6 +5688,43 @@
   },
   {
    "body": {
+    "fees": "15.00",
+    "subtotal": "100.00",
+    "tax_rate": "8",
+    "tip_on": "pre_tax",
+    "tip_rate": "20"
+   },
+   "name": "money_tip_fees_pin",
+   "path": "/api/v1/money/tip",
+   "sha256": "6793d5bf2dc16a7909875f629febd53b6dc981f63de56726a76ea9e4c53e94b9",
+   "status": 200
+  },
+  {
+   "body": {
+    "subtotal": "100.00",
+    "tax_rate": "8",
+    "tip_on": "post_tax",
+    "tip_rate": "20"
+   },
+   "name": "money_tip_posttax_pin",
+   "path": "/api/v1/money/tip",
+   "sha256": "adcfa065fd196c0a5140edff3e90bc63b433ce6a735a4873b23279d927208989",
+   "status": 200
+  },
+  {
+   "body": {
+    "subtotal": "100.00",
+    "tax_rate": "8",
+    "tip_on": "pre_tax",
+    "tip_rate": "20"
+   },
+   "name": "money_tip_pretax_pin",
+   "path": "/api/v1/money/tip",
+   "sha256": "fff2b222bd72986a12e97cb77d38e9500595b3e153dae069b7da6bbbeb8931d0",
+   "status": 200
+  },
+  {
+   "body": {
     "mode": "compare",
     "offers": [
      {
