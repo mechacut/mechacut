@@ -134,6 +134,13 @@ def calc(expr, digits=None):
     with localcontext() as ctx:
         ctx.prec = 50
         value = _ev(tree, expr)
+        norm_value = None
+        if "round(" not in expr:
+            # normalize INSIDE the raised context: outside it, normalize()
+            # re-rounds to the 28-digit default context and silently drops
+            # the declared digits (F08).
+            norm_value = value.normalize() if value.copy_abs() >= 1 or \
+                value == 0 else value
     if value == value.to_integral_value() and \
             abs(value.as_tuple().exponent) < 30:
         try:
@@ -153,8 +160,7 @@ def calc(expr, digits=None):
             # rendue. Sans round dans l'expression, rien ne change.
             raw = format(value, "f")
         else:
-            raw = str(value.normalize()) if value.copy_abs() >= 1 or \
-                value == 0 else str(value)
+            raw = str(norm_value)
     out = {"expr": expr, "value": raw, "digits_context": 50,
            "language": "closed: + - * / // % ** ( ) round/2, sqrt, "
                        "abs; Decimal literals from SOURCE text, never "

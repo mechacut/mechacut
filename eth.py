@@ -151,7 +151,7 @@ _WEI = {"wei": 1, "kwei": 10 ** 3, "mwei": 10 ** 6, "gwei": 10 ** 9,
 
 
 def eth_units(value, unit):
-    from decimal import Decimal
+    from decimal import Decimal, localcontext
     if unit not in _WEI:
         raise EthError("unit must be one of: %s"
                        % ", ".join(sorted(_WEI)))
@@ -159,17 +159,21 @@ def eth_units(value, unit):
         d = Decimal(str(value))
     except Exception:
         raise EthError("value must be a numeric string or number")
-    wei = d * _WEI[unit]
-    if wei != wei.to_integral_value():
-        raise EthError("result is fractional wei — pick a coarser unit")
-    w = int(wei)
-    sign = "-" if w < 0 else ""
-    a = abs(w)
-    ether = Decimal(a) / Decimal(10 ** 18)
-    gwei = Decimal(a) / Decimal(10 ** 9)
-    def plain(d):
-        t = format(d.normalize(), "f")     # no scientific notation
-        return t
-    return {"wei": "%s%d" % (sign, a),
-            "gwei": sign + plain(gwei),
-            "ether": sign + plain(ether)}
+    if not d.is_finite():
+        raise EthError("value must be finite — NaN/Infinity refused")
+    with localcontext() as ctx:
+        ctx.prec = 256                      # uint256 = 78 digits, ample
+        wei = d * _WEI[unit]
+        if wei != wei.to_integral_value():
+            raise EthError("result is fractional wei — pick a coarser unit")
+        w = int(wei)
+        sign = "-" if w < 0 else ""
+        a = abs(w)
+        ether = Decimal(a) / Decimal(10 ** 18)
+        gwei = Decimal(a) / Decimal(10 ** 9)
+        def plain(dd):
+            t = format(dd.normalize(), "f")     # no scientific notation
+            return t
+        return {"wei": "%s%d" % (sign, a),
+                "gwei": sign + plain(gwei),
+                "ether": sign + plain(ether)}

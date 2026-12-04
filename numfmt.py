@@ -10,8 +10,9 @@ prefer="decimal" | "group".
 """
 
 import re
-from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_FLOOR, \
-    ROUND_HALF_EVEN, ROUND_HALF_UP, ROUND_HALF_DOWN, ROUND_DOWN, ROUND_UP
+from decimal import Decimal, InvalidOperation, localcontext, ROUND_CEILING, \
+    ROUND_FLOOR, ROUND_HALF_EVEN, ROUND_HALF_UP, ROUND_HALF_DOWN, ROUND_DOWN, \
+    ROUND_UP
 
 
 class NumberError(Exception):
@@ -53,18 +54,23 @@ _MODES = {
 
 def _dec(value):
     if isinstance(value, Decimal):
-        return value
-    if isinstance(value, bool):
+        d = value
+    elif isinstance(value, bool):
         raise NumberError("value must be a number, not a boolean")
-    if isinstance(value, (int, float)):
+    elif isinstance(value, (int, float)):
         # str() on floats is the shortest round-trip repr — deterministic
-        return Decimal(str(value))
-    if isinstance(value, str):
+        d = Decimal(str(value))
+    elif isinstance(value, str):
         try:
-            return Decimal(value.strip())
+            d = Decimal(value.strip())
         except InvalidOperation:
             raise NumberError("invalid numeric string: %r" % value)
-    raise NumberError("value must be a number or numeric string")
+    else:
+        raise NumberError("value must be a number or numeric string")
+    if not d.is_finite():
+        raise NumberError("value must be finite — NaN/Infinity refused: %r"
+                          % (value,))
+    return d
 
 
 def _plain(d):
@@ -245,9 +251,13 @@ def num_round(value, places=0, mode="half_even", significant=False):
             q = Decimal(0)
         else:
             exp = d.adjusted() - (places - 1)
-            q = d.quantize(Decimal(1).scaleb(exp), rounding=_MODES[mode])
+            with localcontext() as ctx:
+                ctx.prec = max(28, d.adjusted() + places + 10)
+                q = d.quantize(Decimal(1).scaleb(exp), rounding=_MODES[mode])
     else:
-        q = d.quantize(Decimal(1).scaleb(-places), rounding=_MODES[mode])
+        with localcontext() as ctx:
+            ctx.prec = max(28, d.adjusted() + places + 10)
+            q = d.quantize(Decimal(1).scaleb(-places), rounding=_MODES[mode])
     exact = format(q, "f")
     return {"result": exact, "float": float(q), "mode": mode,
             "places": places, "significant": significant,
