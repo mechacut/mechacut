@@ -217,7 +217,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError, UnknownType
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 import chart
@@ -1893,7 +1893,7 @@ class AllowRuleModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
     subject: str
     action: str
-    allow: bool = True
+    allow: StrictBool = True
     max_amount: Optional[str] = None
     currencies: Optional[List[str]] = None
 
@@ -2503,8 +2503,8 @@ def api_agent_mcp_surface(req: AgentMcpSurfaceRequest):
 class AgentContextTaxRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     tools: List[Dict[str, Any]]
-    window: Optional[int] = None
-    turns: Optional[int] = None
+    window: Optional[StrictInt] = None
+    turns: Optional[StrictInt] = None
     input_per_mtok: Optional[str] = None
 
 
