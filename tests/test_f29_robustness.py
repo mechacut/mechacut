@@ -104,3 +104,22 @@ def test_f29_never_500(tool, url, body):
     assert r.status_code != 500, \
         f"{tool}: got 500 {r.text[:200]}"
     assert r.status_code in (200, 400)
+
+
+def test_f29_real_internal_error_is_still_500(monkeypatch):
+    """Garde inverse : la correction ne doit JAMAIS déguiser un vrai bug
+    serveur en « malformed input ». On force une erreur interne (RuntimeError,
+    hors TypeError/ValueError/ArithmeticError) dans le traitement d'un des
+    outils F29 — l'endpoint doit rendre 500, preuve que rien n'est avalé."""
+    import pdftext
+
+    def _boom(*a, **k):
+        raise RuntimeError("genuine internal fault")
+
+    monkeypatch.setattr(pdftext, "extract_text", _boom)
+    # raise_server_exceptions=False : un vrai 500 serveur, pas une re-raise
+    # dans le thread de test — c'est précisément ce qu'on veut prouver.
+    strict = TestClient(main.app, raise_server_exceptions=False)
+    r = strict.post("/api/v1/doc/text", json={"pdf_b64": "aGVsbG8="})
+    assert r.status_code == 500, \
+        f"true internal error was masked as {r.status_code}: {r.text[:200]}"
