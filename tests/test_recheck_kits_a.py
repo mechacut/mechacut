@@ -82,3 +82,12 @@ def test_uuid_v7_negative_at_is_400_not_500():
         identity.id_uuid(op="v7", at=-1)
     with pytest.raises(identity.IdentityError):
         identity.id_uuid(op="v7", at=2 ** 48)
+
+
+# --- FAIL 8: path_normalize — relative POSIX path never climbs above start ---
+
+def test_path_normalize_relative_never_climbs_above_start():
+    d = edits.path_normalize("foo/../../etc/passwd", target_os="posix")
+    assert d["path"] == "etc/passwd"
+    d2 = edits.path_normalize("C:/foo", target_os="posix")
+    assert d2["absolute"] is False

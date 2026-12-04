@@ -176,10 +176,20 @@ def path_normalize(path, target_os="auto", case="keep"):
     mod = _ntpath if win else _posixpath
     norm = mod.normpath(p) if p else "."
     norm = norm.replace("\\", "/")
-    absolute = norm.startswith("/") or bool(_ntpath.splitdrive(norm)[0]) \
-        or (win and p.startswith("/"))
+    if win:
+        absolute = norm.startswith("/") or bool(_ntpath.splitdrive(norm)[0]) \
+            or p.startswith("/")
+    else:
+        absolute = norm.startswith("/")
     if win and p.startswith("/") and not norm.startswith("/"):
         norm = "/" + norm
+    elif not win and not norm.startswith("/") and norm != ".":
+        # a relative POSIX path never climbs above its own start:
+        # posixpath keeps the escaping '..' — drop those leading segments.
+        segs = norm.split("/")
+        while segs and segs[0] == "..":
+            segs.pop(0)
+        norm = "/".join(segs) or "."
     name = norm.rsplit("/", 1)[-1] if "/" in norm else norm
     if norm in ("", "."):
         name = "."
