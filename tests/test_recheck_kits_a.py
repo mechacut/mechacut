@@ -118,3 +118,10 @@ def test_check_url_ipv6_host_bracketed():
         == "http://[::1]/bar"
     assert checkers.check_url("http://[::1]:8080/")["canonical"] \
         == "http://[::1]:8080/"
+
+
+# --- FAIL 12: html_text decodes entities once, not twice ---
+
+def test_html_text_entity_decoded_once():
+    assert htmltext.html_text("<p>&amp;</p>")["text"] == "&"
+    assert htmltext.html_text("<p>&amp;amp;</p>")["text"] == "&amp;"

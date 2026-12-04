@@ -8,7 +8,6 @@ agents: they never "remember" a page, they read this canonical text.
 """
 
 import re
-import html
 from html.parser import HTMLParser
 
 
@@ -103,7 +102,6 @@ def html_text(raw, keep_links=False, max_bytes=1_048_576):
     except Exception as e:                       # malformed input
         raise ExtractError("parse failed: %s" % e)
     text = "".join(p.parts)
-    text = html.unescape(text)                  # one final pass, then stop
     lines = []
     for line in re.split(r"\n+", text):
         line = re.sub(r"[ \t]+", " ", line).strip()
