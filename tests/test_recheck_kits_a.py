@@ -55,3 +55,12 @@ def test_json_map_round_integral_stays_int():
     d = micro.json_map([9007199254740993], [{"op": "round", "places": 0}])
     assert d["mapped"] == [9007199254740993]
     assert isinstance(d["mapped"][0], int)
+
+
+# --- FAIL 5: semver_sort is stable for equal-precedence build metadata ---
+
+def test_semver_sort_stable_build_metadata():
+    # build metadata is ignored by SemVer 2.0.0 precedence: all three
+    # versions are equal keys, so a stable sort keeps input order.
+    d = micro.semver_sort(["1.0.0+b", "1.0.0+a", "1.0.0"])
+    assert d["sorted"] == ["1.0.0+b", "1.0.0+a", "1.0.0"]

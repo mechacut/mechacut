@@ -375,7 +375,7 @@ def semver_sort(versions):
             return -1 if ca < cb else 1
         return cmp_pre(_semver_tuple(a)[1], _semver_tuple(b)[1])
 
-    srt = sorted(set(versions), key=functools.cmp_to_key(cmp))
+    srt = sorted(dict.fromkeys(versions), key=functools.cmp_to_key(cmp))
     return {"sorted": srt, "count": len(srt),
             "lowest": srt[0], "highest": srt[-1]}
 
