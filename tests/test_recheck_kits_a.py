@@ -64,3 +64,12 @@ def test_semver_sort_stable_build_metadata():
     # versions are equal keys, so a stable sort keeps input order.
     d = micro.semver_sort(["1.0.0+b", "1.0.0+a", "1.0.0"])
     assert d["sorted"] == ["1.0.0+b", "1.0.0+a", "1.0.0"]
+
+
+# --- FAIL 6: ulid sort uppercases first, sorts the list (not a set) ---
+
+def test_ulid_sort_casefold_keeps_each_id():
+    U = identity.ulid_op(mode="make", timestamp_ms=123456, seed="x")["ulid"]
+    d = identity.ulid_op(mode="sort", ids=[U, U.lower(), U])
+    assert d["count"] == 3
+    assert d["sorted"] == [U, U, U]

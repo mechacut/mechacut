@@ -371,7 +371,7 @@ def ulid_op(mode="make", timestamp_ms=None, entropy=None, seed=None,
         if bad:
             raise IdentityError("invalid ulid(s): %s"
                                % ", ".join(map(str, bad[:3])))
-        srt = sorted(map(str.upper, set(ids)))
+        srt = sorted(map(str.upper, ids))
         return {"sorted": srt, "count": len(srt),
                 "oldest": srt[0], "newest": srt[-1]}
     raise IdentityError('mode must be "make", "parse" or "sort"')
