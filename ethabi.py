@@ -228,12 +228,15 @@ def abi_decode(types, data):
             off = _word(raw, head_pos)
         else:
             off = head_pos
-        if base == "string":
+        if base in ("string", "bytes"):
             ln = _word(raw, off)
-            out.append(raw[off + 32:off + 32 + ln].decode("utf-8"))
-        elif base == "bytes":
-            ln = _word(raw, off)
-            out.append("0x" + raw[off + 32:off + 32 + ln].hex())
+            if off + 32 + ln > len(raw):
+                raise EthError("payload truncated: declared length %d "
+                               "overruns the payload" % ln)
+            if base == "string":
+                out.append(raw[off + 32:off + 32 + ln].decode("utf-8"))
+            else:
+                out.append("0x" + raw[off + 32:off + 32 + ln].hex())
         elif dims:
             if dims[0] == "":
                 n = _word(raw, off)
@@ -241,6 +244,8 @@ def abi_decode(types, data):
             else:
                 n = int(dims[0])
                 body = off
+            if body + 32 * n > len(raw):
+                raise EthError("payload truncated: array wants %d elements " % n)
             out.append([decode_static(body + 32 * k, base)
                         for k in range(n)])
         else:
@@ -295,9 +300,9 @@ def _enc_value(v, ftype, structs):
         return enc(v)
     if not isinstance(v, list):
         raise EthError("expected array for %r" % ftype)
-    if dims[0] == "":
-        return len(v).to_bytes(32, "big") + b"".join(enc(x) for x in v)
-    return b"".join(enc(x) for x in v)
+    # EIP-712: arrays (fixed OR dynamic) encode as keccak256 of the
+    # concatenation of their elements' encodings — never a length prefix.
+    return keccak256(b"".join(enc(x) for x in v))
 
 
 def _encode_data(name, obj, structs):

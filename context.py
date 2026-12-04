@@ -197,6 +197,12 @@ _FLAGS = {"i": re.IGNORECASE, "m": re.MULTILINE, "s": re.DOTALL,
           "x": re.VERBOSE, "u": re.UNICODE, "a": re.ASCII}
 _MODES = ("test", "findall", "groups", "replace")
 
+# A quantified group — any `)` followed by `+`, `*` or `{` — is the classic
+# catastrophic-backtracking (ReDoS) signature; refusing it by name keeps the
+# sandbox from ever hanging a worker, without sacrificing the safe patterns
+# (`\d+`, `(\w+)=...`, char-classes) that models actually emit.
+_REDOS_QUANTIFIED_GROUP = re.compile(r"\)[+*{]")
+
 
 def regex_test(pattern, text, flags="u", mode="test", template=None,
                count=0):
@@ -207,6 +213,10 @@ def regex_test(pattern, text, flags="u", mode="test", template=None,
                            "(ReDoS blast-radius rule)")
     if mode not in _MODES:
         raise ContextError("mode must be one of: %s" % ", ".join(_MODES))
+    if _REDOS_QUANTIFIED_GROUP.search(pattern):
+        raise ContextError("pattern refused: a quantifier ('+', '*' or '{') "
+                           "right after a closing parenthesis can cause "
+                           "catastrophic backtracking")
     f = re.UNICODE
     for ch in flags:
         if ch not in _FLAGS:

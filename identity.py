@@ -46,6 +46,29 @@ def _b64_auto(text):
     raise IdentityError("not valid base64 (standard or urlsafe)")
 
 
+def _b64_decode_strict(text, padding=True):
+    """Decode base64 for enc_convert. `padding=True` demands a correct,
+    complete padded form (length multiple of 4); `padding=False` accepts the
+    pad-less form and re-pads. Wrong padding (e.g. a lone trailing '=' where
+    '==' is required) is always refused."""
+    t = "".join(str(text).split())
+    if not t:
+        raise IdentityError("empty base64 text")
+    if padding:
+        if len(t) % 4:
+            raise IdentityError(
+                "invalid base64 padding — length must be a multiple of 4")
+        s = t
+    else:
+        s = t + "=" * (-len(t) % 4)
+    try:
+        # altchars=b"-_" makes urlsafe decode available while keeping the
+        # standard +/ alphabet; validate=True enforces strict padding.
+        return base64.b64decode(s, altchars=b"-_", validate=True)
+    except (binascii.Error, ValueError) as e:
+        raise IdentityError("not valid base64 (standard or urlsafe): %s" % e)
+
+
 def hash_digest(data, algo="sha256", input_kind="text"):
     if algo not in ALGOS:
         raise IdentityError("unknown algo: %r (closed: %s)"
@@ -96,7 +119,7 @@ def enc_convert(text, op="encode", variant="base64", padding=True):
             raise IdentityError("hex decodes to invalid UTF-8")
         return {"op": op, "variant": variant, "result": out,
                 "input_bytes": len(text), "output_bytes": len(raw)}
-    raw = _b64_auto(text.strip())
+    raw = _b64_decode_strict(text, padding)
     try:
         out = raw.decode("utf-8")
     except UnicodeDecodeError:
@@ -196,7 +219,7 @@ def id_uuid(op="v5", name=None, namespace="url", seed=None, at=None):
     raise IdentityError("unknown op: %r (v5 | v4_seeded | v7)" % op)
 
 
-_SLUG_SEP = re.compile(r"[^a-z0-9]+")
+_SLUG_SEP = re.compile(r"[^a-z0-9]+", re.IGNORECASE)
 
 
 def id_slug(text, sep="-", lower=True, max_len=0):
@@ -216,8 +239,13 @@ def id_slug(text, sep="-", lower=True, max_len=0):
             raise IdentityError("max_len must be a positive integer")
         if len(s) > max_len:
             cut = s[:max_len]
-            if sep in cut:
+            # a word is left dangling only when the boundary sits INSIDE it
+            # (the next char is not a separator); a boundary landing on a
+            # separator keeps the whole, complete last word
+            if max_len < len(s) and s[max_len] != sep \
+                    and cut and cut[-1] != sep:
                 cut = cut.rsplit(sep, 1)[0] or cut
+            cut = cut.rstrip(sep)
             s, truncated = cut, True
     return {"slug": s, "sep": sep, "truncated": truncated,
             "input": text}

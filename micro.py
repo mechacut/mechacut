@@ -394,9 +394,12 @@ def _expanded_xrange(core_str, pre):
     a, b, c = m.groups()
     def wild(p):
         return p is None or p in ("*", "x", "X")
+    if wild(a):
+        # '*' / 'x' / 'X' alone: matches any release (node-semver)
+        return [(">=", "0.0.0")]
     if wild(b):
-        # 1 or 1.x or *: >=1.0.0 <2.0.0 (or >=0.0.0 <999999...)
-        lo = int(a) if not wild(a) else 0
+        # 1 or 1.x: >=1.0.0 <2.0.0
+        lo = int(a)
         hi_maj = lo + 1
         return [(">=", "%d.0.0" % lo), ("<", "%d.0.0" % hi_maj)]
     if wild(c):
@@ -515,6 +518,8 @@ def semver_satisfies(version, rng):
     node-semver operator set: ^ ~ >= > <= < = , AND (space), OR (||),
     x-ranges (1.2.x, 1.x, *), prerelease excluded unless named."""
     _semver_tuple(version)
+    if not isinstance(rng, str) or not rng.strip():
+        return False
     groups = _range_to_clauses(rng)
     core, pver = _semver_tuple(version)
     for clauses in groups:
