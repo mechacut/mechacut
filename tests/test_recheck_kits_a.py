@@ -100,3 +100,12 @@ def test_chunk_overlap_covering_budget_terminates():
                            budget=10, overlap=9)
     assert d["count"] >= 1
     assert all(c["text"] for c in d["chunks"])
+
+
+# --- FAIL 10: redact keeps the space that follows a LUHN card number ---
+
+def test_redact_keeps_space_after_card():
+    AK = "AKIA" + "A" * 16
+    t = "pay 4111111111111111 key redacted:%s end" % AK
+    r = leakkit.redact(t)
+    assert r["redacted"] == "pay [VISA_1] key redacted:[AWS_ACCESS_KEY_1] end"

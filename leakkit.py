@@ -31,7 +31,7 @@ _PATTERNS = [
     ("aws-secret", re.compile(r"(?i)aws.{0,20}[\"']?[0-9a-zA-Z/+]{40}[\"']?")),
 ]
 
-_LUHN_RUN = re.compile(r"\b(?:\d[ -]?){13,19}\b")
+_LUHN_RUN = re.compile(r"\b\d(?:[ -]?\d){12,18}\b")
 _IBANISH = re.compile(r"\b[A-Z]{2}\d{2}[ ]?(?:[A-Z0-9]{4}[ ]?){3,7}[A-Z]{0,4}\b")
 
 
