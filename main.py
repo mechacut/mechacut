@@ -10697,7 +10697,9 @@ MCP_TOOLS = [
             "Split an amount to the cent with a CLOSED remainder rule: "
             "floor shares + leftover cents by fractional part, ties by "
             "list order - who gets the extra cent is deterministic. Equal "
-            "or weighted participants. Free."
+            "or weighted participants. The total is rounded to the cent "
+            "HALF-EVEN before the split, and the echoed total is the "
+            "caller's input unchanged. Free."
         ),
         "inputSchema": {
             "type": "object",

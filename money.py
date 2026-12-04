@@ -6,6 +6,7 @@ The rounding step is the LAST operation and its mode is explicit.
 
 from decimal import Decimal, localcontext, ROUND_HALF_EVEN, ROUND_HALF_UP, ROUND_CEILING, \
     ROUND_FLOOR, ROUND_DOWN
+from fractions import Fraction
 import re
 
 from numfmt import _dec, NumberError  # shared value -> Decimal coercion (raises NumberError)
@@ -262,6 +263,12 @@ def money_split(total, participants, mode="remainder_order"):
     # to the even cent, e.g. 1002.5 -> 1002), but the echoed total keeps the
     # caller's input UNCHANGED (R4: 10.025 echoes 10.025, never rewritten
     # to the rounded 10.02/10.03).
+    # R4 round 2: bound magnitude BEFORE any fixed-point echo — format(x,"f")
+    # on 1e-999999999 materialises a billion-character string; a money total
+    # larger than 10^28 is refused by name, never echoed.
+    if amt.adjusted() >= 28 or (amt.adjusted() < -28 and amt != 0):
+        raise MoneyError("total magnitude out of range — a money amount "
+                         "stays within 10^28")
     amt_raw = amt
     amt = amt.quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN)
     if not isinstance(participants, list) or not participants:
@@ -276,8 +283,13 @@ def money_split(total, participants, mode="remainder_order"):
             w = p.get("weight", 1)
             try:
                 wd = _dec(w)
-            except Exception:
+            except NumberError:
                 raise MoneyError("weight must be numeric for %r" % p["name"])
+            if not wd.is_finite():
+                raise MoneyError("weight must be finite for %r" % p["name"])
+            if wd.adjusted() > 28:
+                raise MoneyError("weight magnitude out of range for %r"
+                                 % p["name"])
             if wd < 0:
                 raise MoneyError("weights must be >= 0")
             weights.append(wd)
@@ -288,21 +300,27 @@ def money_split(total, participants, mode="remainder_order"):
     total_w = sum(weights)
     if total_w == 0:
         raise MoneyError("total weight is zero")
-    cents = amt * 100
-    raw = [cents * w / total_w for w in weights]
-    floors = [r.quantize(Decimal(1), rounding=ROUND_FLOOR) for r in raw]
-    leftover = int(cents - sum(floors))
+    cents = int(amt * 100)
+    # Exact rational shares: Decimal division rounds at the working precision
+    # and breaks exact remainder ties (1.00 with weights 1,7,7 must hand the
+    # two leftover cents to the FIRST two by position). Fraction keeps the
+    # remainders exact, so equal remainders tie to list order.
+    wf = [Fraction(w) for w in weights]
+    tw = sum(wf, Fraction(0))
+    raw = [Fraction(cents) * w / tw for w in wf]
+    floors = [f.numerator // f.denominator for f in raw]
+    leftover = cents - sum(floors)
     if leftover < 0:
         leftover = 0
     # hand out leftover cents by fractional part desc, ties by order
-    order = sorted(range(len(raw)),
-                   key=lambda i: (-(raw[i] - floors[i]), i))
+    remainders = [raw[i] - floors[i] for i in range(len(raw))]
+    order = sorted(range(len(raw)), key=lambda i: (-remainders[i], i))
     shares = list(floors)
     for k in range(leftover):
         shares[order[k % len(order)]] += 1
     out = []
     for name, s in zip(names, shares):
-        d = (s / Decimal(100)).quantize(Decimal("0.01"))
+        d = (Decimal(s) / Decimal(100)).quantize(Decimal("0.01"))
         out.append({"participant": name, "share": format(d, "f")})
     assigned = sum(Decimal(x["share"]) for x in out)
     return {"shares": out, "total": format(amt_raw, "f"),

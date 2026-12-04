@@ -103,3 +103,23 @@ def test_r4_money_split_half_even_tie_rounds_to_even_cent():
     assert code == 200, body
     assert body["shares"][0]["share"] == "10.02", body  # half-even, not 10.03
     assert body["total"] == "10.025", body  # input echoed unchanged
+
+
+def test_r4_money_split_extreme_magnitude_is_fast_400():
+    # 1e-999999999 used to hang (~1 GB fixed-point echo); >= 1e28 used to 500.
+    for total in ("1e-999999999", "1e28", "1e999999999"):
+        code, body = _post("/api/v1/money/split",
+                           {"total": total, "participants": ["a"]})
+        assert code == 400, (total, body)
+
+
+def test_r4_money_split_exact_remainder_ties_break_by_position():
+    # 1.00 across weights 1,7,7: three exact 0.666... remainders, two leftover
+    # cents -> first two by position get them: 0.07 / 0.47 / 0.46.
+    code, body = _post("/api/v1/money/split",
+                       {"total": "1.00",
+                        "participants": [{"name": "a", "weight": 1},
+                                         {"name": "b", "weight": 7},
+                                         {"name": "c", "weight": 7}]})
+    assert code == 200, body
+    assert [s["share"] for s in body["shares"]] == ["0.07", "0.47", "0.46"], body
