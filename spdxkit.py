@@ -351,6 +351,12 @@ def _classify(token):
               expected="e.g. GPL-2.0-or-later, GPL-2.0+, or "
                        "DocumentRef-spdx-tool-1.2:LicenseRef-MIT-Style-2")
     if base.startswith("LicenseRef-") or base.startswith("DocumentRef-"):
+        if plus:
+            _fail("plus_on_user_ref",
+                  "'%s': the '+' ('or later') operator is not defined for a "
+                  "user reference — Annex D.3 spells the LicenseRef/"
+                  "DocumentRef part as [A-Za-z0-9.-]+ and '+' is its own "
+                  "token, never a tail of the id" % token)
         if base.startswith("LicenseRef-"):
             rest = base[len("LicenseRef-"):]
             if not rest or not re.fullmatch(r"[A-Za-z0-9.\-]+", rest):
