@@ -4,7 +4,7 @@ Decimal-only. Amounts enter as strings; every intermediate is exact.
 The rounding step is the LAST operation and its mode is explicit.
 """
 
-from decimal import Decimal, ROUND_HALF_EVEN, ROUND_HALF_UP, ROUND_CEILING, \
+from decimal import Decimal, localcontext, ROUND_HALF_EVEN, ROUND_HALF_UP, ROUND_CEILING, \
     ROUND_FLOOR, ROUND_DOWN
 import re
 
@@ -374,7 +374,14 @@ def num_fx(amount, rate, to, precision=None):
         raise MoneyError("unknown currency %r (closed table of %d)"
                          % (to, len(ISO_DECIMALS)))
     try:
-        v = Decimal(str(amount)) * Decimal(str(rate))
+        # C-num (audit Cursor 04-12): le produit se calculait au
+        # context par defaut (28-30 chiffres) — un montant de 33
+        # chiffres perdait ses decimales dans le champ nomme EXACT.
+        with localcontext() as ctx:
+            ctx.prec = len(str(amount).replace("-", "").replace(
+                ".", "").lstrip("0")) + len(str(rate).replace(
+                "-", "").replace(".", "").lstrip("0")) + 20
+            v = Decimal(str(amount)) * Decimal(str(rate))
     except Exception:
         raise MoneyError("amount and rate must be numeric strings")
     dec = ISO_DECIMALS[to] if precision is None else int(precision)

@@ -322,6 +322,12 @@ def _enc_value(v, ftype, structs):
         return enc(v)
     if not isinstance(v, list):
         raise EthError("expected array for %r" % ftype)
+    # D/report (audit Cursor 04-12): la PR #3 donnait le keccak sans
+    # verifier la longueur fixe — uint256[2] avec 1 element hachait
+    # comme si de rien. Le type le dit, le hacheur l'exige.
+    if dims[0] != "" and len(v) != int(dims[0]):
+        raise EthError("%s wants %s items, got %d"
+                       % (ftype, dims[0], len(v)))
     # EIP-712: arrays (fixed OR dynamic) encode as keccak256 of the
     # concatenation of their elements' encodings — never a length prefix.
     return keccak256(b"".join(enc(x) for x in v))
