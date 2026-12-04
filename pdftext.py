@@ -163,7 +163,8 @@ def _pdf_string(body, start):
                         and int(oct_[:k + 1], 8) <= 255:
                     k += 1
                 out.append(int(oct_[:k], 8))
-                i += k
+                i += k + 1   # backslash + k octal digits (do not overstep)
+                continue
             else:
                 out += n
             i += 2
@@ -182,7 +183,7 @@ def _pdf_string(body, start):
 # ------------------------------------------------------------------ text
 _TOK_RE = re.compile(
     rb"/(?P<font>\w+)\s+[\d.]+\s+Tf"
-    rb"|(?P<lit>\((?:[^()\\]|\\.)*\)|<[0-9A-Fa-f\s]+>)"
+    rb"|(?P<lit>\((?:[^()\\]|\\.|\((?:[^()\\]|\\.)*\))*\)|<[0-9A-Fa-f\s]+>)"
     rb"\s*(?P<op>Tj|'|\x22)"
     rb"|\[(?P<arr>[^\[\]]*)\]\s*TJ"
     rb"|(?P<nl>T\*|Td|TD)", re.S)
@@ -274,7 +275,10 @@ def extract_text(pdf_b64):
     import base64 as _b64
     if not isinstance(pdf_b64, str) or not pdf_b64.strip():
         raise PdfError("pdf_b64 required")
-    raw = _b64.b64decode("".join(pdf_b64.split()), validate=True)
+    try:
+        raw = _b64.b64decode("".join(pdf_b64.split()), validate=True)
+    except Exception:
+        raise PdfError("pdf_b64 is not valid base64")
     if len(raw) > 16 * 1024 * 1024:
         raise PdfError("PDF exceeds the 16 MB cap")
     mm = _MAGIC_RE.match(raw.lstrip()[:32].lstrip(b"\xef\xbb\xbf")
@@ -542,6 +546,11 @@ def _pdf_date(s):
         return None
     if not (vals[1] <= 12 and vals[2] <= 31
             and vals[3] <= 23 and vals[4] <= 59 and vals[5] <= 60):
+        return None
+    from datetime import date as _date
+    try:
+        _date(vals[0], vals[1], vals[2])   # Feb 29 on a non-leap year -> None
+    except ValueError:
         return None
     iso = "%s-%s-%sT%s:%s:%s" % (y, mo, d, hh, mi, ss)
     rest = t[i:]

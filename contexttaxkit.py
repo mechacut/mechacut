@@ -173,13 +173,15 @@ def _measure_tool(tool, where):
     other = {}
     for k, v in tool.items():
         if k in CONTRACT_FIELDS:
-            framing += len(k) + 3                    # "key":
+            framing += len(json.dumps(k)) + 1        # "key": (échappée si besoin)
             vals[k] = len(_canon_str(v))
         else:
             # l'overhead de la clé INCONNUE voyage AVEC elle — sinon
             # il serait compté deux fois (assert additif ci-dessous,
-            # qui a pêché exactement ce bug à l'écriture)
-            other[k] = len(k) + 3 + len(_canon_str(v))
+            # qui a pêché exactement ce bug à l'écriture). La clé est
+            # cadrée via son JSON canonique : une clé comme a"b est
+            # échappée par json.dumps, donc len(k)+3 est trop court.
+            other[k] = len(json.dumps(k)) + 1 + len(_canon_str(v))
     total = len(canon)
     assert framing + sum(vals.values()) + sum(other.values()) == total, (
         "additivity broken on " + where)

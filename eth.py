@@ -106,7 +106,7 @@ def eth_address(address, allowlist=None):
         raise EthError('address must be 40 hex chars, e.g. '
                        '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed')
     raw = address.strip()
-    body = raw[2:]
+    body = raw[2:] if raw.startswith("0x") else raw
     canonical = _checksum(body)
     lowered = raw.lower()
     is_lower = body == body.lower()
@@ -130,15 +130,53 @@ def eth_address(address, allowlist=None):
     return out
 
 
+_SELECTOR_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def _canonical_type(t):
+    """True iff t is a canonical Solidity type for a selector: uint<M>
+    / int<M> (8..256 step 8), bytes<M> (1..32), bytes, address, bool,
+    string, with optional array suffixes. Bare uint/int are NOT canonical
+    and are refused — the selector must hash a real type, not a guess."""
+    m = re.match(r"^([A-Za-z0-9]+)((?:\[\d*\])*)$", t)
+    if not m:
+        return False
+    base = m.group(1)
+    if re.match(r"^u?int$", base):
+        return False
+    mm = re.match(r"^u?int(\d+)$", base)
+    if mm:
+        n = int(mm.group(1))
+        return 8 <= n <= 256 and n % 8 == 0
+    mb = re.match(r"^bytes(\d+)$", base)
+    if mb:
+        n = int(mb.group(1))
+        return 1 <= n <= 32
+    return base in ("address", "bool", "string", "bytes")
+
+
 def eth_selector(signature):
     if not isinstance(signature, str) or "(" not in signature \
             or not signature.endswith(")"):
         raise EthError("signature must look like "
                        '"transfer(address,uint256)" — canonical types, '
                        "no spaces")
-    bad = [c for c in signature if c.isspace()]
-    if bad:
+    if any(c.isspace() for c in signature):
         raise EthError("signature must contain no whitespace")
+    try:
+        signature.encode("ascii")
+    except UnicodeEncodeError:
+        raise EthError("signature must be ASCII — non-ASCII types are "
+                       "refused, not hashed")
+    name, _, argstr = signature[:-1].partition("(")
+    if not _SELECTOR_NAME.match(name):
+        raise EthError("function name must be an identifier")
+    types = [t for t in argstr.split(",") if t != ""]
+    for t in types:
+        if not _canonical_type(t):
+            raise EthError("non-canonical type %r — Solidity selector "
+                           "types are canonical (e.g. uint256, not uint)"
+                           % t)
     digest = keccak256(signature.encode("ascii"))
     return {"signature": signature,
             "selector": "0x" + digest[:4].hex(),
