@@ -42,8 +42,8 @@ def _fr_small(n):
     if t in (7, 9):
         base = _TENS_FR[t - 1]
         unit = n - 10 * (t - 1)
-        if unit == 11:
-            return base + " et onze"          # soixante et onze
+        if unit == 11 and t == 7:
+            return base + " et onze"          # soixante et onze (71), pas 91
         return base + "-" + _ONES_FR[unit]
     word = _TENS_FR[t]
     if o == 0:
@@ -114,7 +114,8 @@ _LANGS = {
     "fr": {
         "small": _fr_small, "hundred": _hundred_fr,
         "scales": [("mille", None), ("million", "millions"),
-                   ("milliard", "milliards"), ("billion", "billions")],
+                   ("milliard", "milliards"), ("billion", "billions"),
+                   ("billiard", "billiards")],
         "minus": "moins", "point": "virgule",
     },
     "en": {
@@ -123,13 +124,15 @@ _LANGS = {
         # table était héritée du motif FR/PT. Constaté par number_words_pair
         # au premier jour de vie (24-11) ; corrigé ici, version bump déclaré.
         "scales": [("thousand", "thousand"), ("million", "million"),
-                   ("billion", "billion"), ("trillion", "trillion")],
+                   ("billion", "billion"), ("trillion", "trillion"),
+                   ("quadrillion", "quadrillion")],
         "minus": "minus", "point": "point",
     },
     "pt": {
         "small": _pt_small, "hundred": _hundred_pt,
         "scales": [("mil", None), ("milhão", "milhões"),
-                   ("bilhão", "bilhões"), ("trilhão", "trilhões")],
+                   ("bilhão", "bilhões"), ("trilhão", "trilhões"),
+                   ("quatrilhão", "quatrilhões")],
         "minus": "menos", "point": "vírgula",
     },
 }
@@ -167,6 +170,10 @@ def spell_number(n, lang="fr"):
         # "cent"/"vingts" lose their plural s when a scale word follows
         txt = _re.sub(r" cents$", " cent", txt)
         txt = _re.sub(r"vingts$", "vingt", txt)
+        if power - 1 >= len(L["scales"]):
+            raise SpellError(
+                "value %s is beyond the closed %r scale (top scale: %s) — "
+                "refused, not invented" % (n, lang, L["scales"][-1][0]))
         sing, plural = L["scales"][power - 1]
         if plural is None:                     # mille / mil
             if t == 1:
@@ -182,8 +189,10 @@ def spell_number(n, lang="fr"):
     for idx, (t, txt) in enumerate(groups):
         if idx == 0:
             out = txt
-        elif lang == "pt" and t < 100:
-            out += " e " + txt                 # closed pt rule: e before tail
+        elif lang == "pt" and (t < 100 or t % 100 == 0):
+            out += " e " + txt                 # closed pt rule: e before
+                                               # a tail < 100 OR a round
+                                               # hundred (mil e cem)
         else:
             out += " " + txt
     return out

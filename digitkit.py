@@ -258,8 +258,8 @@ def _cusip_check(payload):
         v = _charval(c)
         if i % 2:
             v = v * 2
-            v = v // 10 + v % 10
-        total += v
+        v = v // 10 + v % 10              # digit-sum EVERY value, not just
+        total += v                        # the doubled ones (letters 10..35)
     return str((10 - total % 10) % 10)
 
 

@@ -150,19 +150,24 @@ def units_convert(value, from_unit, to_unit, places=None):
     if fam_a != fam_b:
         raise UnitError("cross-family conversion refused: %r is %s, %r is "
                         "%s" % (from_unit, fam_a, to_unit, fam_b))
-    d = Decimal(str(value)) if not isinstance(value, Decimal) else value
-    if fam_a == "temperature":
-        c = _to_c(d, a)
-        out = _from_c(c, b)
-    else:
-        na, da = FAMILIES[fam_a]["units"][a]
-        nb, db = FAMILIES[fam_a]["units"][b]
-        with localcontext() as ctx:
-            ctx.prec = 50
-            out = d * (na / da) * (db / nb)
-    q = out.quantize(Decimal(1).scaleb(-_p))
-    qs = q if _declared else q.normalize()  # l'echelle demandee est
-    # l'echelle rendue ; muet = normalize historique.
+    try:
+        d = Decimal(str(value)) if not isinstance(value, Decimal) else value
+    except Exception:
+        raise UnitError("value must be a plain decimal number, not %r"
+                        % (str(value)[:40],))
+    if not d.is_finite():
+        raise UnitError("value must be finite — NaN/Infinity refused: %r"
+                        % (str(value)[:40],))
+    na, da = FAMILIES[fam_a]["units"][a]
+    nb, db = FAMILIES[fam_a]["units"][b]
+    with localcontext() as ctx:
+        ctx.prec = 50
+        out = d * (na / da) * (db / nb)
+    with localcontext() as ctx:
+        ctx.prec = max(28, out.adjusted() + _p + 10)
+        q = out.quantize(Decimal(1).scaleb(-_p))
+        qs = q if _declared else q.normalize()  # l'echelle demandee est
+        # l'echelle rendue ; muet = normalize historique.
     return {"value": format(qs, "f") if "E" not in format(qs, "f").upper()
             else format(qs, "f"),
             "float": float(out),

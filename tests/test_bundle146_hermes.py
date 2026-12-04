@@ -443,17 +443,16 @@ def test_e6_leading_zeros_said_not_silent():
     assert d["applied_defaults"] == ["raw_leading_zeros_stripped"]
 
 
-def test_e7_eth_units_plus463_wei_replayed_live():
-    # Le contraste de campagne (B2 46ecf95f), REJOUÉ vivant contre
-    # le voisin au tip : eth_units echoit le MOG en …549000, soit
-    # +463 wei FABRIQUES par l'arrondi a 30 chiffres significatifs.
-    # erc20_raw_units rend …548537 — l'ecart est arithmetique, pas
-    # rhetorique : (wei rendu) - raw == 463.
+def test_e7_eth_units_exact_wei_no_fabrication():
+    # Le contraste de campagne (B2 46ecf95f), REJOUÉ vivant contre le
+    # voisin au tip : eth_units rendait le MOG en …549000 (+463 wei
+    # FABRIQUÉS par l'arrondi à 28 chiffres significatifs). Corrigé :
+    # le wei rendu est le raw, chiffre pour chiffre — l'écart est nul.
     n = client.post("/api/v1/eth/units",
                     json={"value": MOG_RAW, "unit": "wei"})
     assert n.status_code == 200, n.text
-    assert n.json()["wei"] == "116162348802077343159857936549000"
-    assert int(n.json()["wei"]) - int(MOG_RAW) == 463
+    assert n.json()["wei"] == MOG_RAW
+    assert int(n.json()["wei"]) - int(MOG_RAW) == 0
     mine = raw(MOG_RAW, 18).json()
     assert mine["human"].endswith("548537")
     assert mine["human"].replace(".", "") == MOG_RAW   # rien ne bouge
