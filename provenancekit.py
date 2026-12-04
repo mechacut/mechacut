@@ -43,6 +43,9 @@ l'auteur, seulement la cohérence de ce que le document dit de lui-même).
 Statique, zéro fetch, zéro LM, zéro horloge.
 """
 
+import re
+from datetime import datetime, timedelta, timezone
+
 # Table fermée de MOTEURS DE RENDU (producteurs de re-render web).
 _RENDERERS = {
     "skia", "pdfium", "chromium", "chrome", "wkhtmltopdf", "weasyprint",
@@ -100,21 +103,34 @@ def _is_editor_name(creator):
     for e in _EDITORS:
         if e in c:
             return True
+    # a LibreOffice native export carries the component app as creator
+    if c in ("writer", "impress", "calc", "draw", "base", "math"):
+        return True
     return False
 
 
-def _parse_dt(s):
-    """ISO-ish date -> comparable tuple, or None. Ne parse que les formes
-    ISO (YYYY-MM-DD[Thh:mm[:ss][±hh[:mm]]|Z]); tout le reste est None."""
-    if s is None:
+def _utc_offset(spec):
+    """'Z', '+02:00', '+0200', "+02'00'" -> timezone; else UTC."""
+    if spec in (None, "", "Z", "z"):
+        return timezone.utc
+    sign = -1 if spec[0] == "-" else 1
+    body = spec[1:].replace(":", "").replace("'", "")
+    hh = int(body[:2])
+    mm = int(body[2:4]) if len(body) >= 4 else 0
+    return timezone(sign * timedelta(hours=hh, minutes=mm))
+
+
+def _mk_dt(y, mo, d, hh, mi, ss, tz):
+    try:
+        return datetime(y, mo, d, hh, mi, ss, tzinfo=tz)
+    except ValueError:
         return None
-    v = str(s).strip()
-    if not v:
-        return None
-    import re
+
+
+def _parse_iso_dt(v):
     m = re.match(
         r"^(\d{4})-(\d{2})-(\d{2})"
-        r"(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?(Z|[+-]\d{2}:?\d{2})?)?$",
+        r"(?:[Tt ](\d{2}):(\d{2})(?::(\d{2}))?(Z|[+-]\d{2}:?\d{2})?)?$",
         v)
     if not m:
         return None
@@ -122,7 +138,36 @@ def _parse_dt(s):
     hh = int(m.group(4)) if m.group(4) else 0
     mi = int(m.group(5)) if m.group(5) else 0
     ss = int(m.group(6)) if m.group(6) else 0
-    return (y, mo, d, hh, mi, ss)
+    tz = _utc_offset(m.group(7)) if m.group(7) else timezone.utc
+    return _mk_dt(y, mo, d, hh, mi, ss, tz)
+
+
+def _parse_pdf_dt(v):
+    m = re.match(
+        r"^D:(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})"
+        r"(Z|[+-]\d{2}'?\d{2}'?)?$",
+        v, re.IGNORECASE)
+    if not m:
+        return None
+    y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    hh, mi, ss = int(m.group(4)), int(m.group(5)), int(m.group(6))
+    tz = _utc_offset(m.group(7)) if m.group(7) else timezone.utc
+    return _mk_dt(y, mo, d, hh, mi, ss, tz)
+
+
+def _parse_dt(s):
+    """Date -> timezone-aware datetime (UTC) comparable, or None.
+    Parce les formes ISO (YYYY-MM-DD[Thh:mm[:ss]][Z|±hh[:mm]]) ET le format
+    PDF natif (D:YYYYMMDDHHmmSS[Z|±hh'mm']); l'offset UTC est APPLIQUÉ,
+    jamais ignoré."""
+    if s is None:
+        return None
+    v = str(s).strip()
+    if not v:
+        return None
+    if v[:2].upper() == "D:":
+        return _parse_pdf_dt(v)
+    return _parse_iso_dt(v)
 
 
 def provenance_audit(fields):

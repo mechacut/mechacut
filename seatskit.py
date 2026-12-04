@@ -18,6 +18,12 @@ from fractions import Fraction
 
 METHODS = ("dhondt", "sainte_lague", "hare_lr")
 
+# every seat costs one trace entry AND one candidate row per list: unbounded
+# seats is an OOM vector (the auditor saw 11.4 GB RSS at seats=10^40). The
+# largest real assembly is ~5 000; 10 000 keeps every method comfortably
+# bounded while refusing the hostile case by name.
+MAX_SEATS = 10000
+
 
 class SeatError(Exception):
     def __init__(self, msg, field):
@@ -51,6 +57,10 @@ def allocate(method, seats, votes, threshold=None):
     if not isinstance(seats, int) or isinstance(seats, bool) or seats <= 0:
         raise SeatError("seats must be a positive integer, got %r"
                         % (seats,), "seats")
+    if seats > MAX_SEATS:
+        raise SeatError("seats must be at most %d (got %d) — the door "
+                        "refuses, not allocates, an unbounded trace"
+                        % (MAX_SEATS, seats), "seats")
     if not isinstance(votes, dict) or not votes:
         raise SeatError("votes must be a non-empty object "
                         "list -> votes", "votes")
