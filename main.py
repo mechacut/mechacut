@@ -12534,14 +12534,15 @@ MCP_TOOLS = [
                                 "id": {"type": "string"}}}}},
              "required": ["kind"]}},
         {"name": "euro_legacy_convert",
-         "description": "Convertit une monnaie pre-euro de la zone euro "
+         "description": ("Convertit une monnaie pre-euro de la zone euro "
                         "vers l'euro au taux IRREVOCABLE fixe par le "
-                        "Conseil de l'UE (table fermee de 19 monnaies, "
+                        "Conseil de l'UE (table fermee de %d monnaies, "
                         "date d'effet rendue), quotient exact et arrondi "
                         "2 decimales reglementaire (art.5 du reglement "
                         "1103/97). Hors zone euro : refuse par son nom, "
                         "jamais invente. amount en chaine ; from = code "
-                        "legacy (FRF, DEM, ITL, HRK...).",
+                        "legacy (FRF, DEM, ITL, HRK...)."
+                        % len(archikit.EUR_LEGACY)),
          "inputSchema": {"type": "object", "properties": {
              "amount": {"type": "string",
                         "description": "nombre decimal en chaine"},

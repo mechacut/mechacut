@@ -2170,7 +2170,7 @@ def route(query, top=5):
     vlux = vbelg = False
     # CLASSE b150 — veto ANCRE-LEGACY (leçon b102/b109/b110 : chaque
     # table ne joue que chez elle). euro_legacy_convert answerne les
-    # 19 monnaies PRE-euro IRREVOCABLEMENT fixes ; un requetant qui ne
+    # 21 monnaies PRE-euro IRREVOCABLEMENT fixes (len(EUR_LEGACY)) ; un requetant qui ne
     # nomme AUCUNE monnaie legacy et juste « euros » ne demande pas
     # une conversion historique (douleur radar b150 : « garantie a 40
     # euros » routait l'outil — le module aurait repondu FRF? DEM? et
