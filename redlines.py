@@ -30,6 +30,39 @@ MAX_RULES = 12
 _REDOS_NESTED = re.compile(r"\([^()]*[+*][^()]*\)[+*{]")
 _REDOS_ADJACENT = re.compile(
     r"(?:(?:\\[dDwWsS]|\\[^\\]]*\\]|[A-Za-z0-9.])[+*]){4}")
+# A quantified group whose alternatives OVERLAP is exponential on a
+# non-match — (a|a)+$ walks every split of "aaaa...a". Catch any
+# quantified group where two top-level alternatives are identical or one
+# is a prefix of the other. (a|a)+ and (a|ab)+ are refused; (foo|bar)+ is
+# not (disjoint alternatives, linear).
+_GROUP_ALT = re.compile(r"\(([^()]*)\)[+*{]")
+_CLASS_RE = re.compile(r"\\[dDwWsS]|\[[^\]]*\]|\\.|[A-Za-z0-9+]")
+
+
+def _alternatives_overlap(group):
+    """True if two top-level alternatives in a (non-nested) group overlap:
+    identical, or one is a prefix of the other."""
+    parts, depth, cur = [], 0, []
+    for ch in group:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == "|" and depth == 0:
+            parts.append("".join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+    if depth != 0:
+        return False  # nested — let _REDOS_NESTED judge those
+    parts.append("".join(cur))
+    if len(parts) < 2:
+        return False
+    for i, a in enumerate(parts):
+        for b in parts[i + 1:]:
+            if a == b or a.startswith(b) or b.startswith(a):
+                return True
+    return False
 
 
 def check_redlines(text, rules):
@@ -89,6 +122,14 @@ def check_redlines(text, rules):
             raise ValueError(
                 "regex refused: nested or repeated overlapping "
                 "quantifiers (syntactic guard, not a linear-time proof)")
+        # a quantified group with overlapping alternatives is exponential on
+        # a non-match ((a|a)+$) — refuse it too, by the same syntactic gate.
+        for gm in _GROUP_ALT.finditer(r):
+            if _alternatives_overlap(gm.group(1)):
+                raise ValueError(
+                    "regex refused: a quantified group has overlapping "
+                    "alternatives (e.g. (a|a)+) — exponential on a "
+                    "non-match; rewrite with disjoint alternatives")
         try:
             rx = re.compile(r)
         except re.error as e:
