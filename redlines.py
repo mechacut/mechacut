@@ -3,7 +3,8 @@
 "Never include customer identifiers", "max 280 chars", "do not mention
 pricing" — research (2026) shows these degrade as context grows, and a
 schema cannot catch them. Closed rules, pure scan, same text -> same
-verdict. First violation only: the agent must not relearn to dump.
+verdict. First violation only (for forbidden words): the agent must not
+relearn to dump the whole forbidden list.
 
 rules (all optional, at least one required):
   forbid_words  list of literal strings, case-insensitive word match
@@ -23,6 +24,13 @@ _SHAPES = {
 }
 MAX_RULES = 12
 
+# ReDoS syntactic guard (same double detector as /regex/test): a group
+# already quantified then quantified again — (a+)+ , (\d*)* — or four
+# contiguous quantified atoms. Syntactic, not a linear-time proof.
+_REDOS_NESTED = re.compile(r"\([^()]*[+*][^()]*\)[+*{]")
+_REDOS_ADJACENT = re.compile(
+    r"(?:(?:\\[dDwWsS]|\\[^\\]]*\\]|[A-Za-z0-9.])[+*]){4}")
+
 
 def check_redlines(text, rules):
     if not isinstance(text, str) or not text.strip():
@@ -30,24 +38,35 @@ def check_redlines(text, rules):
     if not isinstance(rules, dict) or not rules:
         raise ValueError("rules object required (forbid_words, "
                          "forbid_regex, forbid_shapes, max_bytes)")
+
+    # typing first: a list/string/bool here must be a 400, not a
+    # TypeError or a letter-by-letter scan (max_bytes:[1] was 500)
+    mw = rules.get("max_bytes")
+    if mw is not None and (not isinstance(mw, int) or isinstance(mw, bool)
+                           or mw < 0):
+        raise ValueError("max_bytes must be a non-negative integer")
+    fw = rules.get("forbid_words")
+    if fw is not None and (isinstance(fw, str) or not isinstance(fw, list)
+                           or any(not isinstance(w, str) for w in fw)):
+        raise ValueError("forbid_words must be a list of literal strings")
+
     hits = []
 
-    mw = rules.get("max_bytes")
     if mw is not None:
         n = len(text.encode("utf-8"))
-        if n > int(mw):
+        if n > mw:
             hits.append({"rule": "max_bytes", "kind": "budget",
-                         "why": "%d bytes > %d" % (n, int(mw)),
-                         "at": n - int(mw)})
+                         "why": "%d bytes > %d" % (n, mw), "at": n - mw})
 
-    for w in (rules.get("forbid_words") or [])[:MAX_RULES]:
-        rx = re.compile(r"(?<![\w-])%s(?![\w-])" % re.escape(str(w)),
-                        re.I)
+    # the first forbidden WORD is enough — the agent must not relearn
+    # to dump the whole forbidden list (docstring: "first violation only").
+    for w in (fw or [])[:MAX_RULES]:
+        rx = re.compile(r"(?<![\w-])%s(?![\w-])" % re.escape(w), re.I)
         m = rx.search(text)
         if m:
             hits.append({"rule": "forbid_words:%s" % w, "kind": "word",
-                         "why": "forbidden word present",
-                         "at": m.start()})
+                         "why": "forbidden word present", "at": m.start()})
+            break
 
     shapes = rules.get("forbid_shapes") or []
     unknown = [s for s in shapes if s not in _SHAPES]
@@ -66,6 +85,10 @@ def check_redlines(text, rules):
         r = str(r)
         if len(r) > 200:
             raise ValueError("regex too long (max 200 chars)")
+        if _REDOS_NESTED.search(r) or _REDOS_ADJACENT.search(r):
+            raise ValueError(
+                "regex refused: nested or repeated overlapping "
+                "quantifiers (syntactic guard, not a linear-time proof)")
         try:
             rx = re.compile(r)
         except re.error as e:
