@@ -27,3 +27,15 @@ def test_decode_cp1252_dash_roundtrip():
     out = micro.text_decode(moji)
     assert out["text"] == orig
     assert out["repaired"] is True
+
+
+# --- FAIL 2: text_punycode homoglyph verdict (mixed-script labels) ---
+
+def test_punycode_homoglyph_mixed_script():
+    d = micro.text_punycode("münchen.de")
+    assert d["ascii_form"] == "xn--mnchen-3ya.de"
+    assert d["homoglyph"] is False
+    # Cyrillic 'р' + Latin 'aypal' in ONE label -> homoglyph
+    assert micro.text_punycode("раypal.com")["homoglyph"] is True
+    # two labels, each single-script, is NOT mixed
+    assert micro.text_punycode("münchen.рф")["homoglyph"] is False

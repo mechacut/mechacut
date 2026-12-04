@@ -681,6 +681,27 @@ def file_identify(blob):
 
 # ---- punycode / IDN (RFC 3492 encoding, stdlib codec is the reference) ----
 
+# Latin / Cyrillic / Greek script ranges for the homoglyph verdict: a label
+# that mixes two of these families can visually impersonate another domain.
+def _script(char):
+    o = ord(char)
+    if 0x41 <= o <= 0x5A or 0x61 <= o <= 0x7A or 0x00C0 <= o <= 0x024F:
+        return "latin"
+    if 0x0400 <= o <= 0x052F:
+        return "cyrillic"
+    if 0x0370 <= o <= 0x03FF or 0x1F00 <= o <= 0x1FFF:
+        return "greek"
+    return None
+
+
+def _homoglyph(domain):
+    for label in domain.split("."):
+        scripts = {_script(c) for c in label} - {None}
+        if len(scripts) > 1:
+            return True
+    return False
+
+
 def text_punycode(domain):
     """IDN <-> ASCII (xn--) round trip. Domain arrives in either form;
     verdicts come from the exact stdlib reference implementation —
@@ -710,6 +731,7 @@ def text_punycode(domain):
     else:
         raise MicroError("domain is neither plain ascii nor xn-- labels")
     out["labels"] = d.split(".")
+    out["homoglyph"] = _homoglyph(d)
     return out
 
 
