@@ -69,7 +69,12 @@ def _span(elem, label="text"):
                 "month", unspecified)
     ds = parts[2]
     if ds[0] == "X":
-        d0, d1 = 1, monthrange(y1, m1)[1] if m0 == m1 else 31
+        # F9 + C7c: the latest day is the real last day of the latest
+        # POSSIBLE month (monthrange handles leap years) — never a hard
+        # 31. For month range 0X (m1=September, 30 days) latest must be
+        # 2023-09-30, not the impossible 2023-09-31.
+        d0 = 1
+        d1 = monthrange(y1, m1)[1]
         unspecified = True
     elif ds[1] == "X":
         # F9: meme borne pour le jour — « 1X » commence au 10.

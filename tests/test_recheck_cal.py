@@ -182,6 +182,20 @@ def test_edtf_day_xx_selector_supported():
     assert (b["earliest"], b["latest"]) == ("1985-04-01", "1985-04-30")
 
 
+def test_edtf_X_month_XX_day_latest_is_real_calendar_day():
+    # C7c: month range 0X resolves latest to September (30 days), never the
+    # impossible 2023-09-31; leap years keep their real last day.
+    for year in ("2023", "2024", "1900", "2000", "2100"):
+        b = J("/api/v1/date/edtf-interval", {"text": f"{year}-0X-XX"}).json()
+        assert b["latest"] == f"{year}-09-30", b
+    # leap year: Feb XX ends on the 29th, not 28
+    b = J("/api/v1/date/edtf-interval", {"text": "2024-02-XX"}).json()
+    assert b["latest"] == "2024-02-29", b
+    # non-leap stays 28
+    b = J("/api/v1/date/edtf-interval", {"text": "2023-02-XX"}).json()
+    assert b["latest"] == "2023-02-28", b
+
+
 # ---------------------------------------------------------------- F8 date/recurrence
 def test_recurrence_april_31_is_never():
     # April has at most 30 days: BYMONTH=4;BYMONTHDAY=31 can NEVER fire.
