@@ -87,12 +87,12 @@ def test_split_empty_total_http_400():
     assert code == 400, body
 
 
-def test_split_sub_cent_total_half_up_cents():
+def test_split_sub_cent_total_half_even_cents():
     from money import money_split
     out = money_split("10.015", ["a"])
-    assert out["shares"][0]["share"] == "10.02"   # 1001.5 cents half-up -> 1002
+    assert out["shares"][0]["share"] == "10.02"   # 1001.5 cents half-even -> 1002
     assert out["unassigned"] == "0.00"
-    assert out["total"] == "10.02"
+    assert out["total"] == "10.015"   # input echoes unchanged (R4)
 
 
 def test_split_weighted_largest_remainder():

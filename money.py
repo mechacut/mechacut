@@ -257,11 +257,13 @@ def money_split(total, participants, mode="remainder_order"):
     proportionally, floor to places, largest-remainder hand-out.
     """
     amt = _d(total)
-    # Round the total to whole cents HALF-UP once at the boundary: a
-    # sub-cent total (10.015) is a malformed money amount — it becomes the
-    # 10.02 the participants actually split, so nothing leaks and the
-    # assigned + unassigned == total identity holds.
-    amt = amt.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    # Sub-cent totals are malformed money: the split runs on whole cents,
+    # rounded HALF-EVEN (the documented split rule — a .015/.025 total ties
+    # to the even cent, e.g. 1002.5 -> 1002), but the echoed total keeps the
+    # caller's input UNCHANGED (R4: 10.025 echoes 10.025, never rewritten
+    # to the rounded 10.02/10.03).
+    amt_raw = amt
+    amt = amt.quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN)
     if not isinstance(participants, list) or not participants:
         raise MoneyError("participants must be a non-empty list")
     names, weights = [], []
@@ -303,7 +305,7 @@ def money_split(total, participants, mode="remainder_order"):
         d = (s / Decimal(100)).quantize(Decimal("0.01"))
         out.append({"participant": name, "share": format(d, "f")})
     assigned = sum(Decimal(x["share"]) for x in out)
-    return {"shares": out, "total": format(amt, "f"),
+    return {"shares": out, "total": format(amt_raw, "f"),
             "assigned": format(assigned, "f"),
             "remainder_cents": leftover,
             "unassigned": format(amt - assigned, "f"),
