@@ -8513,7 +8513,7 @@ You are an agent. This file is your whole integration; ~550 words.
                                &latest=N (1..100) — your proposal's
                                status is queryable, same as the catalogue
 - GET  /tools/<name>.json     single contract, schema + example
-- POST /api/v1/pipeline       named recipes (GET /recipes lists all 9)
+- POST /api/v1/pipeline       named recipes (GET /recipes lists all {N_RECIPES})
 - POST /api/v1/eval/compare   judge expected vs got; quantities compare,
                               strings never ("2.5" == 2.50)
 
@@ -8569,7 +8569,7 @@ the refusal is at the CDN, not in mechacut's code.
 
 @app.get("/SKILL-KIT.md", response_class=PlainTextResponse)
 def api_skill_kit():
-    return SKILL_KIT_TEXT
+    return SKILL_KIT_TEXT.replace("{N_RECIPES}", str(len(RECIPE_SPECS)))
 
 
 @app.get("/PAYOUTS", response_class=PlainTextResponse)
@@ -9729,8 +9729,8 @@ def run_pipeline(args: dict):
             return None, bad_request(
                 [{"field": "steps[%d].tool" % i,
                   "message": "unknown tool %r" % step.tool,
-                  "expected": "one of the 53 tool names "
-                              "(GET /agent/manifest)"}],
+                  "expected": "one of the %d tool names "
+                              "(GET /agent/manifest)" % len(routing.TABLE)}],
                 "pipeline_failed")
         try:
             subbed = _subst(step.args, results, i)
