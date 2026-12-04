@@ -8,6 +8,7 @@ documented rules, no heuristics that change with the wind.
 Same request -> same bytes. No LLM, no network, no state.
 """
 import base64
+from decimal import Decimal
 import re
 import unicodedata
 
@@ -69,10 +70,20 @@ _DEC = (("B", 1), ("kB", 10 ** 3), ("MB", 10 ** 6), ("GB", 10 ** 9),
 
 def num_human(value, kind, style=None):
     try:
-        n = float(value)
+        n = Decimal(str(value).strip())
     except (TypeError, ValueError):
         raise MicroError("value must be numeric")
+    # F10 (audit Cursor 04-12): float collapsait 2**53+1 et tronquait
+    # 1.9s en silence. La duree est comptee en Decimal entier, la
+    # fraction est refusee par nom.
+    if not n.is_finite():
+        raise MicroError("value must be finite")
     if kind == "duration":
+        if n != n.to_integral_value():
+            raise MicroError(
+                "duration counts whole seconds — %r has a fraction; "
+                "truncate it explicitly, the tool will not do it for "
+                "you" % value)
         secs = int(n)
         sign = "-" if secs < 0 else ""
         secs = abs(secs)
@@ -84,6 +95,8 @@ def num_human(value, kind, style=None):
         return {"human": sign + " ".join(parts), "kind": kind,
                 "total_seconds": int(n)}
     if kind == "bytes":
+        n = float(value)  # F10: l'echelle reste flottante, seule la
+                          # duree exigeait l'entier exact
         binary = style != "decimal"
         table = _UNITS if binary else _DEC
         chosen = table[0]

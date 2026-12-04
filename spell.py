@@ -167,9 +167,12 @@ def spell_number(n, lang="fr"):
         if power == 0:
             groups.append((t, txt))
             continue
-        # "cent"/"vingts" lose their plural s when a scale word follows
-        txt = _re.sub(r" cents$", " cent", txt)
-        txt = _re.sub(r"vingts$", "vingt", txt)
+        # F6 (audit Cursor 04-12): l's tombe devant MILLE/MIL (numeral)
+        # seulement — MILLION/MILLIARD sont des noms : « quatre-vingts
+        # millions », « deux cents millions » (Academie 9e, Nombres).
+        if power == 1:
+            txt = _re.sub(r" cents$", " cent", txt)
+            txt = _re.sub(r"vingts$", "vingt", txt)
         if power - 1 >= len(L["scales"]):
             raise SpellError(
                 "value %s is beyond the closed %r scale (top scale: %s) — "
@@ -307,19 +310,34 @@ def _run_value(run):
     words = [w for w in run.replace("\u2011", "-").lower().split() if w]
     if not words:
         return None
-    for k in range(len(words)):
-        tail = " ".join(words[k:])
+    def _try(tail):
         vals = {}
         for lang in _PAIR_LANGS:
             v = _index()[lang].get(tail)
             if v is not None:
                 vals.setdefault(v, []).append(lang)
         if len(vals) == 1:
-            v = next(iter(vals))
-            return tail, v, sorted({l for ls in vals.values() for l in ls}), None
+            return tail, next(iter(vals)), sorted(
+                {l for ls in vals.values() for l in ls}), None
         if len(vals) > 1:
-            return tail, None, sorted({l for ls in vals.values() for l in ls}), \
+            return tail, None, sorted(
+                {l for ls in vals.values() for l in ls}), \
                 "same words, different values across languages"
+        return None
+
+    # F7 (audit Cursor 04-12): « one hundred and one » est anglais
+    # vivant ; l'index est construit sans "and" — la requete doit
+    # etre regardee SANS "and" AVANT de raccourcir le suffixe, sinon
+    # la chute sur « one » invente un MISMATCH.
+    stripped = [w for w in words if w != "and"]
+    if stripped != words:
+        hit = _try(" ".join(stripped))
+        if hit is not None:
+            return hit
+    for k in range(len(words)):
+        hit = _try(" ".join(words[k:]))
+        if hit is not None:
+            return hit
     return None
 
 

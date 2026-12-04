@@ -94,6 +94,10 @@ def money_interest(principal, annual_rate_pct, years, compounds_per_year=12):
     m = compounds_per_year
     if not isinstance(m, int) or m < 1 or m > 365:
         raise MoneyError("compounds_per_year must be an integer 1-365")
+    # F12 (audit Cursor 04-12): NaN <= 0 SIGNAIT InvalidOperation — un
+    # 500 sur une entree de donnee. La finitude est dite avant.
+    if not (p.is_finite() and r.is_finite() and t.is_finite()):
+        raise MoneyError("principal, rate and years must be finite")
     if p <= 0 or t < 0:
         raise MoneyError("principal>0 and years>=0 required")
     amount = p * (1 + r / Decimal(m)) ** (Decimal(m) * t)

@@ -383,7 +383,7 @@ def num_fx(amount, rate, to, precision=None):
             "decimals": dec, "method": "half_even",
             "minor_units": int(q.scaleb(dec)),
             "rate_used": format(Decimal(str(rate)), "f"), "exact_before_rounding":
-            format(v, "f")[:30]}
+            format(v, "f")}
 
 
 def _iso_day(text, field):

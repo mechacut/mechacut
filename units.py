@@ -180,7 +180,7 @@ def _to_c(d, unit):
         return d
     if unit == "F":
         return (d - Decimal(32)) * Decimal(5) / Decimal(9)
-    return d - Decimal(273.15)
+    return d - Decimal("273.15")
 
 
 def _from_c(c, unit):
@@ -188,7 +188,7 @@ def _from_c(c, unit):
         return c
     if unit == "F":
         return c * Decimal(9) / Decimal(5) + Decimal(32)
-    return c + Decimal(273.15)
+    return c + Decimal("273.15")
 
 
 def units_info():

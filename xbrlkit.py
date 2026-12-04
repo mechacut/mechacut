@@ -48,6 +48,7 @@ bornes du contrat (disent, jamais silencieuses) : decimals entier
 parties, valeurs <= 200 caracteres.
 """
 import re
+from decimal import Decimal, localcontext
 from fractions import Fraction as F
 
 MAX_PARTS = 200
@@ -146,9 +147,15 @@ def _half_up_away(k):
 
 
 def _dec_str(fr):
+    # F11 (audit Cursor 04-12): l'egrenage « puissance de 10 » rendait
+    # 199/2 en « .199 » (s[:-0] = vide). Toute fraction finie passe des
+    #ormais par Decimal ; le verdict, lui, reste en Fractions.
     if fr.denominator == 1:
         return str(fr.numerator)
-    # denominator is a power of 10
+    with localcontext() as ctx:
+        ctx.prec = 80
+        return format(Decimal(fr.numerator) / Decimal(fr.denominator),
+                      "f")
     n, den = fr.numerator, fr.denominator
     digits = ""
     while den % 10 == 0:

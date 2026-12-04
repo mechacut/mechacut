@@ -229,11 +229,21 @@ def num_parse(text, prefer=None):
     nd = d.normalize()
     return {
         "decimal_string": format(nd, "f"),
-        "float": float(d),
+        "float": _json_float(d),
         "is_integer": d == d.to_integral_value(),
         "currency": currency,
         "percent": percent,
     }
+
+
+def _json_float(d):
+    # F2 (audit Cursor 04-12): float(Decimal("1e400")) est inf — le
+    # JSON encoder mourait en 500 sur un champ decoratif. Null nomme,
+    # jamais un nombre fabrique.
+    f = float(d)
+    if f != f or f in (float("inf"), float("-inf")):
+        return None
+    return f
 
 
 def num_round(value, places=0, mode="half_even", significant=False):
@@ -259,6 +269,6 @@ def num_round(value, places=0, mode="half_even", significant=False):
             ctx.prec = max(28, d.adjusted() + places + 10)
             q = d.quantize(Decimal(1).scaleb(-places), rounding=_MODES[mode])
     exact = format(q, "f")
-    return {"result": exact, "float": float(q), "mode": mode,
+    return {"result": exact, "float": _json_float(q), "mode": mode,
             "places": places, "significant": significant,
             "changed": q != d}
