@@ -78,6 +78,12 @@ def num_human(value, kind, style=None):
     # fraction est refusee par nom.
     if not n.is_finite():
         raise MicroError("value must be finite")
+    # Bound SIZE before any int()/Decimal materialisation: "1e999999999"
+    # is a finite Decimal whose int() has 10^999999999 digits — building it
+    # hangs. Refuse by magnitude, fast, by name (no value larger than 10^40
+    # is a real duration, byte count, roman or ordinal).
+    if n.adjusted() > 40 or n.adjusted() < -40:
+        raise MicroError("value magnitude out of range")
     if kind == "duration":
         if n != n.to_integral_value():
             raise MicroError(
