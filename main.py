@@ -12549,7 +12549,8 @@ MCP_TOOLS = [
              "amount": {"type": "string",
                         "description": "nombre decimal en chaine"},
              "from": {"type": "string", "description":
-                      "code de monnaie pre-euro (19 dans la table)"}},
+                      ("code de monnaie pre-euro (%d dans la table)"
+                       % len(archikit.EUR_LEGACY))}},
              "required": ["amount", "from"]}},
         {"name": "energy_class_eu",
          "description": "La classe energetique A-G d'un index EPREL, "
