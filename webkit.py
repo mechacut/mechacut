@@ -178,12 +178,20 @@ def compress_gzip(payload_b64, mode="compress", level=9):
     if mode == "compress":
         if not 1 <= int(level) <= 9:
             raise WebError("level must be 1-9")
-        arc = _gzip.compress(raw, compresslevel=int(level), mtime=0)
+        arc = bytearray(_gzip.compress(raw, compresslevel=int(level), mtime=0))
+        # RFC 1952 §2.3.1 XFL byte: 4 = fastest, 2 = max compression, 0 other.
+        # The stdlib's choice for XFL is an implementation detail that varies
+        # between Python versions — set it explicitly so the header is a
+        # documented, deterministic contract, not a compiler accident.
+        lv = int(level)
+        arc[8] = 4 if lv == 1 else (2 if lv == 9 else 0)
+        arc = bytes(arc)
         return {"mode": "compress",
                 "gzip_b64": _b64.b64encode(arc).decode(),
                 "input_bytes": len(raw), "archive_bytes": len(arc),
                 "ratio": round(len(arc) / len(raw), 4) if raw else 1.0,
-                "deterministic": "mtime=0, no FNAME (RFC 1952)"}
+                "deterministic": "mtime=0, no FNAME, XFL "
+                                 "(4/2/0 by level) (RFC 1952)"}
     if mode == "decompress":
         try:
             out = _gzip.decompress(raw)
