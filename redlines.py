@@ -30,17 +30,33 @@ def check_redlines(text, rules):
     if not isinstance(rules, dict) or not rules:
         raise ValueError("rules object required (forbid_words, "
                          "forbid_regex, forbid_shapes, max_bytes)")
+    if not rules:
+        raise ValueError("rules object is empty — a gate with no rules "
+                         "is not a gate")
     hits = []
 
     mw = rules.get("max_bytes")
     if mw is not None:
+        # a budget is one integer; a list/object here is a caller bug -> 400
+        # named, never int([1])->TypeError->500.
+        if isinstance(mw, bool) or not isinstance(mw, int):
+            try:
+                mw = int(mw)
+            except (TypeError, ValueError):
+                raise ValueError("max_bytes must be an integer, got %r"
+                                 % (mw,))
         n = len(text.encode("utf-8"))
-        if n > int(mw):
+        if n > mw:
             hits.append({"rule": "max_bytes", "kind": "budget",
-                         "why": "%d bytes > %d" % (n, int(mw)),
-                         "at": n - int(mw)})
+                         "why": "%d bytes > %d" % (n, mw),
+                         "at": n - mw})
 
-    for w in (rules.get("forbid_words") or [])[:MAX_RULES]:
+    fw = rules.get("forbid_words") or []
+    if isinstance(fw, str):
+        raise ValueError("forbid_words must be a list of strings, not a "
+                         "single string %r — one word can hide un-split "
+                         "as a string" % fw)
+    for w in fw[:MAX_RULES]:
         rx = re.compile(r"(?<![\w-])%s(?![\w-])" % re.escape(str(w)),
                         re.I)
         m = rx.search(text)
