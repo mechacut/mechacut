@@ -243,11 +243,13 @@ def test_dell_fr_30_days_from_delivery_counts_day_after():
 
 
 def test_apple_fr_14_days_from_delivery_counts_day_after():
-    # « 14 jours à compter de la date de livraison » -> 2026-12-26 + 14.
+    # « 14 jours à compter de la date de livraison » -> counted_end
+    # 2026-12-26 + 14 = 2027-01-09 (samedi), puis L221-19 3° -> lun. 2027-01-11.
     b = J("/api/v1/shop/return-deadline",
           {"retailer": "apple", "purchase_date": "2026-12-10",
            "country": "FR", "delivery_date": "2026-12-26"}).json()
-    assert b["return_by"] == "2027-01-09"
+    assert b["counted_end"] == "2027-01-09"
+    assert b["return_by"] == "2027-01-11"
     # C9c: the convention text must say +14 (art.641), never "Day-1 +13".
     assert "arts" in (b.get("counting_convention") or "").lower() \
         or "+14" in (b.get("counting_convention") or "") \
