@@ -28,7 +28,7 @@ class DateKitError(Exception):
         self.msg, self.field = msg, field
 
 
-_ELEM = re.compile(r"^(\d[\dX]{3}(?:-[0-1][\dX](?:-(?:[0-3][\dX]|XX))?)?)"
+_ELEM = re.compile(r"^(\d[\dX]{3}(?:-(?:[0-1][\dX]|XX)(?:-(?:[0-3][\dX]|XX))?)?)"
                    r"(\?~|~\?|[?~])?$")
 
 
@@ -46,6 +46,11 @@ def _span(elem, label="text"):
     if len(parts) == 1:
         return ("%04d-01-01" % y0, "%04d-12-31" % y1, "year", unspecified)
     ms = parts[1]
+    if ms == "XX" and "X" in ys:
+        raise DateKitError(
+            "X in both the year and the month is EDTF level 2 (X must run "
+            "from the right only) — %r is out of the closed scope (%s)"
+            % (elem, SCOPE_EDTF), label)
     if ms[0] == "X":
         m0, m1 = 1, 12
         unspecified = True

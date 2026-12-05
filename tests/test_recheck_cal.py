@@ -210,6 +210,26 @@ def test_edtf_X_month_XX_day_latest_is_real_calendar_day():
     assert b["latest"] == "2023-02-28", b
 
 
+def test_edtf_fully_unspecified_month_is_level_1():
+    # LoC EDTF Level 1, Example 5: YYYY-XX-XX (year + unspecified month and
+    # day) spans the whole year; the fully-specified year gates it.
+    for year in ("1900", "2000", "2023", "2024", "2099"):
+        b = J("/api/v1/date/edtf-interval", {"text": f"{year}-XX-XX"}).json()
+        assert (b["earliest"], b["latest"]) == \
+            (f"{year}-01-01", f"{year}-12-31"), b
+    # month precision (Example 3): YYYY-XX spans Jan..Dec
+    b = J("/api/v1/date/edtf-interval", {"text": "2004-XX"}).json()
+    assert (b["earliest"], b["latest"]) == ("2004-01-01", "2004-12-31"), b
+
+
+def test_edtf_X_in_year_and_month_is_level_2_refused():
+    # 20XX-XX-XX has X in a non-rightmost position (year, while a month
+    # follows) -> Level 2, refused under the closed scope.
+    r = J("/api/v1/date/edtf-interval", {"text": "20XX-XX-XX"})
+    assert r.status_code == 400
+    assert "level 2" in r.json()["errors"][0]["message"], r.json()
+
+
 # ---------------------------------------------------------------- F8 date/recurrence
 def test_recurrence_april_31_is_never():
     # April has at most 30 days: BYMONTH=4;BYMONTHDAY=31 can NEVER fire.
