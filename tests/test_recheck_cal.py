@@ -234,3 +234,39 @@ def test_apple_fr_14_days_from_delivery_counts_day_after():
           {"retailer": "apple", "purchase_date": "2026-12-10",
            "country": "FR", "delivery_date": "2026-12-26"}).json()
     assert b["return_by"] == "2027-01-09"
+    # C9c: the convention text must say +14 (art.641), never "Day-1 +13".
+    assert "arts" in (b.get("counting_convention") or "").lower() \
+        or "+14" in (b.get("counting_convention") or "") \
+        or "+ 14" in (b.get("counting_convention") or ""), \
+        b.get("counting_convention")
+    assert "+13" not in (b.get("counting_convention") or "")
+
+
+def test_naegle_leap_lmp_alternative_is_named_not_verified():
+    # LMP 2024-02-29: +280 -> 2024-12-05; Naegele (+7d,-3m,+1y) -> 2024-12-07.
+    b = J("/api/v1/formula",
+          {"formula": "naegle_due_date", "args": {"lmp": "2024-02-29"}}).json()
+    assert b["result"] == "2024-12-05"
+    assert b["alternative_result"] == "2024-12-07", b
+
+
+def test_retry_after_ms_rounds_up():
+    b = J("/api/v1/net/ratelimit",
+          {"headers": {"Retry-After-Ms": "1500"},
+           "now": "2026-12-01T00:00:00Z", "status": 429}).json()
+    assert b["retry_after_seconds"] == "2", b
+
+
+def test_ics_lowercase_datetime_accepted():
+    # RFC 5545 values are case-insensitive.
+    t = "\r\n".join(["BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT",
+                     "DTSTART:20240102t150000z", "END:VEVENT",
+                     "END:VCALENDAR"])
+    b = J("/api/v1/ics/parse", {"ics": t}).json()
+    assert not any(e.get("code") == "bad_dtstart" for e in b.get("errors", [])), b
+
+
+def test_pdf_date_impossible_day_refused():
+    import pdftext
+    assert pdftext._pdf_date("D:20230229000000") is None
+    assert pdftext._pdf_date("D:20240229000000") == "2024-02-29T00:00:00"
