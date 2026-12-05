@@ -109,10 +109,8 @@ def num_human(value, kind, style=None):
             raise MicroError(
                 "bytes wants a whole count, got a fraction: %r" % value)
         count = int(n)
-        if abs(count) > 2 ** 53:
-            raise MicroError(
-                "byte counts above 2**53 are refused — a float would "
-                "collapse 2**53+1 onto 2**53; split the count upstream")
+        # P5 (7434549612): no 2**53 cap — the 10**40 magnitude bound above is
+        # the only limit. A byte count stays an exact integer the whole way.
         binary = style != "decimal"
         table = _UNITS if binary else _DEC
         base = Decimal(1024 if binary else 1000)
@@ -132,12 +130,18 @@ def num_human(value, kind, style=None):
                 and idx + 1 < len(table)):
             unit, size = table[idx + 1]
             q = Decimal(ac) / Decimal(size)
-        qf = float(q) * (-1 if neg else 1)
+        # P5: quantize exactly (ROUND_HALF_UP), never float — float()
+        # collapses 2**53+1 onto 2**53 and "%.2f" % Decimal rounds 1.005 to
+        # 1.00. `value` is the exact quantized string.
+        qr = q.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         sign = "-" if neg else ""
-        human = (sign + "%d %s" % (q, unit)) if q == int(q) \
-            else (sign + "%.2f %s" % (q, unit))
+        if qr == qr.to_integral_value():
+            human = sign + "%d %s" % (int(qr), unit)
+        else:
+            human = sign + "%s %s" % (qr, unit)
         return {"human": human, "kind": kind, "unit": unit,
-                "value": qf, "base": "1024" if binary else "1000"}
+                "value": ("-" if neg else "") + str(qr),
+                "base": "1024" if binary else "1000"}
     if kind == "roman":
         if n != n.to_integral_value():
             raise MicroError("roman needs an integer 1..3999 — %r is a "

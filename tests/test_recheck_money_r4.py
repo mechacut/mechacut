@@ -169,3 +169,17 @@ def test_p3_money_prorate_clamp_true_and_omitted_stay_accepted():
             "service_end": "2026-01-31"}
     assert _post("/api/v1/money/prorate", base)[0] == 200
     assert _post("/api/v1/money/prorate", dict(base, clamp=True))[0] == 200
+
+
+# ------------------------------------------------------------------ P5
+def test_p5_num_human_bytes_no_2_53_cap():
+    # 7434549612: 1e16, 10**18 (=1e18), 2**60 bytes all 200 (no 2**53 cap);
+    # value is an exact quantized STRING, not a float.
+    for v in ("1e16", "1e18", "1152921504606846976"):  # 10**18, 2**60
+        code, body = _post("/api/v1/num/human", {"value": v, "kind": "bytes"})
+        assert code == 200, (v, body)
+    code, body = _post("/api/v1/num/human", {"value": "1536", "kind": "bytes"})
+    assert body["value"] == "1.50" and isinstance(body["value"], str), body
+    # the 10**40 magnitude bound is kept
+    assert _post("/api/v1/num/human",
+                 {"value": "1e41", "kind": "bytes"})[0] == 400
