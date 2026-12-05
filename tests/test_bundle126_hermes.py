@@ -23,27 +23,32 @@ def _post(path, body):
 def test_batch_survit_a_un_item_toxique():
     # l'item sain doit SURVIVRE ; le toxique meurt nomme, pas la demande.
     r = _post("/api/v1/batch", {"tool": "math_calc", "payloads": [
-        {"expr": "1 + 1"}, {"expr": "9" * 31 + " + 1"}, {"expr": "2 * 3"}]})
+        {"expr": "1 + 1"}, {"expr": "9" * 1000 + " + 1"}, {"expr": "2 * 3"}]})
     assert r.status_code == 200
     b = r.json()
     assert b["succeeded"] == 2 and b["failed"] == 1
     assert b["results"][0]["ok"] is True
     assert b["results"][1]["ok"] is False
-    # l'item toxique meurt NOMME (invalid_input avec la borne 30 citee,
+    # l'item toxique meurt NOMME (invalid_input avec la borne 1000 citee,
     # ou tool_error en dernier rempart) — jamais 500, jamais le lot.
     err = json.dumps(b["results"][1]["error"])
     assert "invalid_input" in err or "tool_error" in err
-    assert "30" in err
+    assert "1000" in err
     assert b["results"][2]["ok"] is True
 
 
-def test_math_calc_trente_et_un_chiffres_quarante_cent_nomme():
-    # direct : plus JAMAIS de 500 ; un 400 qui nomme champ, borne, ecart.
+def test_math_calc_bornes_chiffres():
+    # 31 chiffres est un resultat EXACT (la borne est MAX_DIGITS=1000,
+    # plus un cap arbitraire a 30).
     r = _post("/api/v1/math/calc", {"expr": "9" * 31 + " + 1"})
+    assert r.status_code == 200
+    assert r.json()["value"] == "1" + "0" * 31
+    # >1000 chiffres reste un 400 nomme (champ + borne + ecart).
+    r = _post("/api/v1/math/calc", {"expr": "9" * 1000 + " + 1"})
     assert r.status_code == 400
     e = r.json()["errors"][0]
     assert e["field"] == "expr"
-    assert "30" in e["message"]
+    assert "1000" in e["message"]
     assert "expected" in e
 
 
