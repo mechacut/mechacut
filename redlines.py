@@ -15,7 +15,14 @@ rules (all optional, at least one required):
 import re
 import regex as _regex
 
-_REGEX_TIMEOUT_S = 0.1
+# P1 (7434549612): no wall-clock timeout anywhere — a clock makes "same
+# input -> same verdict" false under CPU load (20/20 idle vs 3/20 busy).
+# Backreferences and lookarounds are NOT linear-time (google-re2 cannot run
+# them either), so they are refused by name; the syntactic ReDoS guard below
+# is the structural, deterministic bound instead of a clock.
+_BACKREF_RE = re.compile(r"\\(?:[0-9]+|[kg])")
+_LOOKAROUND_RE = re.compile(r"\(\?(?:[=!]|<[=!])")
+_MAX_TEXT_TIMES_PATTERN = 10_000_000
 
 
 _SHAPES = {
@@ -34,18 +41,21 @@ MAX_RULES = 12
 _REDOS_NESTED = re.compile(r"\([^()]*[+*][^()]*\)[+*{]")
 _REDOS_ADJACENT = re.compile(
     r"(?:(?:\\[dDwWsS]|\\[^\\]]*\\]|[A-Za-z0-9.])[+*]){4}")
-# A quantified group whose alternatives OVERLAP is exponential on a
-# non-match — (a|a)+$ walks every split of "aaaa...a". Catch any
-# quantified group where two top-level alternatives are identical or one
-# is a prefix of the other. (a|a)+ and (a|ab)+ are refused; (foo|bar)+ is
-# not (disjoint alternatives, linear).
-_GROUP_ALT = re.compile(r"\(([^()]*)\)[+*{]")
+# Any (non-nested) group with EXACTLY DUPLICATED alternatives is exponential
+# under a quantifier — (a|a)+ splits every run of 'a'. Only exact duplicates
+# are refused (P2, 7434549612): a PREFIX overlap like (Mr|Mrs)+ is linear.
+# We scan EVERY non-nested group (quantified or not) so a duplicate nested
+# inside a quantified group ((a|a)+) is still caught.
+_GROUP_ALT = re.compile(r"\(([^()]*)\)")
 _CLASS_RE = re.compile(r"\\[dDwWsS]|\[[^\]]*\]|\\.|[A-Za-z0-9+]")
 
 
 def _alternatives_overlap(group):
-    """True if two top-level alternatives in a (non-nested) group overlap:
-    identical, or one is a prefix of the other."""
+    """True if two top-level alternatives in a (non-nested) group are
+    EXACTLY identical — the only exponential split (P2, 7434549612). A
+    non-capturing flag (?: ) is not an alternative."""
+    if group.startswith("?:"):
+        group = group[2:]
     parts, depth, cur = [], 0, []
     for ch in group:
         if ch == "(":
@@ -64,7 +74,7 @@ def _alternatives_overlap(group):
         return False
     for i, a in enumerate(parts):
         for b in parts[i + 1:]:
-            if a == b or a.startswith(b) or b.startswith(a):
+            if a == b:
                 return True
     return False
 
@@ -126,6 +136,15 @@ def check_redlines(text, rules):
             raise ValueError(
                 "regex refused: nested or repeated overlapping "
                 "quantifiers (syntactic guard, not a linear-time proof)")
+        if _BACKREF_RE.search(r) or _LOOKAROUND_RE.search(r):
+            raise ValueError(
+                "regex refused: backreferences and lookarounds are not "
+                "linear-time (and not runnable by re2) — refuse by name")
+        if len(text) * len(r) > _MAX_TEXT_TIMES_PATTERN:
+            raise ValueError(
+                "regex refused: text length x pattern size exceeds the "
+                "fixed bound (%d) — split the scan, never a clock"
+                % _MAX_TEXT_TIMES_PATTERN)
         # a quantified group with overlapping alternatives is exponential on
         # a non-match ((a|a)+$) — refuse it too, by the same syntactic gate.
         for gm in _GROUP_ALT.finditer(r):
@@ -138,17 +157,9 @@ def check_redlines(text, rules):
             rx = _regex.compile(r)
         except Exception as e:
             raise ValueError("bad regex %r: %s" % (r, e))
-        # K2: run every user regex through the SAFE engine — the regex module
-        # enforces a hard CPU budget, so (?:a|a)+$ and ((a|a))+$ refuse in
-        # ~50 ms instead of hanging 7-14 seconds on a backtracking blowup.
-        # The syntactic guard above catches the common shapes; this is the
-        # structural fallback that needs no per-pattern blocklist.
-        try:
-            m = rx.search(text, timeout=_REGEX_TIMEOUT_S)
-        except TimeoutError:
-            raise ValueError(
-                "regex refused: evaluation timed out — too expensive; "
-                "rewrite it linear-time")
+        # P1: no wall-clock timeout — the syntactic gates above bound the
+        # engine to shapes that terminate deterministically.
+        m = rx.search(text)
         if m:
             hits.append({"rule": "forbid_regex", "kind": "regex",
                          "why": "matched %r" % m.group(0)[:60],

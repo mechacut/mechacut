@@ -86,3 +86,39 @@ def test_regex_declared_in_requirements():
     # tiktoken transitive.
     with open("requirements.txt", encoding="utf-8") as f:
         assert any(line.startswith("regex") for line in f)
+
+
+# --- P1/P2 (7434549612): no clock, exact-duplicate-only, re2-shaped --------
+
+def _redlines(pat, text="Mr Mrs Mr api"):
+    import redlines
+    try:
+        out = redlines.check_redlines(text, {"forbid_regex": [pat]})
+        return ("ok", out["clean"])
+    except ValueError as e:
+        return ("refuse", str(e))
+
+
+def test_p1_backreference_is_refused_by_name():
+    # (a)\1 is not linear-time and re2 cannot run it -> named 400.
+    kind, msg = _redlines(r"(a)\1")
+    assert kind == "refuse"
+    assert "backreferences" in msg
+
+
+def test_p1_lookaround_is_refused_by_name():
+    kind, msg = _redlines("a(?=b)")
+    assert kind == "refuse"
+    assert "lookarounds" in msg
+
+
+def test_p2_prefix_alternatives_are_accepted():
+    # (Mr|Mrs)+ and (api|apikey)+_ overlap only as a PREFIX — linear, accepted.
+    assert _redlines("(Mr|Mrs)+")[0] == "ok"
+    assert _redlines("(api|apikey)+_")[0] == "ok"
+
+
+def test_p2_exact_duplicate_alternative_still_refused():
+    # (?:a|a)+$ is the exponential split — still refused (no prefix involved).
+    kind, _ = _redlines("(?:a|a)+$", "a" * 26 + "b")
+    assert kind == "refuse"
