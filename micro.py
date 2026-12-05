@@ -139,6 +139,9 @@ def num_human(value, kind, style=None):
         return {"human": human, "kind": kind, "unit": unit,
                 "value": qf, "base": "1024" if binary else "1000"}
     if kind == "roman":
+        if n != n.to_integral_value():
+            raise MicroError("roman needs an integer 1..3999 — %r is a "
+                             "fraction, and II is not a Roman number" % value)
         i = int(n)
         if not 1 <= i <= 3999:
             raise MicroError("roman needs an integer 1..3999")
@@ -152,6 +155,9 @@ def num_human(value, kind, style=None):
                 i -= val
         return {"human": out, "kind": kind}
     if kind == "ordinal":
+        if n != n.to_integral_value():
+            raise MicroError("ordinal needs an integer — %r is a fraction, "
+                             "and 1.5 has no English ordinal" % value)
         i = int(n)
         suf = ("th" if 11 <= abs(i) % 100 <= 13
                else {1: "st", 2: "nd", 3: "rd"}.get(abs(i) % 10, "th"))
