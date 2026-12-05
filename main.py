@@ -2628,7 +2628,9 @@ def api_agent_tool_overlap(req: AgentToolOverlapRequest):
 class AgentMcpListCompleteRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     pages: List[Dict[str, Any]]
-    declared_count: Optional[int] = None
+    # K8: declared_count=true must refuse — a bool is a silent truncation to
+    # 1. StrictInt keeps the schema from coercing it to an int before the kit.
+    declared_count: Optional[StrictInt] = None
     declared_names: Optional[List[str]] = None
 
 
