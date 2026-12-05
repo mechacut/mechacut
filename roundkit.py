@@ -117,8 +117,15 @@ def judge(claim, op, inputs, claim_step=None, rule=None,
                              "interval [%s, %s] contains 0 — the ratio "
                              "is undefined there, and no verdict is "
                              "issued" % (_s(a[0]), _s(a[1])), "inputs")
-        lo = (b[0] - a[1]) / a[1] * 100
-        hi = (b[1] - a[0]) / a[0] * 100
+        # The image of (b-a)/a*100 over the two intervals is the range of
+        # its FOUR corners — the pairing (b_min-a_max)/a_max and
+        # (b_max-a_min)/a_min is correct only while the base stays positive;
+        # a negative base inverts the ordering and produced an interval with
+        # lo > hi (e.g. [-160, -1200/7]). min/max of the four corners is
+        # correct for every base sign.
+        corners = [((bb - aa) / aa * 100)
+                   for bb in (b[0], b[1]) for aa in (a[0], a[1])]
+        lo, hi = min(corners), max(corners)
     gap = F(0)
     contact = None
     if ci[1] < lo:
