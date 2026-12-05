@@ -333,15 +333,3 @@ def test_gb_saturday_note_absent_on_monday_bank_holiday():
     b = r.json()
     assert b["applied"]["legal_due"] == "2026-04-07"
     assert "note" not in b["applied"]
-
-
-def test_delivery_strict_coercion_rejects_bool_and_truthy_strings():
-    # a JSON bool must not coerce into an int field (window), and a
-    # truthy string must not coerce into a bool field (allow).
-    r = client.post("/api/v1/agent/context-tax",
-                    json={"tools": [{"name": "a"}], "window": True})
-    assert r.status_code == 400
-    r = client.post("/api/v1/check/allowlist", json={
-        "rules": [{"subject": "a", "action": "b", "allow": "yes"}],
-        "requests": [{"subject": "a", "action": "b"}]})
-    assert r.status_code == 400

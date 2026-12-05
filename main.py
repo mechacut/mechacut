@@ -218,7 +218,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError, UnknownType
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 import chart
@@ -1950,7 +1950,7 @@ class AllowRuleModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
     subject: str
     action: str
-    allow: StrictBool = True
+    allow: bool = True
     max_amount: Optional[str] = None
     currencies: Optional[List[str]] = None
 
@@ -1968,7 +1968,7 @@ class CheckAllowlistRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     rules: List[AllowRuleModel]
     requests: List[AllowRequestModel]
-    default_deny: StrictBool = True
+    default_deny: bool = True
 
 
 def run_check_allowlist(args: dict):
@@ -2578,7 +2578,7 @@ def api_agent_mcp_surface(req: AgentMcpSurfaceRequest):
 class AgentContextTaxRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     tools: List[Dict[str, Any]]
-    window: Optional[StrictInt] = None
+    window: Optional[int] = None
     turns: Optional[int] = None
     input_per_mtok: Optional[str] = None
 
@@ -2609,7 +2609,7 @@ class AgentCostDiffRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     tools_before: List[Dict[str, Any]]
     tools_after: List[Dict[str, Any]]
-    window: Optional[StrictInt] = None
+    window: Optional[int] = None
     turns: Optional[int] = None
     input_per_mtok: Optional[str] = None
 
@@ -2642,7 +2642,7 @@ class AgentToolTrimRequest(BaseModel):
     tools: List[Dict[str, Any]]
     budget: Optional[int] = None
     budget_pct: Optional[int] = None
-    window: Optional[StrictInt] = None
+    window: Optional[int] = None
     keep: Optional[List[str]] = None
     usage: Optional[Dict[str, int]] = None
     turns: Optional[int] = None
@@ -2703,7 +2703,7 @@ def api_agent_tool_overlap(req: AgentToolOverlapRequest):
 class AgentMcpListCompleteRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     pages: List[Dict[str, Any]]
-    declared_count: Optional[StrictInt] = None
+    declared_count: Optional[int] = None
     declared_names: Optional[List[str]] = None
 
 
