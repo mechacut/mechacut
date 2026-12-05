@@ -125,42 +125,50 @@ def money_prorate(amount, cycle_start, cycle_end, service_start, service_end,
     if covered < 0:
         covered = 0
     amt = _d(amount)
+    if not amt.is_finite() or amt.adjusted() >= 28:
+        raise MoneyError("amount magnitude out of range — a money amount "
+                         "stays within 10^28")
     if places < 0 or places > 12 or mode not in _MODES:
         raise MoneyError("places must be 0-12 and mode one of "
                          + ", ".join(sorted(_MODES)))
-    q = Decimal(1).scaleb(-places)
-    # Daily rate before any rounding, per the named basis. cycle is the
-    # legacy line; month30 is the banker's month (1hitzjq: "divided by
-    # 30 days, REGARDLESS"); year365 treats the amount as monthly and
-    # prices the day at amount*12/365 (1idq3vr top rule).
-    if basis == "cycle":
-        daily = amt / Decimal(cycle_days)
-        num, den = covered, cycle_days
-    elif basis == "month30":
-        daily = amt / Decimal(30)
-        num, den = covered, 30
-    else:  # year365
-        daily = amt * 12 / Decimal(365)
-        num, den = covered * 12, 365
-    # Legacy operation order preserved for basis=cycle (amt * covered
-    # first, divide after) -- the 28-significant-digit rounding of the
-    # two orders is not always identical, and the default render must
-    # stay byte-identical to the pre-119 module.
-    product_exact = amt * Decimal(num) / Decimal(den)
+    # M3: run the daily/exact arithmetic under a wide context sized from the
+    # amount, so a large amount (10**18) quantized to 12 decimals does not
+    # exceed the 28-digit default context (InvalidOperation -> 500).
+    with localcontext() as ctx:
+        ctx.prec = max(60, amt.adjusted() + 30)
+        q = Decimal(1).scaleb(-places)
+        # Daily rate before any rounding, per the named basis. cycle is the
+        # legacy line; month30 is the banker's month (1hitzjq: "divided by
+        # 30 days, REGARDLESS"); year365 treats the amount as monthly and
+        # prices the day at amount*12/365 (1idq3vr top rule).
+        if basis == "cycle":
+            daily = amt / Decimal(cycle_days)
+            num, den = covered, cycle_days
+        elif basis == "month30":
+            daily = amt / Decimal(30)
+            num, den = covered, 30
+        else:  # year365
+            daily = amt * 12 / Decimal(365)
+            num, den = covered * 12, 365
+        # Legacy operation order preserved for basis=cycle (amt * covered
+        # first, divide after) -- the rounding of the two orders is not always
+        # identical, and the default render stays byte-identical to pre-119.
+        product_exact = amt * Decimal(num) / Decimal(den)
+        prod = product_exact.quantize(q, rounding=_MODES[mode])
+        daily_r = daily.quantize(q, rounding=_MODES[mode])
+        quot = daily_r * Decimal(covered)
+        chosen = quot if order == "quotient" else prod
+        exact_decimal = format((quot if order == "quotient" else
+                                product_exact).quantize(
+            Decimal(1).scaleb(-12), rounding=ROUND_HALF_EVEN), "f")
     ratio = {"numerator": num, "denominator": den}
-    prod = product_exact.quantize(q, rounding=_MODES[mode])
-    daily_r = daily.quantize(q, rounding=_MODES[mode])
-    quot = daily_r * Decimal(covered)
-    chosen = quot if order == "quotient" else prod
     out = {
         "prorated": format(chosen, "f"),
         "amount": format(amt, "f"),
         "covered_days": covered,
         "cycle_days": cycle_days,
         "ratio": ratio,
-        "exact_decimal": format((quot if order == "quotient" else
-                                 product_exact).quantize(
-            Decimal(1).scaleb(-12), rounding=ROUND_HALF_EVEN), "f"),
+        "exact_decimal": exact_decimal,
         "places": places, "mode": mode, "inclusive": inclusive,
     }
     invoked = basis != "cycle" or order != "product" or compare

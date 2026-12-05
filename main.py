@@ -10642,7 +10642,10 @@ MCP_TOOLS = [
                          "enum": ["half_even", "half_up", "ceil", "floor",
                                   "trunc"], "default": "half_up"},
                 "inclusive": {"type": "boolean", "default": True},
-                "clamp": {"type": "boolean", "default": True},
+                "clamp": {"type": "boolean", "default": True,
+                          "description": "accepted for compatibility and "
+                                         "ignored — the service window is "
+                                         "always intersected with the cycle"},
                 "basis": {"type": "string",
                           "enum": ["cycle", "month30", "year365"],
                           "default": "cycle"},
