@@ -49,7 +49,7 @@ def test_refus_nommés_la_langue_est_fermée():
                         ("x*2", "closed language"),
                         ("1/0", "division by zero"),
                         ("sqrt(-4)", "negative"),
-                        ("2**999", "exponent"),
+                        ("2**999", "30"),
                         ("(1,2)", "closed"),
                         ("0x10", "closed language")]:
         with pytest.raises(calckit.CalcError) as e:

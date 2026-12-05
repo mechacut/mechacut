@@ -57,6 +57,14 @@ def _integral(x):
     return x.is_finite() and x.as_tuple().exponent >= 0
 
 
+def _fits(x):
+    """True iff x's coefficient fits the 50-digit working precision, so a
+    NON-EXACT decimal operation on it (/, //, %) will not silently round
+    low digits away (B4: a 61-digit literal % 1000 returned a wrong result
+    because the division rounded at ctx.prec=50)."""
+    return x.is_finite() and len(x.as_tuple().digits) <= 50
+
+
 def _exact_int(v):
     """Un int Python -> Decimal exact, refusant un entier trop grand pour
     être rendu (évite de fabriquer un Decimal/string gigantesque)."""
@@ -83,13 +91,22 @@ def _ev(node, source):
         if op == "**":
             if b != b.to_integral_value():
                 raise CalcError("fractional exponents refused")
-            if abs(b) > MAX_EXP:
-                raise CalcError("exponent over %d refused" % MAX_EXP)
             if _integral(a) and _integral(b):
-                # Exact integer power via Python int (a Decimal base over
-                # 50 significant digits is truncated at ctx.prec=50 during
-                # `a ** b`, which would silently corrupt big-integer math).
-                n = int(a) ** int(b)
+                if b < 0:
+                    # Negative integer exponent: the exact reciprocal.
+                    # int**int would yield a float (2**-1 -> 0.5, then
+                    # .bit_length() crashes); Decimal keeps it exact.
+                    return a ** b
+                # Bound by RESULT SIZE, not exponent magnitude: 2**1000 is
+                # ~302 digits (fine), 10**1000000 is not. log10(a^b) <=
+                # b * len(str(a)), a safe upper bound on the digit count.
+                ab = int(a)
+                if ab not in (0, 1, -1):
+                    est = int(b) * max(1, len(str(abs(ab))))
+                    if est > MAX_DIGITS + 1:
+                        raise CalcError("result over %d digits — refused"
+                                        % MAX_DIGITS)
+                n = ab ** int(b)
                 if n.bit_length() > 3322:
                     raise CalcError("result over %d digits — refused"
                                     % MAX_DIGITS)
@@ -107,6 +124,10 @@ def _ev(node, source):
             return a * b if not (_integral(a) and _integral(b)) \
                 else _exact_int(int(a) * int(b))
         if op == "/":
+            if not _fits(a) or not _fits(b):
+                raise CalcError("operand over 50 significant digits — "
+                                "the non-integer division cannot be exact; "
+                                "refused rather than wrong")
             return a / b
         if op == "//":
             # Python integer floor division: -7 // 2 == -4, while Decimal's
@@ -114,11 +135,19 @@ def _ev(node, source):
             # exact int arithmetic (a Decimal division rounds at ctx.prec).
             if _integral(a) and _integral(b):
                 return _exact_int(int(a) // int(b))
+            if not _fits(a) or not _fits(b):
+                raise CalcError("operand over 50 significant digits — "
+                                "the floor division cannot be exact; "
+                                "refused rather than wrong")
             return (a / b).to_integral_value(rounding=ROUND_FLOOR)
         # % is DEFINED from that floor quotient: a - floor(a/b) * b (Python
         # semantics, e.g. -7 % 4 == 1), never Decimal's sign-toward-dividend.
         if _integral(a) and _integral(b):
             return _exact_int(int(a) % int(b))
+        if not _fits(a) or not _fits(b):
+            raise CalcError("operand over 50 significant digits — "
+                            "the modulo cannot be exact; refused rather "
+                            "than wrong")
         q = (a / b).to_integral_value(rounding=ROUND_FLOOR)
         return a - q * b
     if isinstance(node, ast.UnaryOp):
@@ -189,6 +218,12 @@ def calc(expr, digits=None):
             # of the named refusal the closed language promises.
             raise CalcError("cannot compute %r exactly: %s"
                             % (expr, e.__class__.__name__))
+        if not value.is_finite():
+            # 0.0**-1 yields a non-signalled Infinity in Decimal (the trap
+            # is off), which then crashes later (abs('F') on the exponent).
+            # Refuse it by name, same as B2/F28.
+            raise CalcError("cannot compute %r exactly: infinite result "
+                            "(division by zero)" % expr)
         norm_value = None
         if "round(" not in expr:
             # normalize INSIDE the raised context: outside it, normalize()
@@ -198,12 +233,14 @@ def calc(expr, digits=None):
                 value == 0 else value
     if value == value.to_integral_value() and \
             abs(value.as_tuple().exponent) < 30:
-        try:
-            raw = str(value.quantize(Decimal(1)))
-        except InvalidOperation:
-            # B3 (vague Grok 26-11) : un resultat au-dela des chiffres
-            # exacts rendables sautait en decimal nu -> HTTP 500. Desormais
-            # refus NOMME, avec la porte attendue citee (erc20_raw_units).
+        # value is an integer that must render bare. quantize(Decimal(1))
+        # runs under the DEFAULT 28-digit context here (outside the raised
+        # one) and so failed on an exact 30-significant-digit integer (B9,
+        # -(2**1000)%10**30). int() is exact and precision-independent, but
+        # the closed language still refuses any bare result over 30 exact
+        # digits (B3): named 400, never a silent clip nor a 500.
+        raw = str(int(value))
+        if len(raw) > 30:
             raise CalcError("result over 30 exact digits — refused; "
                             "exact long-unit math is the known gap "
                             "(erc20_raw_units, registry 26-11)")
