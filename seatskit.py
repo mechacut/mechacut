@@ -18,10 +18,6 @@ from fractions import Fraction
 
 METHODS = ("dhondt", "sainte_lague", "hare_lr")
 
-# The divisor trace is built seat-by-seat (O(seats * lists)); no real chamber
-# needs more than this and a 20 000-seat request is refused, not traced.
-MAX_SEATS = 1000
-
 
 class SeatError(Exception):
     def __init__(self, msg, field):
@@ -55,12 +51,6 @@ def allocate(method, seats, votes, threshold=None):
     if not isinstance(seats, int) or isinstance(seats, bool) or seats <= 0:
         raise SeatError("seats must be a positive integer, got %r"
                         % (seats,), "seats")
-    if seats > MAX_SEATS:
-        raise SeatError(
-            "seats %d exceeds the %d-seat cap — a divisor (d'Hondt/Sainte-"
-            "Laguë) trace is built one seat at a time, and no real chamber "
-            "needs more; above the cap is a 400, not a 20 000-row trace"
-            % (seats, MAX_SEATS), "seats")
     if not isinstance(votes, dict) or not votes:
         raise SeatError("votes must be a non-empty object "
                         "list -> votes", "votes")

@@ -189,3 +189,15 @@ def test_p5_num_human_bytes_no_2_53_cap():
     # the 10**40 magnitude bound is kept
     assert _post("/api/v1/num/human",
                  {"value": "1e41", "kind": "bytes"})[0] == 400
+
+
+# ------------------------------------------------------------------ D4
+def test_d4_seats_no_cap_3000_and_20000():
+    # 7437288879: no MAX_SEATS cap (LOREG art.163.1.c / BWahlG §5 — the seat
+    # count is an input, no method has a maximum).
+    for seats in (3000, 20000):
+        code, body = _post("/api/v1/vote/seats",
+                           {"method": "hare_lr", "seats": seats,
+                            "votes": {"A": 10000, "B": 5000, "C": 2500}})
+        assert code == 200, (seats, body)
+        assert sum(body["seats"].values()) == seats, body
