@@ -48,7 +48,7 @@ def _moment(v):
     dts, tm, off = m.group(1), m.group(2), m.group(3)
     dt = datetime(int(dts[0:4]), int(dts[4:6]), int(dts[6:8]),
                   int(tm[0:2]), int(tm[2:4]), int(tm[4:6]))
-    if off in ("Z", "z"):
+    if off == "Z":
         dt = dt.replace(tzinfo=timezone.utc)
     elif off:
         sign = 1 if off[0] == "+" else -1
@@ -166,7 +166,7 @@ def ics_lint(text):
                                           "DATE-TIME" % v})
                 continue
             if _DT_RE.match(v) and "TZID=" not in start[3].upper() \
-                    and not v.endswith(("Z", "z")) \
+                    and not v.endswith("Z") \
                     and not re.search(r"[+-]\d{4}$", v):
                 warnings.append({"line": start[2],
                                  "code": "floating_time",
