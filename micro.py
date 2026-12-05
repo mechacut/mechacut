@@ -62,6 +62,10 @@ def text_decode(text, target="utf-8"):
 
 
 # --------------------------------------------------------------- num/human
+# IEC 80000-13 (§ 1-5): binary multiples are KiB/MiB/GiB... (×2**10 each),
+# SI decimal multiples are kB/MB/GB... (×10**3). The tool names the RIGHT
+# prefix for each base (style="binary" is the default, style="decimal" the
+# SI reading); the byte count itself stays an exact integer.
 _UNITS = (("B", 1), ("KiB", 1024), ("MiB", 1024 ** 2),
           ("GiB", 1024 ** 3), ("TiB", 1024 ** 4), ("PiB", 1024 ** 5))
 _DEC = (("B", 1), ("kB", 10 ** 3), ("MB", 10 ** 6), ("GB", 10 ** 9),
