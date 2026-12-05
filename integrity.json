@@ -1992,7 +1992,7 @@
    },
    "name": "check_allowlist_basic",
    "path": "/api/v1/check/allowlist",
-   "sha256": "8f5d0386efac72d5e28f550ba68e9321a56eefbffd9b69a1cf1e9c7bd4e33c12",
+   "sha256": "8645b76005907ac0c7ca77437f5ca7e0eae87b1cc4e9076aa0172d15019cb325",
    "status": 200
   },
   {
@@ -3547,7 +3547,7 @@
    },
    "name": "gzip_deterministic",
    "path": "/api/v1/gzip/roundtrip",
-   "sha256": "5c79df11cd171790032c49e6334878ef736f44839e8ec8446c8ab37cde9799ec",
+   "sha256": "890bcacd663236146017a1f79e3506a20bb1a9051a936e9f906a443524c876e0",
    "status": 200
   },
   {
