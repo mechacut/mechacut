@@ -16,7 +16,12 @@ from datetime import datetime, timedelta, timezone
 
 
 class IdentityError(Exception):
-    pass
+    def __init__(self, message, field=None):
+        super().__init__(message)
+        # N9: the route names 'op' for every id_uuid error, but a v7 'at'
+        # error must name 'at'. Carrying the field here lets the route name
+        # the argument that actually failed instead of a blanket 'op'.
+        self.field = field
 
 
 ALGOS = {"md5": "16", "sha1": "20", "sha256": "32", "sha512": "64",
@@ -185,7 +190,8 @@ def id_uuid(op="v5", name=None, namespace="url", seed=None, at=None):
     if op == "v7":
         if at is None:
             raise IdentityError("v7 here requires 'at' (ms epoch or ISO) — "
-                                "the wall clock would break same-bytes")
+                                "the wall clock would break same-bytes",
+                                field="at")
         # strict type: a v7 'at' is a whole millisecond instant. bools and
         # floats are refused by name (True->1, 1.5->1 are silent truncations),
         # not silently coerced.
@@ -193,7 +199,7 @@ def id_uuid(op="v5", name=None, namespace="url", seed=None, at=None):
                 not isinstance(at, (str, int)):
             raise IdentityError("v7 'at' must be an integer millisecond "
                                 "epoch or an ISO instant string — bools and "
-                                "fractions are refused")
+                                "fractions are refused", field="at")
         if isinstance(at, str):
             if re.match(r"^\d+$", at.strip()):
                 ms = int(at.strip())
@@ -203,13 +209,14 @@ def id_uuid(op="v5", name=None, namespace="url", seed=None, at=None):
                 except ValueError:
                     raise IdentityError("v7 'at' must be an integer "
                                         "millisecond epoch or an ISO instant "
-                                        "string — got %r" % at)
+                                        "string — got %r" % at, field="at")
                 ms = int(dt.timestamp() * 1000)
         else:
             ms = at
         if not (0 <= ms < 2 ** 48):
             raise IdentityError(
-                "v7 'at' must be a 0..2^48-1 millisecond timestamp")
+                "v7 'at' must be a 0..2^48-1 millisecond timestamp",
+                field="at")
         rnd = hashlib.sha256(("v7:" + str(seed or "") + ":" +
                               str(ms)).encode()).digest()
         # timestamp_iso is cosmetic; above datetime's own range it is null,
