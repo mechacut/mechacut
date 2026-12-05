@@ -99,6 +99,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from math import ceil
 
 MAX_TOOLS = 5000            # seuil nommé, famille mcp-surface
+MAX_TURNS = 1000000         # seuil nommé, famille (K10, overflow cent math)
 TOP_DETAIL = 100            # seuil nommé, loi 7
 DEFAULT_WINDOW = 200000     # l'échelle publiée (Claude 200k, citée « used here only for scale »)
 
@@ -229,6 +230,16 @@ def context_tax(tools, window=None, turns=None, input_per_mtok=None):
                               "2026: 'the tool list is not paid "
                               "once'); zero turns is not a run",
                               "integer >= 1")
+    # K10: turns 10**30+1 made the per-turn charge overflow the exact cent
+    # math (a 500). Refuse by name before the multiply — no honest run
+    # spans a million turns (family threshold, same shape as MAX_TOOLS).
+    if turns > MAX_TURNS:
+        raise ContextTaxError("turns",
+                              "turns %d exceeds the ceiling %d — no "
+                              "honest run spans that many turns and the "
+                              "per-turn charge overflows the exact cent "
+                              "math" % (turns, MAX_TURNS),
+                              "integer 1 .. %d" % MAX_TURNS)
     price = None
     if input_per_mtok is not None:
         try:
