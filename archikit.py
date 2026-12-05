@@ -181,6 +181,14 @@ def euro_legacy_convert(amount, frm):
         raise ArchError("amount magnitude out of range — a legacy "
                         "currency amount stays within 10^40", "amount")
     exact = amt / Decimal(rate)
+    # ZERO with any exponent is still zero — but Fraction("0E+999999999")
+    # tries to build a 10^999999999 denominator and hangs. Short-circuit
+    # zero before any fraction arithmetic.
+    if amt == 0:
+        return {"eur_exact": "0", "eur_rounded": "0.00", "rate": rate,
+                "effective": eff,
+                "rounding": "half-up 2dp (Reg 1103/97 art.5)",
+                "currency": code}
     cents = _round_fraction_half_up(Fraction(raw) / Fraction(rate), 2)
     sign = "-" if cents < 0 else ""
     ac = abs(cents)
