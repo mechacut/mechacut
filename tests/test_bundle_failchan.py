@@ -172,20 +172,12 @@ def test_module_boundary_jured():
     assert out["channel"] == "clean_success"
 
 
-def test_declared_channel_is_honored_not_reclassified():
-    # audited case: a host that self-declares its channel must be honored,
-    # never silently re-derived into silent_failure.
+def test_isError_true_wins_over_unrecognized_channel_key():
+    # `channel` is NOT a field of the tools/call result — a paste carrying a
+    # stray "channel":"clean_success" key must NOT override the real verdict.
+    # isError:true with an error body is tool_error, period.
     out = failchankit.agent_fail_channel(
-        {"content": [{"type": "text", "text": "Database connection failed"}],
-         "channel": "tool_error"})
+        {"content": [{"type": "text", "text": "boom"}],
+         "isError": True, "channel": "clean_success"})
     assert out["channel"] == "tool_error"
-    assert out["declared_channel"] is True
-    assert out["lure"] is False
-
-
-def test_declared_unknown_channel_refused_named():
-    import pytest
-    with pytest.raises(failchankit.FailChanError):
-        failchankit.agent_fail_channel(
-            {"content": [{"type": "text", "text": "x"}],
-             "channel": "made_up_channel"})
+    assert out["model_can_fix"] is True

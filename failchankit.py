@@ -135,32 +135,15 @@ def _is_empty_structured(sc):
     return False
 
 
-_CHANNELS = ("jsonrpc_error", "tool_error", "silent_failure",
-             "malformed_envelope", "empty_result", "clean_success")
-
-
 def agent_fail_channel(result):
     if not isinstance(result, dict):
         raise FailChanError(
             "result", "must be the tools/call result object, verbatim",
             "the result dict as the MCP host surfaces it")
 
-    # A DECLARED channel is honored verbatim: some hosts self-classify the
-    # result. silent_failure is only ever DERIVED here when no channel is
-    # declared (the "absent" case) — a pasted result that names its own
-    # channel is not re-classified behind the host's back.
-    declared = result.get("channel")
-    if declared is not None:
-        if declared not in _CHANNELS:
-            raise FailChanError(
-                "channel", "unknown declared channel %r" % declared,
-                "one of " + "|".join(_CHANNELS))
-        return {
-            "channel": declared,
-            "declared_channel": True,
-            "model_can_fix": declared in ("tool_error", "clean_success"),
-            "lure": False,
-        }
+    # `channel` is NOT a field of the MCP tools/call result — any key pasted
+    # with that name is ignored, never honored. The verdict comes from the
+    # live shape (isError, content, error envelope) below, nothing else.
 
     # 1. JSON-RPC protocol error (structure-level)
     jrpc = _is_jsonrpc_error(result)
