@@ -175,6 +175,19 @@ def test_d1_noel_trois_etages_une_date():
     assert s["interest_runs_from"] == "2026-12-25"
 
 
+def test_d1b_good_friday_roule_au_samedi():
+    # Décision Vince 2026-12-05 01:17 (7428090049) : facture 2026-03-04
+    # net 30 -> brut 2026-04-03 (Good Friday, common-law holiday E&W).
+    # Même règle que Noël : s.1(4) BFDA roule au prochain jour non-bank-
+    # holiday, et le SAMEDI n'est pas un bank holiday — legal_due =
+    # 2026-04-04 (samedi), jamais le lundi 06.
+    out = k.payment_due("2026-03-04", "net 30", jurisdiction="gb")
+    gb = out["jurisdictions"]["gb"]
+    assert gb["legal_due"] == "2026-04-04", gb
+    assert gb["shift_days"] == 1, gb
+    assert gb["statutory_roll"] is True, gb
+
+
 def test_d2_fermeture_absorbee_2027():
     # 1-mai-2027 = SAMEDI + fermeture TARGET. Côté FR facture (table
     # vide lue), la due RESTE au samedi : le rail ne peut rien
