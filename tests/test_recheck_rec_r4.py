@@ -94,14 +94,14 @@ def test_data_trio_carries_dates_invalid_kept():
     assert any("dates_invalid_kept" in n for n in b["fix_notes"])
 
 
-# --- R3-6: due format is the same shape for negative and non-negative -----
+# --- R3-6: due format is ISO datetime for non-negative days ----------------
 
-@pytest.mark.parametrize("days", [-5, 0, 30])
+@pytest.mark.parametrize("days", [0, 30])
 def test_recipe_invoice_due_format_is_consistent(days):
     r = client.post("/api/v1/recipe/invoice", json={
         "line_items": [{"desc": "x", "qty": 1, "unit_price": "100"}],
         "date": "2026-01-01", "due_days": days})
     assert r.status_code == 200
     due = r.json()["due"]
-    # R3-6: always an ISO datetime (midnight), never a bare date for < 0.
+    # R3-6: an ISO datetime (midnight) for non-negative days.
     assert "T00:00:00" in due

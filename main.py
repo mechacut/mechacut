@@ -7449,20 +7449,20 @@ def run_recipe_invoice(args: dict):
     due = None
     if args.get("date"):
         due_days = int(args.get("due_days") or 0)
+        if due_days < 0:
+            # 7433390635: a negative due_days is not a term this tool dates —
+            # refused by name, never shifted backward, never silently 200.
+            return None, bad_request(
+                [{"field": "due_days",
+                  "message": "due_days %d is negative — a due date before "
+                             "the invoice date is not a term the tool "
+                             "dates" % due_days,
+                  "expected": "due_days >= 0"}], "invalid_input")
         try:
-            if due_days < 0:
-                # date_calc's add grammar is non-negative; a negative
-                # term shifts the due date BACKWARD, never clamped to 0.
-                # R3-6: render the same shape as the non-negative branch
-                # (a midnight datetime -> "...T00:00:00"), not a bare date.
-                from datetime import datetime as _dt, timedelta as _td
-                base = _dt.fromisoformat(str(args["date"])[:10])
-                due = (base + _td(days=due_days)).isoformat()
-            else:
-                calc = dates.date_calc(
-                    args["date"], "add",
-                    {"duration": "%dd" % due_days})
-                due = calc.get("result")
+            calc = dates.date_calc(
+                args["date"], "add",
+                {"duration": "%dd" % due_days})
+            due = calc.get("result")
         except OverflowError:
             # due_days beyond the civil range raises in timedelta — the
             # recipe says it ON the field, never a silent 500.

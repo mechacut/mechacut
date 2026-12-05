@@ -45,14 +45,14 @@ def test_recipe_invoice_rounds_half_up_not_half_even():
     assert r.json()["subtotal"] == "0.03"
 
 
-def test_recipe_invoice_negative_due_days_shifts_backward():
+def test_recipe_invoice_negative_due_days_is_refused():
+    # 7433390635: due_days < 0 is not a term this tool dates — named 400,
+    # never shifted backward, never silently 200.
     r = client.post("/api/v1/recipe/invoice", json={
         "line_items": [{"desc": "x", "qty": 1, "unit_price": "10"}],
         "date": "2026-06-15", "due_days": -5})
-    assert r.status_code == 200
-    # R3-6: due is an ISO datetime (midnight) for negative days too, the same
-    # shape as due_days >= 0 — never a bare date, never clamped to 2026-06-15.
-    assert r.json()["due"] == "2026-06-10T00:00:00"
+    assert r.status_code == 400
+    assert r.json()["errors"][0]["field"] == "due_days"
 
 
 # --------------------------------------------------------------- 4. payment run
