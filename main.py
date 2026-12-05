@@ -545,25 +545,32 @@ async def _validation_handler(request: Request, exc: RequestValidationError):
     return bad_request(_pyd_errors(exc))
 
 
+def _hardened(jr):
+    jr.headers.setdefault("X-Content-Type-Options", "nosniff")
+    jr.headers.setdefault("X-Frame-Options", "DENY")
+    jr.headers.setdefault("Referrer-Policy", "no-referrer")
+    return jr
+
+
 @app.exception_handler(StarletteHTTPException)
 async def _http_handler(request: Request, exc: StarletteHTTPException):
     """Neutral JSON for unmatched paths and wrong methods: scanners probing
     /.env, /.git/config, /wp-admin... learn nothing beyond 'not found'."""
     kind = {404: "not_found", 405: "method_not_allowed"}.get(
         exc.status_code, "http_error")
-    return JSONResponse(status_code=exc.status_code,
-                        content={"error": kind})
+    return _hardened(JSONResponse(status_code=exc.status_code,
+                                  content={"error": kind}))
 
 
 @app.exception_handler(Exception)
 async def _uncaught_handler(request: Request, exc: Exception):
     """No uncaught exception may leak as the plain-text 500 — the JSON
     envelope is the same shape every refusal uses, and the path is named."""
-    return JSONResponse(
+    return _hardened(JSONResponse(
         status_code=500,
         content={"error": "internal_error",
                  "message": "%s: %s" % (type(exc).__name__, exc),
-                 "path": request.url.path})
+                 "path": request.url.path}))
 
 
 @app.middleware("http")
