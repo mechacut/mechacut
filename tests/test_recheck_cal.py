@@ -168,6 +168,20 @@ def test_csv_types_valid_datetime_still_detected():
     assert b["columns"][0]["type"] == "datetime"
 
 
+def test_csv_types_leap_second_is_datetime():
+    # P12 (7434549612): RFC 3339 §5.6 ss=60 is a legal leap second.
+    b = J("/api/v1/csv/types",
+          {"csv": "t\n2016-12-31T23:59:60Z\n"
+                  "2023-06-30T23:59:60+00:00\n"}).json()
+    assert b["columns"][0]["type"] == "datetime", b
+
+
+def test_csv_types_24h_stays_string():
+    b = J("/api/v1/csv/types",
+          {"csv": "t\n2023-01-01T24:00:00Z\n"}).json()
+    assert b["columns"][0]["type"] == "string", b
+
+
 # ---------------------------------------------------------------- F7 date/edtf
 def test_edtf_day_selector_beyond_last_day_refused():
     # "3X" in Feb 2023 starts at day 30 but the month ends at 28 — no such
