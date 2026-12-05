@@ -485,6 +485,7 @@ RETAILERS = {
                     "clause verbatim)",
                     "dell.com/fr-fr contact + terms-of-sale "
                     "(clause répétée verbatim — 4 pages officielles)"],
+        "rule_source": "https://www.dell.com/fr-fr/shop/lp/return-policy",
         "conflicts": ["la grammaire « la date la plus tardive des "
                       "deux prévalant » existe déjà côté Amazon UK — "
                       "même mécanisme, clause FR rejouée ; Dell ferme "
@@ -495,11 +496,11 @@ RETAILERS = {
                       "jour où vous recevez votre confirmation de "
                       "commande » ou de la livraison (return-policy, "
                       "« Droit de rétractation ») — lire la base de la "
-                      "clause fêtes comme la date de facturation au lieu "
-                      "de la livraison donnerait un return_by différent : "
-                      "un achat du 28 déc facturé le 28 déc rend 27 jan "
-                      "2027, contre 1er fév 2027 sur la base livraison "
-                      "retenue ici"],
+                      "clause fêtes comme la « confirmation de commande » "
+                      "au lieu de la livraison donnerait un return_by "
+                      "différent : un achat du 28 déc confirmé le 28 déc "
+                      "rend 27 jan 2027, contre 1er fév 2027 sur la base "
+                      "livraison retenue ici"],
         "fees": [],
         "conditions": ["« pour que vous ayez droit à un remboursement, "
                        "les produits doivent être dans un état « "
@@ -854,6 +855,8 @@ def return_deadline(retailer, purchase_date, country="US",
         "return_meaning": _MEANING,
         "provenance": row["provenance"], "sources": row["sources"],
     }
+    if row.get("rule_source"):
+        out["rule_source"] = row["rule_source"]
     if row["conflicts"]:
         out["conflicts"] = row["conflicts"]
     if row["fees"]:
