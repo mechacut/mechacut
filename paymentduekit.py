@@ -174,23 +174,20 @@ def _gb_hset(year):
 
 
 def _gb_dates(year):
-    """Union des DEUX couches lues : (1) les jours FIXES de Schedule 1
-    de la BFDA 1971 — « Christmas Day, if it be not a Sunday or, if
-    it be a Sunday, 26th December » et « 26th December, if it be not a
-    Sunday » (verbatim, legislation.gov.uk) — donc un 25 ou 26 qui
-    tombe SAMEDI est bank holiday ce jour-là, même si gov.uk ne liste
-    que le substitut ouvrable ; (2) la table PROCLAMÉE gov.uk
-    (substitutions et jours extra — les samedis de Noël des années
-    pair n'y figurent pas, l'acte oui). La levée hors 2026-2028 est le
-    refus NO_TABLE : la couche (2) ne se prédit pas."""
-    hs = _gb_hset(year)
-    d25 = date(year, 12, 25)
-    d26 = date(year, 12, 26)
-    hs = set(hs)
-    hs.add((d25 if d25.weekday() != 6 else d26).isoformat())
-    hs.add((d26 if d26.weekday() != 6
-            else date(year, 12, 27)).isoformat())
-    return hs
+    """GB bank holidays for E&W (jurisdiction gb), PROCLAIMED list per
+    year only — no double counting.
+
+    Christmas Day and Good Friday are common-law holidays in England &
+    Wales, NOT bank holidays under BFDA 1971; rolling them forward applies
+    s.1(4) by interpretation (gov.uk lists them). Saturday counts as a
+    payable day. A Schedule 1 day replaced under s.1(2) is NOT a holiday
+    that year (2026: 26 out, 28 in — Boxing Day substitute). The
+    Schedule 1 'Christmas Day, if it be not a Sunday' substitution is para 2
+    (Scotland), and is not re-applied here.
+
+    Hors 2026-2028 : NO_TABLE, refus nommé — les dates sont proclamées, on
+    ne les prédit pas."""
+    return _gb_hset(year)
 
 
 def _hset(jur, year):
