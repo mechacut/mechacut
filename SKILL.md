@@ -250,8 +250,9 @@ with the families named; unknown unit: refused with the table named.
 prorated = amount × covered_days / cycle_days. The exact fraction is
 reported before rounding; rounding runs last. The service window is
 ALWAYS clamped to the cycle (a December window on a November cycle is
-0.00, not a negative invoice); the legacy `clamp` flag is accepted for
-compatibility and ignored — the clamp is unconditional.
+0.00, not a negative invoice). `clamp` true or omitted is accepted;
+`clamp:false` returns a named 400 ("days outside the cycle never count;
+clamp:false is not supported") — the clamp is unconditional.
 
 ### money_split — POST /api/v1/money/split
 `{"total", "participants": [name | {name, weight?}], "mode":

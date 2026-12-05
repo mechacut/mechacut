@@ -150,3 +150,22 @@ def test_c8_rounded_figure_and_reflect_huge_magnitude_refused():
                         "args": {"base": "1e999999999", "percent": "25",
                                  "direction": "up"}})
     assert code == 400, body
+
+
+# ------------------------------------------------------------------ P3
+def test_p3_money_prorate_clamp_false_is_named_400():
+    code, body = _post("/api/v1/money/prorate", {
+        "amount": "1200", "cycle_start": "2026-01-01", "cycle_end": "2026-01-31",
+        "service_start": "2026-01-15", "service_end": "2026-02-02",
+        "clamp": False})
+    assert code == 400, body
+    assert body["errors"][0]["field"] == "clamp", body
+    assert "clamp:false is not supported" in body["errors"][0]["message"], body
+
+
+def test_p3_money_prorate_clamp_true_and_omitted_stay_accepted():
+    base = {"amount": "1200", "cycle_start": "2026-01-01",
+            "cycle_end": "2026-01-31", "service_start": "2026-01-15",
+            "service_end": "2026-01-31"}
+    assert _post("/api/v1/money/prorate", base)[0] == 200
+    assert _post("/api/v1/money/prorate", dict(base, clamp=True))[0] == 200

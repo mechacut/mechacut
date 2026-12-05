@@ -67,7 +67,7 @@ def test_legacy_defaults_byte_identical():
     assert "basis" not in v2 and "order" not in v2
     assert "conventions" not in v2 and "daily_rounded" not in v2
     v3 = money.money_prorate("1200", "2026-01-01", "2026-01-31",
-                             "2026-01-15", "2026-02-02", clamp=False)
+                             "2026-01-15", "2026-02-02")
     assert v3["covered_days"] == 17            # 15..31 janv, fevrier hors cycle
     assert v3["prorated"] == "658.06"          # 20400/31 = 658.0645.. -> .06
     assert v3["exact_decimal"] == "658.064516129032"
