@@ -363,6 +363,11 @@ def text_chunk(text, budget=512, overlap=0, encoding="cl100k_base",
                 back += 1
             if back:
                 step = take - back  # next chunk re-takes those units
+                if step < 1:
+                    # budget 10 / overlap 9 with a single near-budget unit:
+                    # clamping overlap re-takes the whole unit -> step 0, an
+                    # infinite loop. Always advance at least one unit.
+                    step = 1
         i += step
     total = sum(c["tokens"] for c in chunks)
     return {"encoding": encoding, "budget": budget, "overlap": overlap,
