@@ -72,6 +72,34 @@ _DEC = (("B", 1), ("kB", 10 ** 3), ("MB", 10 ** 6), ("GB", 10 ** 9),
         ("TB", 10 ** 12))
 
 
+def _exact_dec_str(num, den):
+    """Exact terminating-decimal string for num/den. Bytes bases are powers
+    of 2 (binary) or powers of 10 (SI), so the denominator is 2^a·5^b and the
+    quotient always terminates — render it at FULL precision, never float,
+    never a cut (caselists v2.1 judges `value` by exact rational equality)."""
+    from fractions import Fraction
+    f = Fraction(num, den)
+    sign = "-" if f.numerator < 0 else ""
+    n, d = abs(f.numerator), f.denominator
+    a = b = 0
+    t = d
+    while t % 2 == 0:
+        t //= 2
+        a += 1
+    while t % 5 == 0:
+        t //= 5
+        b += 1
+    if t != 1:  # non-terminating (cannot happen for these bases) — fall back
+        return "%s%d/%d" % (sign, n, d)
+    places = max(a, b)
+    scaled = n * (10 ** places) // d
+    s = str(scaled)
+    if places == 0:
+        return sign + s
+    s = s.zfill(places + 1)
+    return sign + s[:-places] + "." + s[-places:]
+
+
 def num_human(value, kind, style=None):
     try:
         n = Decimal(str(value).strip())
@@ -117,26 +145,19 @@ def num_human(value, kind, style=None):
         # the only limit. A byte count stays an exact integer the whole way.
         binary = style != "decimal"
         table = _UNITS if binary else _DEC
-        base = Decimal(1024 if binary else 1000)
         neg = count < 0
         ac = abs(count)
         unit, size = table[0]
         for u, s in table:
             if ac >= s:
                 unit, size = u, s
-        idx = [u for u, _ in table].index(unit)
         q = Decimal(ac) / Decimal(size)
-        # Carry: a sub-unit count that rounds to the base at 2dp must roll to
-        # the next unit (1048575 B -> 1023.999 KiB -> "1024.00 KiB" is wrong;
-        # it is 1.00 MiB). Round the quotient to 2dp: if it reaches the base
-        # and a larger unit exists, use it.
-        if (q.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) >= base
-                and idx + 1 < len(table)):
-            unit, size = table[idx + 1]
-            q = Decimal(ac) / Decimal(size)
-        # P5: quantize exactly (ROUND_HALF_UP), never float — float()
-        # collapses 2**53+1 onto 2**53 and "%.2f" % Decimal rounds 1.005 to
-        # 1.00. `value` is the exact quantized string.
+        # P5 (7434549612 + caselists v2.1): `unit` is the largest prefix with
+        # |count/base**n| >= 1 (NO carry roll — a value just below a power of
+        # the base stays in its unit, and its exact quotient stays intact).
+        # `human` quantizes to 2dp (ROUND_HALF_UP, never "%.2f" % Decimal
+        # which reads 1.005 -> 1.00); `value` is the EXACT quotient
+        # count/(base**n) at full precision, never float, never a 2dp cut.
         qr = q.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         sign = "-" if neg else ""
         if qr == qr.to_integral_value():
@@ -144,7 +165,7 @@ def num_human(value, kind, style=None):
         else:
             human = sign + "%s %s" % (qr, unit)
         return {"human": human, "kind": kind, "unit": unit,
-                "value": ("-" if neg else "") + str(qr),
+                "value": ("-" if neg else "") + _exact_dec_str(ac, size),
                 "base": "1024" if binary else "1000"}
     if kind == "roman":
         if n != n.to_integral_value():
