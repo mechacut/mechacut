@@ -154,10 +154,9 @@ def test_d1_noel_trois_etages_une_date():
     # due vendredi 25-déc-2026 : FR facture reste au 25 (VIDE LU) ;
     # FR lettre de change -> SAMEDI 26 (atterrissage OUVRABLE, pas
     # workday — com_l511_79 dit « premier jour ouvrable ») ; DE -> 28
-    # (§ 193 : 25 férié, 26 Sonnabend+férié, 27 dimanche) ; GB -> 26
-    # (25 Xmas est bank holiday ; le 26 est un SAMEDI remplacé par le
-    # substitut du 28 — BFDA s.1(2) « 26 out, 28 in » — et le samedi
-    # n'est pas bank holiday, donc le report s.1(4) s'arrête le 26).
+    # (§ 193 : 25 férié, 26 Sonnabend+férié, 27 dimanche) ; GB -> pas de
+    # décalage (25 déc est common-law, ABSENT de la Schedule 1 BFDA) :
+    # safe_pay_by 24 déc, not_compellable_on 25 déc (7435178794).
     base = dict(invoice_date="2026-11-25", terms="net 30")
     out = k.payment_due(**base, jurisdiction="fr")
     assert out["jurisdictions"]["fr"]["legal_due"] == "2026-12-25"
@@ -166,7 +165,12 @@ def test_d1_noel_trois_etages_une_date():
     assert lc["jurisdictions"]["fr"]["legal_due"] == "2026-12-26"
     assert lc["jurisdictions"]["fr"]["roll_rule"] == "com_l511_79"
     assert lc["jurisdictions"]["de"]["legal_due"] == "2026-12-28"
-    assert lc["jurisdictions"]["gb"]["legal_due"] == "2026-12-26"
+    gb = lc["jurisdictions"]["gb"]
+    assert "legal_due" not in gb
+    assert gb["safe_pay_by"] == "2026-12-24"
+    assert gb["not_compellable_on"] == "2026-12-25"
+    assert gb["statute_fixes_substitute_date"] is False
+    assert gb["shift_days"] == 0
     # settlement sur la due APPLIQUÉE FR = 25-déc, fermé :
     s = out["settlement_target2"]
     assert s["settle_on"] == "2026-12-28"
@@ -175,17 +179,18 @@ def test_d1_noel_trois_etages_une_date():
     assert s["interest_runs_from"] == "2026-12-25"
 
 
-def test_d1b_good_friday_roule_au_samedi():
-    # Décision Vince 2026-12-05 01:17 (7428090049) : facture 2026-03-04
-    # net 30 -> brut 2026-04-03 (Good Friday, common-law holiday E&W).
-    # Même règle que Noël : s.1(4) BFDA roule au prochain jour non-bank-
-    # holiday, et le SAMEDI n'est pas un bank holiday — legal_due =
-    # 2026-04-04 (samedi), jamais le lundi 06.
+def test_d1b_good_friday_pas_de_decalage():
+    # Décision Vince 2026-12-05 09:48 (7435178794) : facture 2026-03-04
+    # net 30 -> brut 2026-04-03 (Good Friday, common-law holiday E&W,
+    # ABSENT de la Schedule 1). Aucun décalage : safe_pay_by 04-02,
+    # not_compellable_on 04-03, statute_fixes_substitute_date false.
     out = k.payment_due("2026-03-04", "net 30", jurisdiction="gb")
     gb = out["jurisdictions"]["gb"]
-    assert gb["legal_due"] == "2026-04-04", gb
-    assert gb["shift_days"] == 1, gb
-    assert gb["statutory_roll"] is True, gb
+    assert "legal_due" not in gb, gb
+    assert gb["safe_pay_by"] == "2026-04-02", gb
+    assert gb["not_compellable_on"] == "2026-04-03", gb
+    assert gb["statute_fixes_substitute_date"] is False, gb
+    assert gb["shift_days"] == 0, gb
 
 
 def test_d2_fermeture_absorbee_2027():

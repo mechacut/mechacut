@@ -7564,19 +7564,6 @@ _ROLL_NOTE = {
 }
 
 
-def _roll_note_for_recipe(jur, per):
-    """Note de roll pour la recette, ou None (= pas de note samedi)."""
-    if jur != "gb":
-        return _ROLL_NOTE.get(jur, "weekend rolls forward per statute")
-    shift = per.get("shift_days", 0)
-    ld = per.get("legal_due")
-    # R3-1 (Vince 7426479168/7428090049): the interpretation note rides every
-    # Christmas Day / Good Friday roll, not a roll from a real bank holiday.
-    if ld and paymentduekit.gb_common_law_roll(ld, shift):
-        return paymentduekit.GB_SATURDAY_NOTE
-    return None
-
-
 def run_recipe_invoice_due(args: dict):
     try:
         req = RecipeInvoiceDueRequest(**args)
@@ -7608,16 +7595,24 @@ def run_recipe_invoice_due(args: dict):
     per = due.get("jurisdictions", {}).get(jur, {})
     fused = {"terms": req.terms,
              "jurisdiction": (req.jurisdiction or "").upper()}
-    # F15 (audit Cursor 04-12): la recette OUBLIAIT la date quand la
-    # juridiction roule (DE/GB) — le roll est une NOTE, jamais une
-    # substitution de la date calculee par la brique.
-    fused["legal_due"] = per.get("legal_due")
-    if per.get("statutory_roll"):
-        note = _roll_note_for_recipe(jur, per)
+    if "not_compellable_on" in per:
+        # R3-1 (Vince 7435178794): échéance brute tombant un Christmas Day
+        # ou Good Friday — ce ne sont PAS des bank holidays (Schedule 1), donc
+        # aucun décalage, aucune date inventée. On rend le dernier jour sûr
+        # (safe_pay_by) et on dit ce que la loi ne tranche pas.
+        fused["safe_pay_by"] = per["safe_pay_by"]
+        fused["not_compellable_on"] = per["not_compellable_on"]
+        fused["legal_source"] = per["legal_source"]
+        fused["statute_fixes_substitute_date"] = \
+            per["statute_fixes_substitute_date"]
+        fused["shift_days"] = 0
+    elif per.get("statutory_roll"):
+        fused["legal_due"] = per.get("legal_due")
         fused["shift_days"] = per.get("shift_days")
-        if note is not None:
-            fused["note"] = note
+        if jur == "de":
+            fused["note"] = _ROLL_NOTE.get("de")
     else:
+        fused["legal_due"] = per.get("legal_due")
         fused["calendar_due"] = per.get("legal_due")
 
     out = {"currency": inv["currency"], "subtotal": inv["subtotal"],

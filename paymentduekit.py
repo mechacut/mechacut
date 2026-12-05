@@ -146,28 +146,28 @@ JURISDICTIONS = ("de", "fr", "gb")
 # land on a Tuesday). Saturday counts as a payable day per BFDA 1971 s.1(4),
 # so a common-law holiday (Christmas/Good Friday) that falls on Saturday
 # stops the roll there.
-GB_SATURDAY_NOTE = (
-    "bank holiday rolls forward per BFDA 1971 s.1(4) by interpretation — "
-    "Christmas Day and Good Friday are common-law holidays in England & "
-    "Wales (gov.uk lists them), not bank holidays; Saturday counts as a "
-    "payable day, so the roll stops there"
-)
-
-
-def gb_common_law_roll(legal_due, shift_days):
-    """True when the GB roll was CAUSED by Christmas Day or Good Friday —
-    the two common-law holidays (gov.uk lists them; BFDA 1971 s.1(2) has
-    no bank-holiday proclamation for them). Vince 7426479168 + 7428090049:
-    the interpretation note rides EVERY such roll, on both tools — not on
-    a roll caused by a real bank holiday (Easter Monday, Boxing Day) and
-    not on a row that does not roll."""
-    if shift_days <= 0:
-        return False
-    orig = date.fromisoformat(legal_due) - timedelta(days=shift_days)
-    if orig.month == 12 and orig.day == 25:          # Christmas Day
+def _gb_common_law(d):
+    """True si d est Christmas Day (25 dec) ou Good Friday (easter-2) — les
+    deux holidays de COMMON LAW en E&W. BFDA 1971 Schedule 1 ne les liste
+    PAS (elle n'a que Easter Monday, dernier lundi de mai, dernier lundi
+    d'aout, 26/27 dec + substitute days s.1(2)) — gov.uk les liste mais ce
+    ne sont pas des bank holidays au sens s.1(4)."""
+    if d.month == 12 and d.day == 25:
         return True
-    e = _hol.easter(orig.year)
-    return orig == e - timedelta(days=2)             # Good Friday
+    e = _hol.easter(d.year)
+    return d == e - timedelta(days=2)
+
+
+def _gb_safe_pay_by(d):
+    """Le dernier jour OUVRABLE avant d, au sens s.1(4) : payer avant est
+    toujours a temps. On recule tant que week-end, bank holiday (Schedule 1
+    + substitutes) OU Christmas Day / Good Friday."""
+    cur = d - timedelta(days=1)
+    while (cur.weekday() in (5, 6)
+           or cur.isoformat() in _gb_dates(cur.year)
+           or _gb_common_law(cur)):
+        cur -= timedelta(days=1)
+    return cur
 
 CLAUSES = ("next_workday", "next_ouvrable", "previous_workday")
 
@@ -339,7 +339,10 @@ def _rolls(d, jur, document="invoice"):
         return (d.weekday() in (5, 6)
                 or d.isoformat() in _hset("de", d.year))
     if jur == "gb":
-        return d.isoformat() in _gb_dates(d.year)
+        # s.1(4) : bank holiday seulement. Christmas Day / Good Friday sont
+        # de common law (absents de la Schedule 1), donc PAS roulés ici.
+        return (d.isoformat() in _gb_dates(d.year)
+                and not _gb_common_law(d))
     if jur == "fr" and document == "lettre_de_change":
         # L. 511-79 (lu) : férié légal OU dimanche (jour ouvrable
         # exigé pour tous les actes) -> premier jour ouvrable (le
@@ -630,12 +633,28 @@ def payment_due(invoice_date, terms, jurisdiction=None,
                                     else None, doc)
             key = "fr_lc" if (j == "fr" and doc == "lettre_de_change") \
                 else j
-            per[j] = {"legal_due": ld.isoformat(),
-                      "weekday": WD[ld.weekday()],
-                      "roll_rule": ROLL_RULE[key],
-                      "statutory_roll": key != "fr",
-                      "shift_days": shifts,
-                      "law": ROLL_LAW[key]}
+            if j == "gb" and _gb_common_law(primary):
+                # R3-1 (Vince 7435178794): Christmas Day / Good Friday ne
+                # sont PAS des bank holidays (absents de la Schedule 1) —
+                # pas de décalage, pas de date inventée. On rend ce qui est
+                # sûr (safe_pay_by) et on dit ce que la loi ne tranche pas.
+                per[j] = {
+                    "safe_pay_by": _gb_safe_pay_by(primary).isoformat(),
+                    "not_compellable_on": primary.isoformat(),
+                    "legal_source": "BFDA 1971 s.1(4)",
+                    "statute_fixes_substitute_date": False,
+                    "shift_days": 0,
+                    "roll_rule": ROLL_RULE[key],
+                    "statutory_roll": key != "fr",
+                    "law": ROLL_LAW[key],
+                }
+            else:
+                per[j] = {"legal_due": ld.isoformat(),
+                          "weekday": WD[ld.weekday()],
+                          "roll_rule": ROLL_RULE[key],
+                          "statutory_roll": key != "fr",
+                          "shift_days": shifts,
+                          "law": ROLL_LAW[key]}
         except DueError as e:
             per[j] = {"refused": e.message, "expected": e.expected}
     present = [date.fromisoformat(v["legal_due"]) for v in per.values()
@@ -684,15 +703,20 @@ def payment_due(invoice_date, terms, jurisdiction=None,
         if "refused" in applied:
             raise DueError("invoice_date", applied["refused"],
                            applied["expected"])
-        out["applied"] = {"jurisdiction": jurisdiction,
-                          "legal_due": applied["legal_due"],
-                          "roll_rule": applied["roll_rule"],
-                          "shift_days": applied["shift_days"]}
-        if jurisdiction == "gb" and gb_common_law_roll(
-                applied["legal_due"], applied["shift_days"]):
-            # R3-1 (Vince 7426479168/7428090049): name the interpretation on
-            # every Christmas/Good Friday roll, not every GB row.
-            out["applied"]["note"] = GB_SATURDAY_NOTE
+        if jurisdiction == "gb" and _gb_common_law(primary):
+            out["applied"] = {
+                "jurisdiction": jurisdiction,
+                "safe_pay_by": applied["safe_pay_by"],
+                "not_compellable_on": applied["not_compellable_on"],
+                "legal_source": applied["legal_source"],
+                "statute_fixes_substitute_date": False,
+                "shift_days": 0,
+            }
+        else:
+            out["applied"] = {"jurisdiction": jurisdiction,
+                              "legal_due": applied["legal_due"],
+                              "roll_rule": applied["roll_rule"],
+                              "shift_days": applied["shift_days"]}
         if jurisdiction == "fr":
             span = (primary - iss).days
             over = span > FR_NET_CAP_DAYS and p["kind"] in (

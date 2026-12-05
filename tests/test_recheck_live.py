@@ -115,17 +115,20 @@ def test_recipe_schedule_pipeline_without_cron_names_it():
 
 # --------------------------------------------------------------- 8. invoice-due
 def test_recipe_invoice_due_gb_good_friday_path():
-    # 2026-03-04 + 30d = 2026-04-03 (Good Friday, a bank holiday). BFDA
-    # 1971 s.1(4) rolls ONLY bank holidays to the next compellable day:
-    # Saturday 2026-04-04 is not a holiday, so the roll stops there.
+    # 2026-03-04 + 30d = 2026-04-03 (Good Friday, common-law holiday, ABSENT
+    # de la Schedule 1 BFDA 1971). Aucun décalage (Vince 7435178794) :
+    # safe_pay_by 2026-04-02, not_compellable_on 2026-04-03.
     r = client.post("/api/v1/recipe/invoice-due", json={
         "line_items": [{"desc": "a", "qty": 2, "unit_price": "10.50"}],
         "vat_percent": "20", "invoice_date": "2026-03-04",
         "terms": "net 30", "jurisdiction": "GB"})
     assert r.status_code == 200
     due = r.json()["due"]
-    assert due["legal_due"] == "2026-04-04"       # not rolled past Saturday
-    assert due["shift_days"] == 1
+    assert "legal_due" not in due
+    assert due["safe_pay_by"] == "2026-04-02"
+    assert due["not_compellable_on"] == "2026-04-03"
+    assert due["statute_fixes_substitute_date"] is False
+    assert due["shift_days"] == 0
 
 
 # --------------------------------------------------------------- 9. biblio
@@ -307,27 +310,34 @@ def test_proposals_registry_mcp_and_pipeline_call():
     assert r.status_code == 200
 
 
-def test_gb_xmas_legal_due_is_dec_26_not_27():
+def test_gb_xmas_not_compellable_no_roll():
+    # Vince 7435178794: Christmas Day (common-law) is ABSENT from the BFDA
+    # Schedule 1, so s.1(4) does not roll it — safe_pay_by 12-24,
+    # not_compellable_on 12-25, no invented legal_due.
     r = client.post("/api/v1/invoice/payment-due", json={
         "invoice_date": "2026-11-25", "terms": "net 30", "jurisdiction": "gb"})
     b = r.json()
-    assert b["jurisdictions"]["gb"]["legal_due"] == "2026-12-26"
-    assert b["settlement_target2"]["interest_runs_from"] == "2026-12-26"
+    gb = b["jurisdictions"]["gb"]
+    assert "legal_due" not in gb
+    assert gb["safe_pay_by"] == "2026-12-24"
+    assert gb["not_compellable_on"] == "2026-12-25"
+    assert gb["statute_fixes_substitute_date"] is False
+    assert gb["shift_days"] == 0
 
 
-def test_gb_good_friday_legal_due_is_apr_04_not_apr_07():
-    # Vince decision 7428090049: 2026-03-04 + 30d = 2026-04-03. Good Friday
-    # is a COMMON-LAW holiday in England & Wales (gov.uk lists it), NOT a
-    # bank holiday under BFDA 1971 s.1(2) — but the roll to the next
-    # compellable day (BFDA 1971 s.1(4), read verbatim) stops on Saturday
-    # 2026-04-04 because Saturday counts as a payable day. The Saturday-stop
-    # note must name it, and only here (not on a Monday bank holiday).
+def test_gb_good_friday_not_compellable_no_roll():
+    # Vince 7435178794: Good Friday (common-law) is not a bank holiday under
+    # BFDA 1971 Schedule 1 — no roll, safe_pay_by 2026-04-02,
+    # not_compellable_on 2026-04-03, no note.
     r = client.post("/api/v1/invoice/payment-due", json={
         "invoice_date": "2026-03-04", "terms": "net 30", "jurisdiction": "gb"})
     b = r.json()
-    assert b["jurisdictions"]["gb"]["legal_due"] == "2026-04-04"
-    assert b["settlement_target2"]["interest_runs_from"] == "2026-04-04"
-    assert "Saturday counts as a payable day" in b["applied"]["note"]
+    gb = b["jurisdictions"]["gb"]
+    assert "legal_due" not in gb
+    assert gb["safe_pay_by"] == "2026-04-02"
+    assert gb["not_compellable_on"] == "2026-04-03"
+    assert gb["statute_fixes_substitute_date"] is False
+    assert "note" not in b.get("applied", {})
 
 
 def test_gb_saturday_note_absent_on_monday_bank_holiday():

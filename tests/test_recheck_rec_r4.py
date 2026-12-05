@@ -11,19 +11,27 @@ import routing
 client = TestClient(main.app)
 
 
-# --- R3-1: the GB Saturday-stop note, on BOTH tools -----------------------
+# --- R3-1: company/Good Friday ne roulent pas (Schedule 1) -----------------
 
-def test_recipe_gb_saturday_note_on_saturday():
+def test_recipe_gb_good_friday_no_roll():
+    # Vince 7435178794: Good Friday is common-law (absent from the BFDA
+    # Schedule 1) — no roll, safe_pay_by + not_compellable_on.
     r = client.post("/api/v1/recipe/invoice-due", json={
         "line_items": [{"desc": "x", "qty": 1, "unit_price": "100"}],
         "invoice_date": "2026-03-04", "terms": "net 30", "jurisdiction": "gb"})
     assert r.status_code == 200
     due = r.json()["due"]
-    assert due["legal_due"] == "2026-04-04"
-    assert "Saturday counts as a payable day" in due["note"]
+    assert "legal_due" not in due
+    assert due["safe_pay_by"] == "2026-04-02"
+    assert due["not_compellable_on"] == "2026-04-03"
+    assert due["statute_fixes_substitute_date"] is False
+    assert due["legal_source"] == "BFDA 1971 s.1(4)"
+    assert due["shift_days"] == 0
 
 
-def test_recipe_gb_saturday_note_absent_on_monday():
+def test_recipe_gb_easter_monday_roll_no_note():
+    # Easter Monday 2026-04-06 is a real Schedule 1 bank holiday -> rolls to
+    # Tuesday 2026-04-07, no note.
     r = client.post("/api/v1/recipe/invoice-due", json={
         "line_items": [{"desc": "x", "qty": 1, "unit_price": "100"}],
         "invoice_date": "2026-04-06", "terms": "net 0", "jurisdiction": "gb"})
