@@ -240,7 +240,9 @@ def calc(expr, digits=None):
         # the closed language still refuses any bare result over 30 exact
         # digits (B3): named 400, never a silent clip nor a 500.
         raw = str(int(value))
-        if len(raw) > 30:
+        # C2: the sign is not a digit — -(10**29) is a 30-digit result and
+        # must render; counting the "-" pushed it over the bound.
+        if len(raw.lstrip("-")) > 30:
             raise CalcError("result over 30 exact digits — refused; "
                             "exact long-unit math is the known gap "
                             "(erc20_raw_units, registry 26-11)")
