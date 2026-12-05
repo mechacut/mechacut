@@ -170,3 +170,22 @@ def test_module_boundary_jured():
     out = failchankit.agent_fail_channel(
         {"content": [{"type": "text", "text": "ok"}], "isError": False})
     assert out["channel"] == "clean_success"
+
+
+def test_declared_channel_is_honored_not_reclassified():
+    # audited case: a host that self-declares its channel must be honored,
+    # never silently re-derived into silent_failure.
+    out = failchankit.agent_fail_channel(
+        {"content": [{"type": "text", "text": "Database connection failed"}],
+         "channel": "tool_error"})
+    assert out["channel"] == "tool_error"
+    assert out["declared_channel"] is True
+    assert out["lure"] is False
+
+
+def test_declared_unknown_channel_refused_named():
+    import pytest
+    with pytest.raises(failchankit.FailChanError):
+        failchankit.agent_fail_channel(
+            {"content": [{"type": "text", "text": "x"}],
+             "channel": "made_up_channel"})
