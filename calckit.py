@@ -306,7 +306,12 @@ def calc(expr, digits=None):
             raise CalcError("digits must be an integer 0..30")
         if not 0 <= d <= 30:
             raise CalcError("digits must be 0..30")
-        out["value"] = str(Decimal(raw).quantize(
-            Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP))
+        # C5: a 28+-digit integer with digits= quantized at the default 28-digit
+        # context raised InvalidOperation (500). Quantize under a context sized
+        # from the result.
+        with localcontext() as ctx:
+            ctx.prec = max(60, len(raw.lstrip("-")) + d + 5)
+            out["value"] = str(Decimal(raw).quantize(
+                Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP))
         out["rounded_to"] = d
     return out
