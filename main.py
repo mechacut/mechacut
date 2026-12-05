@@ -2295,6 +2295,24 @@ def api_agent_proposals(name: str = "", status: str = "",
     return out
 
 
+def run_proposals_registry(args: dict):
+    """Runner shape for TOOL_RUN/MCP/pipeline — returns (out, err) like every
+    other runner. The registry query is a plain table, not an HTTP route."""
+    try:
+        out = registry.query(name=args.get("name") or None,
+                             status=args.get("status") or None,
+                             latest=args.get("latest"))
+    except ValueError as e:
+        return None, bad_request([{"field": "name/status/latest",
+                                   "message": str(e),
+                                   "expected": "name: tool grammar; status: "
+                                               "proposed|en-banc|accepted|"
+                                               "shipped|refuse; latest: "
+                                               "1..100"}])
+    out["sha256"] = canon(out)
+    return out, None
+
+
 @app.get("/proposals", response_class=HTMLResponse)
 def proposals_page():
     data = registry.query()
@@ -9986,7 +10004,7 @@ TOOL_RUN = {
            "text_novel_words": run_text_novel_words,
            "address_parse": run_address_parse,
            "date_civil": run_date_civil,
-           "proposals_registry": lambda a: registry.query(name=a.get("name") or None, status=a.get("status") or None, latest=a.get("latest")),
+           "proposals_registry": run_proposals_registry,
            "agent_retrybudget": run_agent_retrybudget,
            "agent_mcpaudit": run_agent_mcp_audit,
            "agent_failchan": run_agent_fail_channel,
