@@ -172,19 +172,14 @@ def _measure_tool(tool, where):
     vals = {}
     other = {}
     for k, v in tool.items():
-        # key overhead measured on the ESCAPED canonical key: a key with a
-        # quote or backslash renders longer in json.dumps ("a\"b" vs "a\"b"),
-        # so len(k)+3 under-counted the framing and broke the additivity
-        # assertion on keys like `a"b`.
-        key_overhead = len(_canon_str(k)) + 1            # "key":  (colon)
         if k in CONTRACT_FIELDS:
-            framing += key_overhead
+            framing += len(k) + 3                    # "key":
             vals[k] = len(_canon_str(v))
         else:
             # l'overhead de la clé INCONNUE voyage AVEC elle — sinon
             # il serait compté deux fois (assert additif ci-dessous,
             # qui a pêché exactement ce bug à l'écriture)
-            other[k] = key_overhead + len(_canon_str(v))
+            other[k] = len(k) + 3 + len(_canon_str(v))
     total = len(canon)
     assert framing + sum(vals.values()) + sum(other.values()) == total, (
         "additivity broken on " + where)
