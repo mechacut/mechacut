@@ -383,6 +383,21 @@ rotations) + even-lightness ramp (2..21 steps) + optional neutral ramp.
 Design agents: the brand palette stops drifting between generations.
 Free.
 
+## Bundle 7.2 — agent judgment (`checks` pack, free)
+
+### agent_failchan — POST /api/v1/agent/fail-channel
+Classes a tools/call result on its failure channel. `isError` is NOT
+trusted alone: the tool reads the body because servers omit `isError:true`
+in ~44% of real failures (navalerakesh.github.io 14-mar-2026). Rules are
+closed lists, case-insensitive, word-boundary — no model, no scoring:
+- `isError:true` → `tool_error` (the model can re-plan).
+- `isError` absent/false + a literal failure marker (`error`, `failed`,
+  `connection reset`, …) → `silent_failure` (a false success that lures).
+- a negated marker (`no error`, `not failed`, `without error`, …) →
+  `clean_success`. Negation wins over the raw marker ("no error" contains
+  "error").
+- output names the rule that fired (`marker:<m>` / `negation:<n>`).
+
 ## Paying (x402, per call) — three tiers
 
 - **Free routes** (most Bundle 1 tools, chart…): no key, no account,

@@ -53,12 +53,51 @@ def test_silent_failure_44pct():
 
 
 def test_silent_failure_isError_false():
-    # "Error" avec isError:false explicite
+    # "Error" avec isError:false explicite — le flag ne suffit pas, le corps
+    # est lu (K5, Vince 7434248552) ; marqueur LITTERAL => silent_failure.
     s, b = _c({"content": [{"type": "text", "text": "Error"}],
                "isError": False})
     assert s == 200
     assert b["channel"] == "silent_failure"
     assert b["lure"] is True
+    assert b["rule"] == "marker:error"
+
+
+def test_isError_false_no_error_golden():
+    # le golden audite {isError:false, "no error"} -> clean_success : le
+    # corps NIE l'echec, pas de silent_failure
+    s, b = _c({"content": [{"type": "text", "text": "no error"}],
+               "isError": False})
+    assert s == 200
+    assert b["channel"] == "clean_success"
+    assert b["rule"] == "negation:no error"
+
+
+@pytest.mark.parametrize("marker", failchankit.FAIL_MARKERS)
+def test_marker_table_silent_failure(marker):
+    # chaque marqueur de la table close -> silent_failure, rule nomme.
+    out = failchankit.agent_fail_channel(
+        {"content": [{"type": "text", "text": marker}], "isError": False})
+    assert out["channel"] == "silent_failure"
+    assert out["rule"] == "marker:" + marker
+
+
+@pytest.mark.parametrize("negation", failchankit._NEGATIONS)
+def test_negation_table_clean_success(negation):
+    # chaque negation -> clean_success, rule nomme (le corps est lu).
+    out = failchankit.agent_fail_channel(
+        {"content": [{"type": "text", "text": negation}], "isError": False})
+    assert out["channel"] == "clean_success"
+    assert out["rule"] == "negation:" + negation
+
+
+def test_no_errors_found_is_clean_success():
+    # « no errors found » est couvert par « no errors » (word-boundary).
+    out = failchankit.agent_fail_channel(
+        {"content": [{"type": "text", "text": "no errors found"}],
+         "isError": False})
+    assert out["channel"] == "clean_success"
+    assert out["rule"] == "negation:no errors"
 
 
 def test_tool_error_isError_true():
