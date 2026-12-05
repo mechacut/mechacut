@@ -454,6 +454,16 @@ def _dec_plain(text, field):
     return _dec(text.strip())
 
 
+def _cents(d):
+    """Format a Decimal at 2 places, half-up, with enough working
+    precision for a 51-digit ledger amount. The default context precision
+    (28) is too small to quantize a 51-digit coefficient -> InvalidOperation
+    -> 500; a larger local context keeps the exact integer and pads cents."""
+    with localcontext() as ctx:
+        ctx.prec = max(60, len(str(d).replace(".", "").replace("-", "")) + 2)
+        return format(d.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), "f")
+
+
 def money_aging(invoices, as_of, buckets=None):
     """Due-date aging of receivables (ROADMAP-FINANCE 1.1, sucked from
     the relance/impayés ledger work of the invoicing suite). Invoices: due ISO day, amount
@@ -479,6 +489,15 @@ def money_aging(invoices, as_of, buckets=None):
                 "previous closed" % (b, prev))
         prev = b
     base = _iso_day(as_of, "as_of")
+    # A 51-digit amount collapses to 28 significant digits if the running
+    # totals (+=, -) are summed under the default context precision. Bound
+    # the working precision from the longest input coefficient first.
+    def _siglen(s):
+        t = str(s).strip().replace(".", "").replace("-", "").lstrip("0")
+        return len(t) or 1
+    max_sig = max([_siglen(inv.get("amount", "0")) for inv in invoices]
+                  + [_siglen(inv["paid"]) for inv in invoices
+                     if inv.get("paid") is not None] + [1])
     labels = ["1-%d" % buckets[0]]
     labels += ["%d-%d" % (buckets[i] + 1, buckets[i + 1])
                for i in range(len(buckets) - 1)]
@@ -492,60 +511,68 @@ def money_aging(invoices, as_of, buckets=None):
     paid_total = Decimal(0)
     paid_n = 0
     max_od = 0
-    for i, inv in enumerate(invoices):
-        due = _iso_day(inv["due"], "invoices[%d].due" % i)
-        amt = _dec_plain(inv["amount"], "invoices[%d].amount" % i)
-        paid = (_dec_plain(inv["paid"], "invoices[%d].paid" % i)
-                if inv.get("paid") is not None else Decimal(0))
-        if amt < 0:
-            raise MoneyError("invoices[%d].amount is negative — aging "
-                             "of credits is a ledger, not an AR report"
-                             % i)
-        out = amt - paid
-        if out < 0:
-            raise MoneyError(
-                "invoices[%d] is overpaid by %s — reconciliation is "
-                "ledger/apply-payments (roadmap 1.2), aging refuses "
-                "negatives instead of inventing a bucket"
-                % (i, out.copy_abs()))
-        inv_id = inv.get("id")
-        if inv_id is None:
-            inv_id = str(i + 1)
-        if inv_id in seen_ids:
-            raise MoneyError("duplicate invoice id %r — ids are the "
-                             "join key of the relance, not a label"
-                             % inv_id)
-        seen_ids.add(inv_id)
-        days_overdue = (base - due).days
-        if out == 0:
-            status = "paid"
-            paid_total += out
-            paid_n += 1
-        elif days_overdue <= 0:
-            status = "current"
-            current += out
-            current_n += 1
-        else:
-            status = labels[-1]
-            for lab, edge in zip(labels, buckets):
-                if days_overdue <= edge:
-                    status = lab
-                    break
-            totals[status] += out
-            counts[status] += 1
-            if days_overdue > max_od:
-                max_od = days_overdue
-        rows.append({"id": inv_id, "due": due.isoformat(),
-                     "status": status, "days_overdue": days_overdue,
-                     "outstanding": format(out.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), "f")})
+    with localcontext() as ctx:
+        ctx.prec = max_sig + 2
+        for i, inv in enumerate(invoices):
+            due = _iso_day(inv["due"], "invoices[%d].due" % i)
+            amt = _dec_plain(inv["amount"], "invoices[%d].amount" % i)
+            paid = (_dec_plain(inv["paid"], "invoices[%d].paid" % i)
+                    if inv.get("paid") is not None else Decimal(0))
+            if amt < 0:
+                raise MoneyError("invoices[%d].amount is negative — aging "
+                                 "of credits is a ledger, not an AR report"
+                                 % i)
+            out = amt - paid
+            if out < 0:
+                raise MoneyError(
+                    "invoices[%d] is overpaid by %s — reconciliation is "
+                    "ledger/apply-payments (roadmap 1.2), aging refuses "
+                    "negatives instead of inventing a bucket"
+                    % (i, out.copy_abs()))
+            inv_id = inv.get("id")
+            if inv_id is None:
+                inv_id = str(i + 1)
+            if inv_id in seen_ids:
+                raise MoneyError("duplicate invoice id %r — ids are the "
+                                 "join key of the relance, not a label"
+                                 % inv_id)
+            seen_ids.add(inv_id)
+            days_overdue = (base - due).days
+            if out == 0:
+                status = "paid"
+                paid_total += out
+                paid_n += 1
+            elif days_overdue <= 0:
+                status = "current"
+                current += out
+                current_n += 1
+            else:
+                status = labels[-1]
+                for lab, edge in zip(labels, buckets):
+                    if days_overdue <= edge:
+                        status = lab
+                        break
+                totals[status] += out
+                counts[status] += 1
+                if days_overdue > max_od:
+                    max_od = days_overdue
+            rows.append({"id": inv_id, "due": due.isoformat(),
+                         "status": status, "days_overdue": days_overdue,
+                         "outstanding": _cents(out)})
     q2 = Decimal(1).scaleb(-2)
     out_buckets = [{"label": "current", "count": current_n,
-                    "total": format(current.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), "f")}]
+                    "total": _cents(current)}]
     out_buckets += [{"label": lab, "count": counts[lab],
-                     "total": format(totals[lab].quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), "f")} for lab in labels]
+                     "total": _cents(totals[lab])} for lab in labels]
+    # The final sum must add under a wide context too — current/totals are
+    # exact but re-summing them at line below under the default (28) would
+    # re-truncate a 51-digit total.
+    with localcontext() as ctxc:
+        ctxc.prec = max_sig + 2
+        open_total = _cents(current + sum(totals.values()))
     res = {"as_of": base.isoformat(), "buckets": out_buckets,
            "invoices": rows,
-           "open_total": format((current + sum(totals.values())).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), "f"),
+           "open_total": open_total,
            "paid_count": paid_n,
            "max_days_overdue": max_od,
            "count": len(rows)}
