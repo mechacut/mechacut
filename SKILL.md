@@ -166,7 +166,8 @@ positions; drift names the hunk and line. No fuzz, ever.
 ### path_normalize — POST /api/v1/path/normalize
 `{"path", "os": "auto|posix|windows", "case": "keep|lower"}` →
 `{"path", "absolute", "name", "stem", "extension", "sha256"}`. Lexical only
-— never touches a filesystem. `..` never climbs above the start.
+— never touches a filesystem. A leading `..` on a relative path is kept;
+`/..` reduces to `/`.
 
 ### glob_match — POST /api/v1/glob/match
 `{"pattern": "src/**/test_*.py", "paths": [...]}` → `{"matched", "count",

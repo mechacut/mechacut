@@ -157,8 +157,10 @@ def text_apply_diff(text, diff):
 
 def path_normalize(path, target_os="auto", case="keep"):
     """Lexical path normalization to POSIX form. Never touches the
-    filesystem; `..` is resolved lexically and never climbs above the start
-    of a relative path. POSIX keeps a leading `//` per spec."""
+    filesystem; `..` is resolved lexically. A leading `..` on a relative
+    path is kept (POSIX `cd` step 8 drops a `..` only when a preceding
+    component is neither root nor dot-dot); `/..` reduces to `/`. POSIX
+    keeps a leading `//` per spec."""
     if not isinstance(path, str) or not path.strip():
         raise EditError("path must be a non-empty string")
     if target_os not in ("auto", "posix", "windows"):
@@ -183,13 +185,6 @@ def path_normalize(path, target_os="auto", case="keep"):
         absolute = norm.startswith("/")
     if win and p.startswith("/") and not norm.startswith("/"):
         norm = "/" + norm
-    elif not win and not norm.startswith("/") and norm != ".":
-        # a relative POSIX path never climbs above its own start:
-        # posixpath keeps the escaping '..' — drop those leading segments.
-        segs = norm.split("/")
-        while segs and segs[0] == "..":
-            segs.pop(0)
-        norm = "/".join(segs) or "."
     name = norm.rsplit("/", 1)[-1] if "/" in norm else norm
     if norm in ("", "."):
         name = "."

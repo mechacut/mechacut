@@ -122,7 +122,9 @@ def test_path_lexical():
 def test_path_never_crosses_root():
     r = client.post("/api/v1/path/normalize",
                     json={"path": "a/../../b"})
-    assert r.json()["path"] == "b"  # .. never climbs above a relative path's start
+    # D6 (7437288879): a leading .. on a relative path is KEPT (POSIX cd
+    # step 8 drops it only with a preceding non-root, non-dot-dot component).
+    assert r.json()["path"] == "../b"
     r = client.post("/api/v1/path/normalize", json={"path": "/../../etc"})
     assert r.json()["path"] == "/etc"  # lexical: root absorbs
 

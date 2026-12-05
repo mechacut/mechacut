@@ -86,9 +86,11 @@ def test_uuid_v7_negative_at_is_400_not_500():
 
 # --- FAIL 8: path_normalize — relative POSIX path never climbs above start ---
 
-def test_path_normalize_relative_never_climbs_above_start():
+def test_path_normalize_relative_keeps_leading_dotdot():
+    # D6 (7437288879): a leading .. is KEPT (POSIX cd step 8 drops it only
+    # when a preceding component is neither root nor dot-dot).
     d = edits.path_normalize("foo/../../etc/passwd", target_os="posix")
-    assert d["path"] == "etc/passwd"
+    assert d["path"] == "../etc/passwd"
     d2 = edits.path_normalize("C:/foo", target_os="posix")
     assert d2["absolute"] is False
 

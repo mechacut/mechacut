@@ -144,3 +144,11 @@ def test_p7_intent_check_null_optional_field_is_a_problem():
     d = r.json()
     assert d["ok"] is False
     assert any(p["field"] == "algo" for p in d["problems"]), d
+
+
+# --- D6 (7437288879): path_normalize keeps a leading .. -------------------
+def test_d6_path_normalize_keeps_leading_dotdot():
+    r = client.post("/api/v1/path/normalize", json={"path": "../sibling/a.txt"})
+    assert r.json()["path"] == "../sibling/a.txt", r.json()
+    r = client.post("/api/v1/path/normalize", json={"path": "/.."})
+    assert r.json()["path"] == "/", r.json()
