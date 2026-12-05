@@ -230,6 +230,14 @@ def test_edtf_X_in_year_and_month_is_level_2_refused():
     assert "level 2" in r.json()["errors"][0]["message"], r.json()
 
 
+def test_edtf_unspecified_month_with_present_day_is_level_2_refused():
+    # month XX + a partially/fully specified day puts X in a non-rightmost
+    # position -> Level 2. Only an absent day or an all-XX day is allowed.
+    for text in ("2023-XX-15", "2023-XX-1X", "2023-XX-3X"):
+        r = J("/api/v1/date/edtf-interval", {"text": text})
+        assert r.status_code == 400, (text, r.json())
+
+
 # ---------------------------------------------------------------- F8 date/recurrence
 def test_recurrence_april_31_is_never():
     # April has at most 30 days: BYMONTH=4;BYMONTHDAY=31 can NEVER fire.

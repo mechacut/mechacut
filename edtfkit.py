@@ -28,7 +28,7 @@ class DateKitError(Exception):
         self.msg, self.field = msg, field
 
 
-_ELEM = re.compile(r"^(\d[\dX]{3}(?:-(?:[0-1][\dX]|XX)(?:-(?:[0-3][\dX]|XX))?)?)"
+_ELEM = re.compile(r"^(\d[\dX]{3}(?:-(?:[0-1][\dX](?:-(?:[0-3][\dX]|XX))?|XX(?:-XX)?))?)"
                    r"(\?~|~\?|[?~])?$")
 
 
