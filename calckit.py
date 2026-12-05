@@ -96,7 +96,13 @@ def _ev(node, source):
                     # Negative integer exponent: the exact reciprocal.
                     # int**int would yield a float (2**-1 -> 0.5, then
                     # .bit_length() crashes); Decimal keeps it exact.
-                    return a ** b
+                    r = a ** b
+                    # C4: 2**-999999999 underflows SILENTLY to 0 — refuse it
+                    # by name instead of a fake success (master named 400).
+                    if r == 0 and a != 0:
+                        raise CalcError("result underflows to zero — refused, "
+                                        "never a silent 0")
+                    return r
                 # Bound by RESULT SIZE, not exponent magnitude: 2**1000 is
                 # ~302 digits (fine), 10**1000000 is not. log10(a^b) <=
                 # b * len(str(a)), a safe upper bound on the digit count.
@@ -111,7 +117,12 @@ def _ev(node, source):
                     raise CalcError("result over %d digits — refused"
                                     % MAX_DIGITS)
                 return Decimal(n)
-            return a ** b
+            # non-integral base: 0.5**999999999 underflows to 0 (C4)
+            r = a ** b
+            if r == 0 and a != 0:
+                raise CalcError("result underflows to zero — refused, "
+                                "never a silent 0")
+            return r
         if op in ("/", "//", "%") and b == 0:
             raise CalcError("division by zero — refused, not infinity")
         if op == "+":
