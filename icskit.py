@@ -31,7 +31,7 @@ _NEST = {"VCALENDAR": {"VEVENT", "VTODO", "VJOURNAL", "VFREEBUSY",
           "VTODO": {"VALARM"},
           "VJOURNAL": {"VALARM"}}
 _DATE_RE = re.compile(r"^\d{8}$")
-_DT_RE = re.compile(r"^\d{8}T\d{6}([Zz]|[+-]\d{4})?$")
+_DT_RE = re.compile(r"^\d{8}T\d{6}(Z|[+-]\d{4})?$")
 _PROP_RE = re.compile(r"^([A-Za-z0-9-]+)((;[^\s:].*)?):(.*)$", re.S)
 
 
@@ -42,7 +42,7 @@ def _moment(v):
     Returns None when the value is neither (caller falls back safely)."""
     if _DATE_RE.match(v):
         return datetime(int(v[0:4]), int(v[4:6]), int(v[6:8]))
-    m = re.match(r"^(\d{8})T(\d{6})([Zz]|[+-]\d{4})?$", v)
+    m = re.match(r"^(\d{8})T(\d{6})(Z|[+-]\d{4})?$", v)
     if not m:
         return None
     dts, tm, off = m.group(1), m.group(2), m.group(3)

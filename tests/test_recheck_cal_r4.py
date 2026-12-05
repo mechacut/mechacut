@@ -26,10 +26,10 @@ def test_l1a_lowercase_t_is_bad_dtstart():
 
 
 def test_l1a_capital_t_is_clean():
-    # the capital T is the only shape accepted; the trailing Z/casing stays
-    # as master had it (the revert restores master's value-level rule).
+    # the capital T is the only shape accepted; lowercase z is refused too
+    # (RFC 5545 3.3.5: capital T AND Z), matching master's value-level rule.
     assert "bad_dtstart" not in _codes("20240102T150000Z")
-    assert "bad_dtstart" not in _codes("20240102T150000z")
+    assert "bad_dtstart" in _codes("20240102T150000z")
 
 
 def test_l1a_lowercase_property_and_enumerated_names_stay_accepted():

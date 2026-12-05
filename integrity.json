@@ -7023,7 +7023,7 @@
    },
    "name": "shop_return_deadline_dell_later_of",
    "path": "/api/v1/shop/return-deadline",
-   "sha256": "fb5c4e34c2b3206573439a4ce34f27f090139c27b2c1608f197f91f9ddebae71",
+   "sha256": "b52ece65ab639a6afc5d9ccba00690d70c0b644d8f07b488b44c141db7fb39e7",
    "status": 200
   },
   {
