@@ -116,6 +116,7 @@ def num_human(value, kind, style=None):
         binary = style != "decimal"
         table = _UNITS if binary else _DEC
         base = Decimal(1024 if binary else 1000)
+        neg = count < 0
         ac = abs(count)
         unit, size = table[0]
         for u, s in table:
@@ -131,9 +132,10 @@ def num_human(value, kind, style=None):
                 and idx + 1 < len(table)):
             unit, size = table[idx + 1]
             q = Decimal(ac) / Decimal(size)
-        qf = float(q)
-        human = ("%d %s" % (q, unit)) if q == int(q) \
-            else ("%.2f %s" % (q, unit))
+        qf = float(q) * (-1 if neg else 1)
+        sign = "-" if neg else ""
+        human = (sign + "%d %s" % (q, unit)) if q == int(q) \
+            else (sign + "%.2f %s" % (q, unit))
         return {"human": human, "kind": kind, "unit": unit,
                 "value": qf, "base": "1024" if binary else "1000"}
     if kind == "roman":
