@@ -13,6 +13,10 @@ rules (all optional, at least one required):
   max_bytes     integer
 """
 import re
+import regex as _regex
+
+_REGEX_TIMEOUT_S = 0.1
+
 
 _SHAPES = {
     "email": re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"),
@@ -131,10 +135,20 @@ def check_redlines(text, rules):
                     "alternatives (e.g. (a|a)+) — exponential on a "
                     "non-match; rewrite with disjoint alternatives")
         try:
-            rx = re.compile(r)
-        except re.error as e:
+            rx = _regex.compile(r)
+        except Exception as e:
             raise ValueError("bad regex %r: %s" % (r, e))
-        m = rx.search(text)
+        # K2: run every user regex through the SAFE engine — the regex module
+        # enforces a hard CPU budget, so (?:a|a)+$ and ((a|a))+$ refuse in
+        # ~50 ms instead of hanging 7-14 seconds on a backtracking blowup.
+        # The syntactic guard above catches the common shapes; this is the
+        # structural fallback that needs no per-pattern blocklist.
+        try:
+            m = rx.search(text, timeout=_REGEX_TIMEOUT_S)
+        except TimeoutError:
+            raise ValueError(
+                "regex refused: evaluation timed out — too expensive; "
+                "rewrite it linear-time")
         if m:
             hits.append({"rule": "forbid_regex", "kind": "regex",
                          "why": "matched %r" % m.group(0)[:60],
