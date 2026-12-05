@@ -44,6 +44,13 @@ def _num_text(source, node):
         raise CalcError("numbers only, written plainly")
     if len(t.replace(".", "").lstrip("0")) > MAX_DIGITS:
         raise CalcError("number over %d digits — refused" % MAX_DIGITS)
+    # M1/C1: a NON-INTEGER literal over 50 significant digits cannot stay
+    # exact at the 50-digit working precision — any later operation (negate,
+    # add) silently rounds the fraction away (e.g. -(61-digit .5) % 1000
+    # returned 0, oracle 219/2). Guard here, before any arithmetic.
+    if "." in t and len(t.replace(".", "").lstrip("0")) > 50:
+        raise CalcError("non-integer literal over 50 significant digits — "
+                        "cannot stay exact in the working precision; refused")
     try:
         return Decimal(t)
     except InvalidOperation:
@@ -126,14 +133,29 @@ def _ev(node, source):
         if op in ("/", "//", "%") and b == 0:
             raise CalcError("division by zero — refused, not infinity")
         if op == "+":
-            return a + b if not (_integral(a) and _integral(b)) \
-                else _exact_int(int(a) + int(b))
+            if _integral(a) and _integral(b):
+                return _exact_int(int(a) + int(b))
+            # M1/C1: a non-integer + with a huge-magnitude operand rounds the
+            # fraction away (10**60 + 0.5 -> 1E+60, silently losing 0.5).
+            if a.adjusted() > 50 or b.adjusted() > 50:
+                raise CalcError("operand magnitude over 50 digits — the "
+                                "non-integer sum cannot be exact; refused")
+            return a + b
         if op == "-":
-            return a - b if not (_integral(a) and _integral(b)) \
-                else _exact_int(int(a) - int(b))
+            if _integral(a) and _integral(b):
+                return _exact_int(int(a) - int(b))
+            if a.adjusted() > 50 or b.adjusted() > 50:
+                raise CalcError("operand magnitude over 50 digits — the "
+                                "non-integer difference cannot be exact; "
+                                "refused")
+            return a - b
         if op == "*":
-            return a * b if not (_integral(a) and _integral(b)) \
-                else _exact_int(int(a) * int(b))
+            if _integral(a) and _integral(b):
+                return _exact_int(int(a) * int(b))
+            if a.adjusted() > 50 or b.adjusted() > 50:
+                raise CalcError("operand magnitude over 50 digits — the "
+                                "non-integer product cannot be exact; refused")
+            return a * b
         if op == "/":
             if _integral(a) and _integral(b):
                 # C3: an EXACT integer quotient must not be refused by the
