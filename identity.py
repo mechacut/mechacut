@@ -12,7 +12,7 @@ import json
 import re
 import unicodedata
 import uuid as _uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 
 class IdentityError(Exception):
@@ -214,10 +214,14 @@ def id_uuid(op="v5", name=None, namespace="url", seed=None, at=None):
                               str(ms)).encode()).digest()
         # timestamp_iso is cosmetic; above datetime's own range it is null,
         # never a crash (2^48-1 ms is year ~10889, past datetime.max).
+        # K1: `datetime.fromtimestamp(ms / 1000)` went through a FLOAT and
+        # lost the low milliseconds (253402300799999 -> ...59.998993 instead
+        # of ...59.999000). Integer arithmetic (epoch + timedelta) keeps the
+        # last millisecond exact.
         ts_iso = None
         try:
-            ts_iso = datetime.fromtimestamp(
-                ms / 1000, tz=timezone.utc).isoformat()
+            ts_iso = (datetime(1970, 1, 1, tzinfo=timezone.utc)
+                      + timedelta(milliseconds=ms)).isoformat()
         except (ValueError, OverflowError, OSError):
             ts_iso = None
         b = bytearray(ms.to_bytes(6, "big") + rnd[:10])
