@@ -154,10 +154,10 @@ def test_d1_noel_trois_etages_une_date():
     # due vendredi 25-déc-2026 : FR facture reste au 25 (VIDE LU) ;
     # FR lettre de change -> SAMEDI 26 (atterrissage OUVRABLE, pas
     # workday — com_l511_79 dit « premier jour ouvrable ») ; DE -> 28
-    # (§ 193 : 25 férié, 26 Sonnabend+férié, 27 dimanche) ; GB -> 27
-    # (25 Xmas + 26 Boxing par Schedule 1 même un samedi ; le dimanche
-    # 27 n'est PAS un bank holiday — BFDA s.1(4) ne roule QUE les bank
-    # holidays, pas le week-end).
+    # (§ 193 : 25 férié, 26 Sonnabend+férié, 27 dimanche) ; GB -> 26
+    # (25 Xmas est bank holiday ; le 26 est un SAMEDI remplacé par le
+    # substitut du 28 — BFDA s.1(2) « 26 out, 28 in » — et le samedi
+    # n'est pas bank holiday, donc le report s.1(4) s'arrête le 26).
     base = dict(invoice_date="2026-11-25", terms="net 30")
     out = k.payment_due(**base, jurisdiction="fr")
     assert out["jurisdictions"]["fr"]["legal_due"] == "2026-12-25"
@@ -166,7 +166,7 @@ def test_d1_noel_trois_etages_une_date():
     assert lc["jurisdictions"]["fr"]["legal_due"] == "2026-12-26"
     assert lc["jurisdictions"]["fr"]["roll_rule"] == "com_l511_79"
     assert lc["jurisdictions"]["de"]["legal_due"] == "2026-12-28"
-    assert lc["jurisdictions"]["gb"]["legal_due"] == "2026-12-27"
+    assert lc["jurisdictions"]["gb"]["legal_due"] == "2026-12-26"
     # settlement sur la due APPLIQUÉE FR = 25-déc, fermé :
     s = out["settlement_target2"]
     assert s["settle_on"] == "2026-12-28"

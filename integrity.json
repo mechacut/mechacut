@@ -3958,7 +3958,7 @@
    },
    "name": "invoice_payment_due_xmas_gb_chain_pin",
    "path": "/api/v1/invoice/payment-due",
-   "sha256": "c072ca592d305fa3fa3d2f49d15552c3d9075ab6596a86296cdc67ca26eb43ea",
+   "sha256": "f5bea38a513b01987718578b05a09ea9ae6abc3030f5da83ebd4be4f7b7e1154",
    "status": 200
   },
   {
@@ -3970,7 +3970,7 @@
    },
    "name": "invoice_payment_due_xmas_lc_pin",
    "path": "/api/v1/invoice/payment-due",
-   "sha256": "424664707a13d5398ddbb27c663772e22ee371ac8a2564202f62cb965d28086d",
+   "sha256": "7d24cf90b5402f03d0f9367848236f4bbff48700a41460c69500b52b7552cdaa",
    "status": 200
   },
   {
