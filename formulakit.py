@@ -195,10 +195,11 @@ def _f_naegle(args):
     lmp = _need(args, ["lmp"])[0]
     d0 = date.fromisoformat(lmp)
     via280 = d0 + timedelta(days=280)
-    # Naegele's published order is +7 days THEN -3 months THEN +1 calendar
-    # year. Reordering, or reading "+1 year" as "+365/366 days" (the length
-    # of a DIFFERENT year), collapses month-end inputs onto +280 and hides a
-    # real divergence — LMP 2024-02-29 must give 2024-12-07, not "verified".
+    # Naegele's published order is +7 days THEN -3 months THEN +1 year.
+    # Reordering the steps, or reading "+1 year" as "+365/366 days"
+    # (length of a DIFFERENT year), collapses month-end inputs onto +280
+    # and hides a real divergence — e.g. LMP 2024-02-29 must give
+    # 2024-12-07, not a "verified" 2024-12-05.
     d7 = d0 + timedelta(days=7)
     y, m = d7.year, d7.month - 3
     if m <= 0:
