@@ -181,23 +181,34 @@ def _f_bakers(args):
     raise KeyError("mode:hydration|water_for|flour_for")
 
 
+def _add_year(d):
+    try:
+        return d.replace(year=d.year + 1)
+    except ValueError:
+        # Feb 29 -> a non-leap next year: the accepted Naegele reading pins
+        # to Mar 1 rather than silently dropping to Feb 28.
+        return d.replace(year=d.year + 1, month=3, day=1)
+
+
 def _f_naegle(args):
     lmp = _need(args, ["lmp"])[0]
     d0 = date.fromisoformat(lmp)
     via280 = d0 + timedelta(days=280)
-    # variante publiée d'ACOG : +7 jours, -3 mois, +1 an — DEUX chemins
-    # de calcul indépendants ; la réponse n'est rendue que s'ils tombent
-    # sur la MÊME date, sinon refus nommé (aucun arbitraire silencieux).
-    y, m, dd = d0.year, d0.month - 3, d0.day
+    # Naegele's published order is +7 days THEN -3 months THEN +1 year.
+    # Reordering the steps, or reading "+1 year" as "+365/366 days"
+    # (length of a DIFFERENT year), collapses month-end inputs onto +280
+    # and hides a real divergence — e.g. LMP 2024-02-29 must give
+    # 2024-12-07, not a "verified" 2024-12-05.
+    d7 = d0 + timedelta(days=7)
+    y, m = d7.year, d7.month - 3
     if m <= 0:
         m += 12
         y -= 1
+    dd = d7.day
+    if m == 2:
+        dd = min(dd, 28)
     try:
-        via_rule = (date(y, m, min(dd, 28) if m == 2 else dd)
-                    + timedelta(days=7)
-                    + timedelta(days=(366 if (y % 4 == 0 and
-                                             (y % 100 != 0 or
-                                              y % 400 == 0)) else 365)))
+        via_rule = _add_year(date(y, m, dd))
     except ValueError:
         via_rule = None
     if via_rule is None or via_rule != via280:
