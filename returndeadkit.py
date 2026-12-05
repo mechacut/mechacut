@@ -1095,7 +1095,8 @@ def return_deadline(retailer, purchase_date, country="US",
                             else _last_day(basis_date, days))
                 rule = "standard-window"
                 out["counting_convention"] = _convention(
-                    rn, days, published=False)
+                    rn, days, published=False,
+                    convention=std.get("convention"))
                 out["standard_basis"] = std["note"]
                 if rn == "target":
                     out["extension_note"] = (
@@ -1112,9 +1113,14 @@ def return_deadline(retailer, purchase_date, country="US",
         out["days_left"] = (deadline - a).days
     return out
 
-def _convention(rn, days, published):
-    base = ("Day-1 convention: last day = basis + %d days"
-            % (days - 1))
+def _convention(rn, days, published, convention=None):
+    if convention == "art641":
+        base = ("CPC art. 641 (« à compter de la date de ») : le jour "
+                "de départ ne compte pas → dernier jour = date + %d "
+                "jours" % days)
+    else:
+        base = ("Day-1 convention: last day = basis + %d days"
+                % (days - 1))
     if published:
         return base + " — PUBLISHED by bestbuy.com ('Day 1 is the " \
             "date the customer acquires the product')"
