@@ -1,0 +1,152 @@
+# -*- coding: utf-8 -*-
+"""Round-4 Lot 2 (Gate 7429371815 + Probe 7429326818): C2-C8 + M1-M7.
+Every case is oracle-backed; magnitude/hang cases carry a <1s budget so a
+reintroduced hang fails fast.
+"""
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+
+import basispointskit
+import meankit
+import seatskit
+import main
+
+client = TestClient(main.app)
+
+
+def _post(path, body, budget=1.0):
+    t0 = time.monotonic()
+    r = client.post(path, json=body)
+    dt = time.monotonic() - t0
+    assert dt < budget, "took %.2fs, expected < %.1fs (hang regression)" % (dt, budget)
+    return r.status_code, r.json()
+
+
+CALC = "/api/v1/math/calc"
+
+
+# ------------------------------------------------------------------ C2
+def test_c2_negative_30_digit_result_not_refused():
+    code, body = _post(CALC, {"expr": "-(10**29)"})
+    assert code == 200, body
+    assert body["value"] == "-100000000000000000000000000000", body
+
+
+# ------------------------------------------------------------------ C3
+def test_c3_exact_quotient_of_big_ints():
+    code, body = _post(CALC, {"expr": "10**60/10**58"})
+    assert code == 200 and body["value"] == "100", body
+
+
+# ------------------------------------------------------------------ C4
+def test_c4_extreme_negative_and_fractional_exponents_underflow_refused():
+    for expr in ("2**-999999999", "0.5**999999999"):
+        code, body = _post(CALC, {"expr": expr})
+        assert code == 400, (expr, body)
+
+
+# ------------------------------------------------------------------ C5
+def test_c5_digits_on_big_integer_result():
+    code, body = _post(CALC, {"expr": "-(2**1000)%10**30", "digits": 2})
+    assert code == 200, body
+    assert body["value"] == "570168347375613162794331930624.00", body
+
+
+# ------------------------------------------------------------------ C6
+def test_c6_valid_small_and_zero_weights_accepted():
+    for w in ("1e-30", "0E-50", "0E+999999999"):
+        code, body = _post("/api/v1/money/split",
+                           {"total": "10.00",
+                            "participants": [{"name": "a", "weight": w},
+                                             {"name": "b"}]})
+        assert code == 200, (w, body)
+
+
+def test_c6_huge_weight_still_refused_fast():
+    code, body = _post("/api/v1/money/split",
+                       {"total": "10.00",
+                        "participants": [{"name": "a", "weight": "1e-999999999"},
+                                         {"name": "b"}]})
+    assert code == 400, body
+
+
+# ------------------------------------------------------------------ M1/C1
+def test_m1_over_precise_non_integer_refused_not_wrong():
+    L = "123456789012345678901234567890123456789012345678901234567890.5"
+    code, body = _post(CALC, {"expr": "-(" + L + ")%1000"})
+    assert code == 400, body           # never a silent 0
+    code, body = _post(CALC, {"expr": "(10**60+0.5)%7"})
+    assert code == 400, body
+
+
+# ------------------------------------------------------------------ M2
+def test_m2_money_aging_registered_in_batch():
+    code, body = _post("/api/v1/batch",
+                       {"tool": "money_aging",
+                        "payloads": [{"invoices": [{"due": "2024-01-01",
+                                                     "amount": "100"}],
+                                      "as_of": "2024-02-15"}]})
+    assert code == 200 and body["succeeded"] == 1, body
+
+
+# ------------------------------------------------------------------ M3
+def test_m3_money_prorate_big_amount_exact():
+    code, body = _post("/api/v1/money/prorate",
+                       {"amount": "1e18", "cycle_start": "2024-01-01",
+                        "cycle_end": "2024-01-31",
+                        "service_start": "2024-01-01",
+                        "service_end": "2024-01-15"})
+    assert code == 200, body
+    assert body["prorated"] == "483870967741935483.87", body
+
+
+# ------------------------------------------------------------------ M4
+def test_m4_basispoints_nan_inf_and_30_digit_refused():
+    for v in ("NaN", "Infinity", "-Infinity",
+              "123456789012345678901234567890"):
+        with pytest.raises(basispointskit.BasisPointError):
+            basispointskit.basis_points_convert(v, "percent")
+
+
+# ------------------------------------------------------------------ M5
+def test_m5_weighted_mean_extreme_magnitude_refused():
+    with pytest.raises(meankit.MeanError):
+        meankit.weighted_mean(["1e999999", "1"], [1, 1])
+
+
+# ------------------------------------------------------------------ M6
+def test_m6_seat_allocation_zero_votes_refused_all_methods():
+    for m in ("dhondt", "sainte_lague", "hare_lr"):
+        with pytest.raises(seatskit.SeatError):
+            seatskit.allocate(m, 5, {"A": 0, "B": 0})
+
+
+# ------------------------------------------------------------------ M7
+def test_m7_money_split_zero_exponent_total_echoed_verbatim():
+    code, body = _post("/api/v1/money/split",
+                       {"total": "0E+999999999", "participants": ["a", "b"]})
+    assert code == 200, body
+    assert body["total"] == "0E+999999999", body
+
+
+# ------------------------------------------------------------------ C7
+def test_c7_naegle_invalid_lmp_is_400():
+    for lmp in ("2023-02-30", "abc", "0000-01-01"):
+        code, body = _post("/api/v1/formula",
+                           {"formula": "naegle_due_date", "args": {"lmp": lmp}})
+        assert code == 400, (lmp, body)
+
+
+# ------------------------------------------------------------------ C8
+def test_c8_rounded_figure_and_reflect_huge_magnitude_refused():
+    code, body = _post("/api/v1/num/rounded-consistency",
+                       {"claim": "1e999999999", "op": "percent_change",
+                        "inputs": [{"value": "10", "step": "1"}]})
+    assert code == 400, body
+    code, body = _post("/api/v1/intent/reflect",
+                       {"formula": "percent_up_down",
+                        "args": {"base": "1e999999999", "percent": "25",
+                                 "direction": "up"}})
+    assert code == 400, body
