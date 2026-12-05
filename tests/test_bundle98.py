@@ -392,3 +392,41 @@ def test_dell_invoice_basis_reading_is_named_in_conflicts():
         out["conflicts"]
     assert out["rule_source"] == \
         "https://www.dell.com/fr-fr/shop/lp/return-policy", out["rule_source"]
+
+
+# ------------------------------------------------------------------ D10
+def test_d10_apple_statutory_rolls_by_l221_19():
+    # 7437288879: delivery 2026-12-26 (outside the holiday window) -> the
+    # statutory 14 days ends Sat 2027-01-09, extended to Mon 2027-01-11.
+    out = return_deadline("apple", "2026-12-20", country="FR",
+                          delivery_date="2026-12-26")
+    assert out["counted_end"] == "2027-01-09", out
+    assert out["return_by"] == "2027-01-11", out
+    assert out["statute_source"] == "L221-19 3° + règlement 1182/71 art. 2(2)"
+
+
+def test_d10_apple_window_returned_as_is():
+    # the published commercial window is returned as-is (no L221-19 roll).
+    out = return_deadline("apple", "2026-12-10", country="FR",
+                          delivery_date="2026-12-25")
+    assert out["return_by"] == "2027-01-08", out
+    assert "counted_end" not in out
+
+
+def test_d10_dell_commercial_does_not_roll_and_names_safe():
+    # 7437288879: Dell's later-of is commercial, « sans préjudice du droit
+    # légal » — no roll; a non-ouvrable landing names safe_return_by.
+    out = return_deadline("dell", "2026-12-01", country="FR",
+                          delivery_date="2026-12-18")
+    assert out["return_by"] == "2027-01-17", out  # Sunday, unchanged
+    assert out["weekend_holiday_extension_fixed_by_source"] is False, out
+    assert out["safe_return_by"] == "2027-01-15", out
+    assert out["statutory_counted_end"] == "2027-01-01", out  # férié
+    assert out["statutory_return_by"] == "2027-01-04", out
+
+
+def test_d10_dell_saturday_safe_return_by():
+    out = return_deadline("dell", "2026-12-01", country="FR",
+                          delivery_date="2026-12-31")
+    assert out["return_by"] == "2027-01-30", out  # Saturday, unchanged
+    assert out["safe_return_by"] == "2027-01-29", out

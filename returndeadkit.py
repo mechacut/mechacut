@@ -87,6 +87,7 @@ Doctrine : jamais de fetch, jamais d'horloge — table versionnée
 (`table_version`), as_of est un ARGUMENT. Zéro LM.
 """
 import datetime as _dt
+import holidays
 
 class ReturnDeadError(Exception):
     def __init__(self, field, message, expected):
@@ -771,6 +772,35 @@ def _art641(start, days):
     Day-1 de Best Buy (_last_day) ne s'applique PAS à ces clauses."""
     return start + _dt.timedelta(days=days)
 
+
+def _is_fr_holiday(d):
+    """Jour férié légal FR (Code du travail L3133-1), via holidays.py."""
+    return bool(holidays.is_holiday("FR", d).get("is_holiday"))
+
+
+def _fr_ouvrable(d):
+    """1182/71 art. 2(2) : jour ouvrable = tout jour qui n'est ni férié,
+    ni dimanche, ni samedi."""
+    return d.weekday() not in (5, 6) and not _is_fr_holiday(d)
+
+
+def _roll_fr(d):
+    """L221-19 3° + 1182/71 : un délai qui expire un samedi, un dimanche ou
+    un jour férié est prorogé au premier jour ouvrable suivant (la source
+    est L221-19 3° + règlement 1182/71, pas CPC 642)."""
+    while not _fr_ouvrable(d):
+        d = d + _dt.timedelta(days=1)
+    return d
+
+
+def _safe_before_fr(d):
+    """Le dernier jour ouvrable strictement AVANT d (retour commercial qui
+    ne roule pas — on nomme le dernier jour payable sûr)."""
+    d = d - _dt.timedelta(days=1)
+    while not _fr_ouvrable(d):
+        d = d - _dt.timedelta(days=1)
+    return d
+
 def return_deadline(retailer, purchase_date, country="US",
                     category=None, delivery_date=None,
                     membership=None, channel="first_party",
@@ -1052,6 +1082,21 @@ def return_deadline(retailer, purchase_date, country="US",
                                 "fixed": row["extension"],
                                 "delivery_plus_%d" % lat["days"]:
                                     _iso(alt)}
+                    if rn == "dell" and key_country == "FR":
+                        # D10 (7437288879): Dell's later-of is commercial,
+                        # « sans préjudice du droit légal » — L221-19 couvre
+                        # seulement L221-18, et Dell ne dit rien d'une
+                        # extension, donc ça ne roule PAS. Un palier
+                        # non-ouvrable est NOMMÉ + le dernier jour ouvrable
+                        # avant en safe_return_by.
+                        if not _fr_ouvrable(deadline):
+                            out["weekend_holiday_extension_fixed_by_source"] = \
+                                False
+                            out["safe_return_by"] = _iso(_safe_before_fr(deadline))
+                        # le 14 j statutaire (L221-18 + L221-19), à côté
+                        st = _art641(dd, 14)
+                        out["statutory_counted_end"] = _iso(st)
+                        out["statutory_return_by"] = _iso(_roll_fr(st))
                     if wb == "delivery":
                         out["eligibility_basis"] = row[
                             "eligibility_basis"]
@@ -1106,6 +1151,14 @@ def return_deadline(retailer, purchase_date, country="US",
                 deadline = (_art641(basis_date, days)
                             if std.get("convention") == "art641"
                             else _last_day(basis_date, days))
+                if key_country == "FR" and rn == "apple":
+                    # D10 (7437288879): the statutory 14 days (L221-18) is
+                    # extended per L221-19 3° + 1182/71 — counted_end is the
+                    # raw receipt + 14, return_by the first following ouvrable.
+                    out["counted_end"] = _iso(deadline)
+                    deadline = _roll_fr(deadline)
+                    out["statute_source"] = \
+                        "L221-19 3° + règlement 1182/71 art. 2(2)"
                 rule = "standard-window"
                 out["counting_convention"] = _convention(
                     rn, days, published=False,
