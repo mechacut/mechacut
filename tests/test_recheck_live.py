@@ -250,13 +250,67 @@ def test_delivery_redlines_refuses_catastrophic_regex_fast():
 
 
 def test_delivery_uncaught_exception_is_a_json_envelope():
-    c = TestClient(main.app, raise_server_exceptions=False)
-    r = c.post("/api/v1/check/redlines",
-               json={"text": "hello", "rules": {"max_bytes": [1]}})
-    assert r.status_code == 500
-    b = r.json()
+    scope = {"type": "http", "method": "POST", "path": "/api/v1/x",
+             "headers": [], "query_string": b"", "client": ("t", 1)}
+    req = main.Request(scope)
+    resp = asyncio.run(main._uncaught_handler(req, ValueError("boom")))
+    assert resp.status_code == 500
+    b = json.loads(resp.body)
     assert b["error"] == "internal_error"
     assert isinstance(b["message"], str)
+    # the 500 envelope now carries the same security headers as success
+    assert resp.headers["x-content-type-options"] == "nosniff"
+    assert resp.headers["x-frame-options"] == "DENY"
+    assert resp.headers["referrer-policy"] == "no-referrer"
+
+
+def test_redlines_max_bytes_must_be_integer_not_list():
+    r = client.post("/api/v1/check/redlines",
+                    json={"text": "hello", "rules": {"max_bytes": [1]}})
+    assert r.status_code == 400                          # named, never 500
+    assert "max_bytes" in r.json()["errors"][0]["message"]
+
+
+def test_redlines_forbid_words_must_be_list_not_string():
+    r = client.post("/api/v1/check/redlines",
+                    json={"text": "a secret", "rules": {"forbid_words": "secret"}})
+    assert r.status_code == 400
+    assert "forbid_words" in r.json()["errors"][0]["message"]
+
+
+def test_recipe_schedule_huge_duration_is_400():
+    r = client.post("/api/v1/recipe/schedule", json={
+        "cron": "0 0 * * 1", "start": "2026-01-01T00:00:00Z",
+        "duration_minutes": 10 ** 18})
+    assert r.status_code == 400                          # OverflowError -> 400
+
+
+def test_contexttax_quote_key_is_consistent_not_500():
+    r = client.post("/api/v1/agent/context-tax",
+                    json={"tools": [{"name": "a\"b", "description": "x"}]})
+    assert r.status_code == 200
+    assert r.json()["tools"] == 1
+
+
+def test_proposals_registry_mcp_and_pipeline_call():
+    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1,
+                                  "method": "tools/call",
+                                  "params": {"name": "proposals_registry",
+                                             "arguments": {}}})
+    assert r.status_code == 200
+    assert r.json()["result"]["content"][0]["type"] == "text"
+    r = client.post("/api/v1/pipeline",
+                    json={"steps": [{"tool": "proposals_registry",
+                                     "args": {}}]})
+    assert r.status_code == 200
+
+
+def test_gb_xmas_legal_due_is_dec_26_not_27():
+    r = client.post("/api/v1/invoice/payment-due", json={
+        "invoice_date": "2026-11-25", "terms": "net 30", "jurisdiction": "gb"})
+    b = r.json()
+    assert b["jurisdictions"]["gb"]["legal_due"] == "2026-12-26"
+    assert b["settlement_target2"]["interest_runs_from"] == "2026-12-26"
 
 
 def test_delivery_strict_coercion_rejects_bool_and_truthy_strings():
