@@ -124,6 +124,13 @@ def _ev(node, source):
             return a * b if not (_integral(a) and _integral(b)) \
                 else _exact_int(int(a) * int(b))
         if op == "/":
+            if _integral(a) and _integral(b):
+                # C3: an EXACT integer quotient must not be refused by the
+                # 50-digit guard — 10**60 / 10**58 == 100 (both operands are
+                # integrals over 50 digits, but the quotient is exact).
+                q, r = divmod(int(a), int(b))
+                if r == 0:
+                    return _exact_int(q)
             if not _fits(a) or not _fits(b):
                 raise CalcError("operand over 50 significant digits — "
                                 "the non-integer division cannot be exact; "
