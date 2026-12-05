@@ -209,8 +209,15 @@ def eth_selector(signature):
     types = _split_top(argstr)
     if types is None:
         raise EthError("unbalanced parentheses in the type list")
+    if types == [""]:
+        types = []   # f() — a zero-parameter signature is valid
     for t in types:
-        if t != "" and not _canonical_type(t):
+        if t == "":
+            # K9: f(address,,uint256) has an empty slot between two commas —
+            # a missing parameter is not a canonical signature, refuse it.
+            raise EthError("empty type between commas — a missing parameter "
+                           "is not a selector signature")
+        if not _canonical_type(t):
             raise EthError("non-canonical type %r — Solidity selector "
                            "types are canonical (e.g. uint256, not uint)"
                            % t)
