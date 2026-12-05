@@ -286,10 +286,13 @@ def money_split(total, participants, mode="remainder_order"):
                 raise MoneyError("weight must be numeric for %r" % p["name"])
             if not wd.is_finite():
                 raise MoneyError("weight must be finite for %r" % p["name"])
-            if wd.adjusted() > 28 or wd.adjusted() < -28:
-                # B10: 1e-999999999 builds a 10^999999999 Fraction
-                # denominator and hangs; bound both directions before.
-                raise MoneyError("weight magnitude out of range for %r"
+            if wd == 0:
+                wd = Decimal(0)   # C6: zero with any exponent is zero
+            elif wd.adjusted() > 100000 or wd.as_tuple().exponent < -100000:
+                # C6/B10: bound the Fraction COST (num/den digit count), not
+                # the VALUE — 1e-30 is a valid weight (denominator 10^30),
+                # 1e-999999999 builds a 10^999999999 denominator and hangs.
+                raise MoneyError("weight too large to compute for %r"
                                  % p["name"])
             if wd < 0:
                 raise MoneyError("weights must be >= 0")
