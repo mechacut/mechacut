@@ -130,7 +130,7 @@ def allow_check(rules, requests, default_deny=True):
             verdict = "ALLOW" if not default_deny else "DENY"
             row["verdict"] = verdict
             row["reason"] = "no_rule"
-            row["matched_rule"] = None
+            row["matched_rule"] = []   # K7: matched_rule is ALWAYS a list
         else:
             top = max(c[6] for c in cands)
             tied = [c for c in cands if c[6] == top]

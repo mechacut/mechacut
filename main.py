@@ -14860,7 +14860,13 @@ MCP_TOOLS = [
             "to coin-flip policy; no matching rule with default_deny "
             "refuses — silence never allows. Regex-shaped actions are "
             "REFUSED, not evaluated. Amounts exact Decimal; sub-"
-            "requests ceiling 200 named. Free."
+            "requests ceiling 200 named. matched_rule is ALWAYS a list "
+            "of rule indices — empty [] when no rule matches, the "
+            "ascending list on AMBIGUOUS, the single lowest index on a "
+            "decided verdict. An all-DENY tie picks its reason by fixed "
+            "precedence rule_deny > currency > missing_currency > "
+            "missing_amount > over_amount. Callers MUST treat any "
+            "verdict other than ALLOW as a refusal. Free."
         ),
         "inputSchema": {
             "type": "object",
