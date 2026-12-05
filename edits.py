@@ -316,9 +316,10 @@ def pkgname_op(name, kind="npm"):
             errors.append("cannot start with . or _")
         if len(name) > 214:
             errors.append("longer than 214 characters (scope included)")
-        if name in _NPM_BLACKLIST or \
-                any(part.lstrip("@") in _NPM_BLACKLIST
-                    for part in name.split("/")):
+        if name in _NPM_BLACKLIST:
+            # validate-npm-package-name checks the WHOLE name: node_modules
+            # and favicon.ico are blacklisted only as the bare name, never as
+            # a scope or a scoped component (@scope/node_modules is valid).
             errors.append("name is reserved by npm")
         if name.strip() != name:
             errors.append("has leading/trailing whitespace")
