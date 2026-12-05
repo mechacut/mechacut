@@ -57,13 +57,17 @@ def _solve_pick(args, names, solve_for):
 def _f_percent(args):
     mode = args.get("mode", "apply")
     p = _fr(_need(args, ["percent"])[0])
+    direction = args.get("direction")
+    if direction not in ("up", "down"):
+        raise KeyError("percent_up_down requires direction=up|down — "
+                       "80 up 25% is 100 but 80 down 25% is 60; the door "
+                       "does not pick the reading for you")
     if mode == "apply":
         b = _fr(_need(args, ["base"])[0])
         final_up = b * (1 + p / 100)
         final_down = b * (1 - p / 100)
         back_up = (b * (1 + p / 100)) * (1 - p / 100)
         gap = (1 - back_up / b) * 100 if b != 0 else F(0)
-        direction = args.get("direction", "up")
         result = final_up if direction == "up" else final_down
         return (_subst([direction, str(p), "% on", str(b), "=",
                         str(result)]),
@@ -74,11 +78,10 @@ def _f_percent(args):
                                    "declared, not rounding"})
     if mode == "original":
         fin = _fr(_need(args, ["final"])[0])
-        d2 = args.get("direction", "up")
-        factor = 1 + p / 100 if d2 == "up" else 1 - p / 100
+        factor = 1 + p / 100 if direction == "up" else 1 - p / 100
         orig = fin / factor
         return ("%s of %s%% leads to %s → original = %s"
-                % (d2, str(p), str(fin), _q(orig, 6)),
+                % (direction, str(p), str(fin), _q(orig, 6)),
                 {"result": _q(orig, 2)})
     raise KeyError("mode:apply|original")
 
@@ -181,23 +184,31 @@ def _f_bakers(args):
     raise KeyError("mode:hydration|water_for|flour_for")
 
 
+def _add_year(d):
+    try:
+        return d.replace(year=d.year + 1)
+    except ValueError:
+        return d.replace(year=d.year + 1, month=3, day=1)
+
+
 def _f_naegle(args):
     lmp = _need(args, ["lmp"])[0]
     d0 = date.fromisoformat(lmp)
     via280 = d0 + timedelta(days=280)
-    # variante publiée d'ACOG : +7 jours, -3 mois, +1 an — DEUX chemins
-    # de calcul indépendants ; la réponse n'est rendue que s'ils tombent
-    # sur la MÊME date, sinon refus nommé (aucun arbitraire silencieux).
-    y, m, dd = d0.year, d0.month - 3, d0.day
+    # Naegele's published order is +7 days THEN -3 months THEN +1 calendar
+    # year. Reordering, or reading "+1 year" as "+365/366 days" (the length
+    # of a DIFFERENT year), collapses month-end inputs onto +280 and hides a
+    # real divergence — LMP 2024-02-29 must give 2024-12-07, not "verified".
+    d7 = d0 + timedelta(days=7)
+    y, m = d7.year, d7.month - 3
     if m <= 0:
         m += 12
         y -= 1
+    dd = d7.day
+    if m == 2:
+        dd = min(dd, 28)
     try:
-        via_rule = (date(y, m, min(dd, 28) if m == 2 else dd)
-                    + timedelta(days=7)
-                    + timedelta(days=(366 if (y % 4 == 0 and
-                                             (y % 100 != 0 or
-                                              y % 400 == 0)) else 365)))
+        via_rule = _add_year(date(y, m, dd))
     except ValueError:
         via_rule = None
     if via_rule is None or via_rule != via280:
