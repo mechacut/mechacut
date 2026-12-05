@@ -4143,9 +4143,12 @@ def run_web_cache(args: dict):
 
 def run_gzip(args: dict):
     try:
+        # K3: `args.get("level") or 9` turned level 0 into 9 (0 is falsy).
+        # Only None means "not supplied -> default 9"; 0 stays 0.
+        _level = args.get("level")
         out = webkit.compress_gzip(args.get("payload_b64"),
                                    mode=args.get("mode") or "compress",
-                                   level=args.get("level") or 9)
+                                   level=9 if _level is None else _level)
     except webkit.WebError as e:
         return None, bad_request([{"field": "payload_b64",
                                    "message": "gzip: %s" % e}])

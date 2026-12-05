@@ -176,14 +176,23 @@ def compress_gzip(payload_b64, mode="compress", level=9):
     if len(raw) > 8 * 1024 * 1024:
         raise WebError("payload exceeds the 8 MB cap")
     if mode == "compress":
-        if not 1 <= int(level) <= 9:
-            raise WebError("level must be 1-9")
-        arc = bytearray(_gzip.compress(raw, compresslevel=int(level), mtime=0))
+        # K3: level 0 is a valid gzip level (store, no compression) — it must
+        # produce XFL 0 and stored bytes, not be coerced to 9. A bool is a
+        # silent truncation (True->1, False->0) and is refused by name.
+        if isinstance(level, bool) or isinstance(level, float) or \
+                not isinstance(level, (int, str)):
+            raise WebError("level must be 0-9 (integer)")
+        try:
+            lv = int(level)
+        except (ValueError, TypeError):
+            raise WebError("level must be 0-9 (integer)")
+        if not 0 <= lv <= 9:
+            raise WebError("level must be 0-9")
+        arc = bytearray(_gzip.compress(raw, compresslevel=lv, mtime=0))
         # RFC 1952 §2.3.1 XFL byte: 4 = fastest, 2 = max compression, 0 other.
         # The stdlib's choice for XFL is an implementation detail that varies
         # between Python versions — set it explicitly so the header is a
         # documented, deterministic contract, not a compiler accident.
-        lv = int(level)
         arc[8] = 4 if lv == 1 else (2 if lv == 9 else 0)
         arc = bytes(arc)
         return {"mode": "compress",
