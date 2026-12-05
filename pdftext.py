@@ -766,6 +766,13 @@ def provenance(pdf_b64):
     mod_t, _ = _read_last(mod)
     created = _pdf_date(cre_t)
     modified = _pdf_date(mod_t)
+    # P8 (7434549612): an impossible CreationDate stays null and names its raw
+    # string plus a flag; a MISSING date gives no raw value and no flag.
+    created_raw = None
+    created_invalid = None
+    if cre_t is not None and created is None:
+        created_raw = cre_t
+        created_invalid = True
     dates_naive = [lbl for lbl, v in (("created", created),
                                       ("modified", modified))
                    if v is not None and _dt_kind(v) == "naive"]
@@ -797,6 +804,9 @@ def provenance(pdf_b64):
            "created_before_modified": before,
            "source_sha256": src_sha,
            "encrypted": encrypted}
+    if created_invalid:
+        out["created_raw"] = created_raw
+        out["created_invalid"] = True
     if encrypted and prod_garbage:
         out["producer_unreadable_encrypted"] = True
     return out

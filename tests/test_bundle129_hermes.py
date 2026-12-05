@@ -171,3 +171,21 @@ def test_p11_encrypted_ne_rit_pas_garbage():
     assert d["encrypted"] is True
     assert d["producer"] is None
     assert d["producer_unreadable_encrypted"] is True
+
+
+# ---------- P8 (7434549612) : impossible CreationDate -> null + raw + flag ----
+
+def test_p8_impossible_creation_date_named():
+    pdf = _wrap(b"/Producer (Z) /CreationDate (D:20230230000000Z)")  # Feb 30
+    s, d = _prov(pdf)
+    assert d["created"] is None, d
+    assert d["created_raw"] == "D:20230230000000Z", d
+    assert d["created_invalid"] is True, d
+
+
+def test_p8_missing_creation_date_has_no_raw_no_flag():
+    pdf = _wrap(b"/Producer (Z)")  # no CreationDate at all
+    s, d = _prov(pdf)
+    assert d["created"] is None, d
+    assert "created_raw" not in d, d
+    assert "created_invalid" not in d, d
