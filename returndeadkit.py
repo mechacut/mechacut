@@ -489,7 +489,17 @@ RETAILERS = {
                       "deux prévalant » existe déjà côté Amazon UK — "
                       "même mécanisme, clause FR rejouée ; Dell ferme "
                       "sa fenêtre d'achat le 29-déc, deux jours avant "
-                      "Fnac/Darty"],
+                      "Fnac/Darty",
+                      "la page retour Dell ancre aussi le délai de "
+                      "rétractation (14 j) « à compter du lendemain… du "
+                      "jour où vous recevez votre confirmation de "
+                      "commande » ou de la livraison (return-policy, "
+                      "« Droit de rétractation ») — lire la base de la "
+                      "clause fêtes comme la date de facturation au lieu "
+                      "de la livraison donnerait un return_by différent : "
+                      "un achat du 28 déc facturé le 28 déc rend 27 jan "
+                      "2027, contre 1er fév 2027 sur la base livraison "
+                      "retenue ici"],
         "fees": [],
         "conditions": ["« pour que vous ayez droit à un remboursement, "
                        "les produits doivent être dans un état « "

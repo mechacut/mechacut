@@ -379,3 +379,13 @@ def test_joke_form_does_not_gild_real_queries():
     assert hits and hits[0]["tool"] == "shop_return_deadline"
     # aucun mot réel n'est devenu aveugle :
     assert routing.route("retour dell 15 janvier") != []
+
+
+def test_dell_invoice_basis_reading_is_named_in_conflicts():
+    # P11 (7434549612): the invoice/order-confirmation basis is a named
+    # conflict; return_by stays on the delivery basis.
+    out = return_deadline("dell", "2026-12-10", country="FR",
+                          delivery_date="2026-12-20")
+    assert out["return_by"] == "2027-01-19"  # unchanged
+    assert any("confirmation de commande" in c and "facturation" in c
+               for c in out["conflicts"]), out["conflicts"]
