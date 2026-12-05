@@ -54,16 +54,26 @@ def _dec(raw, field):
     if isinstance(raw, bool):
         raise BasisPointError(field, "value must be a number, not a boolean")
     if isinstance(raw, (int, float)):
-        return Decimal(str(raw))
-    if isinstance(raw, str):
+        d = Decimal(str(raw))
+    elif isinstance(raw, str):
         s = raw.strip()
         if not s:
             raise BasisPointError(field, "value is empty")
         try:
-            return Decimal(s)
+            d = Decimal(s)
         except InvalidOperation:
             raise BasisPointError(field, "value %r is not a plain number" % raw)
-    raise BasisPointError(field, "value must be a number or numeric string")
+    else:
+        raise BasisPointError(field, "value must be a number or numeric string")
+    # M4: a rate can't be NaN/Infinity, and a 30-significant-digit value would
+    # convert lossily at the 28-digit context. Exact or named 400.
+    if not d.is_finite():
+        raise BasisPointError(field, "value must be a finite number — "
+                              "NaN/Infinity are not a rate")
+    if len(d.as_tuple().digits) > 28:
+        raise BasisPointError(field, "value over 28 significant digits — "
+                              "cannot convert exactly; refused")
+    return d
 
 
 # unit -> facteur qui convertit SA valeur vers des POUR CENT (le pivot).
