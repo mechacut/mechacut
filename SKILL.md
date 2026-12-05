@@ -246,11 +246,12 @@ with the families named; unknown unit: refused with the table named.
 
 ### money_prorate — POST /api/v1/money/prorate  (paid)
 `{"amount", "cycle_start", "cycle_end", "service_start", "service_end",
-"places": 2, "mode": "half_up", "inclusive": true, "clamp": true}` →
+"places": 2, "mode": "half_up", "inclusive": true}` →
 prorated = amount × covered_days / cycle_days. The exact fraction is
-reported before rounding; rounding runs last; the service window clamps
-to the cycle (a December window on a November cycle is 0.00, not a
-negative invoice).
+reported before rounding; rounding runs last. The service window is
+ALWAYS clamped to the cycle (a December window on a November cycle is
+0.00, not a negative invoice); the legacy `clamp` flag is accepted for
+compatibility and ignored — the clamp is unconditional.
 
 ### money_split — POST /api/v1/money/split
 `{"total", "participants": [name | {name, weight?}], "mode":
