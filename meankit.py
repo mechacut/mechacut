@@ -18,11 +18,20 @@ class MeanError(Exception):
 
 
 def _f(x, field):
+    s = str(x).strip().replace(",", ".")
+    # M5: bound the cost BEFORE building the Fraction — 1e999999 has a
+    # million-digit numerator and hangs/500s the exact arithmetic.
     try:
-        return Fraction(str(x).strip().replace(",", "."))
+        d = Decimal(s)
     except Exception:
         raise MeanError("%s must be a plain number (%r is not)"
                         % (field, x), field)
+    if not d.is_finite():
+        raise MeanError("%s must be a finite number" % field, field)
+    if d.adjusted() > 100000 or d.as_tuple().exponent < -100000:
+        raise MeanError("%s magnitude too large to compute exactly"
+                        % field, field)
+    return Fraction(s)
 
 
 def weighted_mean(values, weights):
