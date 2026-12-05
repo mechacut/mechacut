@@ -844,6 +844,12 @@ def ics_generate(events, prodid="-//mechacut.studio//ICS//EN",
             if not m:
                 raise DateError("event %d: bad duration %r" % (i, dur))
             w, d, h, mi, s = (int(g) if g else 0 for g in m.groups())
+            # timedelta() overflows to OverflowError past ~2^63 microseconds;
+            # a schedule duration beyond any real calendar is a 400, not a 500.
+            if w > 8_000_000 or d > 56_000_000 or h > 1_300_000_000 \
+                    or mi > 80_000_000_000 or s > 4_800_000_000_000:
+                raise DateError("event %d: duration %r overflows the "
+                                "calendar scale" % (i, dur))
             dtend = dt + timedelta(weeks=w, days=d, hours=h, minutes=mi,
                                    seconds=s)
         else:
