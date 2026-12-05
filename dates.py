@@ -271,12 +271,21 @@ def _add_calendar(dt, years=0, months=0, weeks=0, days=0,
     naive_wall = dt.replace(year=y, month=mo, day=d)
     delta = timedelta(weeks=weeks, days=days, hours=hours,
                       minutes=minutes, seconds=seconds)
-    if naive_wall.tzinfo is None or naive_wall.tzinfo == timezone.utc:
-        return naive_wall + delta
-    # wall-clock add for zoned datetimes: shift naive, re-attach, re-normalize
-    wall = naive_wall.replace(tzinfo=None) + delta
-    zi = naive_wall.tzinfo
-    return wall.replace(tzinfo=zi)
+    try:
+        if naive_wall.tzinfo is None or naive_wall.tzinfo == timezone.utc:
+            return naive_wall + delta
+        # wall-clock add for zoned datetimes: shift naive, re-attach,
+        # re-normalize
+        wall = naive_wall.replace(tzinfo=None) + delta
+        zi = naive_wall.tzinfo
+        return wall.replace(tzinfo=zi)
+    except (OverflowError, ValueError):
+        # R3-2: a huge duration (e.g. 5,270,400,000 min ≈ 10 000 years)
+        # overflows the proleptic Gregorian scale -> named 400, never a 500.
+        raise DateError(
+            "duration %r lands beyond the calendar scale (year 9999) — "
+            "refused by name, not a 500" % (
+                (weeks, days, hours, minutes, seconds),))
 
 
 def _duration_iso(td):
