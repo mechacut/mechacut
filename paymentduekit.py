@@ -655,6 +655,11 @@ def payment_due(invoice_date, terms, jurisdiction=None,
                           "statutory_roll": key != "fr",
                           "shift_days": shifts,
                           "law": ROLL_LAW[key]}
+                if j == "gb" and ld.weekday() == 5:
+                    # D9 (7437288879): BFDA 1971 is silent on a legal_due
+                    # landing Saturday (BEA 1882 s.92 = bills of exchange
+                    # only) — say so, never invent a substitute.
+                    per[j]["saturday_compellable_fixed_by_source"] = False
         except DueError as e:
             per[j] = {"refused": e.message, "expected": e.expected}
     present = [date.fromisoformat(v["legal_due"]) for v in per.values()
@@ -717,6 +722,11 @@ def payment_due(invoice_date, terms, jurisdiction=None,
                               "legal_due": applied["legal_due"],
                               "roll_rule": applied["roll_rule"],
                               "shift_days": applied["shift_days"]}
+            # D9 (7437288879): the rolled GB legal_due can land Saturday —
+            # BFDA 1971 is silent there, say so.
+            if jurisdiction == "gb" and applied.get(
+                    "saturday_compellable_fixed_by_source") is False:
+                out["applied"]["saturday_compellable_fixed_by_source"] = False
         if jurisdiction == "fr":
             span = (primary - iss).days
             over = span > FR_NET_CAP_DAYS and p["kind"] in (

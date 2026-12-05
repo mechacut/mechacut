@@ -105,3 +105,25 @@ def test_recipe_invoice_due_format_is_consistent(days):
     due = r.json()["due"]
     # R3-6: an ISO datetime (midnight) for non-negative days.
     assert "T00:00:00" in due
+
+
+# ------------------------------------------------------------------ D9
+def test_d9_gb_saturday_legal_due_not_fixed_by_source():
+    # 7437288879: New Year's Day Fri 2027-01-01 rolls to Sat 2027-01-02;
+    # BFDA 1971 is silent on Saturday (BEA 1882 s.92 = bills of exchange) ->
+    # say so, no invented substitute, no note.
+    r = client.post("/api/v1/invoice/payment-due",
+                    json={"invoice_date": "2026-12-02", "terms": "net 30",
+                          "jurisdiction": "gb"})
+    assert r.status_code == 200, r.json()
+    b = r.json()
+    assert b["applied"]["legal_due"] == "2027-01-02", b
+    assert b["applied"]["saturday_compellable_fixed_by_source"] is False, b
+    # recipe fuse carries the same field
+    r2 = client.post("/api/v1/recipe/invoice-due",
+                     json={"line_items": [{"desc": "x", "qty": 2,
+                                           "unit_price": "10.50"}],
+                           "vat_percent": "20", "invoice_date": "2026-12-02",
+                           "terms": "net 30", "jurisdiction": "GB"})
+    assert r2.json()["due"]["saturday_compellable_fixed_by_source"] is False, \
+        r2.json()

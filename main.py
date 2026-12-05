@@ -7609,6 +7609,11 @@ def run_recipe_invoice_due(args: dict):
     elif per.get("statutory_roll"):
         fused["legal_due"] = per.get("legal_due")
         fused["shift_days"] = per.get("shift_days")
+        # D9 (7437288879): a GB legal_due landing Saturday is not fixed by any
+        # source (BFDA 1971 silent, BEA 1882 s.92 = bills of exchange) — say
+        # so, do not invent a substitute.
+        if per.get("saturday_compellable_fixed_by_source") is False:
+            fused["saturday_compellable_fixed_by_source"] = False
         if jur == "de":
             fused["note"] = _ROLL_NOTE.get("de")
     else:
