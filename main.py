@@ -418,7 +418,10 @@ def _pick_lang(request: Request) -> str:
 
 RATE_LIMIT = 30  # requests per minute per IP
 MAX_BODY_BYTES = 5 * 1024 * 1024  # request bodies above this are refused (413)
-REQUEST_TIMEOUT_S = 15  # a hung transform (catastrophic regex) is cut, never an infinite hang
+REQUEST_TIMEOUT_S = 15  # the async response is bounded; NOTE: a SYNC handler
+# mid-regex holds the GIL, so this timeout cuts the RESPONSE, not the thread.
+# The real defense against catastrophic regexes is the syntactic ReDoS guard
+# in the regex tools, not this clock.
 HITS: Dict[str, deque] = {}
 
 # --- public misses ledger (anonymized, in-memory, nothing persisted) ---
