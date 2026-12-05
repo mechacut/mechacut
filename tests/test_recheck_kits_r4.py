@@ -1,0 +1,88 @@
+# -*- coding: utf-8 -*-
+"""Round 4 Lot 4 — regressions K3/K5/K10/N9 + regex pin, oracle-backed.
+
+Goldens traced from Rail 7429814283 (each is a named 400, never a 500, and
+the failure names the right field).
+"""
+import base64 as _b64
+
+import contexttaxkit
+import pytest
+from fastapi.testclient import TestClient
+
+import main
+
+client = TestClient(main.app)
+
+
+def _gz(payload_b64, **kw):
+    return client.post("/api/v1/gzip/roundtrip",
+                       json={"payload_b64": payload_b64, **kw})
+
+
+PAYLOAD = _b64.b64encode(b"mechacut" * 40).decode()
+
+
+@pytest.mark.parametrize("bad", [True, False, 1.0, "9"])
+def test_k3_http_refuses_nonint_level(bad):
+    # K3: the HTTP route must refuse true/false/1.0 (and the string form)
+    # the kit already refused them — the wire must not coerce them back.
+    r = _gz(PAYLOAD, level=bad)
+    assert r.status_code == 400
+    assert r.json()["error"] == "invalid_input"
+
+
+def test_k3_http_accepts_int_levels():
+    # 0 (store) and 9 are valid levels, still working after StrictInt.
+    assert _gz(PAYLOAD, level=0).status_code == 200
+    assert _gz(PAYLOAD, level=9).status_code == 200
+
+
+TOOL = [{"name": "t", "description": "desc"}]
+
+
+def test_k10_contexttax_turns_huge_is_named_400():
+    r = client.post("/api/v1/agent/context-tax",
+                    json={"tools": TOOL, "turns": 10 ** 30 + 1,
+                          "input_per_mtok": "2"})
+    assert r.status_code == 400
+    e = r.json()["errors"][0]
+    assert e["field"] == "turns"
+    assert "1000000" in e["message"]
+
+
+def test_k10_costdiff_turns_huge_is_named_400():
+    r = client.post("/api/v1/agent/cost-diff",
+                    json={"tools_before": TOOL, "tools_after": TOOL,
+                          "turns": 10 ** 30 + 1, "input_per_mtok": "2"})
+    assert r.status_code == 400
+    e = r.json()["errors"][0]
+    assert e["field"] == "turns"
+    assert "1000000" in e["message"]
+
+
+def test_k10_normal_turns_still_exact():
+    c = contexttaxkit.context_tax(TOOL, turns=3, input_per_mtok="2")
+    assert c["per_turn"]["tokens_charged"] == c["token_estimate"] * 3
+
+
+def test_n9_v7_at_error_names_at():
+    r = client.post("/api/v1/id/uuid", json={"op": "v7", "at": -1})
+    assert r.status_code == 400
+    e = r.json()["errors"][0]
+    assert e["field"] == "at"
+
+
+def test_n9_non_at_error_still_names_op():
+    # non-'at' id_uuid errors keep the blanket 'op' (unchanged behaviour).
+    r = client.post("/api/v1/id/uuid",
+                    json={"op": "v5", "name": "x", "namespace": "bogus"})
+    assert r.status_code == 400
+    assert r.json()["errors"][0]["field"] == "op"
+
+
+def test_regex_declared_in_requirements():
+    # determinism: the regex package is a first-class dependency, not a
+    # tiktoken transitive.
+    with open("requirements.txt", encoding="utf-8") as f:
+        assert any(line.startswith("regex") for line in f)
