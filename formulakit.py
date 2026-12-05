@@ -193,7 +193,13 @@ def _add_year(d):
 
 def _f_naegle(args):
     lmp = _need(args, ["lmp"])[0]
-    d0 = date.fromisoformat(lmp)
+    # C7: an invalid or out-of-range LMP must be a named 400, not a raw
+    # ValueError -> 500 (date.fromisoformat raises on 2023-02-30, 0000, 9999+).
+    try:
+        d0 = date.fromisoformat(lmp)
+    except ValueError:
+        raise KeyError("lmp must be a real YYYY-MM-DD calendar date, got %r"
+                       % lmp)
     via280 = d0 + timedelta(days=280)
     # Naegele's published order is +7 days THEN -3 months THEN +1 year.
     # Reordering the steps, or reading "+1 year" as "+365/366 days"
