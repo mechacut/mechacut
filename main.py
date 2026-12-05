@@ -4128,7 +4128,9 @@ class WebCacheRequest(BaseModel):
 class GzipRequest(BaseModel):
     payload_b64: Optional[str] = None
     mode: str = "compress"
-    level: int = 9
+    # K3: StrictInt keeps the HTTP route from coercing `true`->1, `false`->0
+    # or 1.0->1 before the kit sees them (MCP/pipeline already refuse them).
+    level: StrictInt = 9
 
 
 def run_web_cache(args: dict):
@@ -4823,7 +4825,11 @@ def run_id_uuid(args: dict):
         out = identity.id_uuid(req.op, req.name, req.namespace, req.seed,
                                req.at)
     except identity.IdentityError as e:
-        return None, bad_request([{"field": "op", "message": str(e)}])
+        # N9: name the argument that failed ('at' for a v7 'at' error),
+        # not a blanket 'op'.
+        return None, bad_request(
+            [{"field": getattr(e, "field", None) or "op",
+              "message": str(e)}])
     out["sha256"] = _sha_text(out["uuid"])
     return out, None
 
