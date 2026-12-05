@@ -655,10 +655,11 @@ def payment_due(invoice_date, terms, jurisdiction=None,
                           "statutory_roll": key != "fr",
                           "shift_days": shifts,
                           "law": ROLL_LAW[key]}
-                if j == "gb" and ld.weekday() == 5:
+                if j == "gb" and ld.weekday() == 5 and shifts > 0:
                     # D9 (7437288879): BFDA 1971 is silent on a legal_due
                     # landing Saturday (BEA 1882 s.92 = bills of exchange
-                    # only) — say so, never invent a substitute.
+                    # only) — say so ONLY when the date was actually rolled
+                    # (shift_days > 0). Do not emit when shift_days is 0.
                     per[j]["saturday_compellable_fixed_by_source"] = False
         except DueError as e:
             per[j] = {"refused": e.message, "expected": e.expected}
