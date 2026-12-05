@@ -140,6 +140,19 @@ GB_BANK_HOLIDAYS = {
 
 JURISDICTIONS = ("de", "fr", "gb")
 
+# R3-1: the GB note shows ONLY when the roll lands on a SATURDAY (the case
+# Vince 2026-12-05 decided) — not on every GB row, not on rows that don't
+# roll, not on true bank-holiday rolls (Easter Monday, Boxing Day substitute
+# land on a Tuesday). Saturday counts as a payable day per BFDA 1971 s.1(4),
+# so a common-law holiday (Christmas/Good Friday) that falls on Saturday
+# stops the roll there.
+GB_SATURDAY_NOTE = (
+    "bank holiday rolls forward per BFDA 1971 s.1(4) by interpretation — "
+    "Christmas Day and Good Friday are common-law holidays in England & "
+    "Wales (gov.uk lists them), not bank holidays; Saturday counts as a "
+    "payable day, so the roll stops there"
+)
+
 CLAUSES = ("next_workday", "next_ouvrable", "previous_workday")
 
 # L. 441-10 (lu, economie.gouv.fr) : 60 jours nets OU 45 jours fin de
@@ -659,6 +672,11 @@ def payment_due(invoice_date, terms, jurisdiction=None,
                           "legal_due": applied["legal_due"],
                           "roll_rule": applied["roll_rule"],
                           "shift_days": applied["shift_days"]}
+        if jurisdiction == "gb" and applied["shift_days"] > 0:
+            # R3-1: name the Saturday stop ONLY when the roll actually
+            # landed on a Saturday (shift>0 and the resulting day is a 5).
+            if date.fromisoformat(applied["legal_due"]).weekday() == 5:
+                out["applied"]["note"] = GB_SATURDAY_NOTE
         if jurisdiction == "fr":
             span = (primary - iss).days
             over = span > FR_NET_CAP_DAYS and p["kind"] in (

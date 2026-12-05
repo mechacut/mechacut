@@ -50,7 +50,9 @@ def test_recipe_invoice_negative_due_days_shifts_backward():
         "line_items": [{"desc": "x", "qty": 1, "unit_price": "10"}],
         "date": "2026-06-15", "due_days": -5})
     assert r.status_code == 200
-    assert r.json()["due"] == "2026-06-10"        # never clamped to 2026-06-15
+    # R3-6: due is an ISO datetime (midnight) for negative days too, the same
+    # shape as due_days >= 0 — never a bare date, never clamped to 2026-06-15.
+    assert r.json()["due"] == "2026-06-10T00:00:00"
 
 
 # --------------------------------------------------------------- 4. payment run
@@ -314,14 +316,28 @@ def test_gb_xmas_legal_due_is_dec_26_not_27():
 
 
 def test_gb_good_friday_legal_due_is_apr_04_not_apr_07():
-    # Vince decision 7428090049: 2026-03-04 + 30d = 2026-04-03 (Good Friday,
-    # a bank holiday). The same rule as Christmas — roll to the next day that
-    # is not a bank holiday; Saturday 2026-04-04 is not, so it stops there.
+    # Vince decision 7428090049: 2026-03-04 + 30d = 2026-04-03. Good Friday
+    # is a COMMON-LAW holiday in England & Wales (gov.uk lists it), NOT a
+    # bank holiday under BFDA 1971 s.1(2) — but the roll to the next
+    # compellable day (BFDA 1971 s.1(4), read verbatim) stops on Saturday
+    # 2026-04-04 because Saturday counts as a payable day. The Saturday-stop
+    # note must name it, and only here (not on a Monday bank holiday).
     r = client.post("/api/v1/invoice/payment-due", json={
         "invoice_date": "2026-03-04", "terms": "net 30", "jurisdiction": "gb"})
     b = r.json()
     assert b["jurisdictions"]["gb"]["legal_due"] == "2026-04-04"
     assert b["settlement_target2"]["interest_runs_from"] == "2026-04-04"
+    assert "Saturday counts as a payable day" in b["applied"]["note"]
+
+
+def test_gb_saturday_note_absent_on_monday_bank_holiday():
+    # R3-1: Easter Monday 2026-04-06 (a TRUE bank holiday) rolls to Tuesday
+    # 2026-04-07 — the Saturday-stop note must NOT appear there.
+    r = client.post("/api/v1/invoice/payment-due", json={
+        "invoice_date": "2026-04-06", "terms": "net 0", "jurisdiction": "gb"})
+    b = r.json()
+    assert b["applied"]["legal_due"] == "2026-04-07"
+    assert "note" not in b["applied"]
 
 
 def test_delivery_strict_coercion_rejects_bool_and_truthy_strings():

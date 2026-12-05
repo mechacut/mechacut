@@ -829,15 +829,20 @@ async def hardening(request: Request, call_next):
         # over-limit upload is a 413, not a downstream 400/500.
         if await _read_body_capped(request) is None:
             return _payload_too_large()
+    _start = time.monotonic()
     try:
         response = await asyncio.wait_for(call_next(request),
                                           timeout=REQUEST_TIMEOUT_S)
     except asyncio.TimeoutError:
+        # R3-3: report what ACTUALLY happened — the elapsed time is measured,
+        # so a SYNC handler that held the GIL past the budget shows its real
+        # elapsed instead of pretending the cut happened exactly at 15s.
         return JSONResponse(
             status_code=504,
             content={"error": "timeout",
                      "path": request.url.path,
-                     "message": "request exceeded %ss" % REQUEST_TIMEOUT_S})
+                     "message": "request exceeded %ss" % REQUEST_TIMEOUT_S,
+                     "elapsed_s": round(time.monotonic() - _start, 3)})
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
@@ -7448,8 +7453,10 @@ def run_recipe_invoice(args: dict):
             if due_days < 0:
                 # date_calc's add grammar is non-negative; a negative
                 # term shifts the due date BACKWARD, never clamped to 0.
-                from datetime import date as _date, timedelta as _td
-                base = _date.fromisoformat(str(args["date"])[:10])
+                # R3-6: render the same shape as the non-negative branch
+                # (a midnight datetime -> "...T00:00:00"), not a bare date.
+                from datetime import datetime as _dt, timedelta as _td
+                base = _dt.fromisoformat(str(args["date"])[:10])
                 due = (base + _td(days=due_days)).isoformat()
             else:
                 calc = dates.date_calc(
@@ -7549,14 +7556,26 @@ class RecipeInvoiceDueRequest(BaseModel):
 # le meme vocabulaire que ROLL_LAW (paymentduekit) : la note porte la
 # REGLE (le report existe par statute), pas le fait qu'un report ait eu
 # lieu ici — une ligne FR (aucun report statutaire) rend calendar_due.
+# GB est traité à part (_roll_note_for_recipe) : la note samedi n'apparaît
+# QUE sur un atterrissage SAMEDI, jamais sur une ligne sans roll ni sur un
+# vrai bank holiday roulé au mardi (Easter Monday, Boxing Day substitute).
 _ROLL_NOTE = {
     "de": "weekend rolls forward per BGB 193",
-    "gb": "bank holiday rolls forward per BFDA 1971 s.1(4) by "
-          "interpretation — Christmas Day and Good Friday are common-law "
-          "holidays in England & Wales (gov.uk lists them), not bank "
-          "holidays; Saturday counts as a payable day, so the roll stops "
-          "there",
 }
+
+
+def _roll_note_for_recipe(jur, per):
+    """Note de roll pour la recette, ou None (= calendar_due, pas de note)."""
+    if jur != "gb":
+        return _ROLL_NOTE.get(jur, "weekend rolls forward per statute")
+    shift = per.get("shift_days", 0)
+    if shift <= 0:
+        return None
+    from datetime import date as _date
+    ld = per.get("legal_due")
+    if ld and _date.fromisoformat(ld).weekday() == 5:
+        return paymentduekit.GB_SATURDAY_NOTE
+    return None
 
 
 def run_recipe_invoice_due(args: dict):
@@ -7595,9 +7614,10 @@ def run_recipe_invoice_due(args: dict):
     # substitution de la date calculee par la brique.
     fused["legal_due"] = per.get("legal_due")
     if per.get("statutory_roll"):
-        fused["note"] = _ROLL_NOTE.get(
-           jur, "weekend rolls forward per statute")
+        note = _roll_note_for_recipe(jur, per)
         fused["shift_days"] = per.get("shift_days")
+        if note is not None:
+            fused["note"] = note
     else:
         fused["calendar_due"] = per.get("legal_due")
 
@@ -9748,6 +9768,10 @@ def _recipe_data_trio(req):
     if err:
         return None, err
     rows = out["rows"]
+    # R3-5: the clean-table step names invalid dates it kept as-is
+    # (dates_invalid_kept) — carry that flag into the trio response so the
+    # cell-kept-as-typed fact is not silently dropped.
+    fix_notes = out.get("fix_notes", [])
     out, err = run_json_repair({"text": req.json_text})
     if err:
         return None, err
@@ -9764,6 +9788,7 @@ def _recipe_data_trio(req):
     body = {"recipe": "data-trio",
             "steps": ["csv/fix", "csv/types", "list/dedupe",
                       "json/repair", "list/dedupe", "format/convert"],
+            "fix_notes": fix_notes,
             "output": out["output"]}
     body["sha256"] = canon(body)
     return body, None
