@@ -1561,11 +1561,20 @@ def _canon(obj):
                    ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
+# R3-4: the two NAMED manifest byte bounds — a hard ceiling and the fold
+# margin under it. A single spread number (previously a bare > 8800) is
+# not a documented contract; these named bounds are.
+MANIFEST_BYTE_CEILING = 10240   # hard portability ceiling (10 KiB)
+MANIFEST_FOLD_BUDGET = 8800     # fold-to-dense margin (stays under ceiling)
+
+
 def manifest_text(version):
-    """One line per tool, sections per pack. The 8.8 KB fold-budget is a
-    portability CONTRACT for weak models (test-pinned): dense prose while
-    it fits, dense table when it does not — names+paths+tiers always,
-    purposes on demand via /route and /tools/<name>.json."""
+    """One line per tool, sections per pack. The manifest has two NAMED
+    byte bounds (R3-4): MANIFEST_BYTE_CEILING = 10240 (the hard portability
+    ceiling a weak-model client can ingest) and MANIFEST_FOLD_BUDGET = 8800
+    (the margin at which the render folds to dense prose so the ceiling is
+    never approached). Dense prose while it fits, dense table when it does
+    not — names+paths+tiers always, purposes via /route and /tools."""
     head = [
         # b104 elagage MESURE (consigne b103 « elague des l'annonce ») :
         # la ligne de TITRE et la ligne TIERS sont FUSIONNEES en une
@@ -1776,7 +1785,7 @@ def manifest_text(version):
                            else "%s %s %s" % (name, path, t)))
         return "\n".join(ls) + "\n"
     body = render(True, None)
-    if len(body.encode()) > 8800:
+    if len(body.encode()) > MANIFEST_FOLD_BUDGET:
         # b106 elagage MESURE (consigne b105 « le manifest a encore
         # 3 octets — la prochaine fusion de tete est a prevoir ») :
         # la ligne NOTE du dense-fold est FUSIONNEE dans la tete —
