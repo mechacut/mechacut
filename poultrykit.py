@@ -183,13 +183,14 @@ def run_poultry(args):
     f_lo, f_hi, f_b = _bracket(FRIDGE_DAYS, lb, "days")
     c_lo, c_hi, c_b = _bracket(COLD_WATER_HOURS, lb, "hours")
     if mode == "thaw" and stuffed:
-        # Thawing time does not depend on stuffing (same FSIS table farcie ou
-        # non). A stuffed <6 lb bird has no COOK_STUFFED row either, so the
-        # old code leaked a misleading "aucun créneau (hours)" here.
+        # K4: USDA FSIS — a frozen pre-stuffed bird must NOT be thawed; it
+        # must be cooked from frozen. "Stuffing has no effect" was wrong (and
+        # unsafe) — the thaw mode is refused with the real rule.
         raise PoultryError("stuffed",
-                           "sans effet sur la décongélation — la table de "
-                           "thaw est la même farcie ou non (FSIS)",
-                           "drop stuffed for thaw, or use mode cook|plan")
+                           "a frozen pre-stuffed bird must not be thawed — "
+                           "thawing is unsafe; cook it from frozen (USDA "
+                           "FSIS)",
+                           "use mode cook to cook a stuffed bird from frozen")
     table = COOK_STUFFED if stuffed else COOK_UNSTUFFED
     t_lo, t_hi, t_b = _bracket(table, lb, "hours")
 
