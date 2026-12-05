@@ -163,7 +163,16 @@ def euro_legacy_convert(amount, frm):
             "outside the euro area were never fixed and are not "
             "invented here)" % (code or frm,), "from")
     rate, eff = EUR_LEGACY[code]
-    raw = str(amount).replace(",", ".")
+    raw = str(amount).strip()
+    # "plain decimal number" means exactly that: optional sign, digits, one
+    # decimal point, optional exponent. A locale comma ("1,5") or an
+    # underscore separator ("1_000") are NOT plain — refused by name, and
+    # never fed to Decimal/Fraction (Fraction("1_000") would raise a raw
+    # ValueError -> 500).
+    if not re.fullmatch(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?", raw):
+        raise ArchError("amount must be a plain decimal number — no locale "
+                        "comma, no thousands separator (got %r)" % raw,
+                        "amount")
     try:
         amt = Decimal(raw)
     except InvalidOperation:
