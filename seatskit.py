@@ -87,6 +87,14 @@ def allocate(method, seats, votes, threshold=None):
             raise SeatError("every list is under the threshold — no seat "
                             "can be allocated to nobody", "threshold")
 
+    # M6: zero total votes must refuse for EVERY method — d'Hondt and
+    # Sainte-Laguë used to hand seats to zero-vote lists (200).
+    if sum(kept.values()) == 0:
+        raise SeatError(
+            "total vote is zero — no list has any votes, so a seat "
+            "cannot be allocated to nobody (refuse, never divide by a "
+            "zero quota)", "votes")
+
     out, trace, tie = {k: 0 for k in v}, [], None
     if m in ("dhondt", "sainte_lague"):
         step = 1 if m == "dhondt" else 2
