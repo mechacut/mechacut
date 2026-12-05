@@ -142,3 +142,58 @@ def test_r4_money_split_exact_remainder_ties_break_by_position():
                                          {"name": "c", "weight": 7}]})
     assert code == 200, body
     assert [s["share"] for s in body["shares"]] == ["0.07", "0.47", "0.46"], body
+
+
+# ------------------------------------------------------- round-2 Lot 2 remaining
+def test_seats_cap_at_1000():
+    code, body = _post("/api/v1/vote/seats",
+                       {"method": "dhondt", "seats": 20000,
+                        "votes": {"A": 100, "B": 80, "C": 20}})
+    assert code == 400, body          # named cap, never a 20k-row trace
+    assert "seats" in body["errors"][0]["field"]
+    code, body = _post("/api/v1/vote/seats",
+                       {"method": "dhondt", "seats": 1000,
+                        "votes": {"A": 100, "B": 80, "C": 20}})
+    assert code == 200 and body["total_seats"] == 1000
+
+
+def test_money_aging_51_digit_amount_is_exact():
+    big = "123456789012345678901234567890123456789012345678901"
+    code, body = _post("/api/v1/money/aging",
+                       {"invoices": [{"due": "2024-01-01", "amount": big}],
+                        "as_of": "2024-02-15"})
+    assert code == 200, body
+    # open_total carries the same integer at two places, not a 500
+    assert body["open_total"] == big + ".00", body
+
+
+def test_rounded_figure_negative_base_four_corners():
+    # claim -200 over base [-35,-25] and [15,25]: the image of the ratio is
+    # [-200, -1000/7] (four corners, exact) -> consistent at the corner.
+    code, body = _post("/api/v1/num/rounded-consistency",
+                       {"claim": "-200", "op": "percent_change",
+                        "inputs": [{"value": "-30", "step": "10"},
+                                   {"value": "20", "step": "10"}]})
+    assert code == 200, body
+    assert body["interval"] == ["-200", "-1000/7"], body
+    assert body["verdict"] == "consistent", body
+
+
+def test_intent_reflect_percent_requires_direction():
+    code, body = _post("/api/v1/intent/reflect",
+                       {"formula": "percent_up_down",
+                        "args": {"base": "80", "percent": "25"}})
+    assert code == 400, body             # never the silent 'up' reading
+    code, body = _post("/api/v1/intent/reflect",
+                       {"formula": "percent_up_down",
+                        "args": {"base": "80", "percent": "25",
+                                 "direction": "up"}})
+    assert code == 200 and body["result"] == "100.00"
+
+
+def test_intent_reflect_naegle_leap_is_name_not_verified():
+    code, body = _post("/api/v1/intent/reflect",
+                       {"formula": "naegle_due_date",
+                        "args": {"lmp": "2024-02-29"}})
+    assert code == 200, body
+    assert body["alternative_result"] == "2024-12-07", body
