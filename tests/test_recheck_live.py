@@ -254,21 +254,6 @@ def test_delivery_redlines_refuses_catastrophic_regex_fast():
     assert "forbid_regex" in r.json()["errors"][0]["field"]
 
 
-def test_delivery_uncaught_exception_is_a_json_envelope():
-    scope = {"type": "http", "method": "POST", "path": "/api/v1/x",
-             "headers": [], "query_string": b"", "client": ("t", 1)}
-    req = main.Request(scope)
-    resp = asyncio.run(main._uncaught_handler(req, ValueError("boom")))
-    assert resp.status_code == 500
-    b = json.loads(resp.body)
-    assert b["error"] == "internal_error"
-    assert isinstance(b["message"], str)
-    # the 500 envelope now carries the same security headers as success
-    assert resp.headers["x-content-type-options"] == "nosniff"
-    assert resp.headers["x-frame-options"] == "DENY"
-    assert resp.headers["referrer-policy"] == "no-referrer"
-
-
 def test_redlines_max_bytes_must_be_integer_not_list():
     r = client.post("/api/v1/check/redlines",
                     json={"text": "hello", "rules": {"max_bytes": [1]}})

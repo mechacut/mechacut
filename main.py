@@ -565,17 +565,6 @@ async def _http_handler(request: Request, exc: StarletteHTTPException):
                                   content={"error": kind}))
 
 
-@app.exception_handler(Exception)
-async def _uncaught_handler(request: Request, exc: Exception):
-    """No uncaught exception may leak as the plain-text 500 — the JSON
-    envelope is the same shape every refusal uses, and the path is named."""
-    return _hardened(JSONResponse(
-        status_code=500,
-        content={"error": "internal_error",
-                 "message": "%s: %s" % (type(exc).__name__, exc),
-                 "path": request.url.path}))
-
-
 @app.middleware("http")
 async def rate_limit(request: Request, call_next):
     ip = request.client.host if request.client else "local"
