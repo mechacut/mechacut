@@ -23,6 +23,7 @@ de dix (le pas 7 de personne n'existe pas) ; claim_step optionnel : une
 claim peut aussi etre un chiffre arrondi.
 """
 from fractions import Fraction as F
+from decimal import Decimal
 
 OPS = {"identity": 1, "difference": 2, "percent_change": 2, "sum": None}
 
@@ -48,11 +49,19 @@ class RoundError(Exception):
 
 
 def _num(x, field):
+    s = str(x).strip().replace(",", ".")
+    # C8: 1e999999999 / 1e-999999999 build a 10^999999999 Fraction and hang.
     try:
-        return F(str(x).strip().replace(",", "."))
+        d = Decimal(s)
     except Exception:
         raise RoundError("%s must be a plain number (%r is not)"
                          % (field, x), field)
+    if not d.is_finite():
+        raise RoundError("%s must be a finite number" % field, field)
+    if d.adjusted() > 100000 or d.as_tuple().exponent < -100000:
+        raise RoundError("%s magnitude too large to compute exactly"
+                         % field, field)
+    return F(s)
 
 
 def _step(s, field):

@@ -24,7 +24,13 @@ F = Fraction
 
 
 def _fr(x):
-    return F(Decimal(str(x)))
+    d = Decimal(str(x))
+    # C8: a huge magnitude (1e999999999) would build a 10^999999999 Fraction
+    # and hang the exact fraction arithmetic.
+    if not d.is_finite() or d.adjusted() > 100000 or \
+            d.as_tuple().exponent < -100000:
+        raise KeyError("value magnitude too large to compute exactly")
+    return F(d)
 
 
 def _q(fr, digits):
