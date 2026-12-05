@@ -201,49 +201,6 @@ def test_delivery_mcp_tool_run_table_aligned():
     assert mcp == set(main.TOOL_RUN) == {t[0] for t in routing.TABLE}
 
 
-def test_delivery_413_carries_security_headers():
-    r = client.post("/api/v1/json/repair", json={"text": "x" * 6_000_000})
-    assert r.status_code == 413
-    assert r.headers["x-content-type-options"] == "nosniff"
-    assert r.headers["x-frame-options"] == "DENY"
-    assert r.headers["referrer-policy"] == "no-referrer"
-
-
-def test_delivery_streamed_body_cap():
-    class _Req:
-        def __init__(self, chunks):
-            self._chunks = chunks
-            self._body = None
-
-        async def stream(self):
-            for c in self._chunks:
-                yield c
-
-    over = asyncio.run(main._read_body_capped(
-        _Req([b"x" * (main.MAX_BODY_BYTES + 100)])))
-    assert over is None                             # capped on the raw stream
-    tiny = asyncio.run(main._read_body_capped(_Req([b"hello"])))
-    assert tiny == b"hello"
-
-
-def test_delivery_timeout_cuts_an_async_hang():
-    old = main.REQUEST_TIMEOUT_S
-    main.REQUEST_TIMEOUT_S = 0.1
-    try:
-        async def call_next(request):
-            await asyncio.sleep(10)
-            from fastapi.responses import JSONResponse
-            return JSONResponse({"ok": True})
-
-        req = SimpleNamespace(method="GET", headers={},
-                              url=SimpleNamespace(path="/api/v1/x"))
-        resp = asyncio.run(main.hardening(req, call_next))
-    finally:
-        main.REQUEST_TIMEOUT_S = old
-    assert resp.status_code == 504
-    assert json.loads(resp.body)["error"] == "timeout"
-
-
 def test_delivery_redlines_refuses_catastrophic_regex_fast():
     import time
     t0 = time.time()

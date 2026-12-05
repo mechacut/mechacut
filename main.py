@@ -418,8 +418,6 @@ def _pick_lang(request: Request) -> str:
 
 RATE_LIMIT = 30  # requests per minute per IP
 MAX_BODY_BYTES = 5 * 1024 * 1024  # request bodies above this are refused (413)
-REQUEST_TIMEOUT_S = 15  # the async response is bounded; NOTE: a SYNC handler
-# mid-regex holds the GIL, so this timeout cuts the RESPONSE, not the thread.
 # The real defense against catastrophic regexes is the syntactic ReDoS guard
 # in the regex tools, not this clock.
 HITS: Dict[str, deque] = {}
@@ -766,46 +764,6 @@ async def browser_door(request: Request, call_next):
     return response
 
 
-def _payload_too_large():
-    """The 413 is built once: it carries the security headers too, so an
-    oversized upload is refused with the same hardening as a 200."""
-    resp = JSONResponse(
-        status_code=413,
-        content={"error": "payload_too_large",
-                 "field": "request body",
-                 "message": f"body over {MAX_BODY_BYTES} bytes",
-                 "expected": (f"Content-Length or streamed body <= "
-                              f"{MAX_BODY_BYTES}"),
-                 "repair": f"b64 payloads: source file max "
-                           f"{(MAX_BODY_BYTES - 32) * 3 // 4} bytes "
-                           "(base64 expands 4/3); batch: <=100 "
-                           "payloads; tier caps may bind earlier "
-                           "(free <=32 KB) — /tools/<name>.json "
-                           "states each."},
-    )
-    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
-    resp.headers.setdefault("X-Frame-Options", "DENY")
-    resp.headers.setdefault("Referrer-Policy", "no-referrer")
-    return resp
-
-
-async def _read_body_capped(request: Request):
-    """Stream the body once, under MAX_BODY_BYTES, and cache it for the
-    route parser. Returns the body, or None when it crosses the cap —
-    so a chunked upload (no Content-Length) is refused the same way."""
-    if getattr(request, "_body", None) is not None:
-        return request._body
-    chunks, size = [], 0
-    async for chunk in request.stream():
-        size += len(chunk)
-        if size > MAX_BODY_BYTES:
-            return None
-        chunks.append(chunk)
-    body = b"".join(chunks)
-    request._body = body
-    return body
-
-
 @app.middleware("http")
 async def hardening(request: Request, call_next):
     """Outermost: oversized bodies never reach payment or route code, and
@@ -813,25 +771,20 @@ async def hardening(request: Request, call_next):
     if request.method in ("POST", "PUT", "PATCH"):
         cl = request.headers.get("content-length", "")
         if cl.isdigit() and int(cl) > MAX_BODY_BYTES:
-            return _payload_too_large()
-        # chunked or absent Content-Length: cap the streamed body so an
-        # over-limit upload is a 413, not a downstream 400/500.
-        if await _read_body_capped(request) is None:
-            return _payload_too_large()
-    _start = time.monotonic()
-    try:
-        response = await asyncio.wait_for(call_next(request),
-                                          timeout=REQUEST_TIMEOUT_S)
-    except asyncio.TimeoutError:
-        # R3-3: report what ACTUALLY happened — the elapsed time is measured,
-        # so a SYNC handler that held the GIL past the budget shows its real
-        # elapsed instead of pretending the cut happened exactly at 15s.
-        return JSONResponse(
-            status_code=504,
-            content={"error": "timeout",
-                     "path": request.url.path,
-                     "message": "request exceeded %ss" % REQUEST_TIMEOUT_S,
-                     "elapsed_s": round(time.monotonic() - _start, 3)})
+            return JSONResponse(
+                status_code=413,
+                content={"error": "payload_too_large",
+                         "field": "request body (Content-Length)",
+                         "message": f"body over {MAX_BODY_BYTES} bytes",
+                         "expected": f"Content-Length <= {MAX_BODY_BYTES}",
+                         "repair": f"b64 payloads: source file max "
+                                   f"{(MAX_BODY_BYTES - 32) * 3 // 4} bytes "
+                                   "(base64 expands 4/3); batch: <=100 "
+                                   "payloads; tier caps may bind earlier "
+                                   "(free <=32 KB) — /tools/<name>.json "
+                                   "states each."},
+            )
+    response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "no-referrer")

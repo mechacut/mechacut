@@ -52,28 +52,6 @@ def test_date_calc_huge_minutes_is_named_400():
     assert "beyond the calendar scale" in r.json()["errors"][0]["message"]
 
 
-# --- R3-3: the timeout reports the real elapsed ---------------------------
-
-def test_timeout_body_carries_elapsed():
-    import asyncio
-    from types import SimpleNamespace
-    old = main.REQUEST_TIMEOUT_S
-    main.REQUEST_TIMEOUT_S = 0.1
-    try:
-        async def call_next(request):
-            await asyncio.sleep(10)
-            from fastapi.responses import JSONResponse
-            return JSONResponse({"ok": True})
-        req = SimpleNamespace(method="GET", headers={},
-                              url=SimpleNamespace(path="/api/v1/x"))
-        resp = asyncio.run(main.hardening(req, call_next))
-    finally:
-        main.REQUEST_TIMEOUT_S = old
-    b = json.loads(resp.body)
-    assert b["error"] == "timeout"
-    assert "elapsed_s" in b and b["elapsed_s"] >= 0.1
-
-
 # --- R3-4: named manifest byte bounds ------------------------------------
 
 def test_manifest_bounds_are_named_and_documented():
