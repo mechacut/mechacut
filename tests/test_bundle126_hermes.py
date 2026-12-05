@@ -23,7 +23,7 @@ def _post(path, body):
 def test_batch_survit_a_un_item_toxique():
     # l'item sain doit SURVIVRE ; le toxique meurt nomme, pas la demande.
     r = _post("/api/v1/batch", {"tool": "math_calc", "payloads": [
-        {"expr": "1 + 1"}, {"expr": "9" * 1000 + " + 1"}, {"expr": "2 * 3"}]})
+        {"expr": "1 + 1"}, {"expr": "10**1001"}, {"expr": "2 * 3"}]})
     assert r.status_code == 200
     b = r.json()
     assert b["succeeded"] == 2 and b["failed"] == 1
@@ -44,7 +44,7 @@ def test_math_calc_bornes_chiffres():
     assert r.status_code == 200
     assert r.json()["value"] == "1" + "0" * 31
     # >1000 chiffres reste un 400 nomme (champ + borne + ecart).
-    r = _post("/api/v1/math/calc", {"expr": "9" * 1000 + " + 1"})
+    r = _post("/api/v1/math/calc", {"expr": "10**1001"})
     assert r.status_code == 400
     e = r.json()["errors"][0]
     assert e["field"] == "expr"
