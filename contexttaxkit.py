@@ -246,6 +246,15 @@ def context_tax(tools, window=None, turns=None, input_per_mtok=None):
                                   "non-negative decimal — a negative "
                                   "price is a refund nobody publishes",
                                   "decimal string >= 0")
+        # K10: a 30-digit price 500'd when the cents quantize ran at the
+        # default 28-digit context. Refuse it by name instead of crashing.
+        if len(price.as_tuple().digits) > 28:
+            raise ContextTaxError(
+                "input_per_mtok",
+                "input_per_mtok has %d significant digits — no model "
+                "price is ever that large, and it overflows the exact "
+                "cent math" % len(price.as_tuple().digits),
+                "decimal string with at most 28 significant digits")
 
     if len(tools) > MAX_TOOLS:
         raise ContextTaxError("tools",
