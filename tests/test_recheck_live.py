@@ -313,6 +313,17 @@ def test_gb_xmas_legal_due_is_dec_26_not_27():
     assert b["settlement_target2"]["interest_runs_from"] == "2026-12-26"
 
 
+def test_gb_good_friday_legal_due_is_apr_04_not_apr_07():
+    # Vince decision 7428090049: 2026-03-04 + 30d = 2026-04-03 (Good Friday,
+    # a bank holiday). The same rule as Christmas — roll to the next day that
+    # is not a bank holiday; Saturday 2026-04-04 is not, so it stops there.
+    r = client.post("/api/v1/invoice/payment-due", json={
+        "invoice_date": "2026-03-04", "terms": "net 30", "jurisdiction": "gb"})
+    b = r.json()
+    assert b["jurisdictions"]["gb"]["legal_due"] == "2026-04-04"
+    assert b["settlement_target2"]["interest_runs_from"] == "2026-04-04"
+
+
 def test_delivery_strict_coercion_rejects_bool_and_truthy_strings():
     # a JSON bool must not coerce into an int field (window), and a
     # truthy string must not coerce into a bool field (allow).

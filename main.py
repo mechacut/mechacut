@@ -7551,7 +7551,11 @@ class RecipeInvoiceDueRequest(BaseModel):
 # lieu ici — une ligne FR (aucun report statutaire) rend calendar_due.
 _ROLL_NOTE = {
     "de": "weekend rolls forward per BGB 193",
-    "gb": "bank holiday rolls forward per BFDA 1971 s.1(4)",
+    "gb": "bank holiday rolls forward per BFDA 1971 s.1(4) by "
+          "interpretation — Christmas Day and Good Friday are common-law "
+          "holidays in England & Wales (gov.uk lists them), not bank "
+          "holidays; Saturday counts as a payable day, so the roll stops "
+          "there",
 }
 
 
