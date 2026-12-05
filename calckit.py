@@ -271,21 +271,15 @@ def calc(expr, digits=None):
             # the declared digits (F08).
             norm_value = value.normalize() if value.copy_abs() >= 1 or \
                 value == 0 else value
-    if value == value.to_integral_value() and \
-            abs(value.as_tuple().exponent) < 30:
-        # value is an integer that must render bare. quantize(Decimal(1))
-        # runs under the DEFAULT 28-digit context here (outside the raised
-        # one) and so failed on an exact 30-significant-digit integer (B9,
-        # -(2**1000)%10**30). int() is exact and precision-independent, but
-        # the closed language still refuses any bare result over 30 exact
-        # digits (B3): named 400, never a silent clip nor a 500.
+    if value == value.to_integral_value():
+        # Any integer renders bare (no exponent), exact up to MAX_DIGITS. A
+        # 30-digit bound was wrong — it refused 10**30, -(10**29), 2**1000
+        # that the Gate round-4 caselist requires exact (result-size bound).
         raw = str(int(value))
-        # C2: the sign is not a digit — -(10**29) is a 30-digit result and
-        # must render; counting the "-" pushed it over the bound.
-        if len(raw.lstrip("-")) > 30:
-            raise CalcError("result over 30 exact digits — refused; "
+        if len(raw.lstrip("-")) > MAX_DIGITS:
+            raise CalcError("result over %d exact digits — refused; "
                             "exact long-unit math is the known gap "
-                            "(erc20_raw_units, registry 26-11)")
+                            "(erc20_raw_units, registry 26-11)" % MAX_DIGITS)
     else:
         if "round(" in expr:
             # B12 (vague Grok 27-11) : round(x, n) DECLARE une echelle ;
