@@ -122,3 +122,25 @@ def test_p2_exact_duplicate_alternative_still_refused():
     # (?:a|a)+$ is the exponential split — still refused (no prefix involved).
     kind, _ = _redlines("(?:a|a)+$", "a" * 26 + "b")
     assert kind == "refuse"
+
+
+# --- P7 (7434549612): null required field counts as missing ----------------
+def test_p7_intent_check_null_required_field_is_missing():
+    # data is a required string on hash_digest; null is not allowed -> missing.
+    r = client.post("/api/v1/intent/check",
+                    json={"tool": "hash_digest", "args": {"data": None}})
+    d = r.json()
+    assert r.status_code == 200, d
+    assert d["ok"] is False
+    assert d["problems"][0]["field"] == "data", d
+    assert "missing" in d["problems"][0]["message"], d
+
+
+def test_p7_intent_check_null_optional_field_is_a_problem():
+    # algo is optional, but null is still not its (string) type -> problem.
+    r = client.post("/api/v1/intent/check",
+                    json={"tool": "hash_digest",
+                          "args": {"data": "x", "algo": None}})
+    d = r.json()
+    assert d["ok"] is False
+    assert any(p["field"] == "algo" for p in d["problems"]), d

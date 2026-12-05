@@ -180,6 +180,18 @@ def build_card(utterance, schemas, route_fn, top_tools=3):
             "question_human": question}
 
 
+def _allows_null(spec):
+    """P7 (7434549612): null is only legal if the schema says so — an
+    explicit \"null\" type (or a type list containing \"null\") or
+    nullable:true. A plain {\"type\": \"string\"} field does NOT allow null."""
+    t = spec.get("type")
+    if isinstance(t, list):
+        return "null" in t
+    if spec.get("nullable") is True:
+        return True
+    return t == "null"
+
+
 def check_filled(tool, args, schemas):
     """The gate before the pay: a filled card is validated against the
     tool's real schema with the same closed rules. Returns (ok, problems).
@@ -193,19 +205,33 @@ def check_filled(tool, args, schemas):
     args = args if isinstance(args, dict) else {}
     problems = []
     for fname in required:
+        spec = props.get(fname) or {}
         if fname not in args:
-            spec = props.get(fname) or {}
             problems.append({
                 "field": fname,
                 "message": "missing required field",
                 "expected": ",".join(map(str, spec.get("enum") or []))
                             or spec.get("type") or "value"})
+        elif args[fname] is None and not _allows_null(spec):
+            # P7: null where the type does not allow null counts as missing —
+            # the gate never says ready for a call that will fail.
+            problems.append({
+                "field": fname,
+                "message": "missing required field (null is not allowed "
+                           "by its type)",
+                "expected": spec.get("type") or "non-null value"})
     for fname, val in args.items():
         spec = props.get(fname) or {}
         if not spec:
             problems.append({"field": fname,
                              "message": "not a field of %s" % tool,
                              "expected": ",".join(sorted(props))})
+            continue
+        if val is None and not _allows_null(spec):
+            problems.append({"field": fname,
+                             "message": "null is not allowed by this "
+                                        "field's type",
+                             "expected": spec.get("type") or "non-null value"})
             continue
         enum = spec.get("enum")
         if enum and val not in enum:
