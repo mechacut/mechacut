@@ -7565,15 +7565,14 @@ _ROLL_NOTE = {
 
 
 def _roll_note_for_recipe(jur, per):
-    """Note de roll pour la recette, ou None (= calendar_due, pas de note)."""
+    """Note de roll pour la recette, ou None (= pas de note samedi)."""
     if jur != "gb":
         return _ROLL_NOTE.get(jur, "weekend rolls forward per statute")
     shift = per.get("shift_days", 0)
-    if shift <= 0:
-        return None
-    from datetime import date as _date
     ld = per.get("legal_due")
-    if ld and _date.fromisoformat(ld).weekday() == 5:
+    # R3-1 (Vince 7426479168/7428090049): the interpretation note rides every
+    # Christmas Day / Good Friday roll, not a roll from a real bank holiday.
+    if ld and paymentduekit.gb_common_law_roll(ld, shift):
         return paymentduekit.GB_SATURDAY_NOTE
     return None
 

@@ -153,6 +153,22 @@ GB_SATURDAY_NOTE = (
     "payable day, so the roll stops there"
 )
 
+
+def gb_common_law_roll(legal_due, shift_days):
+    """True when the GB roll was CAUSED by Christmas Day or Good Friday —
+    the two common-law holidays (gov.uk lists them; BFDA 1971 s.1(2) has
+    no bank-holiday proclamation for them). Vince 7426479168 + 7428090049:
+    the interpretation note rides EVERY such roll, on both tools — not on
+    a roll caused by a real bank holiday (Easter Monday, Boxing Day) and
+    not on a row that does not roll."""
+    if shift_days <= 0:
+        return False
+    orig = date.fromisoformat(legal_due) - timedelta(days=shift_days)
+    if orig.month == 12 and orig.day == 25:          # Christmas Day
+        return True
+    e = _hol.easter(orig.year)
+    return orig == e - timedelta(days=2)             # Good Friday
+
 CLAUSES = ("next_workday", "next_ouvrable", "previous_workday")
 
 # L. 441-10 (lu, economie.gouv.fr) : 60 jours nets OU 45 jours fin de
@@ -672,11 +688,11 @@ def payment_due(invoice_date, terms, jurisdiction=None,
                           "legal_due": applied["legal_due"],
                           "roll_rule": applied["roll_rule"],
                           "shift_days": applied["shift_days"]}
-        if jurisdiction == "gb" and applied["shift_days"] > 0:
-            # R3-1: name the Saturday stop ONLY when the roll actually
-            # landed on a Saturday (shift>0 and the resulting day is a 5).
-            if date.fromisoformat(applied["legal_due"]).weekday() == 5:
-                out["applied"]["note"] = GB_SATURDAY_NOTE
+        if jurisdiction == "gb" and gb_common_law_roll(
+                applied["legal_due"], applied["shift_days"]):
+            # R3-1 (Vince 7426479168/7428090049): name the interpretation on
+            # every Christmas/Good Friday roll, not every GB row.
+            out["applied"]["note"] = GB_SATURDAY_NOTE
         if jurisdiction == "fr":
             span = (primary - iss).days
             over = span > FR_NET_CAP_DAYS and p["kind"] in (
