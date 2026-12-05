@@ -63,6 +63,8 @@ jusqu'à quand, et en quelle monnaie).
 import datetime as _dt
 from decimal import Decimal, ROUND_HALF_UP
 
+import holidays
+
 TWO = Decimal("0.01")
 
 
@@ -132,6 +134,21 @@ def _iso(d):
 
 def _wd(d):
     return WEEKDAYS[d.weekday()]
+
+
+def _is_fr_holiday(d):
+    """Jour férié légal FR (Code du travail L3133-1), via holidays.py."""
+    return bool(holidays.is_holiday("FR", d).get("is_holiday"))
+
+
+def _roll_fr(d):
+    """L1-b (Vince 7429109172): CPC art. 642 / C. conso L221-19 3° — a
+    deadline expiring on a Saturday, Sunday or French jour férié is extended
+    to the first following working day. The count (art. 641, +14) is applied
+    FIRST, unchanged; this roll is only the landing-day correction."""
+    while d.weekday() in (5, 6) or _is_fr_holiday(d):
+        d = d + _dt.timedelta(days=1)
+    return d
 
 
 def _money(s, field):
@@ -546,9 +563,15 @@ def pricedrop_refund(retailer, purchase_date, drop_date,
 
     if rn == "apple":
         dd = _d(delivery_date, "delivery_date")
-        receipt_end = _last_day(dd, 14)
-        claim_after_drop = _last_day(q, 14)
+        # L1-b: keep the art. 641 count (+14) AS-IS, then roll a weekend /
+        # French jour férié landing day to the next working day (CPC art. 642;
+        # C. conso L221-19 3°). The roll is applied to BOTH clocks' ends.
+        receipt_end = _roll_fr(_last_day(dd, 14))
+        claim_after_drop = _roll_fr(_last_day(q, 14))
         gate = min(receipt_end, claim_after_drop)
+        out["roll_rule"] = ("a claim window ending on a Saturday, Sunday or "
+                            "French jour férié rolls to the next working day "
+                            "(CPC art. 642; C. conso L221-19 3°)")
         out["provenance"] = [_J]
         out["sources"] = ["apple.com via heresnext + bitcritiq: "
                           "14 days of receipt, request within 14 "
