@@ -258,6 +258,7 @@ def money_split(total, participants, mode="remainder_order"):
     proportionally, floor to places, largest-remainder hand-out.
     """
     amt = _d(total)
+    raw_total = str(total)   # M7: echo the caller's input verbatim
     if not isinstance(participants, list) or not participants:
         raise MoneyError("participants must be a non-empty list")
     # ZERO with any exponent is still zero (0E+999999999) — normalize the
@@ -271,7 +272,6 @@ def money_split(total, participants, mode="remainder_order"):
     if amt.adjusted() >= 28 or (amt.adjusted() < -28 and amt != 0):
         raise MoneyError("total magnitude out of range — a money amount "
                          "stays within 10^28")
-    amt_raw = amt
     names, weights = [], []
     for p in participants:
         if isinstance(p, str):
@@ -340,7 +340,7 @@ def money_split(total, participants, mode="remainder_order"):
         unassigned = format(amt - assigned, "f")
         if amt - assigned == 0:
             unassigned = "0.00"
-        return {"shares": out, "total": format(amt_raw, "f"),
+        return {"shares": out, "total": raw_total,
                 "assigned": format(assigned, "f"),
                 "remainder_cents": leftover,
                 "unassigned": unassigned,
