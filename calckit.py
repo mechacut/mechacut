@@ -123,7 +123,13 @@ def _integer_value(node, source):
     elif isinstance(node.op, ast.Mod):
         if right == 0:
             return None
-        result = left % right
+        # Truncated remainder (sign of the dividend), matching master's Decimal
+        # % (docs: result takes the dividend's sign). Python int % is FLOOR
+        # (sign of the divisor) and manufactures a huge intermediate for
+        # mixed-sign operands (1 % -10**60 == -(10**60-1), not 1).
+        result = abs(left) % abs(right)
+        if left < 0:
+            result = -result
     elif isinstance(node.op, ast.Div):
         if right == 0 or left % right:
             return None
@@ -234,16 +240,27 @@ def _ev(node, source):
             return a / b
         if op == "%":
             if _integral(a) and _integral(b):
-                return _exact_int(int(a) % int(b))
-            # Python's FLOOR remainder is exact and avoids Decimal's
-            # DivisionImpossible on huge integer quotients. Keep the 50-digit
-            # work bound for non-integral operands to prevent a wrong result.
+                # Truncated remainder (sign of the dividend), matching master's
+                # Decimal % (docs: result takes the dividend's sign). int %
+                # would be FLOOR and manufacture a huge intermediate.
+                ia, ib = int(a), int(b)
+                r = abs(ia) % abs(ib)
+                return _exact_int(r if ia >= 0 else -r)
+            # Decimal's FLOOR remainder is exact and avoids DivisionImpossible
+            # on huge integer quotients. Keep the 50-digit work bound for
+            # non-integral operands to prevent a wrong result.
             if not _fits(a) or not _fits(b):
                 raise CalcError("operand over 50 significant digits — "
                                 "the modulo cannot be exact; refused rather "
                                 "than wrong")
             q = (a / b).to_integral_value(rounding=ROUND_FLOOR)
             return a - q * b
+        if op == "//":
+            if _integral(a) and _integral(b):
+                # Exact integer floor division on integral operands — the
+                # reference Decimal result (abs(-(10**59+1)) // 10**58 == 10)
+                # is exact, so a 50-digit _fits refusal is a false bound.
+                return _exact_int(int(a) // int(b))
         if not _fits(a) or not _fits(b):
             raise CalcError("operand over 50 significant digits — "
                             "the floor division cannot be exact; "
