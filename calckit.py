@@ -337,20 +337,6 @@ def calc(expr, digits=None):
             raise CalcError("digits must be an integer 0..30")
         if not 0 <= precision <= 30:
             raise CalcError("digits must be 0..30")
-    if exact_integer is not None and precision == 0:
-        s = str(abs(exact_integer))
-        # Master renders a huge exact integer scientific once its prec-50
-        # coefficient exponent reaches 30 (value of ~80 digits or more):
-        # 10**64*10**64*10**64*10**64 == 1E+256, (10**64)**2 == 1E+128.
-        # Bare 10**64 (65 digits) stays refused below (master quantizes it).
-        if len(s) >= 80:
-            with localcontext() as ctx:
-                ctx.prec = max(60, len(s) + 5)
-                raw = str(Decimal(exact_integer).normalize())
-            return {"expr": expr, "value": raw, "digits_context": 50,
-                    "language": "closed: + - * / // % ** ( ) round/2, sqrt, "
-                               "abs; Decimal literals from SOURCE text, never "
-                               "float binary; HALF_UP on round; refusals named"}
     if exact_integer is not None and \
             len(str(abs(exact_integer))) + precision > 30 and \
             (len(str(abs(exact_integer))) > 30 or "%" not in expr):
