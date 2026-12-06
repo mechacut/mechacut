@@ -213,7 +213,33 @@ def test_d4_seats_no_cap_3000_and_20000():
         assert sum(body["seats"].values()) == seats, body
 
 
-# ------------------------------------------------------------------ R4 A1
+# ------------------------------------------------------------------ A3
+@pytest.mark.parametrize("currency,expected", [
+    ("DEM", "5.1129188119621848524667276808311560820725727696169912517959127327017174294289381E-1000000000"),
+    ("FRF", "1.5244901723741037903399155737342539221320909754755265970177923248017781653370572E-1000000000"),
+])
+def test_a3_euro_legacy_keeps_exact_tiny_quotient(currency, expected):
+    code, body = _post("/api/v1/money/euro-legacy",
+                       {"amount": "1e-999999999", "from": currency})
+    assert code == 200, body
+    assert body["eur_exact"] == expected, body
+    assert body["eur_rounded"] == "0.00", body
+
+
+# ------------------------------------------------------------------ A5 tool-owned bounds
+
+
+# ------------------------------------------------------------------ A5 tool-owned bounds
+
+
+# ------------------------------------------------------------------ A5 tool-owned bounds
+
+
+# ------------------------------------------------------------------ A5 tool-owned bounds
+
+
+
+# ------------------------------------------------------------------ A1
 # Frozen oracle expects the named 400 for quantized results over the output cap.
 # Tool-source text from main.py math_calc description: "over 30 exact digits refused".
 @pytest.mark.parametrize("expr", [
@@ -271,6 +297,34 @@ def test_a4_num_fx_tiny_amount_is_named_tool_bound():
     assert code == 400, body
     assert "source is silent" in body["errors"][0]["message"], body
     assert "1e-999999999" in body["errors"][0]["message"], body
+
+
+def test_a5_unlabeled_numeric_bounds_name_source_tool_and_value():
+    checks = [
+        ("/api/v1/money/split",
+         {"total": "1e28", "participants": ["a"]}, "1e28"),
+        ("/api/v1/money/split",
+         {"total": "1.00", "participants": [
+             {"name": "a", "weight": "1e-999999999"}, {"name": "b"}]},
+         "1e-999999999"),
+        ("/api/v1/money/euro-legacy",
+         {"amount": "1e41", "from": "DEM"}, "1e41"),
+        ("/api/v1/num/human", {"value": "1e41", "kind": "bytes"}, "1e41"),
+        ("/api/v1/num/basis-points",
+         {"op": "convert", "value": "1e41", "unit": "percent"}, "1e41"),
+        ("/api/v1/math/calc",
+         {"expr": "123456789012345678901234567890123456789012345678901234567890.5+1"},
+         "123456789012345678901234567890123456789012345678901234567890.5"),
+        ("/api/v1/math/calc",
+         {"expr": "123456789012345678901234567890123456789012345678901234567890.5*2"},
+         "123456789012345678901234567890123456789012345678901234567890.5"),
+    ]
+    for path, payload, rejected in checks:
+        code, body = _post(path, payload)
+        assert code == 400, (path, body)
+        msg = " ".join(str(e.get("message", "")) for e in body.get("errors", []))
+        assert "source is silent" in msg, (path, msg)
+        assert rejected in msg, (path, rejected, msg)
 
 
 def test_a6_settle_names_non_finite_paid_values():
