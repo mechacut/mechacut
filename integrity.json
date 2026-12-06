@@ -3060,7 +3060,7 @@
    },
    "name": "euro_legacy_frf_pin",
    "path": "/api/v1/money/euro-legacy",
-   "sha256": "412dda7fa6519c1c37ca556b9a2d384569196bdf05326b7fd2fb93b63c865b25",
+   "sha256": "e2a3a2005611bfb1c7de5f4bea1b487b1712975de66b5d8994d6c9ca17448a78",
    "status": 200
   },
   {
@@ -5515,7 +5515,7 @@
    },
    "name": "money_settle_thread_compare_pin",
    "path": "/api/v1/money/settle",
-   "sha256": "0a1570cf11d373b989df53599bc72668d6525d35c00b1ec4d0015cd9be9718ec",
+   "sha256": "148f9c3dc38d053e29e47ddc9ac8e56611b279bc69dde3d36441d5801554bf23",
    "status": 200
   },
   {
@@ -5543,7 +5543,7 @@
    },
    "name": "money_settle_thread_itemized_pin",
    "path": "/api/v1/money/settle",
-   "sha256": "acf9a1d1952ed9316f2eb4fe78e8059c6166d1345633cb6ef324f8e8f5046ab5",
+   "sha256": "b7e975a1f480a91fbe66333df3d0de399604b355b7213db2e2c1b0ec32e04123",
    "status": 200
   },
   {
@@ -5577,7 +5577,7 @@
    },
    "name": "money_settle_thread_net_pin",
    "path": "/api/v1/money/settle",
-   "sha256": "289cb1a58a81aa148543c4c342834f228e4d8556b0201d72f17dac428e5dc4bd",
+   "sha256": "54d76e5ee7209658d2018c2489b0496233ea11f6489450d8f95f93a86460f5d4",
    "status": 200
   },
   {
@@ -5605,7 +5605,7 @@
    },
    "name": "money_settle_thread_noforgive_pin",
    "path": "/api/v1/money/settle",
-   "sha256": "e8d7b37bcecc4b03dd8b106a255ac3abb9525c77960ac14cee9c36c04c8414af",
+   "sha256": "2201faa8c66d5a5bf8ec84f9febe9a5a661c0644fd1d3e12ffef0ed5164a4bea",
    "status": 200
   },
   {
@@ -5640,7 +5640,7 @@
    },
    "name": "money_settle_waiver_cap_pin",
    "path": "/api/v1/money/settle",
-   "sha256": "8f4129306eeeb64f58d0e89d616095efd5831c1ffcc516d8a51482e12f7995bf",
+   "sha256": "a0e1ac808c9891ada7c3c7a9445fc1d08937626929bf8ed5ea23908862cf53e5",
    "status": 200
   },
   {
@@ -5911,7 +5911,7 @@
    },
    "name": "num_human_kib",
    "path": "/api/v1/num/human",
-   "sha256": "0ec2ee40678966767cc169b9b357c236a1edda555b81b0bb2d6c63e640a25177",
+   "sha256": "535b143e33cb566924762408bf2eb1a58febb6144c149ebe42b34499956c6a46",
    "status": 200
   },
   {
@@ -6490,7 +6490,7 @@
    },
    "name": "seat_dhondt_g2_divergence_pin",
    "path": "/api/v1/vote/seats",
-   "sha256": "ffb9cf6fe199352fc9411a991b77129a1e3596f7b8d08d9509cbabbdb35bc511",
+   "sha256": "1dc8b3ed3dad1c046a8578f26236d9f2a17208c6c2b293aadee0f358ff14688b",
    "status": 200
   },
   {
