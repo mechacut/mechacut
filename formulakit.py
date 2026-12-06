@@ -19,6 +19,7 @@ exact avant l'arrondi, et l'arrondi est dit.
 from decimal import Decimal, ROUND_HALF_UP
 from fractions import Fraction
 from datetime import date, timedelta
+import re
 
 F = Fraction
 
@@ -211,10 +212,15 @@ def _f_naegle(args):
     lmp = _need(args, ["lmp"])[0]
     # C7: an invalid or out-of-range LMP must be a named 400, not a raw
     # ValueError -> 500 (date.fromisoformat raises on 2023-02-30, 0000, 9999+).
+    if isinstance(lmp, str) and re.fullmatch(r"\d{8}", lmp):
+        lmp = "%s-%s-%s" % (lmp[:4], lmp[4:6], lmp[6:8])
+    if not isinstance(lmp, str):
+        raise KeyError("lmp must be a real YYYYMMDD or YYYY-MM-DD calendar date, got %r"
+                       % lmp)
     try:
         d0 = date.fromisoformat(lmp)
     except ValueError:
-        raise KeyError("lmp must be a real YYYY-MM-DD calendar date, got %r"
+        raise KeyError("lmp must be a real YYYYMMDD or YYYY-MM-DD calendar date, got %r"
                        % lmp)
     via280 = d0 + timedelta(days=280)
     # Naegele's published order is +7 days THEN -3 months THEN +1 year.

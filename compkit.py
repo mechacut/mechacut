@@ -254,8 +254,13 @@ def decide(args):
     if event not in _EVENTS:
         raise CompError("event", "unknown event %r" % args.get("event"))
     d_km = _amount(args.get("distance_km"), "distance_km")
+    # The source provides no formula for an impossible zero-distance
+    # journey; refuse by name rather than assign a band.
     if d_km <= 0:
-        raise CompError("distance_km", "must be > 0")
+        raise CompError("distance_km", "must be > 0 — Regulation (EC) No 261/2004 "
+                        "Articles 6 and 7 give thresholds/compensation by "
+                        "distance band, but publish no band for zero-distance "
+                        "journeys; this tool does not invent a value")
 
     if regime == "UK":
         if args.get("intra_eu") is not None:
