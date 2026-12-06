@@ -62,7 +62,10 @@ Lois fermées :
 
 import re
 
-MAX_TOOLS = 256
+# The catalogue (routing.TABLE) holds 257 entries since proposals_registry
+# joined TABLE; the self-audit (test_we_pass_our_own_criticals) must cover
+# its own full MCP_TOOLS, so the cap has to clear that count.
+MAX_TOOLS = 512
 WALK_BUDGET_NODES = 5000
 DEEP_SCHEMA_MAX = 4
 BIG_ENUM_MAX = 50

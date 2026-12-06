@@ -365,7 +365,7 @@
    },
    "name": "agent_mcpaudit_clean",
    "path": "/api/v1/agent/mcp-audit",
-   "sha256": "e8db4d1addab02c199580b5fac28d1b18315aeb73a1ebf3e15f882db9333dbb8",
+   "sha256": "bff1939438d828aa8619faf0cb8b98467e18d95e479d74fb3458a2a7aed54a8d",
    "status": 200
   },
   {
@@ -387,7 +387,7 @@
    },
    "name": "agent_mcpaudit_gitlab286",
    "path": "/api/v1/agent/mcp-audit",
-   "sha256": "05d70bb8bc4460ec19cc4a03155a0d0e6fea149aedca106fddc9c07d0b7f8217",
+   "sha256": "8358d55aafbbc4318611e5c29ab384cd3e0e4e403aaab557962c5953ce96eb45",
    "status": 200
   },
   {
@@ -410,7 +410,7 @@
    },
    "name": "agent_mcpaudit_sep986_slash",
    "path": "/api/v1/agent/mcp-audit",
-   "sha256": "3aa3377da0319256458b3c6b7bb3eb4ecdd32bb06d39ef6978c88ae23d31b324",
+   "sha256": "3b61f131496f0f6ed92ac95b6e336b2d5fdcafa871b47864ea52ff6336fdc5c0",
    "status": 200
   },
   {
@@ -3958,7 +3958,7 @@
    },
    "name": "invoice_payment_due_xmas_gb_chain_pin",
    "path": "/api/v1/invoice/payment-due",
-   "sha256": "111fa9207b5cc6cc1378870bb3767a8a58bdf6c69ab72eca15c0f852fed65669",
+   "sha256": "c9b815d9ab436002be4eb76faaf3b368c9d62bb3d2eae8722fa42ad4b7bedf86",
    "status": 200
   },
   {
@@ -3970,7 +3970,7 @@
    },
    "name": "invoice_payment_due_xmas_lc_pin",
    "path": "/api/v1/invoice/payment-due",
-   "sha256": "a6875b5c023170e3acb5d9ac348960755c7b3b26fc7e14a0e9e410efe2f32340",
+   "sha256": "15f95923b4c1fae2abba4506c0e3132f98a2fba7cfdc83629627fe7cdf4a647d",
    "status": 200
   },
   {
@@ -6261,7 +6261,7 @@
    },
    "name": "recipe_payment_run_pin",
    "path": "/api/v1/recipe/payment-run",
-   "sha256": "c1093691a949b2b4b7857cca80e829a6eceb8ef6b6fd5c0690da9df36e51303f",
+   "sha256": "8bcc72e9e3ba7f4e335e2736ad492daea57bfb6c128a7f6fececd0d448f0e6c1",
    "status": 200
   },
   {
