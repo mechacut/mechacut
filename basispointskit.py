@@ -33,7 +33,7 @@ Specs ancrées : investor.gov (glossaire « Basis Point = one
 one-hundredth of a percentage point »), Investopedia, Wikipedia
 (« 1 bp = 1‱ = 0.01 % = 1/10000 = 10⁻⁴ »).
 """
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, localcontext
 
 __all__ = ["BasisPointError", "basis_points_convert", "basis_points_diff"]
 
@@ -70,9 +70,12 @@ def _dec(raw, field):
     if not d.is_finite():
         raise BasisPointError(field, "value must be a finite number — "
                               "NaN/Infinity are not a rate")
-    if len(d.as_tuple().digits) > 28:
-        raise BasisPointError(field, "value over 28 significant digits — "
-                              "cannot convert exactly; refused")
+    # M4 follow-up: the scale factors are EXACT (0.01/0.1/1/100), so the
+    # conversion is never lossy in itself — the 28-digit refusal was a false
+    # bound. Refuse only by MAGNITUDE (like num_human's 10**40 bound), and let
+    # the conversion run under a wide local context (see basis_points_convert).
+    if d != 0 and (d.adjusted() > 40 or d.adjusted() < -40):
+        raise BasisPointError(field, "value magnitude out of range")
     return d
 
 
@@ -118,15 +121,17 @@ def basis_points_convert(value, unit):
         raise BasisPointError("unit", "unit is required")
     d = _dec(value, "value")
     u = _resolve_unit(unit, "unit")
-    percent = d * _UNIT_TO_PERCENT[u]
-    return {
-        "value": format(d.normalize(), "f"),
-        "unit": u,
-        "percent": format(percent.normalize(), "f"),
-        "basis_points": format((percent / _BP).normalize(), "f"),
-        "permille": format((percent * _PERMILLE_PER_PERCENT).normalize(), "f"),
-        "fraction": format((percent / _ONE_HUNDRED).normalize(), "f"),
-    }
+    with localcontext() as ctx:
+        ctx.prec = max(60, len(d.as_tuple().digits) + 10)
+        percent = d * _UNIT_TO_PERCENT[u]
+        return {
+            "value": format(d.normalize(), "f"),
+            "unit": u,
+            "percent": format(percent.normalize(), "f"),
+            "basis_points": format((percent / _BP).normalize(), "f"),
+            "permille": format((percent * _PERMILLE_PER_PERCENT).normalize(), "f"),
+            "fraction": format((percent / _ONE_HUNDRED).normalize(), "f"),
+        }
 
 
 def basis_points_diff(from_rate, to_rate, from_unit="percent",

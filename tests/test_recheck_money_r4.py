@@ -103,11 +103,19 @@ def test_m3_money_prorate_big_amount_exact():
 
 
 # ------------------------------------------------------------------ M4
-def test_m4_basispoints_nan_inf_and_30_digit_refused():
-    for v in ("NaN", "Infinity", "-Infinity",
-              "123456789012345678901234567890"):
+def test_m4_basispoints_nan_inf_refused_and_30_digit_computed_exactly():
+    # NaN/Infinity are not a rate -> refused.
+    for v in ("NaN", "Infinity", "-Infinity"):
         with pytest.raises(basispointskit.BasisPointError):
             basispointskit.basis_points_convert(v, "percent")
+    # A 30-significant-digit value converts EXACTLY (the scale factors are
+    # exact 0.01/0.1/1/100), never refused — only magnitude is bounded.
+    r = basispointskit.basis_points_convert(
+        "123456789012345678901234567890", "percent")
+    assert r["percent"] == "123456789012345678901234567890", r
+    # Extreme magnitude is refused by name, not by digit count.
+    with pytest.raises(basispointskit.BasisPointError):
+        basispointskit.basis_points_convert("1e999999999", "percent")
 
 
 # ------------------------------------------------------------------ M5
