@@ -51,6 +51,12 @@ def allocate(method, seats, votes, threshold=None):
     if not isinstance(seats, int) or isinstance(seats, bool) or seats <= 0:
         raise SeatError("seats must be a positive integer, got %r"
                         % (seats,), "seats")
+    # R4: an allocation materialises seats x candidates quotients and emits
+    # seats rows — a count above 10^6 would hang/OOM. Refuse by magnitude.
+    # This is the feasibility ceiling, not the 1000 cap D4 removed.
+    if seats > 1_000_000:
+        raise SeatError("seats above 10^6 would materialise an infeasible "
+                        "allocation — refused by magnitude", "seats")
     if not isinstance(votes, dict) or not votes:
         raise SeatError("votes must be a non-empty object "
                         "list -> votes", "votes")
