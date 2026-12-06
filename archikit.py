@@ -188,8 +188,9 @@ def euro_legacy_convert(amount, frm):
     # has a 10^999999999 numerator; building it hangs. Tiny magnitudes are
     # clamped to zero below (they round to 0.00 anyway).
     if amt != 0 and amt.adjusted() > 40:
-        raise ArchError("amount magnitude out of range — a legacy "
-                        "currency amount stays within 10^40", "amount")
+        raise ArchError("amount magnitude out of range — the source is silent "
+                        "on legacy-amount bounds; this tool's own safety bound "
+                        "is 10^40; got amount=%r" % raw, "amount")
     tiny = amt == 0 or amt.adjusted() < -40
     if tiny:
         # The irrevocably-fixed rate (Règl. 2866/98) is exact, so amount/rate
