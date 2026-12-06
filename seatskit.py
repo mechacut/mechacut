@@ -15,7 +15,6 @@ complaisance). Egalite au dernier siege = tie NOMMEE : le tie-break
 porte ne l'invente pas. Seuil = exclusion DITE.
 """
 from fractions import Fraction
-import heapq
 
 METHODS = ("dhondt", "sainte_lague", "hare_lr")
 
@@ -89,46 +88,30 @@ def allocate(method, seats, votes, threshold=None):
     out, trace, tie = {k: 0 for k in v}, [], None
     if m in ("dhondt", "sainte_lague"):
         step = 1 if m == "dhondt" else 2
-        # Start from each list's lower quota. For divisor methods each final
-        # allocation is at least floor(seats * votes / total); only fewer
-        # than the number of eligible lists can remain. Heap the next exact
-        # quotient so work is O(candidates + lists log lists), not O(seats).
-        total = sum(kept.values())
-        for k, vote_count in kept.items():
-            out[k] = max(0, int(seats * vote_count // total) - 1)
-        candidates = []
-        for k in sorted(kept):
-            divisor = 1 + step * out[k]
-            heapq.heappush(candidates, (-kept[k] / divisor, k, divisor))
-        remaining = seats - sum(out.values())
-        winners = []
-        for _ in range(remaining + 1):
-            neg_q, k, divisor = heapq.heappop(candidates)
-            q = -neg_q
-            winners.append((q, k, divisor))
-            heapq.heappush(candidates,
-                           (-kept[k] / (divisor + step), k,
-                            divisor + step))
-        if remaining and winners[remaining - 1][0] == winners[remaining][0]:
-            q = winners[remaining - 1][0]
-            # Keep all strictly higher winners; tied final seats stay named.
-            safe = [(wq, name, div) for wq, name, div in winners[:remaining]
-                    if wq > q]
-            for _, name, _ in safe:
-                out[name] += 1
-            trace = ["%s/%s" % (name, div) for _, name, div in safe]
-            pool = sorted({name for wq, name, _ in winners
-                           if wq == q})
+        # Gate MONEY_A_FINAL (7464445811 pt 5): the master's full trace — one
+        # entry per awarded seat — is the public contract. The heap variant
+        # kept the same seats but trimmed the trace; reverted to master.
+        cand = [(kept[k] / (1 + step * (i - 1)), k, 1 + step * (i - 1))
+                for k in sorted(kept) for i in range(1, seats + 1)]
+        cand.sort(key=lambda t: (-t[0], t[1], t[2]))
+        winners = cand[:seats]
+        contested = len(cand) > seats and cand[seats][0] == winners[-1][0]
+        if contested:
+            q = winners[-1][0]
+            free = [t for t in cand if t[0] > q]
+            pool = sorted({t[1] for t in cand if t[0] == q})
+            for _, k, d in free:
+                out[k] += 1
+            trace = ["%s/%s" % (k, d) for _, k, d in free]
             tie = ("the last %d seat(s) tie at quotient %s between %s — "
                    "the divisor method stops here; the tie-break (lot, "
                    "oldest candidate, head-to-head) is a national rule, "
                    "named not invented"
-                   % (remaining - len(safe), _s(q), ", ".join(pool)))
+                   % (seats - len(free), _s(q), ", ".join(pool)))
         else:
-            for _, name, divisor in winners[:remaining]:
-                out[name] += 1
-            trace = ["%s/%s" % (name, divisor) for _, name, divisor
-                     in winners[:remaining]]
+            for _, k, d in winners:
+                out[k] += 1
+            trace = ["%s/%s" % (k, d) for _, k, d in winners]
     else:
         total = sum(kept.values())
         if total == 0:
