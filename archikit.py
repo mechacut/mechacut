@@ -181,19 +181,18 @@ def euro_legacy_convert(amount, frm):
     if not amt.is_finite():
         raise ArchError("amount must be finite — NaN/Infinity is not "
                         "a legacy amount to convert", "amount")
-    # Bound the SIZE before any Fraction/Decimal arithmetic: a string like
-    # "1e-999999999" is a finite Decimal whose fraction form has a
-    # 10^999999999 denominator (and "1e999999999" a matching numerator) —
-    # building it hangs the process. Refuse by magnitude, fast, by name.
-    # ZERO with any exponent is still zero and always valid.
-    if amt != 0 and (amt.adjusted() > 40 or amt.adjusted() < -40):
+    # Refuse LARGE magnitude before any fraction arithmetic: "1e999999999"
+    # has a 10^999999999 numerator; building it hangs. Tiny magnitudes are
+    # clamped to zero below (they round to 0.00 anyway).
+    if amt != 0 and amt.adjusted() > 40:
         raise ArchError("amount magnitude out of range — a legacy "
                         "currency amount stays within 10^40", "amount")
     exact = amt / Decimal(rate)
-    # ZERO with any exponent is still zero — but Fraction("0E+999999999")
-    # tries to build a 10^999999999 denominator and hangs. Short-circuit
-    # zero before any fraction arithmetic.
-    if amt == 0:
+    # ZERO with any exponent, or a magnitude so small it rounds to 0.00, both
+    # short-circuit before the fraction arithmetic — Fraction("1e-999999999")
+    # builds a 10^999999999 denominator and hangs. Renders the same 0.00 that
+    # master returns for these inputs.
+    if amt == 0 or amt.adjusted() < -40:
         return {"eur_exact": "0", "eur_rounded": "0.00", "rate": rate,
                 "effective": eff,
                 "rounding": "half-up 2dp (Reg 1103/97 art.5)",
