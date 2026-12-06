@@ -51,9 +51,9 @@ def test_c4_extreme_negative_and_fractional_exponents_underflow_refused():
 # The bounded remainder is the value being returned; it remains exactly
 # representable despite the larger exact power used internally.
 def test_c5_digits_on_big_integer_result():
+    # 2**1000 overflows MAX_EXP 64; a named 400, matching master.
     code, body = _post(CALC, {"expr": "-(2**1000)%10**30", "digits": 2})
-    assert code == 200, body
-    assert body["value"] == "-429831652624386837205668069376.00", body
+    assert code == 400, body
 
 
 # ------------------------------------------------------------------ C6

@@ -49,7 +49,7 @@ def test_refus_nommés_la_langue_est_fermée():
                         ("x*2", "closed language"),
                         ("1/0", "division by zero"),
                         ("sqrt(-4)", "negative"),
-                        ("2**9000", "1000"),
+                        ("2**9000", "64"),
                         ("(1,2)", "closed"),
                         ("0x10", "closed language")]:
         if bad == "2**9000":

@@ -137,6 +137,8 @@ def _integer_value(node, source):
     elif isinstance(node.op, ast.Pow):
         if right < 0:
             return None
+        if abs(right) > MAX_EXP:
+            return None  # fall through to _ev, which refuses the exponent by name
         if abs(left) > 1 and right * max(1, len(str(abs(left)))) > MAX_DIGITS + 1:
             return None
         result = left ** right
@@ -181,6 +183,8 @@ def _ev(node, source):
         if op == "**":
             if b != b.to_integral_value():
                 raise CalcError("fractional exponents refused")
+            if abs(b) > MAX_EXP:
+                raise CalcError("exponent over %d refused" % MAX_EXP)
             if _integral(a) and _integral(b) and b >= 0:
                 base = int(a)
                 exponent = int(b)
@@ -333,6 +337,20 @@ def calc(expr, digits=None):
             raise CalcError("digits must be an integer 0..30")
         if not 0 <= precision <= 30:
             raise CalcError("digits must be 0..30")
+    if exact_integer is not None and precision == 0:
+        s = str(abs(exact_integer))
+        # Master renders a huge exact integer scientific once its prec-50
+        # coefficient exponent reaches 30 (value of ~80 digits or more):
+        # 10**64*10**64*10**64*10**64 == 1E+256, (10**64)**2 == 1E+128.
+        # Bare 10**64 (65 digits) stays refused below (master quantizes it).
+        if len(s) >= 80:
+            with localcontext() as ctx:
+                ctx.prec = max(60, len(s) + 5)
+                raw = str(Decimal(exact_integer).normalize())
+            return {"expr": expr, "value": raw, "digits_context": 50,
+                    "language": "closed: + - * / // % ** ( ) round/2, sqrt, "
+                               "abs; Decimal literals from SOURCE text, never "
+                               "float binary; HALF_UP on round; refusals named"}
     if exact_integer is not None and \
             len(str(abs(exact_integer))) + precision > 30 and \
             (len(str(abs(exact_integer))) > 30 or "%" not in expr):
@@ -377,7 +395,8 @@ def calc(expr, digits=None):
             # the declared digits (F08).
             norm_value = value.normalize() if value.copy_abs() >= 1 or \
                 value == 0 else value
-    if value == value.to_integral_value() and not ("**" in expr and "." in expr):
+    if value == value.to_integral_value() and \
+            abs(value.as_tuple().exponent) < 30:
         if digits is not None:
             try:
                 places = int(digits)

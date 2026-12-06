@@ -29,11 +29,11 @@ def test_batch_survit_a_un_item_toxique():
     assert b["succeeded"] == 2 and b["failed"] == 1
     assert b["results"][0]["ok"] is True
     assert b["results"][1]["ok"] is False
-    # l'item toxique meurt NOMME (invalid_input avec la borne 1000 citee,
-    # ou tool_error en dernier rempart) — jamais 500, jamais le lot.
+    # l'item toxique meurt NOMME (invalid_input avec la borne d'exposant 64
+    # citee, ou tool_error en dernier rempart) — jamais 500, jamais le lot.
     err = json.dumps(b["results"][1]["error"])
     assert "invalid_input" in err or "tool_error" in err
-    assert "1000" in err
+    assert "64" in err
     assert b["results"][2]["ok"] is True
 
 
