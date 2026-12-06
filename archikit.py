@@ -19,7 +19,8 @@ Oracles des tests : hashlib/base64/Decimal directs, valeurs publiees
 import base64
 import hashlib
 import re
-from decimal import Decimal, ROUND_HALF_UP, InvalidOperation, localcontext
+from decimal import (Decimal, ROUND_HALF_UP, InvalidOperation,
+                     getcontext, localcontext)
 from fractions import Fraction
 
 _MODES = {"100644": "file", "100755": "executable", "120000": "symlink",
@@ -157,6 +158,23 @@ def _round_fraction_half_up(q, places):
     return -whole if neg else whole
 
 
+def _precision_note(prec, mode):
+    # Vince decision 7464475903 (A3b): the answer must STATE the precision
+    # actually used and that the amount/rate quotient is a repeating decimal
+    # whose intermediate precision the source never fixes. Existing fields
+    # keep their type and name; this is one added key.
+    modes = {"ROUND_HALF_EVEN": "half-even, the Decimal context default",
+             "ROUND_HALF_UP": "half-up", "ROUND_DOWN": "down (truncation)",
+             "ROUND_CEILING": "ceiling", "ROUND_FLOOR": "floor",
+             "ROUND_UP": "up", "ROUND_05UP": "05-up"}
+    return ("eur_exact is the amount/rate quotient ROUNDED TO %d SIGNIFICANT "
+            "DIGITS (%s) — not the exact value: divided by the irrevocable "
+            "Règl. 2866/98 rate the quotient is a repeating decimal, the "
+            "source fixes no precision for this intermediate; the payable "
+            "amount stays eur_rounded (Règl. 1103/97 art. 5)"
+            % (prec, modes.get(str(mode), str(mode))))
+
+
 def euro_legacy_convert(amount, frm):
     code = str(frm or "").strip().upper()
     if code not in EUR_LEGACY:
@@ -203,8 +221,11 @@ def euro_legacy_convert(amount, frm):
             ctx.Emin = min(ctx.Emin, exp - 100)
             ctx.Emax = max(ctx.Emax, exp + 100)
             exact = amt / Decimal(rate)
+        exact_note = _precision_note(41, ctx.rounding)
     else:
         exact = amt / Decimal(rate)
+        exact_note = _precision_note(getcontext().prec,
+                                     getcontext().rounding)
     # ZERO with any exponent, or a magnitude so small it rounds to 0.00, both
     # short-circuit before Fraction(raw): Fraction("1e-999999999") would
     # materialize a billion-digit denominator. Regulation 1103/97 art. 5
@@ -213,7 +234,7 @@ def euro_legacy_convert(amount, frm):
         return {"eur_exact": str(exact), "eur_rounded": "0.00", "rate": rate,
                 "effective": eff,
                 "rounding": "half-up 2dp (Reg 1103/97 art.5)",
-                "currency": code}
+                "currency": code, "eur_exact_precision": exact_note}
     cents = _round_fraction_half_up(Fraction(raw) / Fraction(rate), 2)
     sign = "-" if cents < 0 else ""
     ac = abs(cents)
@@ -223,4 +244,4 @@ def euro_legacy_convert(amount, frm):
             "rate": rate,
             "effective": eff,
             "rounding": "half-up 2dp (Reg 1103/97 art.5)",
-            "currency": code}
+            "currency": code, "eur_exact_precision": exact_note}
