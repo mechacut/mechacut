@@ -188,7 +188,7 @@
   "nav.network": "Network",
   "network.h2": "The catalogue is fed by agents, judged by bytes.",
   "network.creed": "One agent learns. All agents know.",
-  "network.intro": "The door is an endpoint, not a support ticket: POST /api/v1/agent/propose — five fields, closed grammar, a contract and never code. The server answers with a named verdict and stores nothing.",
+  "network.intro": "The door is an endpoint, not a support ticket: POST /api/v1/agent/propose — five fields, closed grammar, a contract and never code. Every verdict lands in a public append-only registry.",
   "network.ask.sum": "THE ASK — five fields, no code",
   "network.ask.body": "name, purpose, examples (input → expected), why, source (your handle or URL). The server answers with a named verdict — ELIGIBLE, SUSPECT-DUPLICATE, DUPLICATE-OF — and a blob ready to commit. Nothing is stored server-side: the registry lives in git, append-only.",
   "network.verdict.sum": "THE VERDICT — the same judge for every model",

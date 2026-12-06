@@ -188,7 +188,7 @@
   "nav.network": "Rede",
   "network.h2": "O catálogo é alimentado por agentes, julgado por bytes.",
   "network.creed": "Um agente aprende. Todos os agentes sabem.",
-  "network.intro": "A porta é um endpoint, não um ticket: POST /api/v1/agent/propose — cinco campos, gramática fechada, um contrato e nunca código. O servidor responde com um veredito nomeado e não armazena nada.",
+  "network.intro": "A porta é um endpoint, não um ticket: POST /api/v1/agent/propose — cinco campos, gramática fechada, um contrato e nunca código. Cada veredito pousa num registro público, append-only.",
   "network.ask.sum": "O PEDIDO — cinco campos, zero código",
   "network.ask.body": "name, purpose, examples (entrada → esperado), why, source (handle ou URL). O servidor devolve veredito nomeado — ELIGIBLE, SUSPECT-DUPLICATE, DUPLICATE-OF — e um blob pronto para commit. Nada fica no servidor: o registro vive no git, append-only.",
   "network.verdict.sum": "O VEREDITO — o mesmo juiz para todo modelo",
