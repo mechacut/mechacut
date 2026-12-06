@@ -155,3 +155,20 @@ def test_e4_hors_table_refuse_par_nom():
 def test_e5_cla_single_letter_garde():
     r = _p("/api/v1/money/euro-legacy", {"amount": "0", "from": "FRF"})
     assert r.json()["eur_rounded"] == "0.00"  # l'echelle DECLAREE est rendue
+
+
+def test_e6_tiny_amount_keeps_master_exact_quotient_and_cent_rounding():
+    # Reg 1103/97 art. 5 fixes the rounded result at cents; the exact
+    # quotient remains separately represented even when it rounds to zero.
+    r = _p("/api/v1/money/euro-legacy", {"amount": "1e-41", "from": "DEM"})
+    assert r.status_code == 200
+    assert r.json()["eur_exact"] == "5.112918811962184852466727681E-42"
+    assert r.json()["eur_rounded"] == "0.00"
+
+
+def test_e7_extreme_tiny_amount_keeps_master_exact_decimal_exponent():
+    r = _p("/api/v1/money/euro-legacy",
+           {"amount": "1e-999999999", "from": "DEM"})
+    assert r.status_code == 200
+    assert r.json()["eur_exact"] == "0E-1000026"
+    assert r.json()["eur_rounded"] == "0.00"

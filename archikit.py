@@ -19,7 +19,7 @@ Oracles des tests : hashlib/base64/Decimal directs, valeurs publiees
 import base64
 import hashlib
 import re
-from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
+from decimal import Decimal, ROUND_HALF_UP, InvalidOperation, localcontext
 from fractions import Fraction
 
 _MODES = {"100644": "file", "100755": "executable", "120000": "symlink",
@@ -190,13 +190,21 @@ def euro_legacy_convert(amount, frm):
     if amt != 0 and amt.adjusted() > 40:
         raise ArchError("amount magnitude out of range — a legacy "
                         "currency amount stays within 10^40", "amount")
-    exact = amt / Decimal(rate)
+    tiny = amt == 0 or amt.adjusted() < -40
+    if tiny:
+        # Match the frozen master Decimal context (28 significant digits)
+        # while avoiding Fraction on exponents that would materialize huge ints.
+        with localcontext() as ctx:
+            ctx.prec = 28
+            exact = amt / Decimal(rate)
+    else:
+        exact = amt / Decimal(rate)
     # ZERO with any exponent, or a magnitude so small it rounds to 0.00, both
-    # short-circuit before the fraction arithmetic — Fraction("1e-999999999")
-    # builds a 10^999999999 denominator and hangs. Renders the same 0.00 that
-    # master returns for these inputs.
-    if amt == 0 or amt.adjusted() < -40:
-        return {"eur_exact": "0", "eur_rounded": "0.00", "rate": rate,
+    # short-circuit before Fraction(raw): Fraction("1e-999999999") would
+    # materialize a billion-digit denominator. Regulation 1103/97 art. 5
+    # rounds only the currency amount to cents; retain the exact-field contract.
+    if tiny:
+        return {"eur_exact": str(exact), "eur_rounded": "0.00", "rate": rate,
                 "effective": eff,
                 "rounding": "half-up 2dp (Reg 1103/97 art.5)",
                 "currency": code}
