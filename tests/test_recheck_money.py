@@ -238,13 +238,15 @@ def test_seat_allocation_dhondt_control_unchanged():
 
 
 # ------------------------------------------------------- 13. num human
-def test_num_human_bytes_no_2_53_cap():
+def test_num_human_bytes_master_float():
+    # Gate MONEY_A_FINAL 7464445811 pt 2: the master's float scale is the
+    # contract again. The 2**53+1 collapse (renders exactly like 2**53) is
+    # the master-proven-wrong case filed to the thread, not a code divergence.
     from micro import num_human
-    # P5: no 2**53 cap — a count just above the old boundary stays exact.
     assert num_human(2 ** 53, "bytes")["human"] == "8 PiB"
     r = num_human(2 ** 53 + 1, "bytes")
+    assert r["value"] == 8.0 and isinstance(r["value"], float), r
     assert r["human"] == "8 PiB", r
-    assert r["value"].startswith("8.000000000000000"), r
 
 
 def test_num_human_invalid_decimal_refused():
@@ -257,4 +259,4 @@ def test_num_human_invalid_decimal_refused():
 def test_num_human_big_bytes_http_200():
     code, body = _post("/api/v1/num/human",
                        {"value": 2 ** 53 + 1, "kind": "bytes"})
-    assert code == 200, body
+    assert code == 200 and body["value"] == 8.0, body

@@ -144,39 +144,24 @@ def num_human(value, kind, style=None):
         return {"human": sign + " ".join(parts), "kind": kind,
                 "total_seconds": int(n)}
     if kind == "bytes":
-        # A byte count must stay EXACT: float() collapses 2**53+1 back onto
-        # 2**53 (both render "8 PiB", same sha256). Count on the integer and
-        # refuse the collapsed range instead of rounding two sizes together.
-        if n != n.to_integral_value():
-            raise MicroError(
-                "bytes wants a whole count, got a fraction: %r" % value)
-        count = int(n)
-        # P5 (7434549612): no 2**53 cap — the 10**40 magnitude bound above is
-        # the only limit. A byte count stays an exact integer the whole way.
+        # Gate MONEY_A_FINAL (7464445811 pt 2): full master revert here. The
+        # public `value` is the master's float, the human text its "%.2f"
+        # rendering. The float64 collapse above 2**53 (2**53+1 renders as
+        # 2**53, Kahan/IEEE-754) is a MASTER-PROVEN-WRONG case — reported to
+        # the thread with evidence instead of a code divergence, per Gate.
+        n = float(value)
         binary = style != "decimal"
         table = _UNITS if binary else _DEC
-        neg = count < 0
-        ac = abs(count)
-        unit, size = table[0]
-        for u, s in table:
-            if ac >= s:
-                unit, size = u, s
-        q = Decimal(ac) / Decimal(size)
-        # P5 (7434549612 + caselists v2.1): `unit` is the largest prefix with
-        # |count/base**n| >= 1 (NO carry roll — a value just below a power of
-        # the base stays in its unit, and its exact quotient stays intact).
-        # `human` quantizes to 2dp (ROUND_HALF_UP, never "%.2f" % Decimal
-        # which reads 1.005 -> 1.00); `value` is the EXACT quotient
-        # count/(base**n) at full precision, never float, never a 2dp cut.
-        qr = q.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        sign = "-" if neg else ""
-        if qr == qr.to_integral_value():
-            human = sign + "%d %s" % (int(qr), unit)
-        else:
-            human = sign + "%s %s" % (qr, unit)
-        return {"human": human, "kind": kind, "unit": unit,
-                "value": ("-" if neg else "") + _exact_dec_str(ac, size),
-                "base": "1024" if binary else "1000"}
+        chosen = table[0]
+        for u, size in table:
+            if abs(n) >= size:
+                chosen = (u, size)
+        u, size = chosen
+        q = n / size
+        human = ("%d %s" % (q, u)) if q == int(q) \
+            else ("%.2f %s" % (q, u))
+        return {"human": human, "kind": kind, "unit": u,
+                "value": q, "base": "1024" if binary else "1000"}
     if kind == "roman":
         if n != n.to_integral_value():
             raise MicroError("roman needs an integer 1..3999 — %r is a "

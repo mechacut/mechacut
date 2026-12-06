@@ -108,14 +108,17 @@ def test_r3_num_human_normal_bytes_still_work():
     assert code == 200 and body["unit"] == "TiB", body
 
 
-def test_r3_num_human_no_carry_roll():
-    # P5: no carry-roll — a value just below a power of the base stays in its
-    # unit, its exact quotient intact. Not "1.00 MiB" from 1023.999 KiB.
+def test_r3_num_human_master_float_text():
+    # Gate MONEY_A_FINAL 7464445811 pt 2: master text restored — the "%.2f"
+    # rendering carries to the next unit at the boundary (1048575 B prints
+    # "1024.00 KiB"; the exact quotient 1023.9990234375 stays in `value`).
     code, body = _post("/api/v1/num/human", {"value": "1048575", "kind": "bytes"})
-    assert code == 200 and body["human"] == "1024 KiB", body
+    assert code == 200 and body["human"] == "1024.00 KiB", body
+    assert body["value"] == 1023.9990234375, body
     code, body = _post("/api/v1/num/human",
                        {"value": "999999", "kind": "bytes", "style": "decimal"})
-    assert code == 200 and body["human"] == "1000 kB", body
+    assert code == 200 and body["human"] == "1000.00 kB", body
+    assert body["value"] == 999.999, body
 
 
 def test_zero_with_any_exponent_is_zero_not_400():

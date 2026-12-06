@@ -230,19 +230,18 @@ def test_p3_money_prorate_clamp_true_and_omitted_stay_accepted():
 
 
 # ------------------------------------------------------------------ P5
-def test_p5_num_human_bytes_no_2_53_cap():
-    # 7434549612 + caselists v2.1: 1e16, 10**18 (=1e18), 2**60 bytes all 200
-    # (no 2**53 cap); `value` is the EXACT quotient string (full precision,
-    # not a float, not a 2dp cut).
+def test_p5_num_human_bytes_master_float():
+    # Gate MONEY_A_FINAL 7464445811 pt 2 supersedes the P5 scale: 1e16, 1e18,
+    # 2**60 stay 200 (no 2**53 cap, no 10**40-magnitude trip — the bound is
+    # on DECIMAL magnitude, 1e18 passes), but `value` is the master's float.
     for v in ("1e16", "1e18", "1152921504606846976"):  # 10**18, 2**60
         code, body = _post("/api/v1/num/human", {"value": v, "kind": "bytes"})
         assert code == 200, (v, body)
     code, body = _post("/api/v1/num/human", {"value": "1536", "kind": "bytes"})
-    assert body["value"] == "1.5" and isinstance(body["value"], str), body
-    # the two exact rationals the checker freezes (v2.1)
+    assert body["value"] == 1.5 and isinstance(body["value"], float), body
     code, body = _post("/api/v1/num/human", {"value": "1048577",
                                              "kind": "bytes"})
-    assert body["value"] == "1.00000095367431640625", body
+    assert body["value"] == 1.0000009536743164, body
     assert body["unit"] == "MiB", body
     # the 10**40 magnitude bound is kept
     assert _post("/api/v1/num/human",
