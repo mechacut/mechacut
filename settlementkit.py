@@ -132,19 +132,20 @@ def _validated_advances(advances):
         except Exception:
             raise MoneyError("advance %d: paid must be a decimal STRING "
                              "(exactness is the product)" % i)
-        # R4: bound magnitude BEFORE the fixed-point echo — format(x,"f") on
-        # "1e-999999999" materialises a billion-character string and hangs.
-        # A money amount stays within 10^28.
+        # No source text specifies an amount maximum; this tool bounds before
+        # fixed-point echo because format(x,"f") on 1e-999999999 hangs.
         if not amt.is_finite():
             raise MoneyError("advance %d: paid is not a finite number — "
-                             "NaN/Infinity refused" % i)
+                             "NaN/Infinity refused; got paid=%r"
+                             % (i, str(a.get("paid"))))
+        if amt == 0:
+            amt = Decimal(0)  # discard irrelevant exponent before fixed-point echo
         if amt.adjusted() >= 28 or (
                 amt.adjusted() < -28 and amt != 0):
-            raise MoneyError("advance %d: paid magnitude out of range — no "
-                             "source fixes a money-amount bound; the 10^28 "
-                             "line is this tool's own (format(x,f) on a "
-                             "larger magnitude would not terminate); "
-                             "got paid=%r" % (i, str(a.get("paid"))))
+            raise MoneyError("advance %d: paid magnitude out of range — the source "
+                             "is silent on money-amount bounds; this tool's own "
+                             "safety bound is 10^28; got paid=%r" %
+                             (i, str(a.get("paid"))))
         if amt < 0:
             raise MoneyError("advance %d: negative advances are refused — "
                              "a refund is a separate advance by the other "
