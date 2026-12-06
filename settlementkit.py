@@ -138,8 +138,9 @@ def _validated_advances(advances):
             raise MoneyError("advance %d: paid is not a finite number — "
                              "NaN/Infinity refused; got paid=%r"
                              % (i, str(a.get("paid"))))
-        if amt == 0:
-            amt = Decimal(0)  # discard irrelevant exponent before fixed-point echo
+        if amt == 0 and int(amt.as_tuple().exponent) < -1000:
+            amt = Decimal(0)  # only pathological zeros (0E-999999999) lose the
+            # exponent; ordinary "0.00" must echo master's exact bytes
         if amt.adjusted() >= 28 or (
                 amt.adjusted() < -28 and amt != 0):
             raise MoneyError("advance %d: paid magnitude out of range — the source "
