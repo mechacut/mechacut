@@ -157,15 +157,20 @@ def test_b12_served_math_calc_contract_names_floor_semantics():
 
 
 # --------------------------------------------------- clamp/SKILL (side effect)
-def test_clamp_side_effect_prorate_window_is_always_intersected():
-    # clamp=False became a no-op: the window is ALWAYS clamped to the cycle.
-    # A December window on a November cycle is 0.00 regardless of the flag.
-    for cl in (False, True):
-        code, body = _post("/api/v1/money/prorate",
-                           {"amount": "100", "cycle_start": "2024-11-01",
-                            "cycle_end": "2024-11-30",
-                            "service_start": "2024-12-01",
-                            "service_end": "2024-12-31",
-                            "clamp": cl})
-        assert code == 200, (cl, body)
-        assert body["prorated"] == "0.00", (cl, body)
+def test_p3_prorate_clamp_false_is_named_400():
+    # P3: clamp:false is a named 400 (not a silent clamp, not a no-op).
+    code, body = _post("/api/v1/money/prorate",
+                       {"amount": "100", "cycle_start": "2024-11-01",
+                        "cycle_end": "2024-11-30",
+                        "service_start": "2024-12-01",
+                        "service_end": "2024-12-31",
+                        "clamp": False})
+    assert code == 400, body
+    assert "clamp" in body["errors"][0]["field"], body
+    # default (clamp omitted) still intersects the window -> 0.00.
+    code, body = _post("/api/v1/money/prorate",
+                       {"amount": "100", "cycle_start": "2024-11-01",
+                        "cycle_end": "2024-11-30",
+                        "service_start": "2024-12-01",
+                        "service_end": "2024-12-31"})
+    assert code == 200 and body["prorated"] == "0.00", body

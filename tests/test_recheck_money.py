@@ -228,11 +228,13 @@ def test_seat_allocation_dhondt_control_unchanged():
 
 
 # ------------------------------------------------------- 13. num human
-def test_num_human_bytes_boundary_and_refusal():
-    from micro import MicroError, num_human
+def test_num_human_bytes_no_2_53_cap():
+    from micro import num_human
+    # P5: no 2**53 cap — a count just above the old boundary stays exact.
     assert num_human(2 ** 53, "bytes")["human"] == "8 PiB"
-    with pytest.raises(MicroError):
-        num_human(2 ** 53 + 1, "bytes")
+    r = num_human(2 ** 53 + 1, "bytes")
+    assert r["human"] == "8 PiB", r
+    assert r["value"].startswith("8.000000000000000"), r
 
 
 def test_num_human_invalid_decimal_refused():
@@ -242,7 +244,7 @@ def test_num_human_invalid_decimal_refused():
             num_human(bad, "duration")
 
 
-def test_num_human_big_bytes_http_400():
+def test_num_human_big_bytes_http_200():
     code, body = _post("/api/v1/num/human",
                        {"value": 2 ** 53 + 1, "kind": "bytes"})
-    assert code == 400, body
+    assert code == 200, body

@@ -96,13 +96,14 @@ def test_r3_num_human_normal_bytes_still_work():
     assert code == 200 and body["unit"] == "TiB", body
 
 
-def test_r3_num_human_carry_rolls_to_next_unit():
-    # 1048575 B = 1023.999 KiB used to render "1024.00 KiB"; must roll up.
+def test_r3_num_human_no_carry_roll():
+    # P5: no carry-roll — a value just below a power of the base stays in its
+    # unit, its exact quotient intact. Not "1.00 MiB" from 1023.999 KiB.
     code, body = _post("/api/v1/num/human", {"value": "1048575", "kind": "bytes"})
-    assert code == 200 and body["human"] == "1.00 MiB", body
+    assert code == 200 and body["human"] == "1024 KiB", body
     code, body = _post("/api/v1/num/human",
                        {"value": "999999", "kind": "bytes", "style": "decimal"})
-    assert code == 200 and body["human"] == "1.00 MB", body
+    assert code == 200 and body["human"] == "1000 kB", body
 
 
 def test_zero_with_any_exponent_is_zero_not_400():
@@ -145,16 +146,13 @@ def test_r4_money_split_exact_remainder_ties_break_by_position():
 
 
 # ------------------------------------------------------- round-2 Lot 2 remaining
-def test_seats_cap_at_1000():
+def test_seats_no_cap():
+    # D4: no 1000-seat cap — any count computes exactly, never a 400 cap.
     code, body = _post("/api/v1/vote/seats",
                        {"method": "dhondt", "seats": 20000,
                         "votes": {"A": 100, "B": 80, "C": 20}})
-    assert code == 400, body          # named cap, never a 20k-row trace
-    assert "seats" in body["errors"][0]["field"]
-    code, body = _post("/api/v1/vote/seats",
-                       {"method": "dhondt", "seats": 1000,
-                        "votes": {"A": 100, "B": 80, "C": 20}})
-    assert code == 200 and body["total_seats"] == 1000
+    assert code == 200, body
+    assert body["total_seats"] == 20000
 
 
 def test_money_aging_51_digit_amount_is_exact():
