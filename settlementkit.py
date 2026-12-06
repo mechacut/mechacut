@@ -132,6 +132,13 @@ def _validated_advances(advances):
         except Exception:
             raise MoneyError("advance %d: paid must be a decimal STRING "
                              "(exactness is the product)" % i)
+        # R4: bound magnitude BEFORE the fixed-point echo — format(x,"f") on
+        # "1e-999999999" materialises a billion-character string and hangs.
+        # A money amount stays within 10^28.
+        if not amt.is_finite() or amt.adjusted() >= 28 or (
+                amt.adjusted() < -28 and amt != 0):
+            raise MoneyError("advance %d: paid magnitude out of range — a "
+                             "money amount stays within 10^28" % i)
         if amt < 0:
             raise MoneyError("advance %d: negative advances are refused — "
                              "a refund is a separate advance by the other "
