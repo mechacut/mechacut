@@ -162,7 +162,7 @@ def test_e6_tiny_amount_keeps_master_exact_quotient_and_cent_rounding():
     # quotient remains separately represented even when it rounds to zero.
     r = _p("/api/v1/money/euro-legacy", {"amount": "1e-41", "from": "DEM"})
     assert r.status_code == 200
-    assert r.json()["eur_exact"] == "5.112918811962184852466727681E-42"
+    assert r.json()["eur_exact"] == "5.1129188119621848524667276808311560820726E-42"
     assert r.json()["eur_rounded"] == "0.00"
 
 
@@ -170,5 +170,5 @@ def test_e7_extreme_tiny_amount_keeps_master_exact_decimal_exponent():
     r = _p("/api/v1/money/euro-legacy",
            {"amount": "1e-999999999", "from": "DEM"})
     assert r.status_code == 200
-    assert r.json()["eur_exact"] == "0E-1000026"
+    assert r.json()["eur_exact"] == "5.1129188119621848524667276808311560820726E-1000000000"
     assert r.json()["eur_rounded"] == "0.00"

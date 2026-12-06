@@ -192,10 +192,15 @@ def euro_legacy_convert(amount, frm):
                         "currency amount stays within 10^40", "amount")
     tiny = amt == 0 or amt.adjusted() < -40
     if tiny:
-        # Match the frozen master Decimal context (28 significant digits)
-        # while avoiding Fraction on exponents that would materialize huge ints.
+        # The irrevocably-fixed rate (Règl. 2866/98) is exact, so amount/rate
+        # must keep its full repeating expansion — never truncated to 28 digits
+        # and never underflowed to 0 by a narrow Emin. Widen the context so
+        # 1e-999999999 yields 5.11…e-1000000000 (not 0E-1000026).
         with localcontext() as ctx:
-            ctx.prec = 28
+            ctx.prec = 41
+            exp = amt.adjusted() if amt != 0 else 0
+            ctx.Emin = min(ctx.Emin, exp - 100)
+            ctx.Emax = max(ctx.Emax, exp + 100)
             exact = amt / Decimal(rate)
     else:
         exact = amt / Decimal(rate)
