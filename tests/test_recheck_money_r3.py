@@ -96,12 +96,16 @@ def test_b7_money_split_zero_huge_exponent_is_zero():
 
 
 # ------------------------------------------------------------------ B8
-def test_b8_money_split_negative_zero_unassigned_is_bare():
-    # -0.005 printed "-0.00" in unassigned; zero must render signless.
+def test_b8_money_split_negative_sub_cent_unassigned():
+    # Gate pt 4 (master shape): -0.005 floors to [-1,-1] cents, leftover
+    # int(1.50)=1 handed to the first remainder -> [0.00, -0.01], assigned
+    # -0.01, unassigned +0.005 so assigned + unassigned == total.
     code, body = _post("/api/v1/money/split",
                        {"total": "-0.005", "participants": ["a", "b"]})
     assert code == 200, body
-    assert body["unassigned"] == "0.00", body
+    assert [s["share"] for s in body["shares"]] == ["0.00", "-0.01"], body
+    assert body["assigned"] == "-0.01", body
+    assert body["unassigned"] == "0.005", body
 
 
 # ------------------------------------------------------------------ B9

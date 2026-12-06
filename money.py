@@ -280,7 +280,6 @@ def money_split(total, participants, mode="remainder_order"):
     proportionally, floor to places, largest-remainder hand-out.
     """
     amt = _d(total)
-    raw_total = str(total)   # M7: echo the caller's input verbatim
     if not isinstance(participants, list) or not participants:
         raise MoneyError("participants must be a non-empty list")
     # ZERO with any exponent is still zero (0E+999999999) — normalize the
@@ -335,23 +334,20 @@ def money_split(total, participants, mode="remainder_order"):
     # B11: a 30-digit total (or 1e26-1e28) 500'd at the default 28-digit
     # context when the cents were derived and re-quantized. Run the whole
     # cent arithmetic under a precision sized from the total so the exact
-    # integer cents survive; the echoed total stays the caller's input.
+    # integer cents survive. Gate MONEY_A_FINAL pt 4: the master's shape is
+    # restored — NO pre-quantization of the total; floors at cent level,
+    # leftover = int(cents - sum(floors)) truncated toward zero, and
+    # assigned + unassigned == total holds on every 200 line.
     with localcontext() as ctx:
         ctx.prec = max(60, amt.adjusted() + 30)
-        amt = amt.quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN)
-        if amt == 0:
-            amt = Decimal(0)   # B8: -0.005 quantized to -0.00 -> bare 0.00
-        cents = int(amt * 100)
-        # Exact rational shares: Decimal division rounds at the working
-        # precision and breaks exact remainder ties (1.00 with weights 1,7,7
-        # must hand the two leftover cents to the FIRST two by position).
-        # Fraction keeps the remainders exact, so equal remainders tie to
-        # list order.
+        if amt == 0 and int(amt.as_tuple().exponent) < -1000:
+            amt = Decimal(0)   # only pathological zeros lose the exponent
+        cents_f = Fraction(amt) * 100
         wf = [Fraction(w) for w in weights]
         tw = sum(wf, Fraction(0))
-        raw = [Fraction(cents) * w / tw for w in wf]
+        raw = [cents_f * w / tw for w in wf]
         floors = [f.numerator // f.denominator for f in raw]
-        leftover = cents - sum(floors)
+        leftover = int(cents_f - sum(floors))  # truncation toward zero, master
         if leftover < 0:
             leftover = 0
         # hand out leftover cents by fractional part desc, ties by order
@@ -365,10 +361,9 @@ def money_split(total, participants, mode="remainder_order"):
             d = (Decimal(s) / Decimal(100)).quantize(Decimal("0.01"))
             out.append({"participant": name, "share": format(d, "f")})
         assigned = sum(Decimal(x["share"]) for x in out)
-        unassigned = format(amt - assigned, "f")
-        if amt - assigned == 0:
-            unassigned = "0.00"
-        return {"shares": out, "total": raw_total,
+        diff = amt - assigned
+        unassigned = "0.00" if diff == 0 else format(diff, "f")
+        return {"shares": out, "total": format(amt, "f"),
                 "assigned": format(assigned, "f"),
                 "remainder_cents": leftover,
                 "unassigned": unassigned,

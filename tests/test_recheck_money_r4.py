@@ -134,11 +134,15 @@ def test_m6_seat_allocation_zero_votes_refused_all_methods():
 
 
 # ------------------------------------------------------------------ M7
-def test_m7_money_split_zero_exponent_total_echoed_verbatim():
+def test_m7_money_split_pathological_zero_normalized():
+    # Gate pt 4: the total echoes in fixed-point like the master, so a zero
+    # with a billion-digit exponent must not materialise — it renders "0"
+    # and every cent-level field stays exact.
     code, body = _post("/api/v1/money/split",
                        {"total": "0E+999999999", "participants": ["a", "b"]})
     assert code == 200, body
-    assert body["total"] == "0E+999999999", body
+    assert body["total"] == "0", body
+    assert body["assigned"] == "0.00" and body["unassigned"] == "0.00", body
 
 
 # ------------------------------------------------------------------ C7

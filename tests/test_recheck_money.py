@@ -93,12 +93,16 @@ def test_split_empty_total_http_400():
     assert code == 400, body
 
 
-def test_split_sub_cent_total_half_even_cents():
+def test_split_sub_cent_total_master_floor_plus_unassigned():
+    # Gate MONEY_A_FINAL pt 4: master shape. 1001.5 cents floor to 1001,
+    # leftover int(0.50) = 0, the half cent shows in `unassigned` so
+    # assigned + unassigned == total on every 200 line.
     from money import money_split
     out = money_split("10.015", ["a"])
-    assert out["shares"][0]["share"] == "10.02"   # 1001.5 cents half-even -> 1002
-    assert out["unassigned"] == "0.00"
-    assert out["total"] == "10.015"   # input echoes unchanged (R4)
+    assert out["shares"][0]["share"] == "10.01"
+    assert out["unassigned"] == "0.005"
+    assert out["total"] == "10.015"
+    assert out["remainder_cents"] == 0
 
 
 def test_split_weighted_largest_remainder():
