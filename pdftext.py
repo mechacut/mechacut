@@ -547,9 +547,11 @@ def _pdf_date(s):
     if not (vals[1] <= 12 and vals[2] <= 31
             and vals[3] <= 23 and vals[4] <= 59 and vals[5] <= 60):
         return None
-    from datetime import date as _date
+    # day must be a REAL calendar day for that month — 2023-02-29 does not
+    # exist (2023 is not a leap year); the <=31 bound alone accepts it.
+    import datetime as _dt
     try:
-        _date(vals[0], vals[1], vals[2])   # Feb 29 on a non-leap year -> None
+        _dt.date(vals[0], vals[1], vals[2])
     except ValueError:
         return None
     iso = "%s-%s-%sT%s:%s:%s" % (y, mo, d, hh, mi, ss)

@@ -85,7 +85,6 @@ def check_redlines(text, rules):
     if not isinstance(rules, dict) or not rules:
         raise ValueError("rules object required (forbid_words, "
                          "forbid_regex, forbid_shapes, max_bytes)")
-
     # typing first: a list/string/bool here must be a 400, not a
     # TypeError or a letter-by-letter scan (max_bytes:[1] was 500)
     mw = rules.get("max_bytes")
@@ -96,10 +95,17 @@ def check_redlines(text, rules):
     if fw is not None and (isinstance(fw, str) or not isinstance(fw, list)
                            or any(not isinstance(w, str) for w in fw)):
         raise ValueError("forbid_words must be a list of literal strings")
-
     hits = []
 
     if mw is not None:
+        # a budget is one integer; a list/object here is a caller bug -> 400
+        # named, never int([1])->TypeError->500.
+        if isinstance(mw, bool) or not isinstance(mw, int):
+            try:
+                mw = int(mw)
+            except (TypeError, ValueError):
+                raise ValueError("max_bytes must be an integer, got %r"
+                                 % (mw,))
         n = len(text.encode("utf-8"))
         if n > mw:
             hits.append({"rule": "max_bytes", "kind": "budget",
@@ -107,8 +113,14 @@ def check_redlines(text, rules):
 
     # the first forbidden WORD is enough — the agent must not relearn
     # to dump the whole forbidden list (docstring: "first violation only").
-    for w in (fw or [])[:MAX_RULES]:
-        rx = re.compile(r"(?<![\w-])%s(?![\w-])" % re.escape(w), re.I)
+    fw = rules.get("forbid_words") or []
+    if isinstance(fw, str):
+        raise ValueError("forbid_words must be a list of strings, not a "
+                         "single string %r — one word can hide un-split "
+                         "as a string" % fw)
+    for w in fw[:MAX_RULES]:
+        rx = re.compile(r"(?<![\w-])%s(?![\w-])" % re.escape(str(w)),
+                        re.I)
         m = rx.search(text)
         if m:
             hits.append({"rule": "forbid_words:%s" % w, "kind": "word",

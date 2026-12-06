@@ -399,6 +399,13 @@ TABLE = (
      "manquantes boucle "
      "paginacao paginas cursor ferramentas ausentes truncada "
      "incompleta laco"),
+    ("proposals_registry", "/api/v1/agent/proposals", "checks",
+     "the public registry of tool proposals: arrivals + the named bench "
+     "result, file-backed append-only, authoritative ?name= status check",
+     "proposal registry arrivals status shipped accepted refuse bench "
+     "receipt sha propose "
+     "proposition registre arrivees statut expedie accepte refuse recu "
+     "propostas registro chegadas status enviado aceito recusado"),
     ("json_bigint", "/api/v1/json/bigint", "repair",
      "which JSON integers lie past 2^53: exact binary64 bytes AND the "
      "JS print, per reader, collisions named, quote-patch on demand",
@@ -1227,7 +1234,8 @@ TABLE = (
      "created modified metadata audit document header sniff type de fichier "
      "signature provenca tipo arquivo assinatura procedencia"),
     ("recipe_biblio_verify", "/api/v1/recipe/biblio-verify", "extract",
-     "one call: raw bibliography -> parsed DOIs + existence flags",
+     "one call: raw bibliography -> parsed DOIs + syntax flags (existence "
+     "never claimed)",
      "bibliography references doi parse verify existence check citation "
      "biblio références vérifier existence identifiant citação conferir"),
     ("text_decode", "/api/v1/text/decode", "text",
@@ -1553,11 +1561,20 @@ def _canon(obj):
                    ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
+# R3-4: the two NAMED manifest byte bounds — a hard ceiling and the fold
+# margin under it. A single spread number (previously a bare > 8800) is
+# not a documented contract; these named bounds are.
+MANIFEST_BYTE_CEILING = 10240   # hard portability ceiling (10 KiB)
+MANIFEST_FOLD_BUDGET = 8800     # fold-to-dense margin (stays under ceiling)
+
+
 def manifest_text(version):
-    """One line per tool, sections per pack. The 8.8 KB fold-budget is a
-    portability CONTRACT for weak models (test-pinned): dense prose while
-    it fits, dense table when it does not — names+paths+tiers always,
-    purposes on demand via /route and /tools/<name>.json."""
+    """One line per tool, sections per pack. The manifest has two NAMED
+    byte bounds (R3-4): MANIFEST_BYTE_CEILING = 10240 (the hard portability
+    ceiling a weak-model client can ingest) and MANIFEST_FOLD_BUDGET = 8800
+    (the margin at which the render folds to dense prose so the ceiling is
+    never approached). Dense prose while it fits, dense table when it does
+    not — names+paths+tiers always, purposes via /route and /tools."""
     head = [
         # b104 elagage MESURE (consigne b103 « elague des l'annonce ») :
         # la ligne de TITRE et la ligne TIERS sont FUSIONNEES en une
@@ -1767,9 +1784,8 @@ def manifest_text(version):
                           ("%s %s" % (name, path) if t == "free"
                            else "%s %s %s" % (name, path, t)))
         return "\n".join(ls) + "\n"
-
     body = render(True, None)
-    if len(body.encode()) > 8800:
+    if len(body.encode()) > MANIFEST_FOLD_BUDGET:
         # b106 elagage MESURE (consigne b105 « le manifest a encore
         # 3 octets — la prochaine fusion de tete est a prevoir ») :
         # la ligne NOTE du dense-fold est FUSIONNEE dans la tete —

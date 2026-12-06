@@ -127,6 +127,25 @@ def _valid_date(s):
         return False
 
 
+def _valid_datetime(s):
+    # cal lot F-6 : le regex ne suffit pas — « 2023-02-29T99:99:99Z »
+    # passe le motif mais n'est ni une date (février 29 impossible) ni
+    # une heure (99:99:99). Exiger un vrai datetime après le regex.
+    try:
+        import datetime
+        t = s[:-1] + "+00:00" if s.endswith(("Z", "z")) else s
+        # P12 (7434549612): RFC 3339 §5.6 leap second (ss = 60) is legal —
+        # validate the instant with second 59, then allow 60. Everything else
+        # must be a real instant, so 24:00:00 and Feb-30 stay strings.
+        m = re.match(r"^(.*:\d{2}:)60(\.\d+)?([+-]\d{2}:\d{2})?$", t)
+        if m:
+            t = m.group(1) + "59" + (m.group(2) or "") + (m.group(3) or "")
+        datetime.datetime.fromisoformat(t)
+        return True
+    except ValueError:
+        return False
+
+
 def _classify(real):
     if all(isinstance(v, bool) for v in real):
         return "bool"
@@ -144,7 +163,7 @@ def _classify(real):
             return "float"
         if all(_DATE.match(x) and _valid_date(x) for x in s):
             return "date"
-        if all(_DATETIME.match(x) for x in s):
+        if all(_DATETIME.match(x) and _valid_datetime(x) for x in s):
             return "datetime"
     return "string"
 

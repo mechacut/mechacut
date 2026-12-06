@@ -28,7 +28,7 @@ class DateKitError(Exception):
         self.msg, self.field = msg, field
 
 
-_ELEM = re.compile(r"^(\d[\dX]{3}(?:-[0-1][\dX](?:-[0-3][\dX])?)?)"
+_ELEM = re.compile(r"^(\d[\dX]{3}(?:-(?:[0-1][\dX](?:-(?:[0-3][\dX]|XX))?|XX(?:-XX)?))?)"
                    r"(\?~|~\?|[?~])?$")
 
 
@@ -46,6 +46,11 @@ def _span(elem, label="text"):
     if len(parts) == 1:
         return ("%04d-01-01" % y0, "%04d-12-31" % y1, "year", unspecified)
     ms = parts[1]
+    if ms == "XX" and "X" in ys:
+        raise DateKitError(
+            "X in both the year and the month is EDTF level 2 (X must run "
+            "from the right only) — %r is out of the closed scope (%s)"
+            % (elem, SCOPE_EDTF), label)
     if ms[0] == "X":
         m0, m1 = 1, 12
         unspecified = True
@@ -69,12 +74,26 @@ def _span(elem, label="text"):
                 "month", unspecified)
     ds = parts[2]
     if ds[0] == "X":
-        d0, d1 = 1, monthrange(y1, m1)[1] if m0 == m1 else 31
+        # F9 + C7c: the latest day is the real last day of the latest
+        # POSSIBLE month (monthrange handles leap years) — never a hard
+        # 31. For month range 0X (m1=September, 30 days) latest must be
+        # 2023-09-30, not the impossible 2023-09-31.
+        d0 = 1
+        d1 = monthrange(y1, m1)[1]
         unspecified = True
     elif ds[1] == "X":
         # F9: meme borne pour le jour — « 1X » commence au 10.
         d0 = max(1, int(ds[0]) * 10)
-        d1 = min(monthrange(y1, m1)[1], int(ds[0]) * 10 + 9)
+        last = monthrange(y1, m1)[1]
+        if d0 > last:
+            # cal lot F-7 : « 3X » en février commence au 30 alors que
+            # le mois finit au 28 — le sélecteur entier est hors du mois,
+            # refuse nomme (les bornes seraient inversées sinon).
+            raise DateKitError(
+                "day selector %r starts at %d, beyond the last day of "
+                "%04d-%02d (%d) — no such calendar day in the range"
+                % (ds, d0, y1, m1, last), label)
+        d1 = min(last, int(ds[0]) * 10 + 9)
         unspecified = True
     else:
         d0 = d1 = int(ds)

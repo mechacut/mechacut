@@ -284,7 +284,9 @@ def rate_limit(headers, now, status=None):
             except RateLimitError as e:
                 warnings.append(str(e))
     if ram is not None and _SECS.match(ram):
-        candidates["retry-after-ms"] = int(ram) // 1000
+        # ms -> whole seconds, ROUND UP: 1500 ms is 1.5 s of waiting, so the
+        # next safe try is at 2 s — flooring to 1 s would retry too early.
+        candidates["retry-after-ms"] = -(-int(ram) // 1000)
     if reset is not None:
         if _SECS.match(reset):
             candidates["x-ratelimit-reset"] = max(
