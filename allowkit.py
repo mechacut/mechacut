@@ -42,6 +42,26 @@ def _d(s, field):
                          "(got %r)" % (field, s))
 
 
+def _effective(rule, amount, cur):
+    """The verdict a compiled rule actually renders for this request —
+    allow flag, then its own ceiling/currency. Two rules that agree on
+    `allow` but disagree on the EFFECTIVE verdict (one ceiling allows
+    the amount, the other denies it) are still AMBIGUOUS: line order
+    must not pick a policy."""
+    allow, mx, curs = rule[3], rule[4], rule[5]
+    if not allow:
+        return "DENY", "rule_deny"
+    if mx is not None and amount is None:
+        return "DENY", "missing_amount"
+    if mx is not None and amount > mx:
+        return "DENY", "over_amount"
+    if curs is not None and cur is None:
+        return "DENY", "missing_currency"
+    if curs is not None and cur not in curs:
+        return "DENY", "currency"
+    return "ALLOW", "allowed"
+
+
 def allow_check(rules, requests, default_deny=True):
     if len(rules) > 200:
         raise AllowError("rules has %d entries — the closed ceiling is "
@@ -110,12 +130,13 @@ def allow_check(rules, requests, default_deny=True):
             verdict = "ALLOW" if not default_deny else "DENY"
             row["verdict"] = verdict
             row["reason"] = "no_rule"
-            row["matched_rule"] = None
+            row["matched_rule"] = []   # K7: matched_rule is ALWAYS a list
         else:
             top = max(c[6] for c in cands)
             tied = [c for c in cands if c[6] == top]
-            decisions = set(c[3] for c in tied)
-            if len(decisions) > 1:
+            eff = [_effective(c, amount, cur) for c in tied]  # (verdict, reason)
+            verdicts = {v for v, _ in eff}
+            if len(verdicts) > 1:
                 row["verdict"] = "AMBIGUOUS"
                 row["reason"] = "tie"
                 row["matched_rule"] = sorted(c[0] for c in tied)
@@ -123,21 +144,26 @@ def allow_check(rules, requests, default_deny=True):
                                "the machine refuses to pick a policy "
                                "coin-flip; ask the human who owns the "
                                "allowlist")
+            elif "DENY" in verdicts:
+                # All tied rules DENY but for DIFFERENT reasons. The reason
+                # (and its rule) is chosen by a FIXED precedence — never by
+                # line order, so a policy does not flip when rows are
+                # re-ordered: rule_deny > currency > missing_currency >
+                # missing_amount > over_amount. Ties on the same reason fall
+                # back to the lowest index for a deterministic handle.
+                order = ("rule_deny", "currency", "missing_currency",
+                         "missing_amount", "over_amount")
+                present = {r for _, r in eff}
+                chosen = next(r for r in order if r in present)
+                idxs = [c[0] for c, (_, r) in zip(tied, eff)
+                        if r == chosen]
+                row["verdict"] = "DENY"
+                row["reason"] = chosen
+                row["matched_rule"] = [idxs[0]]
             else:
-                row["matched_rule"] = tied[0][0]
-                rule = tied[0]
-                if not rule[3]:
-                    row["verdict"], row["reason"] = "DENY", "rule_deny"
-                elif rule[4] is not None and amount is None:
-                    row["verdict"], row["reason"] = "DENY", "missing_amount"
-                elif rule[4] is not None and amount > rule[4]:
-                    row["verdict"], row["reason"] = "DENY", "over_amount"
-                elif rule[5] is not None and cur is None:
-                    row["verdict"], row["reason"] = "DENY", "missing_currency"
-                elif rule[5] is not None and cur not in rule[5]:
-                    row["verdict"], row["reason"] = "DENY", "currency"
-                else:
-                    row["verdict"], row["reason"] = "ALLOW", "allowed"
+                row["verdict"] = "ALLOW"
+                row["reason"] = "allowed"
+                row["matched_rule"] = [tied[0][0]]
         counts[{"ALLOW": "allowed", "DENY": "denied",
                 "AMBIGUOUS": "ambiguous"}[row["verdict"]]] += 1
         out.append(row)

@@ -106,7 +106,7 @@ def eth_address(address, allowlist=None):
         raise EthError('address must be 40 hex chars, e.g. '
                        '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed')
     raw = address.strip()
-    body = raw[2:]
+    body = raw[2:] if raw.startswith("0x") else raw
     canonical = _checksum(body)
     lowered = raw.lower()
     is_lower = body == body.lower()
@@ -130,15 +130,97 @@ def eth_address(address, allowlist=None):
     return out
 
 
+_SELECTOR_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def _canonical_type(t):
+    """True iff t is a canonical Solidity type for a selector: uint<M>
+    / int<M> (8..256 step 8), bytes<M> (1..32), bytes, address, bool,
+    string, with optional array suffixes — plus parenthesised tuples,
+    recursing on their components. Bare uint/int are NOT canonical and are
+    refused — the selector must hash a real type, not a guess."""
+    orig = t
+    # strip trailing array suffixes: [], [N] (one or more)
+    array_suffixes = 0
+    while re.search(r"\[\d*\]$", t):
+        t = t[:t.rfind("[")]
+        array_suffixes += 1
+    if t.startswith("("):
+        if not t.endswith(")"):
+            return False
+        inner = t[1:-1]
+        comps = [c for c in _split_top(inner) if c != ""]
+        return bool(comps) and all(_canonical_type(c) for c in comps)
+    m = re.match(r"^([A-Za-z0-9]+)$", t)
+    if not m:
+        return False
+    base = m.group(1)
+    if re.match(r"^u?int$", base):
+        return False
+    mm = re.match(r"^u?int(\d+)$", base)
+    if mm:
+        n = int(mm.group(1))
+        return 8 <= n <= 256 and n % 8 == 0
+    mb = re.match(r"^bytes(\d+)$", base)
+    if mb:
+        n = int(mb.group(1))
+        return 1 <= n <= 32
+    return base in ("address", "bool", "string", "bytes")
+
+
+def _split_top(s):
+    """Split an argument string on top-level commas only (a comma inside a
+    parenthesised tuple stays within its component)."""
+    parts, depth, cur = [], 0, []
+    for ch in s:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth < 0:
+                return None
+        if ch == "," and depth == 0:
+            parts.append("".join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+    if depth != 0:
+        return None
+    parts.append("".join(cur))
+    return parts
+
+
 def eth_selector(signature):
     if not isinstance(signature, str) or "(" not in signature \
             or not signature.endswith(")"):
         raise EthError("signature must look like "
                        '"transfer(address,uint256)" — canonical types, '
                        "no spaces")
-    bad = [c for c in signature if c.isspace()]
-    if bad:
+    if any(c.isspace() for c in signature):
         raise EthError("signature must contain no whitespace")
+    try:
+        signature.encode("ascii")
+    except UnicodeEncodeError:
+        raise EthError("signature must be ASCII — non-ASCII types are "
+                       "refused, not hashed")
+    name, _, argstr = signature[:-1].partition("(")
+    if not _SELECTOR_NAME.match(name):
+        raise EthError("function name must be an identifier")
+    types = _split_top(argstr)
+    if types is None:
+        raise EthError("unbalanced parentheses in the type list")
+    if types == [""]:
+        types = []   # f() — a zero-parameter signature is valid
+    for t in types:
+        if t == "":
+            # K9: f(address,,uint256) has an empty slot between two commas —
+            # a missing parameter is not a canonical signature, refuse it.
+            raise EthError("empty type between commas — a missing parameter "
+                           "is not a selector signature")
+        if not _canonical_type(t):
+            raise EthError("non-canonical type %r — Solidity selector "
+                           "types are canonical (e.g. uint256, not uint)"
+                           % t)
     digest = keccak256(signature.encode("ascii"))
     return {"signature": signature,
             "selector": "0x" + digest[:4].hex(),

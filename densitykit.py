@@ -145,6 +145,10 @@ VOLUME = {"cup": Fraction(1), "tbsp": Fraction(1, 16),
 MASS = {"g": Decimal(1), "kg": Decimal(1000),
         "oz": Decimal("28.349523125"), "lb": Decimal("453.59237")}
 
+# ingrédients comptés à la PIÈCE (jamais par cup) — l'œuf du chart KA
+# (« 1 large egg (piece, not cup) ») : une pièce n'est pas un volume.
+PIECES = {"egg (large, shelled)"}
+
 
 class DensityError(Exception):
     def __init__(self, field, msg, expected=None):
@@ -240,6 +244,18 @@ def density(args):
         raise DensityError("to", "unité inconnue « %s » — table fermée "
                            "cup/tbsp/tsp (volume), g/kg/oz/lb (masse)"
                            % to_u)
+    if canonical in PIECES:
+        if from_u in VOLUME:
+            raise DensityError("from", "« %s » est une PIÈCE (50 g/large "
+                               "shelled), pas un volume — 'from: %s' est "
+                               "refusé" % (canonical, from_u),
+                               expected="une conversion qui ne traite pas "
+                               "une pièce comme une cup")
+        if to_u in VOLUME:
+            raise DensityError("to", "« %s » est une PIÈCE — on ne "
+                               "convertit pas une pièce en cup/tbsp/tsp"
+                               % canonical,
+                               expected="to en masse (g/kg/oz/lb)")
     if (from_u in VOLUME) == (to_u in VOLUME):
         # même famille (deux volumes OU deux masses) : aucune densité en
         # jeu, c'est une conversion de facteur — renvoyer vers units/convert

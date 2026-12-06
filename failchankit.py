@@ -67,6 +67,20 @@ _MARKER_RE = re.compile(
     re.IGNORECASE,
 )
 
+# A fixed list of NEGATED failure markers: the body states there is NO
+# failure, so it is a clean success even when a raw marker substring would
+# match ("no error" contains "error"). Word-boundary, case-insensitive,
+# deterministic — no model, no scoring (K5, Vince 7434248552).
+_NEGATIONS = (
+    "no error", "no errors", "not failed",
+    "without error", "without errors", "no failure", "not an error",
+    "no exception", "not a failure", "no problem", "no problems",
+)
+_NEGATION_RE = re.compile(
+    r"\b(" + "|".join(re.escape(n) for n in _NEGATIONS) + r")\b",
+    re.IGNORECASE,
+)
+
 
 class FailChanError(ValueError):
     def __init__(self, field, message, expected):
@@ -109,9 +123,19 @@ def _text_of(block):
     return ""
 
 
-def _looks_like_error(text):
-    """Un corps qui DIT echec (table close, jamais un LM)."""
-    return bool(_MARKER_RE.search(text))
+def _match_marker(text):
+    """Le marqueur d'echec LITTERAL le plus precoce du corps (table close,
+    jamais un LM) — retourne le marqueur matché, ou None."""
+    m = _MARKER_RE.search(text)
+    return m.group(0).lower() if m else None
+
+
+def _match_negation(text):
+    """Une negation LITTERALE d'echec (« no error », « not failed ») —
+    retourne la phrase matchée en minuscule (nom canonique de la table),
+    ou None. Seul un corps qui NIE un echec est un succes propre (K5)."""
+    m = _NEGATION_RE.search(text)
+    return m.group(0).lower() if m else None
 
 
 def _is_empty_structured(sc):
@@ -140,6 +164,10 @@ def agent_fail_channel(result):
         raise FailChanError(
             "result", "must be the tools/call result object, verbatim",
             "the result dict as the MCP host surfaces it")
+
+    # `channel` is NOT a field of the MCP tools/call result — any key pasted
+    # with that name is ignored, never honored. The verdict comes from the
+    # live shape (isError, content, error envelope) below, nothing else.
 
     # 1. JSON-RPC protocol error (structure-level)
     jrpc = _is_jsonrpc_error(result)
@@ -209,11 +237,25 @@ def agent_fail_channel(result):
             "text_preview": joined[:200],
         }
 
-    # isError absent or false — does the body still SAY failure?
-    if _looks_like_error(joined):
+    # isError absent or false — does the body NEGATE a failure, or STATE one?
+    # Negation wins: "no error" / "not failed" is a success, not a failure.
+    negated = _match_negation(joined)
+    if negated:
+        return {
+            "channel": "clean_success",
+            "isError": is_error,
+            "rule": "negation:" + negated,
+            "model_can_fix": True,
+            "lure": False,
+            "text_preview": joined[:200],
+        }
+
+    marker = _match_marker(joined)
+    if marker:
         return {
             "channel": "silent_failure",
             "isError": is_error,
+            "rule": "marker:" + marker,
             "model_can_fix": False,
             "lure": True,
             "lure_note": ("isError is absent/false but the body reads as "
@@ -223,6 +265,8 @@ def agent_fail_channel(result):
 
     return {
         "channel": "clean_success",
+        "isError": is_error,
+        "rule": "no-marker",
         "model_can_fix": True,
         "lure": False,
     }

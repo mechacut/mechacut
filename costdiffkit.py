@@ -93,10 +93,11 @@ autorisée est la vôtre — dans le corps de la requête.
 from decimal import Decimal, InvalidOperation
 
 import contexttaxkit as _ct
-from contexttaxkit import (ESTIMATOR, MAX_TOOLS, TOP_DETAIL,
+from contexttaxkit import (ESTIMATOR, MAX_TOOLS, TOP_DETAIL, MAX_TURNS,
                            DEFAULT_WINDOW)
 
 MAX_TOOLS = _ct.MAX_TOOLS
+MAX_TURNS = _ct.MAX_TURNS
 TOP_DETAIL = _ct.TOP_DETAIL
 
 PROVENANCE_DIFF = [
@@ -191,6 +192,15 @@ def _arg_turns(turns):
             "turns must be an integer >= 1 — the listing is charged "
             "per turn (Irolla 2026), and the DELTA rides every turn "
             "too", "integer >= 1")
+    # K10: turns 10**30+1 overflowed the exact cent math (a 500). Refuse by
+    # name before the multiply, same family ceiling as agent_contexttax.
+    if turns > MAX_TURNS:
+        raise CostDiffError(
+            "turns",
+            "turns %d exceeds the ceiling %d — no honest run spans that "
+            "many turns and the per-turn delta overflows the exact cent "
+            "math" % (turns, MAX_TURNS),
+            "integer 1 .. %d" % MAX_TURNS)
     return turns
 
 

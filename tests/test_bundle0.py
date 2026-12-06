@@ -26,7 +26,8 @@ def test_manifest_complete_and_self_certified():
     for name, path, _pack, purpose, _tags in routing.TABLE:
         line = [l for l in body.splitlines() if l.startswith(name + " ")]
         assert line, name                     # every tool has its line
-        assert path in line[0], name
+        assert path in line[0] or (folded and path[len("/api/v1/"):]
+                                   in line[0]), name
         # prose mode carries the purpose; dense mode is legal ONLY when
         # the portability budget forces it, and then /tools/<name>.json
         # is declared as the purpose source in the NOTE line
@@ -86,7 +87,7 @@ def test_skill_packs_partition_the_suite():
         ls = body.rstrip("\n").split("\n")
         assert ls[-1] == "# sha256=" + _sha("\n".join(ls[:-1]))
         seen += body.count("\n## ")
-    assert seen == len(routing.TABLE) == 256  # +money_tip bundle170 ; +pdf_provenance_audit bundle169 ; +money_vatnetgross bundle168 ; +4 recettes 167_hermes
+    assert seen == len(routing.TABLE) == 257  # +proposals_registry (couche livraison)
     # (23-11 bundle96) ; était 179 avec agent_mcpaudit (bundle92)
 
 

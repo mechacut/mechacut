@@ -18,7 +18,7 @@ stay here.
 
 ## Discovery — don't read this whole file
 `GET /agent/manifest` -> every tool, one line each (~4 KB, sha256 on it).
-`GET /tools/<name>.json` -> one full schema on demand, not all 53.
+`GET /tools/<name>.json` -> one full schema on demand, not all 256.
 `GET /SKILL-<pack>.md` -> install only your bundle (core|repair|code|
 dates|numbers|identity|checks|text|design). Start with the manifest,
 pull what you need, skip the rest.
@@ -166,7 +166,8 @@ positions; drift names the hunk and line. No fuzz, ever.
 ### path_normalize — POST /api/v1/path/normalize
 `{"path", "os": "auto|posix|windows", "case": "keep|lower"}` →
 `{"path", "absolute", "name", "stem", "extension", "sha256"}`. Lexical only
-— never touches a filesystem. `..` never climbs above the start.
+— never touches a filesystem. A leading `..` on a relative path is kept;
+`/..` reduces to `/`.
 
 ### glob_match — POST /api/v1/glob/match
 `{"pattern": "src/**/test_*.py", "paths": [...]}` → `{"matched", "count",
@@ -384,6 +385,21 @@ the byte cap honored — never a silent half-page.
 rotations) + even-lightness ramp (2..21 steps) + optional neutral ramp.
 Design agents: the brand palette stops drifting between generations.
 Free.
+
+## Bundle 7.2 — agent judgment (`checks` pack, free)
+
+### agent_failchan — POST /api/v1/agent/fail-channel
+Classes a tools/call result on its failure channel. `isError` is NOT
+trusted alone: the tool reads the body because servers omit `isError:true`
+in ~44% of real failures (navalerakesh.github.io 14-mar-2026). Rules are
+closed lists, case-insensitive, word-boundary — no model, no scoring:
+- `isError:true` → `tool_error` (the model can re-plan).
+- `isError` absent/false + a literal failure marker (`error`, `failed`,
+  `connection reset`, …) → `silent_failure` (a false success that lures).
+- a negated marker (`no error`, `not failed`, `without error`, …) →
+  `clean_success`. Negation wins over the raw marker ("no error" contains
+  "error").
+- output names the rule that fired (`marker:<m>` / `negation:<n>`).
 
 ## Paying (x402, per call) — three tiers
 

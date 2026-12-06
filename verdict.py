@@ -18,6 +18,8 @@ MAX_DEPTH = 12
 
 _NUM_RE = re.compile(r"^-?[\d,]*\.?\d+$")
 
+_MISSING = object()  # identity sentinel for a key absent from one payload
+
 
 def _dec(v):
     """Decimal if the value is numeric (int/float/numeric string)."""
@@ -26,7 +28,7 @@ def _dec(v):
     if isinstance(v, (int, float)):
         return Decimal(str(v))
     if isinstance(v, str):
-        t = v.strip().replace("$", "").replace("%", "")
+        t = v.strip()
         if _NUM_RE.match(t):
             try:
                 return Decimal(t.replace(",", ""))
@@ -78,17 +80,19 @@ def check_agreement(payloads):
 
     divergences = []
     for ptr in pointers:
-        vals = [f.get(ptr, "«absent»") for f in flats]
+        vals = [f.get(ptr, _MISSING) for f in flats]
         base = vals[0]
         kind = None
         for i, v in enumerate(vals):
             if i == 0:
                 continue
-            if ptr in flats[0] and v == "«absent»":
-                kind = kind or "presence"
-            elif "«absent»" in (base,) and v != "«absent»":
-                kind = kind or "presence"
-            elif not _equal(base, v):
+            base_missing = base is _MISSING
+            v_missing = v is _MISSING
+            if base_missing or v_missing:
+                if base_missing != v_missing:
+                    kind = kind or "presence"
+                continue
+            if not _equal(base, v):
                 if isinstance(base, list) and isinstance(v, list) \
                         and sorted(map(repr, base)) == \
                         sorted(map(repr, v)):
@@ -102,7 +106,8 @@ def check_agreement(payloads):
                     else:
                         kind = kind or "value"
         if kind:
-            shown = [str(v)[:120] for v in vals]
+            shown = [(str(v)[:120] if v is not _MISSING else "«absent»")
+                     for v in vals]
             divergences.append({"pointer": ptr or "/", "kind": kind,
                                  "values": shown})
     return {"agree": not divergences, "payloads": len(payloads),

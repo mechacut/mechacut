@@ -13,7 +13,8 @@ EIP155_CHAINS = {
     "100": "Gnosis Chain", "137": "Polygon PoS", "8453": "Base",
     "42161": "Arbitrum One", "43114": "Avalanche C-Chain",
     "59144": "Linea", "534": "Candle",
-    "534352": "Scroll",  # C: chainid.network — 534 n'est PAS Scroll "250": "Fantom Opera",
+    "534352": "Scroll",  # C: chainid.network — 534 is Candle, not Scroll
+    "250": "Fantom Opera",  # chainlist.org/chain/250
     "84532": "Base Sepolia", "11155111": "Sepolia",
 }
 BIP122_CHAINS = {

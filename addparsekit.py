@@ -66,11 +66,26 @@ def parse(text, country=None):
     for p in parts:
         if p in cparts:
             continue
-        token, rest = (p.split(" ", 1) + [""])[:2] if " " in p else (p, "")
-        if not rest:
-            token, rest = p, ""
-        cand = token if _POSTALISH.fullmatch(token) else (
-            p if _POSTALISH.fullmatch(p) else None)
+        full_matches = _match_ccs(p)
+        if full_matches:
+            cand, rest_line = p, ""
+        else:
+            cand, rest_line = None, ""
+            # right-to-left suffix scan: a trailing postcode may follow a city
+            # or street name in the same comma-component ("London SW1A 2AA").
+            # Try the longest suffix that matches at least one grammar.
+            toks = p.split(" ")
+            for k in range(len(toks) - 1, -1, -1):
+                sfx = " ".join(toks[k:])
+                if _match_ccs(sfx):
+                    cand, rest_line = sfx, " ".join(toks[:k])
+                    break
+            if not cand:
+                token, rest = (p.split(" ", 1) + [""])[:2] \
+                    if " " in p else (p, "")
+                cand = token if _POSTALISH.fullmatch(token) else (
+                    p if _POSTALISH.fullmatch(p) else None)
+                rest_line = rest or ""
         if cand and postal is None:
             postal = cand
             if c:
@@ -82,11 +97,10 @@ def parse(text, country=None):
                                     % (cand, c))
                     postcc = None
             else:
-                candidates = _match_ccs(cand)
+                candidates = full_matches if full_matches else _match_ccs(cand)
                 if len(candidates) == 1:
                     postcc = candidates[0]
                     c, csrc = postcc, "scan"
-            rest_line = rest or ("" if cand == p else "")
             if rest_line:
                 resolved.append(rest_line)
         elif cand:

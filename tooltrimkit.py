@@ -397,8 +397,7 @@ def tool_trim(tools, budget=None, budget_pct=None, window=None,
         fold = dropped[TOP_DETAIL:]
         fc = sum(m["chars"] for m, _ in fold)
         plan_folded = {"tools": len(fold), "chars": fc,
-                       "token_estimate": sum(_ct._est(m["chars"])
-                                             for m, _ in fold)}
+                       "token_estimate": _ct._est(fc)}
         plan_rows = plan_rows[:TOP_DETAIL]
     survivor_rows = [_entry(m, "KEEP" if m["name"] in keep_set
                             else "SURVIVOR", i + 1)
@@ -408,8 +407,7 @@ def tool_trim(tools, budget=None, budget_pct=None, window=None,
         fold = survivors[TOP_DETAIL:]
         fc = sum(m["chars"] for m in fold)
         survivor_folded = {"tools": len(fold), "chars": fc,
-                           "token_estimate": sum(_ct._est(m["chars"])
-                                                 for m in fold)}
+                           "token_estimate": _ct._est(fc)}
         survivor_rows = survivor_rows[:TOP_DETAIL]
 
     out = {

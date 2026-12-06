@@ -99,6 +99,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from math import ceil
 
 MAX_TOOLS = 5000            # seuil nommé, famille mcp-surface
+MAX_TURNS = 1000000         # seuil nommé, famille (K10, overflow cent math)
 TOP_DETAIL = 100            # seuil nommé, loi 7
 DEFAULT_WINDOW = 200000     # l'échelle publiée (Claude 200k, citée « used here only for scale »)
 
@@ -173,13 +174,15 @@ def _measure_tool(tool, where):
     other = {}
     for k, v in tool.items():
         if k in CONTRACT_FIELDS:
-            framing += len(k) + 3                    # "key":
+            framing += len(json.dumps(k)) + 1        # "key": (échappée si besoin)
             vals[k] = len(_canon_str(v))
         else:
             # l'overhead de la clé INCONNUE voyage AVEC elle — sinon
             # il serait compté deux fois (assert additif ci-dessous,
-            # qui a pêché exactement ce bug à l'écriture)
-            other[k] = len(k) + 3 + len(_canon_str(v))
+            # qui a pêché exactement ce bug à l'écriture). La clé est
+            # cadrée via son JSON canonique : une clé comme a"b est
+            # échappée par json.dumps, donc len(k)+3 est trop court.
+            other[k] = len(json.dumps(k)) + 1 + len(_canon_str(v))
     total = len(canon)
     assert framing + sum(vals.values()) + sum(other.values()) == total, (
         "additivity broken on " + where)
@@ -227,6 +230,16 @@ def context_tax(tools, window=None, turns=None, input_per_mtok=None):
                               "2026: 'the tool list is not paid "
                               "once'); zero turns is not a run",
                               "integer >= 1")
+    # K10: turns 10**30+1 made the per-turn charge overflow the exact cent
+    # math (a 500). Refuse by name before the multiply — no honest run
+    # spans a million turns (family threshold, same shape as MAX_TOOLS).
+    if turns > MAX_TURNS:
+        raise ContextTaxError("turns",
+                              "turns %d exceeds the ceiling %d — no "
+                              "honest run spans that many turns and the "
+                              "per-turn charge overflows the exact cent "
+                              "math" % (turns, MAX_TURNS),
+                              "integer 1 .. %d" % MAX_TURNS)
     price = None
     if input_per_mtok is not None:
         try:
@@ -244,6 +257,15 @@ def context_tax(tools, window=None, turns=None, input_per_mtok=None):
                                   "non-negative decimal — a negative "
                                   "price is a refund nobody publishes",
                                   "decimal string >= 0")
+        # K10: a 30-digit price 500'd when the cents quantize ran at the
+        # default 28-digit context. Refuse it by name instead of crashing.
+        if len(price.as_tuple().digits) > 28:
+            raise ContextTaxError(
+                "input_per_mtok",
+                "input_per_mtok has %d significant digits — no model "
+                "price is ever that large, and it overflows the exact "
+                "cent math" % len(price.as_tuple().digits),
+                "decimal string with at most 28 significant digits")
 
     if len(tools) > MAX_TOOLS:
         raise ContextTaxError("tools",

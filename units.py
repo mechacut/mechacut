@@ -239,7 +239,7 @@ POSTAL = {
     "FR": r"\d{5}", "DE": r"\d{5}", "ES": r"\d{5}", "IT": r"\d{5}",
     "PT": r"\d{4}-?\d{3}", "NL": r"\d{4} ?[A-Z]{2}", "BE": r"\d{4}",
     "AT": r"\d{4}", "CH": r"\d{4}", "LU": r"\d{4}",
-    "IE": r"[AC-FHKNPRTV-Y]\d{2} ?[0-9AC-FHKNPRTV-Y]{4}",
+    "IE": r"(?:D6W|[AC-FHKNPRTV-Y]\d{2}) ?[0-9AC-FHKNPRTV-Y]{4}",
     "GB": r"[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}", "US": r"\d{5}(-\d{4})?",
         "CA": r"[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d",
     "BR": r"\d{5}-?\d{3}",

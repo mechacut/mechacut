@@ -89,6 +89,9 @@ def decode(data):
         raise PngError("missing IHDR")
     w, h, depth, ctype, comp, filt, inter = struct.unpack(
         ">IIBBBBB", ihdr[:13])
+    if w < 1 or h < 1:
+        raise PngError("invalid dimensions %d×%d — each side must be >= 1"
+                       % (w, h))
     if comp or filt:
         raise PngError("unsupported compression/filter method")
     if inter:
@@ -324,6 +327,10 @@ def rightsize(img, width=None, height=None, mode="fit", resample="box"):
         raise PngError("resample must be box|bilinear|nearest")
     if mode not in ("fit", "cover", "stretch"):
         raise PngError("mode must be fit|cover|stretch")
+    if width is not None and width < 1:
+        raise PngError("width must be >= 1 (got %r)" % width)
+    if height is not None and height < 1:
+        raise PngError("height must be >= 1 (got %r)" % height)
     if not width and not height:
         raise PngError("give width and/or height")
     w0, h0 = img["w"], img["h"]

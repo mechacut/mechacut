@@ -71,6 +71,9 @@ def warc_payload_digest(payload_b64, digest=None):
 
 def swhid_compute(kind, content_b64=None, entries=None):
     if kind == "content":
+        if content_b64 is None:
+            raise ArchError("kind 'content' needs content_b64 — an absent "
+                            "field is not an empty blob", "content_b64")
         blob = _b64_or_die(content_b64, "content_b64")
         blob_sha = hashlib.sha1(b"blob %d\0" % len(blob) + blob).hexdigest()
         raw_sha = hashlib.sha1(blob).hexdigest()

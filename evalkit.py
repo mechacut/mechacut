@@ -33,15 +33,21 @@ class EvalError(Exception):
     pass
 
 
-def _loads(v):
-    """JSON string -> object ; parse failure raises with position."""
+def _loads(v, strict=False):
+    """JSON string -> object ; parse failure raises with position. In
+    strict mode a scalar string keeps its spelling (json.loads("1.50")
+    would flatten it to 1.5 and erase the form that strict_types is
+    meant to judge)."""
     if isinstance(v, str):
         import json
         try:
-            return json.loads(v)
+            r = json.loads(v)
         except json.JSONDecodeError as e:
             raise EvalError("not valid JSON at line %d col %d: %s"
                             % (e.lineno, e.colno, e.msg))
+        if strict and not isinstance(r, (dict, list)):
+            return v
+        return r
     return v
 
 
@@ -157,8 +163,8 @@ def _walk(a, b, path, ignore, strict, divs, counts):
 
 
 def eval_compare(expected, got, ignore_paths=None, strict_types=False):
-    e = _loads(expected)
-    g = _loads(got)
+    e = _loads(expected, strict_types)
+    g = _loads(got, strict_types)
     ignore = set()
     for p in (ignore_paths or []):
         ignore.add(_to_pointer(p))

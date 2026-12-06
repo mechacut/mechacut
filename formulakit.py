@@ -194,6 +194,8 @@ def _add_year(d):
     try:
         return d.replace(year=d.year + 1)
     except ValueError:
+        # Feb 29 -> a non-leap next year: the accepted Naegele reading pins
+        # to Mar 1 rather than silently dropping to Feb 28.
         return d.replace(year=d.year + 1, month=3, day=1)
 
 

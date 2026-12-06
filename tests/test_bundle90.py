@@ -71,7 +71,7 @@ def test_l1_listed_in_file_order_with_said_dates():
     # pdf_provenance, text_mojibake shipped + text_claimsweep d'abord en-banc puis SHIPPED 27-11 (127_hermes). Pin aligne sur le fichier ;
     # date_civil/address_parse flips accepted->shipped (outils reels
     # dans le manifest, le statut mentait). Pin aligne sur le fichier.
-    assert b["counts"]["status"] == {'proposed': 0, 'shipped': 59, 'accepted': 1, 'en-banc': 1, 'refuse': 28}  # regenerated 01-12 (88 rows)
+    assert b["counts"]["status"] == {'proposed': 0, 'shipped': 61, 'accepted': 0, 'en-banc': 0, 'refuse': 28}  # money_tip + pdf_provenance_audit shipped (04-12)
     assert b["counts"]["total"] == 89  # +4 shipped +1 refuse flips 167 (03-12)
     for e in b["entries"]:
         assert len(e["arrival"]) == 10 and e["arrival"][4] == "-"
@@ -102,7 +102,7 @@ def test_l4_refused_carries_the_why_and_the_empty_is_a_fact():
     assert [e["name"] for e in b["entries"]] == ['money_split', 'fx_quote_cross', 'json_canonical_rfc8785', 'sec_due_date_rule_0_3', 'ecb_target_reference_day', 'ecb_rates_history', 'sec_13f_value_unit', 'lcc_main_class', 'wayback_timestamp', 'pdf_pdfa_claim', 'scholarly_preprint_id', 'date_partial', 'theory_fit_sigma', 'els_scan_expected', 'eu_ccd_apr_annex', 'forge_repo_url_equivalence', 'price_index_adjust', 'public_domain_status', 'median_time_past', 'recipe_verify_roundtrip', 'recipe_deadline_stack', 'recipe_iban_ci', 'recipe_json_repair_canonical', 'recipe_loan_timeline', 'recipe_settle_round', 'recipe_web_audit', 'recipe_csv_repair', 'recipe_ics_roundtrip']
     assert "sha256" in next(e["reason"] for e in b["entries"] if e["name"]=='money_split')
     s, b = _q({"status": "en-banc"})
-    assert [e["name"] for e in b["entries"]] == ["money_tip"]  # text_claimsweep shipped (flip b127)
+    assert [e["name"] for e in b["entries"]] == []  # money_tip shipped (flip 04-12)
     s, b = _q({"status": "proposed"})
     assert [e["name"] for e in b["entries"]] == []  # les 2 gaps 28-11 sont passes accepted (bundle 148 en construction)
     assert b["counts"]["shown"] == 0

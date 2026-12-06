@@ -39,11 +39,12 @@ def parse_path(path):
         toks.append(int(m.group(1)) if m.group(1) is not None else m.group(2))
         i = m.end()
         if i < n:
-            if p[i] != ".":
+            if p[i] == ".":
+                i += 1
+                if i == n:
+                    raise MissingError(f"trailing dot in path: {path!r}")
+            elif p[i] != "[":
                 raise MissingError(f"invalid path syntax: {path!r}")
-            i += 1
-            if i == n:
-                raise MissingError(f"trailing dot in path: {path!r}")
     if not toks:
         raise MissingError(f"invalid path: {path!r}")
     return toks

@@ -157,8 +157,10 @@ def text_apply_diff(text, diff):
 
 def path_normalize(path, target_os="auto", case="keep"):
     """Lexical path normalization to POSIX form. Never touches the
-    filesystem; `..` is resolved lexically and never climbs above the start
-    of a relative path. POSIX keeps a leading `//` per spec."""
+    filesystem; `..` is resolved lexically. A leading `..` on a relative
+    path is kept (POSIX `cd` step 8 drops a `..` only when a preceding
+    component is neither root nor dot-dot); `/..` reduces to `/`. POSIX
+    keeps a leading `//` per spec."""
     if not isinstance(path, str) or not path.strip():
         raise EditError("path must be a non-empty string")
     if target_os not in ("auto", "posix", "windows"):
@@ -176,8 +178,11 @@ def path_normalize(path, target_os="auto", case="keep"):
     mod = _ntpath if win else _posixpath
     norm = mod.normpath(p) if p else "."
     norm = norm.replace("\\", "/")
-    absolute = norm.startswith("/") or bool(_ntpath.splitdrive(norm)[0]) \
-        or (win and p.startswith("/"))
+    if win:
+        absolute = norm.startswith("/") or bool(_ntpath.splitdrive(norm)[0]) \
+            or p.startswith("/")
+    else:
+        absolute = norm.startswith("/")
     if win and p.startswith("/") and not norm.startswith("/"):
         norm = "/" + norm
     name = norm.rsplit("/", 1)[-1] if "/" in norm else norm
@@ -278,10 +283,10 @@ def env_interpolate(template, variables, strict=True):
     return out, count[0], missing
 
 
-NPM_RE = re.compile(r"^[a-z0-9._~%+!-]+$")
+NPM_RE = re.compile(r"^[a-z0-9._~+!-]+$")
 # C (audit Cursor 04-12): la grammaire npm accepte le scope
 # « @scope/name » — une seule barre, apres un scope minuscule.
-NPM_SCOPE_RE = re.compile(r"^@[a-z0-9][a-z0-9._~%+-]*/[a-z0-9._~%+-]+$")
+NPM_SCOPE_RE = re.compile(r"^@[a-z0-9][a-z0-9._~+-]*/[a-z0-9._~+-]+$")
 _NPM_BLACKLIST = {"node_modules", "favicon.ico"}
 PYPI_RE = re.compile(r"^([A-Z0-9]|[A-Z0-9][A-Z0-9._-]*[A-Z0-9])$", re.I)
 DOCKER_REPO_RE = re.compile(
@@ -306,13 +311,16 @@ def pkgname_op(name, kind="npm"):
             errors.append("cannot start with . or _")
         if len(name) > 214:
             errors.append("longer than 214 characters (scope included)")
-        if name in _NPM_BLACKLIST or name.split("/")[-1] in _NPM_BLACKLIST:
+        if name in _NPM_BLACKLIST:
+            # validate-npm-package-name checks the WHOLE name: node_modules
+            # and favicon.ico are blacklisted only as the bare name, never as
+            # a scope or a scoped component (@scope/node_modules is valid).
             errors.append("name is reserved by npm")
         if name.strip() != name:
             errors.append("has leading/trailing whitespace")
         low = name.strip().lower()
         if not (NPM_RE.match(low) or NPM_SCOPE_RE.match(low)):
-            errors.append("contains characters outside [a-z0-9._~%+@!-]")
+            errors.append("contains characters outside [a-z0-9._~+@!-]")
         normalized = name.strip().lower()
     elif kind == "pypi":
         if not PYPI_RE.match(name):

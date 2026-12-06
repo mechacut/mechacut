@@ -85,7 +85,10 @@ def test_pr1_allocation_plus_bilan():
     assert r["allocation"]["invoices"][0]["status"] == "partial"
     assert r["allocation"]["invoices"][0]["outstanding"] == "60.00"
     feb = [m for m in r["summary"]["months"] if m["month"] == "2026-02"][0]
-    assert feb["inflow"] == "40.00" and feb["net"] == "40.00"
+    assert feb["outflow"] == "40.00" and feb["net"] == "-40.00"
+    jan = [m for m in r["summary"]["months"] if m["month"] == "2026-01"][0]
+    assert jan["inflow"] == "100.00"  # the invoice side now enters the ledger
+    assert r["summary"]["months"][-1]["closing_balance"] == "60.00"
 
 
 def test_pr2_solde_reglé():
@@ -94,7 +97,7 @@ def test_pr2_solde_reglé():
         "payments": [{"id": "P1", "amount": "100.00",
                       "date": "2026-02-03"}]}).json()
     assert r["allocation"]["invoices"][0]["status"] == "paid"  # mot de la brique
-    assert r["summary"]["months"][-1]["closing_balance"] == "100.00"
+    assert r["summary"]["months"][-1]["closing_balance"] == "0.00"
 
 
 def test_pr3_trop_payé_leftover():

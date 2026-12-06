@@ -38,11 +38,17 @@ def text_decode(text, target="utf-8"):
     def _fix(m):
         nonlocal repairs
         bad = m.group(0)
-        try:
-            good = bad.encode("latin-1").decode("utf-8")
-        except (UnicodeEncodeError, UnicodeDecodeError):
-            return bad
-        if good != bad and "\ufffd" not in good:
+        good = None
+        # Latin-1 first (the C3/C2 accent sequences); CP1252 covers the
+        # 0x80-0x9F punctuation bytes Latin-1 cannot encode — the
+        # en/em-dash and smart-quote mojibake round-trips only in CP1252.
+        for enc in ("latin-1", "cp1252"):
+            try:
+                good = bad.encode(enc).decode("utf-8")
+                break
+            except (UnicodeEncodeError, UnicodeDecodeError):
+                continue
+        if good is not None and good != bad and "\ufffd" not in good:
             repairs += 1
             return good
         return bad
@@ -50,10 +56,12 @@ def text_decode(text, target="utf-8"):
     fixed = re.sub(
         r"[\u00c2-\u00f4][\u0080-\u00bf]+"
         r"|[\u00c2-\u00f3][\u0080-\u00bf]"
-        r"|\u00e2\u0080[\u0093-\u009d]"
+        r"|\u00e2\u20ac[\u201a\u201e\u2018\u2019\u201c\u201d\u2022\u2013"
+        r"\u2014\u2020\u2021\u2026\u2030\u2039\u203a\u0160\u0161\u017d"
+        r"\u017e\u0178\u0152\u0153\u0192\u02c6\u02dc\u2122\u00a0-\u00bf]"
         r"|\u00c3[\u0080-\u00bf]"
         r"|\u00c2[\u0080-\u00bf]"
-        r"|\u00e2\u0082\u00ac"
+        r"|\u00e2\u201a\u00ac"
         r"|\u00ef\u00bb\u00bf", _fix, text)
     markers = sum(1 for m in _FRENCH if m in text)
     return {"text": fixed, "repaired": repairs > 0, "repairs": repairs,
@@ -325,7 +333,13 @@ def json_map(items, ops):
                 q = D.Decimal(str(cur)).quantize(
                     D.Decimal(1).scaleb(-int(o.get("places", 2))),
                     rounding=D.ROUND_HALF_EVEN)
-                cur = float(q) if abs(q) >= 1e-12 else 0.0
+                # An integral result must not collapse through float:
+                # float(2**53 + 1) already loses the unit. Keep whole
+                # Decimals as int, only fractional values become float.
+                if q == q.to_integral_value():
+                    cur = int(q)
+                else:
+                    cur = float(q) if abs(q) >= 1e-12 else 0.0
             elif op == "int":
                 cur = int(D.Decimal(str(cur)))
             elif op == "str":
@@ -425,7 +439,7 @@ def semver_sort(versions):
             return -1 if ca < cb else 1
         return cmp_pre(_semver_tuple(a)[1], _semver_tuple(b)[1])
 
-    srt = sorted(set(versions), key=functools.cmp_to_key(cmp))
+    srt = sorted(dict.fromkeys(versions), key=functools.cmp_to_key(cmp))
     return {"sorted": srt, "count": len(srt),
             "lowest": srt[0], "highest": srt[-1]}
 
@@ -709,14 +723,15 @@ def file_identify(blob):
         return {"detected": best[1], "typical_ext": best[2],
                 "signature_hex": best[0].hex(), "total_bytes": len(raw)}
     try:
-        head = raw[:64].decode("utf-8")
-        sample = raw[:32]
+        text_raw = raw[3:] if raw.startswith(b"\xef\xbb\xbf") else raw
+        head = text_raw[:64].decode("utf-8")
+        sample = text_raw[:32]
         printable = sum(1 for b_ in sample
                         if 0x20 <= b_ <= 0x7E or b_ in (9, 10, 13)
                         or b_ >= 0xC2)
         if sample and printable / len(sample) >= 0.8 \
                 and any(0x20 <= b_ <= 0x7E for b_ in sample) \
-                and _TEXT_HEAD.match(raw[:64]):
+                and _TEXT_HEAD.match(text_raw[:64]):
             kind = "text"
             hl = head.lower().lstrip()
             if hl.startswith("<?xml"):
@@ -736,6 +751,27 @@ def file_identify(blob):
 
 
 # ---- punycode / IDN (RFC 3492 encoding, stdlib codec is the reference) ----
+
+# Latin / Cyrillic / Greek script ranges for the homoglyph verdict: a label
+# that mixes two of these families can visually impersonate another domain.
+def _script(char):
+    o = ord(char)
+    if 0x41 <= o <= 0x5A or 0x61 <= o <= 0x7A or 0x00C0 <= o <= 0x024F:
+        return "latin"
+    if 0x0400 <= o <= 0x052F:
+        return "cyrillic"
+    if 0x0370 <= o <= 0x03FF or 0x1F00 <= o <= 0x1FFF:
+        return "greek"
+    return None
+
+
+def _homoglyph(domain):
+    for label in domain.split("."):
+        scripts = {_script(c) for c in label} - {None}
+        if len(scripts) > 1:
+            return True
+    return False
+
 
 def text_punycode(domain):
     """IDN <-> ASCII (xn--) round trip. Domain arrives in either form;
@@ -766,6 +802,7 @@ def text_punycode(domain):
     else:
         raise MicroError("domain is neither plain ascii nor xn-- labels")
     out["labels"] = d.split(".")
+    out["homoglyph"] = _homoglyph(d)
     return out
 
 

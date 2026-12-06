@@ -5,7 +5,7 @@ Deterministic mechanical tools for AI agents — the machine that answers
 endpoint, x402 USDC micropayments on Base, and zero storage of what you send.
 
 **Live catalog: [mechacut.studio/agent/manifest](https://mechacut.studio/agent/manifest)**
-— 240 transforms + 16 named recipes as of v1.84.0, each with its tool card
+— 240 transforms + 16 named recipes as of 1.85.0, each with its tool card
 (`/tools/<name>.json`: schema, price, a human sentence in EN/FR/PT, and the
 server's real captured answer). Weak model? Start at
 [`/SKILL-MINI.md`](https://mechacut.studio/SKILL-MINI.md) — a 2.6 KB manual
@@ -355,7 +355,7 @@ turns vague human words into a gated tool call.
   same seed forever
 
 **Agent navigation (bundle 0)** — `GET /agent/manifest`: one line per tool,
-~4 KB for all 53, self-certified; `GET /tools/<name>.json` for a single
+~4 KB for all 256, self-certified; `GET /tools/<name>.json` for a single
 schema; `GET /SKILL-<pack>.md` to install one bundle's skill instead of the
 whole suite. `GET /route?q="dirty csv to typed rows"` ranks the suite with
 a closed vocabulary — no LLM, same words same answer. Named recipes chain

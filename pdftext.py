@@ -163,7 +163,8 @@ def _pdf_string(body, start):
                         and int(oct_[:k + 1], 8) <= 255:
                     k += 1
                 out.append(int(oct_[:k], 8))
-                i += k
+                i += k + 1   # backslash + k octal digits (do not overstep)
+                continue
             else:
                 out += n
             i += 2
@@ -182,7 +183,7 @@ def _pdf_string(body, start):
 # ------------------------------------------------------------------ text
 _TOK_RE = re.compile(
     rb"/(?P<font>\w+)\s+[\d.]+\s+Tf"
-    rb"|(?P<lit>\((?:[^()\\]|\\.)*\)|<[0-9A-Fa-f\s]+>)"
+    rb"|(?P<lit>\((?:[^()\\]|\\.|\((?:[^()\\]|\\.)*\))*\)|<[0-9A-Fa-f\s]+>)"
     rb"\s*(?P<op>Tj|'|\x22)"
     rb"|\[(?P<arr>[^\[\]]*)\]\s*TJ"
     rb"|(?P<nl>T\*|Td|TD)", re.S)
@@ -274,7 +275,10 @@ def extract_text(pdf_b64):
     import base64 as _b64
     if not isinstance(pdf_b64, str) or not pdf_b64.strip():
         raise PdfError("pdf_b64 required")
-    raw = _b64.b64decode("".join(pdf_b64.split()), validate=True)
+    try:
+        raw = _b64.b64decode("".join(pdf_b64.split()), validate=True)
+    except Exception:
+        raise PdfError("pdf_b64 is not valid base64")
     if len(raw) > 16 * 1024 * 1024:
         raise PdfError("PDF exceeds the 16 MB cap")
     mm = _MAGIC_RE.match(raw.lstrip()[:32].lstrip(b"\xef\xbb\xbf")
@@ -543,6 +547,13 @@ def _pdf_date(s):
     if not (vals[1] <= 12 and vals[2] <= 31
             and vals[3] <= 23 and vals[4] <= 59 and vals[5] <= 60):
         return None
+    # day must be a REAL calendar day for that month — 2023-02-29 does not
+    # exist (2023 is not a leap year); the <=31 bound alone accepts it.
+    import datetime as _dt
+    try:
+        _dt.date(vals[0], vals[1], vals[2])
+    except ValueError:
+        return None
     iso = "%s-%s-%sT%s:%s:%s" % (y, mo, d, hh, mi, ss)
     rest = t[i:]
     if rest.startswith("Z"):
@@ -757,6 +768,13 @@ def provenance(pdf_b64):
     mod_t, _ = _read_last(mod)
     created = _pdf_date(cre_t)
     modified = _pdf_date(mod_t)
+    # P8 (7434549612): an impossible CreationDate stays null and names its raw
+    # string plus a flag; a MISSING date gives no raw value and no flag.
+    created_raw = None
+    created_invalid = None
+    if cre_t is not None and created is None:
+        created_raw = cre_t
+        created_invalid = True
     dates_naive = [lbl for lbl, v in (("created", created),
                                       ("modified", modified))
                    if v is not None and _dt_kind(v) == "naive"]
@@ -788,6 +806,9 @@ def provenance(pdf_b64):
            "created_before_modified": before,
            "source_sha256": src_sha,
            "encrypted": encrypted}
+    if created_invalid:
+        out["created_raw"] = created_raw
+        out["created_invalid"] = True
     if encrypted and prod_garbage:
         out["producer_unreadable_encrypted"] = True
     return out

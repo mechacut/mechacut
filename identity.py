@@ -12,11 +12,16 @@ import json
 import re
 import unicodedata
 import uuid as _uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 
 class IdentityError(Exception):
-    pass
+    def __init__(self, message, field=None):
+        super().__init__(message)
+        # N9: the route names 'op' for every id_uuid error, but a v7 'at'
+        # error must name 'at'. Carrying the field here lets the route name
+        # the argument that actually failed instead of a blanket 'op'.
+        self.field = field
 
 
 ALGOS = {"md5": "16", "sha1": "20", "sha256": "32", "sha512": "64",
@@ -185,26 +190,54 @@ def id_uuid(op="v5", name=None, namespace="url", seed=None, at=None):
     if op == "v7":
         if at is None:
             raise IdentityError("v7 here requires 'at' (ms epoch or ISO) — "
-                                "the wall clock would break same-bytes")
+                                "the wall clock would break same-bytes",
+                                field="at")
+        # strict type: a v7 'at' is a whole millisecond instant. bools and
+        # floats are refused by name (True->1, 1.5->1 are silent truncations),
+        # not silently coerced.
+        if isinstance(at, bool) or isinstance(at, float) or \
+                not isinstance(at, (str, int)):
+            raise IdentityError("v7 'at' must be an integer millisecond "
+                                "epoch or an ISO instant string — bools and "
+                                "fractions are refused", field="at")
         if isinstance(at, str):
             if re.match(r"^\d+$", at.strip()):
-                ms = int(at)
+                ms = int(at.strip())
             else:
-                dt = datetime.fromisoformat(at.replace("Z", "+00:00"))
+                try:
+                    dt = datetime.fromisoformat(at.replace("Z", "+00:00"))
+                except ValueError:
+                    raise IdentityError("v7 'at' must be an integer "
+                                        "millisecond epoch or an ISO instant "
+                                        "string — got %r" % at, field="at")
                 ms = int(dt.timestamp() * 1000)
         else:
-            ms = int(at)
+            ms = at
+        if not (0 <= ms < 2 ** 48):
+            raise IdentityError(
+                "v7 'at' must be a 0..2^48-1 millisecond timestamp",
+                field="at")
         rnd = hashlib.sha256(("v7:" + str(seed or "") + ":" +
                               str(ms)).encode()).digest()
+        # timestamp_iso is cosmetic; above datetime's own range it is null,
+        # never a crash (2^48-1 ms is year ~10889, past datetime.max).
+        # K1: `datetime.fromtimestamp(ms / 1000)` went through a FLOAT and
+        # lost the low milliseconds (253402300799999 -> ...59.998993 instead
+        # of ...59.999000). Integer arithmetic (epoch + timedelta) keeps the
+        # last millisecond exact.
+        ts_iso = None
+        try:
+            ts_iso = (datetime(1970, 1, 1, tzinfo=timezone.utc)
+                      + timedelta(milliseconds=ms)).isoformat()
+        except (ValueError, OverflowError, OSError):
+            ts_iso = None
         b = bytearray(ms.to_bytes(6, "big") + rnd[:10])
         b[6] = (7 << 4) | (b[6] & 0x0F)              # version 7
         b[8] = (0b10 << 6) | (b[8] & 0b00111111)     # variant
         u = _uuid.UUID(hex=b.hex())   # version bits set above; the stdlib
                                        # constructor only speaks 1/3/4/5
         return {"uuid": str(u), "urn": u.urn, "version": 7,
-                "timestamp_ms": ms,
-                "timestamp_iso": datetime.fromtimestamp(
-                    ms / 1000, tz=timezone.utc).isoformat()}
+                "timestamp_ms": ms, "timestamp_iso": ts_iso}
     raise IdentityError("unknown op: %r (v5 | v4_seeded | v7)" % op)
 
 
@@ -371,7 +404,7 @@ def ulid_op(mode="make", timestamp_ms=None, entropy=None, seed=None,
         if bad:
             raise IdentityError("invalid ulid(s): %s"
                                % ", ".join(map(str, bad[:3])))
-        srt = sorted(map(str.upper, set(ids)))
+        srt = sorted(map(str.upper, ids))
         return {"sorted": srt, "count": len(srt),
                 "oldest": srt[0], "newest": srt[-1]}
     raise IdentityError('mode must be "make", "parse" or "sort"')

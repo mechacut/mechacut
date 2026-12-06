@@ -199,6 +199,7 @@ process keeps is the rate-limit window (IPs, one minute, in memory), the
 miss ledger (60 min, no payloads) and the payment-nonce replay set.
 """
 
+import asyncio
 import base64
 import difflib
 import hashlib
@@ -217,7 +218,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError, UnknownType
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 import chart
@@ -417,6 +418,8 @@ def _pick_lang(request: Request) -> str:
 
 RATE_LIMIT = 30  # requests per minute per IP
 MAX_BODY_BYTES = 5 * 1024 * 1024  # request bodies above this are refused (413)
+# The real defense against catastrophic regexes is the syntactic ReDoS guard
+# in the regex tools, not this clock.
 HITS: Dict[str, deque] = {}
 
 # --- public misses ledger (anonymized, in-memory, nothing persisted) ---
@@ -543,14 +546,21 @@ async def _validation_handler(request: Request, exc: RequestValidationError):
     return bad_request(_pyd_errors(exc))
 
 
+def _hardened(jr):
+    jr.headers.setdefault("X-Content-Type-Options", "nosniff")
+    jr.headers.setdefault("X-Frame-Options", "DENY")
+    jr.headers.setdefault("Referrer-Policy", "no-referrer")
+    return jr
+
+
 @app.exception_handler(StarletteHTTPException)
 async def _http_handler(request: Request, exc: StarletteHTTPException):
     """Neutral JSON for unmatched paths and wrong methods: scanners probing
     /.env, /.git/config, /wp-admin... learn nothing beyond 'not found'."""
     kind = {404: "not_found", 405: "method_not_allowed"}.get(
         exc.status_code, "http_error")
-    return JSONResponse(status_code=exc.status_code,
-                        content={"error": kind})
+    return _hardened(JSONResponse(status_code=exc.status_code,
+                                  content={"error": kind}))
 
 
 @app.middleware("http")
@@ -1901,7 +1911,7 @@ class AllowRuleModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
     subject: str
     action: str
-    allow: bool = True
+    allow: StrictBool = True
     max_amount: Optional[str] = None
     currencies: Optional[List[str]] = None
 
@@ -2075,6 +2085,16 @@ def run_date_window(args: dict):
               "message": str(e),
               "expected": "event ISO YYYY-MM-DD; direction before|after; "
                           "0 <= min_days <= max_days"}])
+    except OverflowError:
+        # cal lot F-2 : max_days astronomique déporte la fenêtre hors de
+        # la plage datetime (annee <1 ou >9999) — refuse, nomme, jamais 500.
+        return None, bad_request(
+            [{"field": "max_days",
+              "message": "max_days=%r pushes the window outside the "
+                         "proleptic-Gregorian/date range (year < 1 or > "
+                         "9999); reduce it" % (req.max_days,),
+              "expected": "max_days small enough that event ± max_days "
+                          "stays a real calendar date"}])
     out["sha256"] = canon(out)
     return out, None
 
@@ -2248,6 +2268,24 @@ def api_agent_proposals(name: str = "", status: str = "",
                                          "shipped|refuse; latest: 1..100"}])
     out["sha256"] = canon(out)
     return out
+
+
+def run_proposals_registry(args: dict):
+    """Runner shape for TOOL_RUN/MCP/pipeline — returns (out, err) like every
+    other runner. The registry query is a plain table, not an HTTP route."""
+    try:
+        out = registry.query(name=args.get("name") or None,
+                             status=args.get("status") or None,
+                             latest=args.get("latest"))
+    except ValueError as e:
+        return None, bad_request([{"field": "name/status/latest",
+                                   "message": str(e),
+                                   "expected": "name: tool grammar; status: "
+                                               "proposed|en-banc|accepted|"
+                                               "shipped|refuse; latest: "
+                                               "1..100"}])
+    out["sha256"] = canon(out)
+    return out, None
 
 
 @app.get("/proposals", response_class=HTMLResponse)
@@ -2511,8 +2549,8 @@ def api_agent_mcp_surface(req: AgentMcpSurfaceRequest):
 class AgentContextTaxRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     tools: List[Dict[str, Any]]
-    window: Optional[int] = None
-    turns: Optional[int] = None
+    window: Optional[StrictInt] = None
+    turns: Optional[StrictInt] = None
     input_per_mtok: Optional[str] = None
 
 
@@ -2636,7 +2674,9 @@ def api_agent_tool_overlap(req: AgentToolOverlapRequest):
 class AgentMcpListCompleteRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     pages: List[Dict[str, Any]]
-    declared_count: Optional[int] = None
+    # K8: declared_count=true must refuse — a bool is a silent truncation to
+    # 1. StrictInt keeps the schema from coercing it to an int before the kit.
+    declared_count: Optional[StrictInt] = None
     declared_names: Optional[List[str]] = None
 
 
@@ -3482,8 +3522,9 @@ def run_net_ip(args: dict):
     except micro.MicroError as e:
         return None, bad_request([{"field": "value",
                                    "message": "net/ip: %s" % e,
-                                   "expected": "an IPv4/IPv6 address or "
-                                               "a CIDR block"}])
+                                   "expected": "an IPv4 or IPv6 address "
+                                               "(a CIDR block is "
+                                               "/api/v1/net/cidr)"}])
     out["sha256"] = canon(out)
     return out, None
 
@@ -4139,7 +4180,9 @@ class WebCacheRequest(BaseModel):
 class GzipRequest(BaseModel):
     payload_b64: Optional[str] = None
     mode: str = "compress"
-    level: int = 9
+    # K3: StrictInt keeps the HTTP route from coercing `true`->1, `false`->0
+    # or 1.0->1 before the kit sees them (MCP/pipeline already refuse them).
+    level: StrictInt = 9
 
 
 def run_web_cache(args: dict):
@@ -4156,9 +4199,12 @@ def run_web_cache(args: dict):
 
 def run_gzip(args: dict):
     try:
+        # K3: `args.get("level") or 9` turned level 0 into 9 (0 is falsy).
+        # Only None means "not supplied -> default 9"; 0 stays 0.
+        _level = args.get("level")
         out = webkit.compress_gzip(args.get("payload_b64"),
                                    mode=args.get("mode") or "compress",
-                                   level=args.get("level") or 9)
+                                   level=9 if _level is None else _level)
     except webkit.WebError as e:
         return None, bad_request([{"field": "payload_b64",
                                    "message": "gzip: %s" % e}])
@@ -4831,7 +4877,11 @@ def run_id_uuid(args: dict):
         out = identity.id_uuid(req.op, req.name, req.namespace, req.seed,
                                req.at)
     except identity.IdentityError as e:
-        return None, bad_request([{"field": "op", "message": str(e)}])
+        # N9: name the argument that failed ('at' for a v7 'at' error),
+        # not a blanket 'op'.
+        return None, bad_request(
+            [{"field": getattr(e, "field", None) or "op",
+              "message": str(e)}])
     out["sha256"] = _sha_text(out["uuid"])
     return out, None
 
@@ -6454,8 +6504,14 @@ def run_recipe_payment_run(args: dict):
                                         "payments": req.payments})
     if err is not None:
         return None, err
-    entries = [{"date": p["date"], "amount": p["amount"]}
-               for p in req.payments]
+    # the summary receives BOTH sides of the ledger: each invoice is an
+    # inflow (a receivable dated at its due), each payment the opposite
+    # sign (an outflow that settles it) — so the month chain closes on
+    # the open total, never on payments alone.
+    entries = [{"date": inv["due"], "amount": inv["amount"]}
+               for inv in a["invoices"]]
+    entries += [{"date": p["date"], "amount": "-" + p["amount"]}
+                for p in req.payments]
     s, err = run_ledger_summary({"entries": entries,
                                  "opening_balance": req.opening_balance
                                  or "0.00"})
@@ -7317,7 +7373,7 @@ class RecipeInvoiceRequest(BaseModel):
 
 
 def run_recipe_invoice(args: dict):
-    from decimal import Decimal, ROUND_HALF_EVEN
+    from decimal import Decimal, ROUND_HALF_UP
     items = args.get("line_items")
     if (not isinstance(items, list) or not items
             or len(items) > 200):
@@ -7342,7 +7398,7 @@ def run_recipe_invoice(args: dict):
                   "message": "qty/unit_price must be numeric strings or "
                              "numbers"}], "invalid_input")
         line = (qty * price).quantize(Decimal("0.01"),
-                                       rounding=ROUND_HALF_EVEN)
+                                       rounding=ROUND_HALF_UP)
         sub += line
         rows.append({"desc": str(it["desc"]), "qty": str(qty),
                      "unit_price": str(price), "line_total": str(line)})
@@ -7358,7 +7414,7 @@ def run_recipe_invoice(args: dict):
             [{"field": "vat_percent", "message": "numeric string"}],
             "invalid_input")
     vat = (sub * vat_p / Decimal(100)).quantize(
-        Decimal("0.01"), rounding=ROUND_HALF_EVEN)
+        Decimal("0.01"), rounding=ROUND_HALF_UP)
     total = sub + vat
     spelled, err = run_number_spell({"value": str(total),
                                      "lang": args.get("words_lang", "fr"),
@@ -7369,22 +7425,35 @@ def run_recipe_invoice(args: dict):
     due = None
     if args.get("date"):
         due_days = int(args.get("due_days") or 0)
+        if due_days < 0:
+            # 7433390635: a negative due_days is not a term this tool dates —
+            # refused by name, never shifted backward, never silently 200.
+            return None, bad_request(
+                [{"field": "due_days",
+                  "message": "due_days %d is negative — a due date before "
+                             "the invoice date is not a term the tool "
+                             "dates" % due_days,
+                  "expected": "due_days >= 0"}], "invalid_input")
         try:
             calc = dates.date_calc(
                 args["date"], "add",
-                {"duration": "%dd" % max(due_days, 0)})
+                {"duration": "%dd" % due_days})
+            due = calc.get("result")
         except OverflowError:
-            # D5 (audit Cursor 04-12): due_days astronomique sort du
-            # range civil — timedelta leve en ArithmeticError, la
-            # recette le dit sur due_days, jamais un 500 muet.
+            # due_days beyond the civil range raises in timedelta — the
+            # recipe says it ON the field, never a silent 500.
             return None, bad_request(
                 [{"field": "due_days",
                   "message": "due_days is outside the civil range this "
                              "tool can add"}], "invalid_input")
+        except ValueError:
+            return None, bad_request(
+                [{"field": "date",
+                  "message": "date must be a real YYYY-MM-DD calendar "
+                             "date"}], "invalid_input")
         except dates.DateError as e:
             return None, bad_request(
                 [{"field": "date", "message": str(e)}], "invalid_input")
-        due = calc.get("result")
     out = {"currency": args.get("currency", "EUR"), "items": rows,
            "subtotal": str(sub), "vat_percent": str(vat_p),
            "vat": str(vat), "total": str(total),
@@ -7406,6 +7475,13 @@ class RecipeScheduleRequest(BaseModel):
 
 
 def run_recipe_schedule(args: dict):
+    if not args.get("cron"):
+        return None, bad_request(
+            [{"field": "cron",
+              "message": "cron is required — a schedule without an "
+                         "expression is a wish, not a schedule",
+              "expected": "cron: a 5-field expression, e.g. '0 9 * * 1'"}],
+            "invalid_input", tool="recipe_schedule")
     try:
         runs = dates.cron_next(args["cron"], int(args.get("count", 6)),
                                args.get("start"), args.get("timezone",
@@ -7456,9 +7532,11 @@ class RecipeInvoiceDueRequest(BaseModel):
 # le meme vocabulaire que ROLL_LAW (paymentduekit) : la note porte la
 # REGLE (le report existe par statute), pas le fait qu'un report ait eu
 # lieu ici — une ligne FR (aucun report statutaire) rend calendar_due.
+# GB est traité à part (_roll_note_for_recipe) : la note samedi n'apparaît
+# QUE sur un atterrissage SAMEDI, jamais sur une ligne sans roll ni sur un
+# vrai bank holiday roulé au mardi (Easter Monday, Boxing Day substitute).
 _ROLL_NOTE = {
     "de": "weekend rolls forward per BGB 193",
-    "gb": "bank holiday rolls forward per BFDA 1971 s.1(4)",
 }
 
 
@@ -7493,15 +7571,29 @@ def run_recipe_invoice_due(args: dict):
     per = due.get("jurisdictions", {}).get(jur, {})
     fused = {"terms": req.terms,
              "jurisdiction": (req.jurisdiction or "").upper()}
-    # F15 (audit Cursor 04-12): la recette OUBLIAIT la date quand la
-    # juridiction roule (DE/GB) — le roll est une NOTE, jamais une
-    # substitution de la date calculee par la brique.
-    fused["legal_due"] = per.get("legal_due")
-    if per.get("statutory_roll"):
-        fused["note"] = _ROLL_NOTE.get(
-           jur, "weekend rolls forward per statute")
+    if "not_compellable_on" in per:
+        # R3-1 (Vince 7435178794): échéance brute tombant un Christmas Day
+        # ou Good Friday — ce ne sont PAS des bank holidays (Schedule 1), donc
+        # aucun décalage, aucune date inventée. On rend le dernier jour sûr
+        # (safe_pay_by) et on dit ce que la loi ne tranche pas.
+        fused["safe_pay_by"] = per["safe_pay_by"]
+        fused["not_compellable_on"] = per["not_compellable_on"]
+        fused["legal_source"] = per["legal_source"]
+        fused["statute_fixes_substitute_date"] = \
+            per["statute_fixes_substitute_date"]
+        fused["shift_days"] = 0
+    elif per.get("statutory_roll"):
+        fused["legal_due"] = per.get("legal_due")
         fused["shift_days"] = per.get("shift_days")
+        # D9 (7437288879): a GB legal_due landing Saturday is not fixed by any
+        # source (BFDA 1971 silent, BEA 1882 s.92 = bills of exchange) — say
+        # so, do not invent a substitute.
+        if per.get("saturday_compellable_fixed_by_source") is False:
+            fused["saturday_compellable_fixed_by_source"] = False
+        if jur == "de":
+            fused["note"] = _ROLL_NOTE.get("de")
     else:
+        fused["legal_due"] = per.get("legal_due")
         fused["calendar_due"] = per.get("legal_due")
 
     out = {"currency": inv["currency"], "subtotal": inv["subtotal"],
@@ -7576,11 +7668,12 @@ def api_recipe_provenance_report(req: RecipeProvenanceReportRequest):
 # Recette (registre L73, contrat contract-recipe_biblio_verify.json) :
 # les papiers d'etudiants citent des DOI — le seul artefact verifiable est
 # l'identifiant. Une POST transforme une biblio brute en identifiants
-# parses avec leurs drapeaux d'existence, en COMPOSANT refs_biblio_scan
-# (parse le texte cite, ne fetche jamais) + check_refs (flag existence,
-# jamais resolution) + doi_name_equivalence (grammaire DOI §4.3, deja
-# mariee dans le record doikit). Jamais n'ingere le document, jamais ne
-# dit qui l'a ecrit. Detection d'identifiants, jamais d'auteurs.
+# parses avec leur statut SYNTAXE (jamais d'existence, jamais de
+# resolution au registre), en COMPOSANT refs_biblio_scan (parse le texte
+# cite + grammaire DOI §4.3 via doikit.parse_doi, ne fetche jamais).
+# L'existence vit AU REGISTRE NOMME, jamais conflatée ici. Jamais
+# n'ingere le document, jamais ne dit qui l'a ecrit. Detection
+# d'identifiants, jamais d'auteurs.
 
 _RBV_INFO = (
     "the recipe parses and normalizes the references it is given; it never "
@@ -7620,11 +7713,9 @@ def run_recipe_biblio_verify(args: dict):
         for d in one["ids"]:
             if d["kind"] != "doi":
                 continue
-            # compose check_refs : flagger que la citation porte bien
-            # CET identifiant (jamais resolu au registre — le statut
-            # « unchecked » dit l'absence de resolution, pas un verdict).
-            run_check_refs({"text": raw, "sources": [d["normalized"]],
-                            "kinds": ["urls", "numbers", "hex", "uuid"]})
+            # existence is NOT checked here — refs_biblio_scan already
+            # judged the DOI grammar (§4.3 via doikit.parse_doi); the
+            # existence flag lives with the name registry, never here.
             dois.append({"kind": "doi", "normalized": d["normalized"],
                          "valid": d["valid"]})
             if d.get("registrant_code") == "0000":
@@ -7845,9 +7936,30 @@ class CheckRedlinesRequest(BaseModel):
     rules: Dict[str, Any]
 
 
+# The same syntactic ReDoS guard the regex_test door uses (context.py): a
+# group already quantified and quantified again — (a+)+ — or four adjacent
+# quantified atoms. check_redlines runs caller regexes directly, so it must
+# refuse the catastrophic shapes BEFORE the C engine backtracks forever.
+_REDOS_NESTED = re.compile(r"\([^()]*[+*][^()]*\)[+*{]")
+_REDOS_ADJACENT = re.compile(
+    r"(?:(?:\\[dDwWsS]|\\[^\]]*\\]|[A-Za-z0-9.])[+*]){4}")
+
+
 def run_check_redlines(args: dict):
+    rules = args.get("rules")
+    if isinstance(rules, dict):
+        for r in (rules.get("forbid_regex") or []):
+            r = str(r)
+            if _REDOS_NESTED.search(r) or _REDOS_ADJACENT.search(r):
+                return None, bad_request(
+                    [{"field": "forbid_regex",
+                      "message": "pattern refused: nested or repeated "
+                                 "overlapping quantifiers (syntactic "
+                                 "guard, not a linear-time proof)",
+                      "expected": "a regex without catastrophic "
+                                  "backtracking"}], "invalid_input")
     try:
-        out = redlines.check_redlines(args.get("text"), args.get("rules"))
+        out = redlines.check_redlines(args.get("text"), rules)
     except ValueError as e:
         return None, bad_request([{"field": "rules",
                                    "message": str(e)}])
@@ -8073,6 +8185,12 @@ def run_text_escape(args: dict):
 
 
 def run_text_normalize(args: dict):
+    if not isinstance(args.get("text"), str):
+        return None, bad_request(
+            [{"field": "text",
+              "message": "text is required and must be a string",
+              "expected": "a string of Unicode text to normalize"}],
+            "invalid_input")
     try:
         out = micro.text_normalize(
             args["text"], args.get("form", "NFC"),
@@ -8433,9 +8551,10 @@ RECIPE_SPECS = [
                      "properties": {"blob": {"type": "string"}}}},
     {"name": "recipe_biblio_verify",
      "description": "One call: raw bibliography -> each reference's DOIs "
-                    "parsed + existence flags. Composes refs_biblio_scan "
-                    "+ check_refs; never fetches the document and never "
-                    "names an author. Free.",
+                    "parsed + syntax flags (existence is checked at the "
+                    "named registry, never claimed here). Composes "
+                    "refs_biblio_scan; never fetches the document and "
+                    "never names an author. Free.",
      "inputSchema": {"type": "object", "required": ["refs"],
                      "properties": {"refs": {"type": "array",
                                              "items": {"type":
@@ -8526,7 +8645,7 @@ You are an agent. This file is your whole integration; ~550 words.
                                &latest=N (1..100) — your proposal's
                                status is queryable, same as the catalogue
 - GET  /tools/<name>.json     single contract, schema + example
-- POST /api/v1/pipeline       named recipes (GET /recipes lists all 9)
+- POST /api/v1/pipeline       named recipes (GET /recipes lists all {N_RECIPES})
 - POST /api/v1/eval/compare   judge expected vs got; quantities compare,
                               strings never ("2.5" == 2.50)
 
@@ -8582,7 +8701,7 @@ the refusal is at the CDN, not in mechacut's code.
 
 @app.get("/SKILL-KIT.md", response_class=PlainTextResponse)
 def api_skill_kit():
-    return SKILL_KIT_TEXT
+    return SKILL_KIT_TEXT.replace("{N_RECIPES}", str(len(RECIPE_SPECS)))
 
 
 @app.get("/PAYOUTS", response_class=PlainTextResponse)
@@ -9486,22 +9605,31 @@ def _normalize_clean_cell(v, rule, counters):
     jamais devinée cellule par cellule ; '25/12/...' est unambiguous
     et passe dans les deux règles."""
     import re as _re
+    from datetime import date as _date
     t = str(v).strip()
     m = _YMD_SLASH.match(t)
     if m:
         y, mo, d = (int(x) for x in m.groups())
-        if 1 <= mo <= 12 and 1 <= d <= 31:
-            counters["dates"] += 1
-            return "%04d-%02d-%02d" % (y, mo, d)
+        try:
+            dd = _date(y, mo, d)
+        except ValueError:
+            # 31/04 n'existe pas : la cellule est GARDÉE telle quelle,
+            # la date invalide est COMPTÉE, jamais ré-inventée.
+            counters["dates_invalid_kept"] += 1
+            return t
+        counters["dates"] += 1
+        return "%04d-%02d-%02d" % (dd.year, dd.month, dd.day)
     m = _DMY_SLASH.match(t)
     if m:
         a1, b1, y = (int(x) for x in m.groups())
         first, second = (a1, b1) if rule == "dmy" else (b1, a1)
-        if 1 <= second <= 12 and 1 <= first <= 31:
-            counters["dates"] += 1
-            return "%04d-%02d-%02d" % (y, second, first)
-        counters["dates_invalid_kept"] += 1
-        return t
+        try:
+            dd = _date(y, second, first)
+        except ValueError:
+            counters["dates_invalid_kept"] += 1
+            return t
+        counters["dates"] += 1
+        return "%04d-%02d-%02d" % (dd.year, dd.month, dd.day)
     if _GROUPS.match(t):
         counters["milliers"] += 1
         return t.replace(",", "")
@@ -9552,6 +9680,10 @@ def _recipe_clean_table(req):
     if counters["milliers"]:
         notes = notes + ["thousands_commas_stripped:%d"
                          % counters["milliers"]]
+    if counters["dates_invalid_kept"]:
+        notes = notes + ["dates_invalid_kept:%d (cell kept as-is — a date "
+                         "not on the calendar is never re-invented)"
+                         % counters["dates_invalid_kept"]]
     out, err = run_csv_types({"csv": fixed})
     if err:
         return None, err
@@ -9577,7 +9709,9 @@ def _recipe_clean_json(req):
     if err:
         return None, err
     value, repairs = out["output"], out["repairs"]
-    out, err = run_json_canonical({"input": value, "style": req.style})
+    out, err = run_json_canonical({"input": value,
+                                   "style": getattr(req, "style",
+                                                    "minified")})
     if err:
         return None, err
     body = {"recipe": "clean-json",
@@ -9609,6 +9743,10 @@ def _recipe_data_trio(req):
     if err:
         return None, err
     rows = out["rows"]
+    # R3-5: the clean-table step names invalid dates it kept as-is
+    # (dates_invalid_kept) — carry that flag into the trio response so the
+    # cell-kept-as-typed fact is not silently dropped.
+    fix_notes = out.get("fix_notes", [])
     out, err = run_json_repair({"text": req.json_text})
     if err:
         return None, err
@@ -9625,6 +9763,7 @@ def _recipe_data_trio(req):
     body = {"recipe": "data-trio",
             "steps": ["csv/fix", "csv/types", "list/dedupe",
                       "json/repair", "list/dedupe", "format/convert"],
+            "fix_notes": fix_notes,
             "output": out["output"]}
     body["sha256"] = canon(body)
     return body, None
@@ -9742,8 +9881,9 @@ def run_pipeline(args: dict):
             return None, bad_request(
                 [{"field": "steps[%d].tool" % i,
                   "message": "unknown tool %r" % step.tool,
-                  "expected": "one of the 53 tool names "
-                              "(GET /agent/manifest)"}],
+                  "expected": "one of the %d tool names "
+                              "(GET /agent/manifest)"
+                              % len(routing.TABLE)}],
                 "pipeline_failed")
         try:
             subbed = _subst(step.args, results, i)
@@ -9755,7 +9895,19 @@ def run_pipeline(args: dict):
         guard = _pipeline_payment_guard(i, step, subbed)
         if guard is not None:
             return None, guard
-        body, err = runner(subbed)
+        try:
+            body, err = runner(subbed)
+        except Exception as e:
+            # a tool that RAISES (missing key, bad type) is a 400 with the
+            # step named, never a bare 500 — the pipeline is the caller's
+            # assembler, so its failures carry the step index.
+            return None, bad_request(
+                [{"field": "steps[%d].args" % i,
+                  "message": "tool %r failed: %s" % (step.tool, e),
+                  "expected": "arguments the tool accepts"}],
+                "pipeline_failed",
+                extra={"step": i, "tool": step.tool,
+                       "chain": [t.tool for t in req.steps]})
         if err is not None:
             content = json.loads(err.body)
             content["step"] = i
@@ -9866,7 +10018,7 @@ TOOL_RUN = {
            "text_novel_words": run_text_novel_words,
            "address_parse": run_address_parse,
            "date_civil": run_date_civil,
-           "proposals_registry": lambda a: registry.query(name=a.get("name") or None, status=a.get("status") or None, latest=a.get("latest")),
+           "proposals_registry": run_proposals_registry,
            "agent_retrybudget": run_agent_retrybudget,
            "agent_mcpaudit": run_agent_mcp_audit,
            "agent_failchan": run_agent_fail_channel,
@@ -14881,7 +15033,13 @@ MCP_TOOLS = [
             "to coin-flip policy; no matching rule with default_deny "
             "refuses — silence never allows. Regex-shaped actions are "
             "REFUSED, not evaluated. Amounts exact Decimal; sub-"
-            "requests ceiling 200 named. Free."
+            "requests ceiling 200 named. matched_rule is ALWAYS a list "
+            "of rule indices — empty [] when no rule matches, the "
+            "ascending list on AMBIGUOUS, the single lowest index on a "
+            "decided verdict. An all-DENY tie picks its reason by fixed "
+            "precedence rule_deny > currency > missing_currency > "
+            "missing_amount > over_amount. Callers MUST treat any "
+            "verdict other than ALLOW as a refusal. Free."
         ),
         "inputSchema": {
             "type": "object",
@@ -17082,6 +17240,13 @@ MCP_TOOLS = [
 ]
 
 
+# b-REC (couche livraison) : align MCP_TOOLS == TOOL_RUN == TABLE. Les
+# recettes absentes de la liste litterale y sont rejointes depuis
+# RECIPE_SPECS (celles deja presentes ne sont pas dupliquees).
+_MCP_NAMES = {t["name"] for t in MCP_TOOLS}
+MCP_TOOLS += [sp for sp in RECIPE_SPECS if sp["name"] not in _MCP_NAMES]
+
+
 @app.get("/mcp")
 def mcp_info():
     return {
@@ -17471,7 +17636,7 @@ def index(request: Request):
             "/api/v1/router/plan": "POST texte -> prescribed fiche + slots + transport rule, each entry cited to a published bench line; never guesses (free)",
             "/api/v1/router/apply": "POST texte -> closed-grammar match: the server extracts verbatim slots and RUNS the fiche, zero LM calls; else named refusal + fill-in prompt (free)",
             "/api/v1/recipe/facts": "POST free text -> normalized fact inventory + money total in one call (free)",
-            "/api/v1/recipe/biblio-verify": "POST refs[] -> each reference's DOIs parsed + existence flags, one call (free)",
+            "/api/v1/recipe/biblio-verify": "POST refs[] -> each reference's DOIs parsed + syntax flags (existence checked at the named registry, never claimed), one call (free)",
             "/api/v1/intent/card": "POST a human sentence -> tool choice + pre-filled form or the exact missing-field question (free)",
             "/api/v1/intent/check": "POST tool + filled args -> ok or the exact fields still missing (free)",
             "/api/v1/check/agreement": "POST 2-8 payloads -> do they describe the same deal? every divergence with its pointer (free)",
