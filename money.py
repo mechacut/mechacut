@@ -125,9 +125,17 @@ def money_prorate(amount, cycle_start, cycle_end, service_start, service_end,
     if covered < 0:
         covered = 0
     amt = _d(amount)
-    if not amt.is_finite() or amt.adjusted() >= 28:
-        raise MoneyError("amount magnitude out of range — a money amount "
-                         "stays within 10^28")
+    if not amt.is_finite():
+        raise MoneyError("amount must be a finite number — NaN/Infinity refused")
+    if amt.adjusted() < -28 and amt != 0:
+        raise MoneyError("amount exponent magnitude out of range — the source "
+                         "is silent on tiny magnitudes; this tool's own safety "
+                         "bound avoids fixed-point materialization; got amount=%r"
+                         % str(amount))
+    if amt.adjusted() >= 28:
+        raise MoneyError("amount magnitude out of range — the source is silent "
+                         "on upper limits; this tool's own safety bound is "
+                         "10^28; got amount=%r" % str(amount))
     if places < 0 or places > 12 or mode not in _MODES:
         raise MoneyError("places must be 0-12 and mode one of "
                          + ", ".join(sorted(_MODES)))
@@ -381,6 +389,21 @@ def money_split_basket(total_charged, baskets, base="subtotal"):
         except Exception:
             raise MoneyError("basket %r %s must be a decimal string"
                              % (b.get("id"), base))
+        if not v.is_finite():
+            raise MoneyError("basket %r %s must be a finite number — "
+                             "NaN/Infinity refused; got value=%r" %
+                             (b.get("id"), base, str(b[base])))
+        if v != 0 and v.adjusted() < -28:
+            raise MoneyError("basket %r %s exponent magnitude out of range — "
+                             "the source is silent on tiny magnitudes; this "
+                             "tool's own safety bound avoids fixed-point "
+                             "materialization; got value=%r" %
+                             (b.get("id"), base, str(b[base])))
+        if v >= Decimal("1e28"):
+            raise MoneyError("basket %r %s magnitude out of range — the "
+                             "source is silent on upper limits; this tool's "
+                             "own safety bound is 10^28; got value=%r" %
+                             (b.get("id"), base, str(b[base])))
         if v < 0:
             raise MoneyError("basket %r %s must be >= 0" % (b.get("id"), base))
         subtots.append(v)
@@ -389,6 +412,19 @@ def money_split_basket(total_charged, baskets, base="subtotal"):
     total_w = sum(weights)
     if total_w == 0:
         raise MoneyError("total %s is zero" % base)
+    amt = _d(total_charged)
+    if not amt.is_finite():
+        raise MoneyError("total_charged must be a finite number — "
+                         "NaN/Infinity refused")
+    if amt != 0 and amt.adjusted() < -28:
+        raise MoneyError("total_charged exponent magnitude out of range — the "
+                         "source is silent on tiny magnitudes; this tool's own "
+                         "safety bound avoids fixed-point materialization; "
+                         "got total_charged=%r" % str(total_charged))
+    if amt >= Decimal("1e28"):
+        raise MoneyError("total_charged magnitude out of range — the source is "
+                         "silent on upper limits; this tool's own safety bound "
+                         "is 10^28")
     cents = amt * 100
     raw = [cents * w / total_w for w in weights]
     floors = [r.quantize(Decimal(1), rounding=ROUND_FLOOR) for r in raw]
@@ -430,23 +466,45 @@ def num_fx(amount, rate, to, precision=None):
     if to not in ISO_DECIMALS:
         raise MoneyError("unknown currency %r (closed table of %d)"
                          % (to, len(ISO_DECIMALS)))
+    parsed = []
+    for field, raw in (("amount", amount), ("rate", rate)):
+        try:
+            value = Decimal(str(raw))
+        except Exception:
+            raise MoneyError("%s must be numeric strings" % field)
+        if not value.is_finite():
+            raise MoneyError("%s must be a finite number — NaN/Infinity "
+                             "refused" % field)
+        if value != 0 and value.adjusted() < -40:
+            raise MoneyError("%s exponent magnitude out of range — the source "
+                             "is silent on tiny magnitudes; this tool's own "
+                             "safety bound avoids fixed-point materialization; "
+                             "got value=%r" % (field, str(raw)))
+        if value != 0 and value.adjusted() > 40:
+            raise MoneyError("%s magnitude out of range — the source is silent "
+                             "on upper limits; this tool's own safety bound is "
+                             "10^40" % field)
+        parsed.append(value)
+    amount_d, rate_d = parsed
+    if rate_d <= 0:
+        raise MoneyError("rate must be > 0")
     try:
-        # C-num (audit Cursor 04-12): le produit se calculait au
-        # context par defaut (28-30 chiffres) — un montant de 33
-        # chiffres perdait ses decimales dans le champ nomme EXACT.
+        # C-num (audit Cursor 04-12): the exact decimal product must preserve
+        # all source digits; context is sized only after magnitude is bounded.
         with localcontext() as ctx:
-            ctx.prec = len(str(amount).replace("-", "").replace(
-                ".", "").lstrip("0")) + len(str(rate).replace(
-                "-", "").replace(".", "").lstrip("0")) + 20
-            v = Decimal(str(amount)) * Decimal(str(rate))
+            ctx.prec = max(60, len(amount_d.as_tuple().digits) +
+                           len(rate_d.as_tuple().digits) + 20)
+            v = amount_d * rate_d
     except Exception:
-        raise MoneyError("amount and rate must be numeric strings")
+        raise MoneyError("amount and rate could not be calculated exactly")
     dec = ISO_DECIMALS[to] if precision is None else int(precision)
+    if not 0 <= dec <= 30:
+        raise MoneyError("precision must be an integer 0..30")
     q = v.quantize(Decimal(1).scaleb(-dec), rounding=ROUND_HALF_EVEN)
     return {"result": format(q, "f"), "currency_to": to,
             "decimals": dec, "method": "half_even",
             "minor_units": int(q.scaleb(dec)),
-            "rate_used": format(Decimal(str(rate)), "f"), "exact_before_rounding":
+            "rate_used": format(rate_d, "f"), "exact_before_rounding":
             format(v, "f")}
 
 

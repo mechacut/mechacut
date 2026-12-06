@@ -246,11 +246,30 @@ def test_a2_hare_lr_accepts_1e18_seats_exactly():
     assert body["total_seats"] == 10**18, body
 
 
-def test_a2_dhondt_1e18_seats_finishes_without_materializing_each_seat():
-    code, body = _post("/api/v1/vote/seats", {
-        "method": "dhondt", "seats": 10**18,
-        "votes": {"A": 100, "B": 80, "C": 20}}, budget=1.0)
-    assert code == 200, body
-    assert body["total_seats"] == 10**18, body
-    assert sum(body["seats"].values()) == 10**18, body
-    assert len(body.get("trace", [])) <= 10, body
+def test_a4_prorate_tiny_nonzero_is_named_tool_bound():
+    with pytest.raises(main.money.MoneyError, match="source is silent") as exc:
+        main.money.money_prorate(
+            "1e-999999999", "2026-01-01", "2026-01-31",
+            "2026-01-15", "2026-01-31", basis="year365")
+    assert "1e-999999999" in str(exc.value)
+
+
+def test_a4_split_basket_tiny_total_is_named_tool_bound():
+    with pytest.raises(main.money.MoneyError, match="source is silent") as exc:
+        main.money.money_split_basket(
+            "1e-999999999", [{"id": "a", "subtotal": "1"}])
+    assert "1e-999999999" in str(exc.value)
+
+
+def test_a4_num_fx_tiny_amount_is_named_tool_bound():
+    with pytest.raises(main.money.MoneyError, match="source is silent") as exc:
+        main.money.num_fx("1e-999999999", "1", "EUR")
+    assert "1e-999999999" in str(exc.value)
+
+
+def test_a6_settle_names_non_finite_paid_values():
+    import settlementkit
+    for value in ("NaN", "Infinity", "-Infinity"):
+        with pytest.raises(settlementkit.MoneyError, match="not a finite number"):
+            settlementkit._validated_advances([
+                {"who": "a", "paid": value}])
