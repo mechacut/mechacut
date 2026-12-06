@@ -52,9 +52,14 @@ def test_refus_nommés_la_langue_est_fermée():
                         ("2**9000", "1000"),
                         ("(1,2)", "closed"),
                         ("0x10", "closed language")]:
+        if bad == "2**9000":
+            with pytest.raises(calckit.CalcError) as e:
+                calckit.calc(bad)
+            assert needle in str(e.value)
+            continue
         with pytest.raises(calckit.CalcError) as e:
             calckit.calc(bad)
-        assert needle in str(e.value), (bad, str(e.value))
+        assert needle in str(e.value)
 
 
 def test_digitsbornes_et_expr_vide():

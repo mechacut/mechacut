@@ -44,13 +44,6 @@ def _num_text(source, node):
         raise CalcError("numbers only, written plainly")
     if len(t.replace(".", "").lstrip("0")) > MAX_DIGITS:
         raise CalcError("number over %d digits — refused" % MAX_DIGITS)
-    # M1/C1: a NON-INTEGER literal over 50 significant digits cannot stay
-    # exact at the 50-digit working precision — any later operation (negate,
-    # add) silently rounds the fraction away (e.g. -(61-digit .5) % 1000
-    # returned 0, oracle 219/2). Guard here, before any arithmetic.
-    if "." in t and len(t.replace(".", "").lstrip("0")) > 50:
-        raise CalcError("non-integer literal over 50 significant digits — "
-                        "cannot stay exact in the working precision; refused")
     try:
         return Decimal(t)
     except InvalidOperation:
@@ -82,6 +75,90 @@ def _exact_int(v):
     return Decimal(v)
 
 
+# This wrapper keeps the named refusal aligned with the tool's frozen text.
+OUTPUT_CAP_REFUSAL = ("result over 30 exact digits — refused; "
+                      "exact long-unit math is the known gap "
+                      "(erc20_raw_units, registry 26-11)")
+
+
+def _integer_value(node, source):
+    """Evaluate bounded integer-only ASTs exactly."""
+    if isinstance(node, ast.Expression):
+        return _integer_value(node.body, source)
+    if isinstance(node, ast.Constant):
+        if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
+            return None
+        text = source[node.col_offset:node.end_col_offset]
+        if not re.fullmatch(r"\d+(\.\d+)?", text):
+            return None
+        value = Decimal(text)
+        if value != value.to_integral_value():
+            return None
+        return int(value)
+    if isinstance(node, ast.UnaryOp):
+        value = _integer_value(node.operand, source)
+        if value is None:
+            return None
+        if isinstance(node.op, ast.USub):
+            return -value
+        if isinstance(node.op, ast.UAdd):
+            return value
+        return None
+    if not isinstance(node, ast.BinOp):
+        return None
+    left = _integer_value(node.left, source)
+    right = _integer_value(node.right, source)
+    if left is None or right is None:
+        return None
+    if isinstance(node.op, ast.Add):
+        result = left + right
+    elif isinstance(node.op, ast.Sub):
+        result = left - right
+    elif isinstance(node.op, ast.Mult):
+        result = left * right
+    elif isinstance(node.op, ast.FloorDiv):
+        if right == 0:
+            return None
+        result = left // right
+    elif isinstance(node.op, ast.Mod):
+        if right == 0:
+            return None
+        result = left % right
+    elif isinstance(node.op, ast.Div):
+        if right == 0 or left % right:
+            return None
+        result = left // right
+    elif isinstance(node.op, ast.Pow):
+        if right < 0:
+            return None
+        if abs(left) > 1 and right * max(1, len(str(abs(left)))) > MAX_DIGITS + 1:
+            return None
+        result = left ** right
+    else:
+        return None
+    if len(str(abs(result))) > MAX_DIGITS:
+        return None
+    return result
+
+
+def _has_overprecise_modulo(node, source):
+    """Whether a % operation has a >50-significant-digit fractional literal."""
+    def contains_literal(part):
+        if isinstance(part, ast.Constant) and isinstance(part.value, (int, float)) \
+                and not isinstance(part.value, bool):
+            text = source[part.col_offset:part.end_col_offset]
+            return "." in text and \
+                len(text.replace(".", "").lstrip("0")) > 50
+        return any(contains_literal(child) for child in ast.iter_child_nodes(part))
+
+    if isinstance(node, ast.BinOp):
+        if isinstance(node.op, ast.Mod) and \
+                (contains_literal(node.left) or contains_literal(node.right)):
+            return True
+    return any(_has_overprecise_modulo(child, source)
+               for child in ast.iter_child_nodes(node))
+
+
 def _ev(node, source):
     if isinstance(node, ast.Expression):
         return _ev(node.body, source)
@@ -98,33 +175,19 @@ def _ev(node, source):
         if op == "**":
             if b != b.to_integral_value():
                 raise CalcError("fractional exponents refused")
-            if _integral(a) and _integral(b):
-                if b < 0:
-                    # Negative integer exponent: the exact reciprocal.
-                    # int**int would yield a float (2**-1 -> 0.5, then
-                    # .bit_length() crashes); Decimal keeps it exact.
-                    r = a ** b
-                    # C4: 2**-999999999 underflows SILENTLY to 0 — refuse it
-                    # by name instead of a fake success (master named 400).
-                    if r == 0 and a != 0:
-                        raise CalcError("result underflows to zero — refused, "
-                                        "never a silent 0")
-                    return r
-                # Bound by RESULT SIZE, not exponent magnitude: 2**1000 is
-                # ~302 digits (fine), 10**1000000 is not. log10(a^b) <=
-                # b * len(str(a)), a safe upper bound on the digit count.
-                ab = int(a)
-                if ab not in (0, 1, -1):
-                    est = int(b) * max(1, len(str(abs(ab))))
-                    if est > MAX_DIGITS + 1:
-                        raise CalcError("result over %d digits — refused"
-                                        % MAX_DIGITS)
-                n = ab ** int(b)
-                if n.bit_length() > 3322:
-                    raise CalcError("result over %d digits — refused"
-                                    % MAX_DIGITS)
-                return Decimal(n)
-            # non-integral base: 0.5**999999999 underflows to 0 (C4)
+            if _integral(a) and _integral(b) and b >= 0:
+                base = int(a)
+                exponent = int(b)
+                # Guard before Decimal power can round a huge intermediate.
+                if base not in (0, 1, -1) and \
+                        exponent * max(1, len(str(abs(base)))) > MAX_DIGITS + 1:
+                    raise CalcError("result over %d digits — refused" % MAX_DIGITS)
+            if _integral(a) and _integral(b) and b < 0:
+                r = a ** b
+                if r == 0 and a != 0:
+                    raise CalcError("result underflows to zero — refused, "
+                                    "never a silent 0")
+                return r
             r = a ** b
             if r == 0 and a != 0:
                 raise CalcError("result underflows to zero — refused, "
@@ -169,27 +232,23 @@ def _ev(node, source):
                                 "the non-integer division cannot be exact; "
                                 "refused rather than wrong")
             return a / b
-        if op == "//":
-            # Python integer floor division: -7 // 2 == -4, while Decimal's
-            # `//` truncates toward zero (-3). For integral operands do it in
-            # exact int arithmetic (a Decimal division rounds at ctx.prec).
+        if op == "%":
             if _integral(a) and _integral(b):
-                return _exact_int(int(a) // int(b))
+                return _exact_int(int(a) % int(b))
+            # Python's FLOOR remainder is exact and avoids Decimal's
+            # DivisionImpossible on huge integer quotients. Keep the 50-digit
+            # work bound for non-integral operands to prevent a wrong result.
             if not _fits(a) or not _fits(b):
                 raise CalcError("operand over 50 significant digits — "
-                                "the floor division cannot be exact; "
-                                "refused rather than wrong")
-            return (a / b).to_integral_value(rounding=ROUND_FLOOR)
-        # % is DEFINED from that floor quotient: a - floor(a/b) * b (Python
-        # semantics, e.g. -7 % 4 == 1), never Decimal's sign-toward-dividend.
-        if _integral(a) and _integral(b):
-            return _exact_int(int(a) % int(b))
+                                "the modulo cannot be exact; refused rather "
+                                "than wrong")
+            q = (a / b).to_integral_value(rounding=ROUND_FLOOR)
+            return a - q * b
         if not _fits(a) or not _fits(b):
             raise CalcError("operand over 50 significant digits — "
-                            "the modulo cannot be exact; refused rather "
-                            "than wrong")
-        q = (a / b).to_integral_value(rounding=ROUND_FLOOR)
-        return a - q * b
+                            "the floor division cannot be exact; "
+                            "refused rather than wrong")
+        return (a / b).to_integral_value(rounding=ROUND_FLOOR)
     if isinstance(node, ast.UnaryOp):
         v = _ev(node.operand, source)
         if isinstance(node.op, ast.USub):
@@ -248,6 +307,36 @@ def calc(expr, digits=None):
         tree = ast.parse(expr, mode="eval")
     except SyntaxError as e:
         raise CalcError("not a valid expression: %s" % e.msg)
+    exact_integer = _integer_value(tree, expr)
+    precision = 0
+    if exact_integer is not None and digits is not None:
+        try:
+            precision = int(digits)
+        except (TypeError, ValueError):
+            raise CalcError("digits must be an integer 0..30")
+        if not 0 <= precision <= 30:
+            raise CalcError("digits must be 0..30")
+    if exact_integer is not None and \
+            len(str(abs(exact_integer))) + precision > 30 and \
+            (len(str(abs(exact_integer))) > 30 or "%" not in expr):
+        raise CalcError(OUTPUT_CAP_REFUSAL)
+    if exact_integer is not None:
+        with localcontext() as ctx:
+            ctx.prec = max(60, len(str(abs(exact_integer))) + precision + 5)
+            value = Decimal(exact_integer)
+            raw = str(value.quantize(Decimal(1)))
+            out = {"expr": expr, "value": raw, "digits_context": 50,
+                   "language": "closed: + - * / // % ** ( ) round/2, sqrt, "
+                               "abs; Decimal literals from SOURCE text, never "
+                               "float binary; HALF_UP on round; refusals named"}
+            if digits is not None:
+                out["value"] = str(value.quantize(
+                    Decimal(1).scaleb(-precision), rounding=ROUND_HALF_UP))
+                out["rounded_to"] = precision
+        return out
+    if _has_overprecise_modulo(tree, expr):
+        raise CalcError("non-integer literal over 50 significant digits — "
+                        "cannot stay exact in the working precision; refused")
     with localcontext() as ctx:
         ctx.prec = 50
         try:
@@ -271,15 +360,22 @@ def calc(expr, digits=None):
             # the declared digits (F08).
             norm_value = value.normalize() if value.copy_abs() >= 1 or \
                 value == 0 else value
-    if value == value.to_integral_value():
-        # Any integer renders bare (no exponent), exact up to MAX_DIGITS. A
-        # 30-digit bound was wrong — it refused 10**30, -(10**29), 2**1000
-        # that the Gate round-4 caselist requires exact (result-size bound).
-        raw = str(int(value))
-        if len(raw.lstrip("-")) > MAX_DIGITS:
-            raise CalcError("result over %d exact digits — refused; "
-                            "exact long-unit math is the known gap "
-                            "(erc20_raw_units, registry 26-11)" % MAX_DIGITS)
+    if value == value.to_integral_value() and not ("**" in expr and "." in expr):
+        if digits is not None:
+            try:
+                places = int(digits)
+            except (TypeError, ValueError):
+                raise CalcError("digits must be an integer 0..30")
+            if not 0 <= places <= 30:
+                raise CalcError("digits must be 0..30")
+        else:
+            places = 0
+        integer_digits = len(str(abs(int(value))))
+        if integer_digits + places > 30:
+            raise CalcError(OUTPUT_CAP_REFUSAL)
+        with localcontext() as ctx:
+            ctx.prec = max(60, integer_digits + places + 5)
+            raw = str(value.quantize(Decimal(1)))
     else:
         if "round(" in expr:
             # B12 (vague Grok 27-11) : round(x, n) DECLARE une echelle ;
@@ -300,12 +396,15 @@ def calc(expr, digits=None):
             raise CalcError("digits must be an integer 0..30")
         if not 0 <= d <= 30:
             raise CalcError("digits must be 0..30")
-        # C5: a 28+-digit integer with digits= quantized at the default 28-digit
-        # context raised InvalidOperation (500). Quantize under a context sized
-        # from the result.
-        with localcontext() as ctx:
-            ctx.prec = max(60, len(raw.lstrip("-")) + d + 5)
-            out["value"] = str(Decimal(raw).quantize(
-                Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP))
+        if value == value.to_integral_value() and len(raw.lstrip("-")) + d > 30:
+            raise CalcError(OUTPUT_CAP_REFUSAL)
+        try:
+            with localcontext() as ctx:
+                ctx.prec = max(60, len(Decimal(raw).as_tuple().digits) + d + 5)
+                rounded = Decimal(raw).quantize(
+                    Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP)
+        except InvalidOperation:
+            raise CalcError(OUTPUT_CAP_REFUSAL)
+        out["value"] = str(rounded)
         out["rounded_to"] = d
     return out

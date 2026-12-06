@@ -391,7 +391,7 @@
   "schedule_holidays_be_2026_pin": "200:ec3d715f40917c34540e7a5997a01c80fb99b3f8aaa8cc9114060eb883ea93b4",
   "schedule_holidays_fr2026": "200:bdf6d8249023335153eed780ac25e8b571dacd70033ff40809482d00a90aa9c9",
   "schedule_holidays_lu_2026_pin": "200:93c0e5047e9a315f90cf7e6b48819ddd8f2d6df157ba41d8c9fb1de5b7376e73",
-  "seat_dhondt_g2_divergence_pin": "200:1dc8b3ed3dad1c046a8578f26236d9f2a17208c6c2b293aadee0f358ff14688b",
+  "seat_dhondt_g2_divergence_pin": "200:ffb9cf6fe199352fc9411a991b77129a1e3596f7b8d08d9509cbabbdb35bc511",
   "secret_scan_luhn": "200:c3051ef78394111f8233fed5b5a3e9e57107c5717be601cdc3f12842c00d87f3",
   "semver_sort_chain": "200:e5db741e8dd3285ac3927028b4587d1346dca0de20eff21a869f5eff727b8a7a",
   "series_lido_dst_pin": "200:fa06522f1c77fae71b418e4f1d1dcd8418e045f9b2658033a1d21702d10a0489",

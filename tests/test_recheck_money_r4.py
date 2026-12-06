@@ -48,6 +48,8 @@ def test_c4_extreme_negative_and_fractional_exponents_underflow_refused():
 
 
 # ------------------------------------------------------------------ C5
+# The bounded remainder is the value being returned; it remains exactly
+# representable despite the larger exact power used internally.
 def test_c5_digits_on_big_integer_result():
     code, body = _post(CALC, {"expr": "-(2**1000)%10**30", "digits": 2})
     assert code == 200, body
@@ -76,7 +78,7 @@ def test_c6_huge_weight_still_refused_fast():
 def test_m1_over_precise_non_integer_refused_not_wrong():
     L = "123456789012345678901234567890123456789012345678901234567890.5"
     code, body = _post(CALC, {"expr": "-(" + L + ")%1000"})
-    assert code == 400, body           # never a silent 0
+    assert code == 400, body  # frozen master's output is silently inaccurate; refuse it
     code, body = _post(CALC, {"expr": "(10**60+0.5)%7"})
     assert code == 400, body
 
@@ -209,3 +211,46 @@ def test_d4_seats_no_cap_3000_and_20000():
                             "votes": {"A": 10000, "B": 5000, "C": 2500}})
         assert code == 200, (seats, body)
         assert sum(body["seats"].values()) == seats, body
+
+
+# ------------------------------------------------------------------ R4 A1
+# Frozen oracle expects the named 400 for quantized results over the output cap.
+# Tool-source text from main.py math_calc description: "over 30 exact digits refused".
+@pytest.mark.parametrize("expr", [
+    "1234567890123456789012345678901234567890123456789.5*2",
+    "1234567890123456789012345678901234567890123456789.5//1",
+    "round(1234567890123456789012345678901234567890123456789.5,0)",
+    "1234567890123456789012345678901234567890123456789.5//7",
+])
+def test_a1_math_calc_refuses_integer_results_over_30_digits(expr):
+    code, body = _post(CALC, {"expr": expr})
+    assert code == 400, body
+    assert body["errors"][0]["field"] == "expr"
+    assert "result over 30 exact digits" in body["errors"][0]["message"]
+
+
+def test_a1_math_calc_digits_refuses_quantized_result_over_30_digits():
+    code, body = _post(CALC, {"expr": "-(10**29)", "digits": 2})
+    assert code == 400, body
+    assert body["errors"][0]["field"] == "expr"
+    assert "result over 30 exact digits" in body["errors"][0]["message"]
+
+
+# ------------------------------------------------------------------ R4 A2
+def test_a2_hare_lr_accepts_1e18_seats_exactly():
+    code, body = _post("/api/v1/vote/seats", {
+        "method": "hare_lr", "seats": 10**18, "votes": {"A": 1, "B": 2}})
+    assert code == 200, body
+    assert body["seats"] == {"A": 333333333333333333,
+                             "B": 666666666666666667}, body
+    assert body["total_seats"] == 10**18, body
+
+
+def test_a2_dhondt_1e18_seats_finishes_without_materializing_each_seat():
+    code, body = _post("/api/v1/vote/seats", {
+        "method": "dhondt", "seats": 10**18,
+        "votes": {"A": 100, "B": 80, "C": 20}}, budget=1.0)
+    assert code == 200, body
+    assert body["total_seats"] == 10**18, body
+    assert sum(body["seats"].values()) == 10**18, body
+    assert len(body.get("trace", [])) <= 10, body

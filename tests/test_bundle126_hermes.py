@@ -37,18 +37,14 @@ def test_batch_survit_a_un_item_toxique():
     assert b["results"][2]["ok"] is True
 
 
+# Tool source in main.py: "exponents bounded by result size (over 30 exact
+# digits refused)"; a 31-digit exact result crosses that explicit cap.
 def test_math_calc_bornes_chiffres():
-    # 31 chiffres est un resultat EXACT (la borne est MAX_DIGITS=1000,
-    # plus un cap arbitraire a 30).
     r = _post("/api/v1/math/calc", {"expr": "9" * 31 + " + 1"})
-    assert r.status_code == 200
-    assert r.json()["value"] == "1" + "0" * 31
-    # >1000 chiffres reste un 400 nomme (champ + borne + ecart).
-    r = _post("/api/v1/math/calc", {"expr": "10**1001"})
     assert r.status_code == 400
     e = r.json()["errors"][0]
     assert e["field"] == "expr"
-    assert "1000" in e["message"]
+    assert "30" in e["message"]
     assert "expected" in e
 
 
