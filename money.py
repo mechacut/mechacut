@@ -501,7 +501,9 @@ def num_fx(amount, rate, to, precision=None):
         parsed.append(value)
     amount_d, rate_d = parsed
     if rate_d <= 0:
-        raise MoneyError("rate must be > 0")
+        raise MoneyError("rate must be > 0 — the FX conversion sources are "
+                         "silent on zero/negative rates; positivity is this "
+                         "tool's own limit")
     try:
         # C-num (audit Cursor 04-12): the exact decimal product must preserve
         # all source digits; context is sized only after magnitude is bounded.
