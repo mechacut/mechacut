@@ -137,8 +137,10 @@ def _validated_advances(advances):
         # A money amount stays within 10^28.
         if not amt.is_finite() or amt.adjusted() >= 28 or (
                 amt.adjusted() < -28 and amt != 0):
-            raise MoneyError("advance %d: paid magnitude out of range — a "
-                             "money amount stays within 10^28" % i)
+            raise MoneyError("advance %d: paid magnitude out of range — no "
+                             "source fixes a money-amount bound; the 10^28 "
+                             "line is this tool's own (format(x,f) on a "
+                             "larger magnitude would not terminate)" % i)
         if amt < 0:
             raise MoneyError("advance %d: negative advances are refused — "
                              "a refund is a separate advance by the other "

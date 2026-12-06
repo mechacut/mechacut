@@ -55,8 +55,11 @@ def allocate(method, seats, votes, threshold=None):
     # seats rows — a count above 10^6 would hang/OOM. Refuse by magnitude.
     # This is the feasibility ceiling, not the 1000 cap D4 removed.
     if seats > 1_000_000:
-        raise SeatError("seats above 10^6 would materialise an infeasible "
-                        "allocation — refused by magnitude", "seats")
+        raise SeatError("seats above 10^6: no electoral source (D'Hondt or "
+                        "otherwise) fixes a maximum seat count — the source is "
+                        "silent. This line is the tool's own bound: an "
+                        "allocation materialises seats x candidates quotients "
+                        "and would not terminate for larger counts", "seats")
     if not isinstance(votes, dict) or not votes:
         raise SeatError("votes must be a non-empty object "
                         "list -> votes", "votes")
