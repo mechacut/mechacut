@@ -127,6 +127,8 @@ def money_prorate(amount, cycle_start, cycle_end, service_start, service_end,
     amt = _d(amount)
     if not amt.is_finite():
         raise MoneyError("amount must be a finite number — NaN/Infinity refused")
+    if amt == 0:
+        amt = Decimal(0)  # zero exponent is irrelevant; never expand its echo
     if amt.adjusted() < -28 and amt != 0:
         raise MoneyError("amount exponent magnitude out of range — the source "
                          "is silent on tiny magnitudes; this tool's own safety "
@@ -301,9 +303,10 @@ def money_split(total, participants, mode="remainder_order"):
             except NumberError:
                 raise MoneyError("weight must be numeric for %r" % p["name"])
             if not wd.is_finite():
-                raise MoneyError("weight must be finite for %r" % p["name"])
+                raise MoneyError("weight for %r must be a finite number — "
+                                 "NaN/Infinity refused" % p["name"])
             if wd == 0:
-                wd = Decimal(0)   # C6: zero with any exponent is zero
+                wd = Decimal(0)  # discard irrelevant exponent before Fraction
             elif wd.adjusted() > 100000 or wd.as_tuple().exponent < -100000:
                 # C6/B10: bound the Fraction COST (num/den digit count), not
                 # the VALUE — 1e-30 is a valid weight (denominator 10^30),
@@ -416,6 +419,8 @@ def money_split_basket(total_charged, baskets, base="subtotal"):
     if not amt.is_finite():
         raise MoneyError("total_charged must be a finite number — "
                          "NaN/Infinity refused")
+    if amt == 0:
+        amt = Decimal(0)  # discard irrelevant exponent before fixed-point echo
     if amt != 0 and amt.adjusted() < -28:
         raise MoneyError("total_charged exponent magnitude out of range — the "
                          "source is silent on tiny magnitudes; this tool's own "

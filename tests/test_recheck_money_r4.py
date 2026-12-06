@@ -247,24 +247,30 @@ def test_a2_hare_lr_accepts_1e18_seats_exactly():
 
 
 def test_a4_prorate_tiny_nonzero_is_named_tool_bound():
-    with pytest.raises(main.money.MoneyError, match="source is silent") as exc:
-        main.money.money_prorate(
-            "1e-999999999", "2026-01-01", "2026-01-31",
-            "2026-01-15", "2026-01-31", basis="year365")
-    assert "1e-999999999" in str(exc.value)
+    code, body = _post("/api/v1/money/prorate", {
+        "amount": "1e-999999999", "cycle_start": "2026-01-01",
+        "cycle_end": "2026-01-31", "service_start": "2026-01-15",
+        "service_end": "2026-01-31", "basis": "year365"})
+    assert code == 400, body
+    assert "source is silent" in body["errors"][0]["message"], body
+    assert "1e-999999999" in body["errors"][0]["message"], body
 
 
 def test_a4_split_basket_tiny_total_is_named_tool_bound():
-    with pytest.raises(main.money.MoneyError, match="source is silent") as exc:
-        main.money.money_split_basket(
-            "1e-999999999", [{"id": "a", "subtotal": "1"}])
-    assert "1e-999999999" in str(exc.value)
+    code, body = _post("/api/v1/money/split-basket", {
+        "total_charged": "1e-999999999",
+        "baskets": [{"id": "a", "subtotal": "1"}]})
+    assert code == 400, body
+    assert "source is silent" in body["errors"][0]["message"], body
+    assert "1e-999999999" in body["errors"][0]["message"], body
 
 
 def test_a4_num_fx_tiny_amount_is_named_tool_bound():
-    with pytest.raises(main.money.MoneyError, match="source is silent") as exc:
-        main.money.num_fx("1e-999999999", "1", "EUR")
-    assert "1e-999999999" in str(exc.value)
+    code, body = _post("/api/v1/num/fx", {
+        "amount": "1e-999999999", "rate": "1", "to": "EUR"})
+    assert code == 400, body
+    assert "source is silent" in body["errors"][0]["message"], body
+    assert "1e-999999999" in body["errors"][0]["message"], body
 
 
 def test_a6_settle_names_non_finite_paid_values():
