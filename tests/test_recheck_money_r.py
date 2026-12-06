@@ -64,11 +64,13 @@ def test_r1_math_calc_zero_pow_negative_and_uncomputable_are_400():
 
 
 # --------------------------------------------------------------- R4 money_split
-def test_r2_euro_legacy_tiny_exponent_is_fast_400():
+def test_r2_euro_legacy_tiny_exponent_clamps_to_zero():
+    # 1e-999999999 rounds to 0.00 at 2dp (Reg 1103/97 art.5) — clamp, same as
+    # master, not a 400 (master returns 0.00, correct).
     code, body = _post("/api/v1/money/euro-legacy",
                        {"amount": "1e-999999999", "from": "DEM"})
-    assert code == 400, body
-    assert any(e.get("field") == "amount" for e in body["errors"]), body
+    assert code == 200, body
+    assert body["eur_rounded"] == "0.00", body
 
 
 def test_r2_euro_legacy_huge_exponent_is_fast_400():
