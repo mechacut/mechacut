@@ -42,10 +42,12 @@ def money_prorate(amount, cycle_start, cycle_end, service_start, service_end,
       prorated = amount * covered_days / cycle_days
 
     cycle_days counts days from cycle_start to cycle_end, inclusive of both
-    ends when `inclusive` (the default); the service window is always
-    intersected with the cycle, so days outside the cycle never count
-    (an entirely out-of-cycle window yields zero covered days). covered_days
-    uses the same inclusiveness. Exact fraction reported before rounding.
+    ends when `inclusive` (the default); the service window is clamped to
+    the cycle when `clamp` (the default). With `clamp:false` the service
+    window is taken verbatim — days outside the cycle DO count, so
+    covered_days and the ratio may exceed the cycle (the window is what
+    was priced, not a sub-range of the cycle). covered_days uses the same
+    inclusiveness. Exact fraction reported before rounding.
 
     CONVENTIONS (bundle 119) -- the rent-proration fight published in
     full: r/personalfinance 9sqw2j (two formulas in ONE thread:
@@ -116,11 +118,13 @@ def money_prorate(amount, cycle_start, cycle_end, service_start, service_end,
     cycle_days = (ce_d - cs_d).days + span
     if cycle_days <= 0:
         raise MoneyError("cycle spans zero days")
-    # The service window is ALWAYS intersected with the cycle: a day outside
-    # the cycle never counts, with or without `clamp`. A window entirely
-    # outside the cycle yields zero covered days, never its raw length.
-    lo = max(ss_d, cs_d)
-    hi = min(se_d, ce_d)
+    # clamp:true (default) intersects the service window with the cycle.
+    # clamp:false keeps the raw window (days outside count) — the same
+    # behaviour as the 9d57bbb reference, per the A7 re-measure 06-12.
+    lo, hi = (ss_d, se_d)
+    if clamp:
+        lo = max(lo, cs_d)
+        hi = min(hi, ce_d)
     covered = (hi - lo).days + span
     if covered < 0:
         covered = 0

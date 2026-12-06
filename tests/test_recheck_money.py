@@ -53,16 +53,22 @@ def test_interest_absent_compounds_defaults_12():
 
 
 # ------------------------------------------------------- 3. prorate clamp
-def test_prorate_always_intersects_outside_cycle_days():
+def test_prorate_clamp_false_follows_master_raw_window():
     from money import money_prorate
-    # clamp=False: a day outside the cycle never counts (always intersect).
+    # A7 re-measure 06-12 vs 9d57bbb: clamp:false keeps the RAW service
+    # window — days outside the cycle count (this test asserted the
+    # withdrawn always-intersect rule, see test_recheck_money_r4).
     out = money_prorate("1000", "2024-01-01", "2024-01-31",
                         "2024-01-20", "2024-02-05", clamp=False)
-    assert out["covered_days"] == 12  # 20..31 jan
-    exact = Fraction(1000) * 12 / 31
+    assert out["covered_days"] == 17  # 20 jan .. 5 feb inclusive
+    exact = Fraction(1000) * 17 / 31
     want = (Decimal(exact.numerator) / Decimal(exact.denominator)
             ).quantize(Decimal("0.01"), ROUND_HALF_UP)
-    assert out["prorated"] == format(want, "f") == "387.10"
+    assert out["prorated"] == format(want, "f") == "548.39"
+    # clamp omitted still intersects: 12 days inside January.
+    out = money_prorate("1000", "2024-01-01", "2024-01-31",
+                        "2024-01-20", "2024-02-05")
+    assert out["covered_days"] == 12
 
 
 def test_prorate_window_fully_outside_cycle_is_zero():

@@ -1717,14 +1717,6 @@ def run_money_prorate(args: dict):
         req = MoneyProrateRequest(**args)
     except Exception as e:
         return None, bad_request(_pyd_errors(e))
-    # P3 (7434549612): clamp:false is not supported — days outside the cycle
-    # never count. A named 400, not a silent clamp. true/omitted stay accepted.
-    if req.clamp is False:
-        return None, bad_request(
-            [{"field": "clamp",
-              "message": "days outside the cycle never count; "
-                         "clamp:false is not supported",
-              "expected": "clamp: true or omitted"}])
     date_fields = ("cycle_start", "cycle_end", "service_start",
                    "service_end")
     try:
@@ -10803,10 +10795,12 @@ MCP_TOOLS = [
                                   "trunc"], "default": "half_up"},
                 "inclusive": {"type": "boolean", "default": True},
                 "clamp": {"type": "boolean", "default": True,
-                          "description": "true or omitted accepted. "
-                                         "clamp:false is not supported (days "
-                                         "outside the cycle never count) and "
-                                         "returns a named 400"},
+                          "description": "true or omitted intersects the "
+                                         "service window with the cycle; "
+                                         "false keeps the raw window (days "
+                                         "outside the cycle count; "
+                                         "covered_days and the ratio may "
+                                         "exceed the cycle)"},
                 "basis": {"type": "string",
                           "enum": ["cycle", "month30", "year365"],
                           "default": "cycle"},

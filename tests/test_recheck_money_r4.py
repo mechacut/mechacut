@@ -163,14 +163,62 @@ def test_c8_rounded_figure_and_reflect_huge_magnitude_refused():
 
 
 # ------------------------------------------------------------------ P3
-def test_p3_money_prorate_clamp_false_is_named_400():
-    code, body = _post("/api/v1/money/prorate", {
-        "amount": "1200", "cycle_start": "2026-01-01", "cycle_end": "2026-01-31",
-        "service_start": "2026-01-15", "service_end": "2026-02-02",
-        "clamp": False})
-    assert code == 400, body
-    assert body["errors"][0]["field"] == "clamp", body
-    assert "clamp:false is not supported" in body["errors"][0]["message"], body
+# A7 (re-measured 06-12 against 9d57bbb): the named-400 refusal of
+# clamp:false issued under 7434549612 is WITHDRAWN. The master reference
+# computes clamp:false rows (days outside the cycle count in the raw
+# service window); the branch follows master byte for byte. Caselist
+# expectations for these rows migrate to v2.4 (step B).
+def test_p3_money_prorate_clamp_false_follows_master():
+    cases = [
+        ({"amount": "1200", "cycle_start": "2026-01-01", "cycle_end": "2026-01-31",
+          "service_start": "2026-01-15", "service_end": "2026-02-02",
+          "clamp": False},
+         "735.48", 19, {"numerator": 19, "denominator": 31}, "735.483870967742",
+         "59db1c5c92e830c5a6802d06a81abd61b0b31b50a7fdcebb56a18bbfa521c3f7"),
+        ({"amount": "1000.00", "cycle_start": "2024-11-01", "cycle_end": "2024-11-30",
+          "service_start": "2024-10-20", "service_end": "2024-11-15",
+          "clamp": False},
+         "900.00", 27, {"numerator": 27, "denominator": 30}, "900.000000000000",
+         "80ee5e93163fc89b372cc8972d3541cfbbb6e447c8c44b7e84ad3e843d29f424"),
+        ({"amount": "1000.00", "cycle_start": "2024-11-01", "cycle_end": "2024-11-30",
+          "service_start": "2024-12-05", "service_end": "2024-12-20",
+          "clamp": False},
+         "533.33", 16, {"numerator": 16, "denominator": 30}, "533.333333333333",
+         "ad74fc998a3178b0d0195646451fa164a9ea9d86b76bfd7722cde5ad00d1f1dc"),
+        ({"amount": "1000.00", "cycle_start": "2024-11-01", "cycle_end": "2024-11-30",
+          "service_start": "2024-11-10", "service_end": "2024-11-20",
+          "clamp": False},
+         "366.67", 11, {"numerator": 11, "denominator": 30}, "366.666666666667",
+         "e998c97494413e79643d9b58dc1edce08198bb7bbf16b4f3ff730916b48973cd"),
+        ({"amount": "1000.00", "cycle_start": "2024-11-01", "cycle_end": "2024-11-30",
+          "service_start": "2024-10-01", "service_end": "2024-12-31",
+          "clamp": False},
+         "3066.67", 92, {"numerator": 92, "denominator": 30}, "3066.666666666667",
+         "1f28240ea768b5d5f0ebfe7bef7d1ef133070f99ed9136944a3147b8f6b5c9e4"),
+        ({"amount": "999.99", "cycle_start": "2024-02-01", "cycle_end": "2024-02-29",
+          "service_start": "2024-02-29", "service_end": "2024-03-05",
+          "clamp": False},
+         "206.89", 6, {"numerator": 6, "denominator": 29}, "206.894482758621",
+         "7ba68e20a32881f1b7e7157dc589465596fb4c38dfb9d29b6b870dc9988182a8"),
+        ({"amount": "1000", "cycle_start": "2024-01-01", "cycle_end": "2024-01-31",
+          "service_start": "2024-01-20", "service_end": "2024-02-05",
+          "clamp": False},
+         "548.39", 17, {"numerator": 17, "denominator": 31}, "548.387096774194",
+         "627f19a3a02f00e3055438ee637b57bac1a5fe8f9a3df75dcbb93482b3b3ed10"),
+        ({"amount": "100", "cycle_start": "2018-11-01", "cycle_end": "2018-11-30",
+          "service_start": "2018-12-05", "service_end": "2018-12-20",
+          "clamp": False},
+         "53.33", 16, {"numerator": 16, "denominator": 30}, "53.333333333333",
+         "4cd3ac043876c0b7005fd23206445a40f56e7f2fc5253f173faef3951693f001"),
+    ]
+    for body, prorated, cov, ratio, exact, sha in cases:
+        code, out = _post("/api/v1/money/prorate", body)
+        assert code == 200, (body, out)
+        assert out["prorated"] == prorated, (body, out)
+        assert out["covered_days"] == cov, (body, out)
+        assert out["ratio"] == ratio, (body, out)
+        assert out["exact_decimal"] == exact, (body, out)
+        assert out["sha256"] == sha, (body, out)
 
 
 def test_p3_money_prorate_clamp_true_and_omitted_stay_accepted():

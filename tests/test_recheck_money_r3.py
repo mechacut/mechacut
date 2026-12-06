@@ -157,16 +157,19 @@ def test_b12_served_math_calc_contract_names_floor_semantics():
 
 
 # --------------------------------------------------- clamp/SKILL (side effect)
-def test_p3_prorate_clamp_false_is_named_400():
-    # P3: clamp:false is a named 400 (not a silent clamp, not a no-op).
+def test_p3_prorate_clamp_false_follows_master():
+    # P3 (7434549612) named-400 refusal WITHDRAWN by the A7 re-measure
+    # 06-12: master computes clamp:false rows; the branch matches it.
+    # December window on a November cycle, clamp:false -> raw 31 days.
     code, body = _post("/api/v1/money/prorate",
                        {"amount": "100", "cycle_start": "2024-11-01",
                         "cycle_end": "2024-11-30",
                         "service_start": "2024-12-01",
                         "service_end": "2024-12-31",
                         "clamp": False})
-    assert code == 400, body
-    assert "clamp" in body["errors"][0]["field"], body
+    assert code == 200, body
+    assert body["prorated"] == "103.33", body   # 100 * 31/30
+    assert body["covered_days"] == 31, body
     # default (clamp omitted) still intersects the window -> 0.00.
     code, body = _post("/api/v1/money/prorate",
                        {"amount": "100", "cycle_start": "2024-11-01",
