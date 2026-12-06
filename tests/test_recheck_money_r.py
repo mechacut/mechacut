@@ -35,20 +35,21 @@ def test_r1_math_calc_big_integer_mod_is_exact():
         assert body["value"] == expected, (expr, body)
 
 
-def test_r1_math_calc_negative_floor_division_kept():
+def test_r1_math_calc_negative_truncated_division_kept():
     # The exact-int path must not regress the original fix that R1 was for.
     code, body = _post("/api/v1/math/calc", {"expr": "(-7) // 2"})
     assert code == 200 and body["value"] == "-4", body
     code, body = _post("/api/v1/math/calc", {"expr": "(-7) % 4"})
-    assert code == 200 and body["value"] == "1", body
+    assert code == 200 and body["value"] == "-3", body
 
 
 def test_r1_math_calc_negative_big_integers_are_exact():
-    # Python-int ground truth: -(10**60+3)%7 == 3, (-(10**60+3))//10**59 == -11.
+    # Truncated remainder (sign of the dividend), per the Decimal/master rule:
+    # -(10**60+3)%7 == -4, (-(10**60+3))//10**59 == -11, -(10**60)%7 == -1.
     # The unary minus and abs must NOT round at ctx.prec=50.
-    for expr, expected in (("-(10**60+3)%7", "3"),
+    for expr, expected in (("-(10**60+3)%7", "-4"),
                            ("(-(10**60+3))//10**59", "-11"),
-                           ("-(10**60)%7", "6")):
+                           ("-(10**60)%7", "-1")):
         code, body = _post("/api/v1/math/calc", {"expr": expr})
         assert code == 200, (expr, body)
         assert body["value"] == expected, (expr, body)

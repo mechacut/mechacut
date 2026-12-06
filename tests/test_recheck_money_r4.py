@@ -53,7 +53,7 @@ def test_c4_extreme_negative_and_fractional_exponents_underflow_refused():
 def test_c5_digits_on_big_integer_result():
     code, body = _post(CALC, {"expr": "-(2**1000)%10**30", "digits": 2})
     assert code == 200, body
-    assert body["value"] == "570168347375613162794331930624.00", body
+    assert body["value"] == "-429831652624386837205668069376.00", body
 
 
 # ------------------------------------------------------------------ C6

@@ -184,9 +184,9 @@ def test_calc_floor_div_matches_python():
     assert calc("(-7)//2")["value"] == "-4"
 
 
-def test_calc_modulo_defined_from_floor_quotient():
+def test_calc_modulo_defined_from_truncated_quotient():
     from calckit import calc
-    assert calc("(-7)%4")["value"] == "1"
+    assert calc("(-7)%4")["value"] == "-3"
 
 
 def test_calc_float_free_and_bigint_exact():

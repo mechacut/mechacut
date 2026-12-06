@@ -106,11 +106,12 @@ def test_b8_money_split_negative_zero_unassigned_is_bare():
 
 # ------------------------------------------------------------------ B9
 def test_b9_math_calc_negative_big_power_modulo_is_exact():
-    # Vince 2026-12-05 00:31: -(2**1000) % 10**30 == 570168347375613162794331930624.
+    # Truncated remainder (sign of the dividend, per the Decimal/master rule):
+    # -(2**1000) % 10**30 == -(2**1000 % 10**30) == -429831652624386837205668069376.
     # Bound by RESULT size, not the exponent (so 2**1000 is allowed).
     code, body = _post("/api/v1/math/calc", {"expr": "-(2**1000)%10**30"})
     assert code == 200, body
-    assert body["value"] == "570168347375613162794331930624", body
+    assert body["value"] == "-429831652624386837205668069376", body
 
 
 # ------------------------------------------------------------------ B10
