@@ -288,8 +288,9 @@ def money_split(total, participants, mode="remainder_order"):
     # on 1e-999999999 materialises a billion-character string; a money total
     # larger than 10^28 is refused by name, never echoed.
     if amt.adjusted() >= 28 or (amt.adjusted() < -28 and amt != 0):
-        raise MoneyError("total magnitude out of range — a money amount "
-                         "stays within 10^28")
+        raise MoneyError("total magnitude out of range — the source is silent "
+                         "on money amount bounds; this tool's own safety "
+                         "bound is 10^28; got total=%r" % str(total))
     names, weights = [], []
     for p in participants:
         if isinstance(p, str):
@@ -304,15 +305,19 @@ def money_split(total, participants, mode="remainder_order"):
                 raise MoneyError("weight must be numeric for %r" % p["name"])
             if not wd.is_finite():
                 raise MoneyError("weight for %r must be a finite number — "
-                                 "NaN/Infinity refused" % p["name"])
+                                 "NaN/Infinity refused: %r" %
+                                 (p["name"], str(w)))
             if wd == 0:
                 wd = Decimal(0)  # discard irrelevant exponent before Fraction
-            elif wd.adjusted() > 100000 or wd.as_tuple().exponent < -100000:
-                # C6/B10: bound the Fraction COST (num/den digit count), not
-                # the VALUE — 1e-30 is a valid weight (denominator 10^30),
-                # 1e-999999999 builds a 10^999999999 denominator and hangs.
-                raise MoneyError("weight too large to compute for %r"
-                                 % p["name"])
+            elif wd.adjusted() > 100000 or wd.as_tuple().exponent < -100000 or \
+                    len(wd.as_tuple().digits) > 1000:
+                # Cost bound for Fraction numerator/denominator size; this
+                # tool-owned resource ceiling is not a source-published limit.
+                raise MoneyError("weight exponent magnitude out of range — the "
+                                 "source is silent on computational bounds; "
+                                 "this tool's own Fraction cost bound is "
+                                 "100000 digits; got weight=%r for %r" %
+                                 (str(w), p["name"]))
             if wd < 0:
                 raise MoneyError("weights must be >= 0")
             weights.append(wd)
@@ -402,10 +407,10 @@ def money_split_basket(total_charged, baskets, base="subtotal"):
                              "tool's own safety bound avoids fixed-point "
                              "materialization; got value=%r" %
                              (b.get("id"), base, str(b[base])))
-        if v >= Decimal("1e28"):
+        if v != 0 and v.adjusted() > 40:
             raise MoneyError("basket %r %s magnitude out of range — the "
                              "source is silent on upper limits; this tool's "
-                             "own safety bound is 10^28; got value=%r" %
+                             "own safety bound is 10^40; got value=%r" %
                              (b.get("id"), base, str(b[base])))
         if v < 0:
             raise MoneyError("basket %r %s must be >= 0" % (b.get("id"), base))
@@ -426,10 +431,10 @@ def money_split_basket(total_charged, baskets, base="subtotal"):
                          "source is silent on tiny magnitudes; this tool's own "
                          "safety bound avoids fixed-point materialization; "
                          "got total_charged=%r" % str(total_charged))
-    if amt >= Decimal("1e28"):
+    if amt != 0 and amt.adjusted() > 40:
         raise MoneyError("total_charged magnitude out of range — the source is "
                          "silent on upper limits; this tool's own safety bound "
-                         "is 10^28")
+                         "is 10^40; got total_charged=%r" % str(total_charged))
     cents = amt * 100
     raw = [cents * w / total_w for w in weights]
     floors = [r.quantize(Decimal(1), rounding=ROUND_FLOOR) for r in raw]
@@ -488,7 +493,7 @@ def num_fx(amount, rate, to, precision=None):
         if value != 0 and value.adjusted() > 40:
             raise MoneyError("%s magnitude out of range — the source is silent "
                              "on upper limits; this tool's own safety bound is "
-                             "10^40" % field)
+                             "10^40; got value=%r" % (field, str(raw)))
         parsed.append(value)
     amount_d, rate_d = parsed
     if rate_d <= 0:

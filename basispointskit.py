@@ -65,17 +65,19 @@ def _dec(raw, field):
             raise BasisPointError(field, "value %r is not a plain number" % raw)
     else:
         raise BasisPointError(field, "value must be a number or numeric string")
-    # M4: a rate can't be NaN/Infinity, and a 30-significant-digit value would
-    # convert lossily at the 28-digit context. Exact or named 400.
     if not d.is_finite():
         raise BasisPointError(field, "value must be a finite number — "
                               "NaN/Infinity are not a rate")
-    # M4 follow-up: the scale factors are EXACT (0.01/0.1/1/100), so the
-    # conversion is never lossy in itself — the 28-digit refusal was a false
-    # bound. Refuse only by MAGNITUDE (like num_human's 10**40 bound), and let
-    # the conversion run under a wide local context (see basis_points_convert).
-    if d != 0 and (d.adjusted() > 40 or d.adjusted() < -40):
-        raise BasisPointError(field, "value magnitude out of range")
+    if d == 0:
+        return d
+    # M4 follow-up: the scale factors are EXACT (0.01/0.1/1/100); source is
+    # silent on resource limits, so the input bounds below are tool-owned.
+    if d.adjusted() > 40 or d.adjusted() < -40 or \
+            len(d.as_tuple().digits) > 1000:
+        raise BasisPointError(
+            field, "value magnitude out of range — the source is silent on "
+            "basis-point magnitude bounds; this tool's own safety bounds are "
+            "10^40 and 1000 coefficient digits; got value=%r" % str(raw))
     return d
 
 

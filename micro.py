@@ -113,18 +113,20 @@ def num_human(value, kind, style=None):
         n = Decimal(str(value).strip())
     except (TypeError, ValueError, InvalidOperation):
         raise MicroError("value must be numeric")
-    # F10 (audit Cursor 04-12): float collapsait 2**53+1 et tronquait
-    # 1.9s en silence. La duree est comptee en Decimal entier, la
-    # fraction est refusee par nom.
     if not n.is_finite():
-        raise MicroError("value must be finite")
-    # Bound SIZE before any int()/Decimal materialisation: "1e999999999"
-    # is a finite Decimal whose int() has 10^999999999 digits — building it
-    # hangs. Refuse by magnitude, fast, by name (no value larger than 10^40
-    # is a real duration, byte count, roman or ordinal). ZERO with any
-    # exponent is still zero and always valid.
-    if n != 0 and (n.adjusted() > 40 or n.adjusted() < -40):
-        raise MicroError("value magnitude out of range")
+        raise MicroError("value must be finite — NaN/Infinity refused: %r"
+                         % str(value))
+    if n == 0:
+        n = Decimal(0)  # zero exponent is irrelevant and always valid
+    # Bound size before int() or fixed-point output. Numeric domain texts do
+    # not give maxima for these renderers; 10^40 and 1000 coefficient digits
+    # are tool-owned safety limits, not source-published domain limits.
+    if n != 0 and (n.adjusted() > 40 or n.adjusted() < -40 or
+                   len(n.as_tuple().digits) > 1000):
+        raise MicroError("value magnitude out of range — the source is silent "
+                         "on numeric magnitude bounds; this tool's own safety "
+                         "bounds are 10^40 and 1000 coefficient digits; "
+                         "got value=%r" % str(value))
     if kind == "duration":
         if n != n.to_integral_value():
             raise MicroError(

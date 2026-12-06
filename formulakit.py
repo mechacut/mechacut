@@ -27,9 +27,17 @@ def _fr(x):
     d = Decimal(str(x))
     # C8: a huge magnitude (1e999999999) would build a 10^999999999 Fraction
     # and hang the exact fraction arithmetic.
-    if not d.is_finite() or d.adjusted() > 100000 or \
-            d.as_tuple().exponent < -100000:
-        raise KeyError("value magnitude too large to compute exactly")
+    if not d.is_finite():
+        raise KeyError("value must be a finite number — NaN/Infinity refused: %r"
+                       % str(x))
+    if d == 0:
+        d = Decimal(0)
+    if d.adjusted() > 100000 or len(d.as_tuple().digits) > 1000 or \
+            (d.as_tuple().exponent < -100000 and d != 0):
+        raise KeyError("value magnitude out of range — the source is silent on "
+                       "numeric/resource bounds; this tool's own safety "
+                       "bounds are 100000 exponent and 1000 coefficient "
+                       "digits; got value=%r" % str(x))
     return F(d)
 
 
