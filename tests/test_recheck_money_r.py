@@ -23,36 +23,45 @@ def _post(path, body, budget=1.0):
 
 
 # --------------------------------------------------------------- R1 math_calc
-def test_r1_math_calc_big_integer_mod_is_exact():
-    # (10**60+3) % 7 == 4, 10**60 % 7 == 1, (10**50+3) % 7 == 5.
-    # These are Python-int ground truth; a Decimal prec=50 division gave
-    # 20000000000 / 20000000000 / 2 (silent wrong values).
-    for expr, expected in (("(10**60+3) % 7", "4"),
-                           ("10**60 % 7", "1"),
-                           ("(10**50+3) % 7", "5")):
+def test_r1_math_calc_big_integer_mod_follows_master():
+    # A1d (7460877239 → 7460750563) : le calcul revient au master. Là où
+    # la référence lève DivisionImpossible (quotient > 50 chiffres),
+    # l'outil répond un 400 NOMMÉ — la porte R1 « valeur exacte » est
+    # périmée, elle passe en v2.4 (étape B).
+    for expr, expected in (("(10**60+3) % 7", "400"),
+                           ("10**60 % 7", "400"),
+                           ("(10**50+3) % 7", "2")):
         code, body = _post("/api/v1/math/calc", {"expr": expr})
-        assert code == 200, (expr, body)
-        assert body["value"] == expected, (expr, body)
+        if expected == "400":
+            assert code == 400, (expr, body)
+            assert "cannot compute" in body["errors"][0]["message"], (expr, body)
+        else:
+            assert code == 200 and body["value"] == expected, (expr, body)
 
 
 def test_r1_math_calc_negative_truncated_division_kept():
-    # The exact-int path must not regress the original fix that R1 was for.
+    # Tronqué = signe du dividende, comme la référence Decimal % ; // suit
+    # le floor_divide Decimal (vers zéro), pas le // Python (A1d).
     code, body = _post("/api/v1/math/calc", {"expr": "(-7) // 2"})
-    assert code == 200 and body["value"] == "-4", body
+    assert code == 200 and body["value"] == "-3", body
     code, body = _post("/api/v1/math/calc", {"expr": "(-7) % 4"})
     assert code == 200 and body["value"] == "-3", body
 
 
-def test_r1_math_calc_negative_big_integers_are_exact():
-    # Truncated remainder (sign of the dividend), per the Decimal/master rule:
-    # -(10**60+3)%7 == -4, (-(10**60+3))//10**59 == -11, -(10**60)%7 == -1.
-    # The unary minus and abs must NOT round at ctx.prec=50.
-    for expr, expected in (("-(10**60+3)%7", "-4"),
-                           ("(-(10**60+3))//10**59", "-11"),
-                           ("-(10**60)%7", "-1")):
+def test_r1_math_calc_negative_big_integers_follow_master():
+    # A1d : -(10**60+3)%7 et -(10**60)%7 → DivisionImpossible chez la
+    # référence → 400 nommé. (-(10**60+3))//10**59 : l'opérande arrondi à
+    # prec-50 donne -1E+60 // 1E+59 = -10 — c'est le byte du master, il
+    # passe ; la classe zéro-artefact (-0 vs -3) garde l'exact.
+    for expr, expected in (("-(10**60+3)%7", "400"),
+                           ("(-(10**60+3))//10**59", "-10"),
+                           ("-(10**60)%7", "400")):
         code, body = _post("/api/v1/math/calc", {"expr": expr})
-        assert code == 200, (expr, body)
-        assert body["value"] == expected, (expr, body)
+        if expected == "400":
+            assert code == 400, (expr, body)
+            assert "cannot compute" in body["errors"][0]["message"], (expr, body)
+        else:
+            assert code == 200 and body["value"] == expected, (expr, body)
 
 
 def test_r1_math_calc_zero_pow_negative_and_uncomputable_are_400():

@@ -304,10 +304,12 @@ def test_a1_math_calc_refuses_integer_results_over_30_digits(expr):
 
 
 def test_a1_math_calc_digits_refuses_quantized_result_over_30_digits():
+    # A1d : chez la référence ce quantize lève InvalidOperation brut (500) ;
+    # le mécanisme A1 le rend 400 NOMMÉ citant l'exception.
     code, body = _post(CALC, {"expr": "-(10**29)", "digits": 2})
     assert code == 400, body
     assert body["errors"][0]["field"] == "expr"
-    assert "result over 30 exact digits" in body["errors"][0]["message"]
+    assert "cannot compute" in body["errors"][0]["message"], body
 
 
 # ------------------------------------------------------------------ R4 A2

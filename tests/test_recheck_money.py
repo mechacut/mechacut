@@ -185,9 +185,13 @@ def test_fx_cross_huge_rate_no_invalid_operation():
 
 
 # ------------------------------------------------------- 10. math calc
-def test_calc_floor_div_matches_python():
+def test_calc_floor_div_follows_master():
+    # A1d (enveloppe master, 7460750563) : // est le floor_divide Decimal
+    # de la référence (arrondi vers zéro avec signe du dividende, -0 rendu
+    # « -0 »), pas le // Python. Le calcul ET le rendu sont ceux du master.
     from calckit import calc
-    assert calc("(-7)//2")["value"] == "-4"
+    assert calc("(-7)//2")["value"] == "-3"
+    assert calc("1 // (-7)")["value"] == "-0"
 
 
 def test_calc_modulo_defined_from_truncated_quotient():
