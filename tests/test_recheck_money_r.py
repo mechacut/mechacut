@@ -140,12 +140,19 @@ def test_r4_money_split_half_even_tie_rounds_to_even_cent():
     assert body["total"] == "10.025", body  # input echoed unchanged
 
 
-def test_r4_money_split_extreme_magnitude_is_fast_400():
-    # 1e-999999999 used to hang (~1 GB fixed-point echo); >= 1e28 used to 500.
-    for total in ("1e-999999999", "1e28", "1e999999999"):
+def test_r4_money_split_extreme_magnitude_follows_master():
+    # Gate 7473451943 §3: the ±10^28 refusal is retired. 1e28 computes
+    # exactly (master 500s — A1d renders the exact total); 1e-999999999
+    # and 1e999999999 stay named: the fixed-point echo would materialise.
+    code, body = _post("/api/v1/money/split",
+                       {"total": "1e28", "participants": ["a"]})
+    assert code == 200, body
+    assert body["shares"][0]["share"] == "10000000000000000000000000000.00", body
+    for total in ("1e-999999999", "1e999999999"):
         code, body = _post("/api/v1/money/split",
                            {"total": total, "participants": ["a"]})
         assert code == 400, (total, body)
+        assert "materialise" in body["errors"][0]["message"], (total, body)
 
 
 def test_r4_money_split_exact_remainder_ties_break_by_position():
@@ -192,11 +199,19 @@ def test_rounded_figure_negative_base_four_corners():
     assert body["verdict"] == "consistent", body
 
 
-def test_intent_reflect_percent_requires_direction():
+def test_intent_reflect_percent_direction_follows_master():
+    # Gate 7473451943 §3 / 7473423879 §2: master default 'up'; any value
+    # != "up" (missing, "sideways", "UP") takes the down branch, 200.
     code, body = _post("/api/v1/intent/reflect",
                        {"formula": "percent_up_down",
                         "args": {"base": "80", "percent": "25"}})
-    assert code == 400, body             # never the silent 'up' reading
+    assert code == 200 and body["result"] == "100.00", body
+    for d in ("sideways", "UP"):
+        code, body = _post("/api/v1/intent/reflect",
+                           {"formula": "percent_up_down",
+                            "args": {"base": "80", "percent": "25",
+                                     "direction": d}})
+        assert code == 200 and body["result"] == "60.00", (d, body)
     code, body = _post("/api/v1/intent/reflect",
                        {"formula": "percent_up_down",
                         "args": {"base": "80", "percent": "25",

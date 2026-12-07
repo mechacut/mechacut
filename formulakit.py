@@ -72,17 +72,16 @@ def _solve_pick(args, names, solve_for):
 def _f_percent(args):
     mode = args.get("mode", "apply")
     p = _fr(_need(args, ["percent"])[0])
-    direction = args.get("direction")
-    if direction not in ("up", "down"):
-        raise KeyError("percent_up_down requires direction=up|down — "
-                       "80 up 25% is 100 but 80 down 25% is 60; the door "
-                       "does not pick the reading for you")
+    # Gate 7473451943 §3: master semantics restored — direction is read
+    # with a default of "up" and anything != "up" takes the down branch;
+    # the named refusal was not covered by any decision.
     if mode == "apply":
         b = _fr(_need(args, ["base"])[0])
         final_up = b * (1 + p / 100)
         final_down = b * (1 - p / 100)
         back_up = (b * (1 + p / 100)) * (1 - p / 100)
         gap = (1 - back_up / b) * 100 if b != 0 else F(0)
+        direction = args.get("direction", "up")
         result = final_up if direction == "up" else final_down
         return (_subst([direction, str(p), "% on", str(b), "=",
                         str(result)]),
@@ -93,10 +92,11 @@ def _f_percent(args):
                                    "declared, not rounding"})
     if mode == "original":
         fin = _fr(_need(args, ["final"])[0])
-        factor = 1 + p / 100 if direction == "up" else 1 - p / 100
+        d2 = args.get("direction", "up")
+        factor = 1 + p / 100 if d2 == "up" else 1 - p / 100
         orig = fin / factor
         return ("%s of %s%% leads to %s → original = %s"
-                % (direction, str(p), str(fin), _q(orig, 6)),
+                % (d2, str(p), str(fin), _q(orig, 6)),
                 {"result": _q(orig, 2)})
     raise KeyError("mode:apply|original")
 

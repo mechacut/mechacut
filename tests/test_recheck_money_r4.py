@@ -249,9 +249,10 @@ def test_p5_num_human_bytes_master_float():
                                              "kind": "bytes"})
     assert body["value"] == 1.0000009536743164, body
     assert body["unit"] == "MiB", body
-    # the 10**40 magnitude bound is kept
-    assert _post("/api/v1/num/human",
-                 {"value": "1e41", "kind": "bytes"})[0] == 400
+    # Gate 7473451943 §3: 1e41 renders like the master (float 1e41 scale);
+    # the 10**40 bound is retired.
+    code, body = _post("/api/v1/num/human", {"value": "1e41", "kind": "bytes"})
+    assert code == 200 and body["unit"] == "PiB", body
 
 
 # ------------------------------------------------------------------ D4
@@ -346,25 +347,30 @@ def test_a4_split_basket_tiny_total_is_named_tool_bound():
     assert "1e-999999999" in body["errors"][0]["message"], body
 
 
-def test_a4_num_fx_tiny_amount_is_named_tool_bound():
-    code, body = _post("/api/v1/num/fx", {
-        "amount": "1e-999999999", "rate": "1", "to": "EUR"})
-    assert code == 400, body
-    # Gate 7471741055 B: master message verbatim (the numeric-strings read
-    # covers every parse class); the refusal itself is the A4 tool bound.
-    assert "amount and rate must be numeric strings" in \
-        body["errors"][0]["message"], body
+def test_a4_num_fx_tiny_amount_follows_master():
+    # Gate 7473451943 §3: the ±10^40 fx refusals are retired — the master
+    # answers 200 (underflow to 0.00) on tiny amounts and tiny rates.
+    for amt, rate in (("1e-999999999", "1"), ("100.00", "1e-999999999")):
+        # the underflow echoes ~1M characters in the named exact field;
+        # TestClient parse cost, not a server hang (HTTP: 50 ms).
+        code, body = _post("/api/v1/num/fx",
+                           {"amount": amt, "rate": rate, "to": "EUR"
+                            if rate == "1" else "BRL"}, budget=8.0)
+        assert code == 200, (amt, rate, body)
+        assert body["result"] == "0.00", (amt, rate, body)
 
 
 def test_a5_unlabeled_numeric_bounds_name_source_tool_and_value():
+    # 7473451943 §3 thinned the bound list: only refusals the master does
+    # NOT answer with 200/500 stay. euro 1e41: master 500 -> named (A1d).
+    # split 1e-999999999: echo materialisation bound (named, honest text).
     checks = [
-        ("/api/v1/money/split",
-         {"total": "1e28", "participants": ["a"]}, "1e28"),
         ("/api/v1/money/euro-legacy",
          {"amount": "1e41", "from": "DEM"}, "1e41"),
-        ("/api/v1/num/human", {"value": "1e41", "kind": "bytes"}, "1e41"),
-        ("/api/v1/num/basis-points",
-         {"op": "convert", "value": "1e41", "unit": "percent"}, "1e41"),
+        ("/api/v1/money/split",
+         {"total": "1e-999999999", "participants": ["a"]}, "1e-999999999"),
+        ("/api/v1/num/human",
+         {"value": "1e999999999", "kind": "bytes"}, "1e999999999"),
     ]
     for path, payload, rejected in checks:
         code, body = _post(path, payload)

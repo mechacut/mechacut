@@ -120,12 +120,20 @@ def num_human(value, kind, style=None):
     # Bound size before int() or fixed-point output. Numeric domain texts do
     # not give maxima for these renderers; 10^40 and 1000 coefficient digits
     # are tool-owned safety limits, not source-published domain limits.
-    if n != 0 and (n.adjusted() > 40 or n.adjusted() < -40 or
-                   len(n.as_tuple().digits) > 1000):
-        raise MicroError("value magnitude out of range — the source is silent "
-                         "on numeric magnitude bounds; this tool's own safety "
-                         "bounds are 10^40 and 1000 coefficient digits; "
-                         "got value=%r" % str(value))
+    # Gate 7473451943 §3: 1e-41 renders like the master ("0.00 B", "0th");
+    # the ±10^40 bound is retired. Only coefficient materialisation and
+    # float-domain overflow stay named refusals (A1d).
+    if n != 0 and len(n.as_tuple().digits) > 1000:
+        raise MicroError("value has more than 1000 coefficient digits — the "
+                         "source is silent on numeric magnitude bounds; this "
+                         "tool's own bound is 1000 digits; got value=%r"
+                         % str(value))
+    if n != 0 and n.adjusted() > 308:
+        # A1d contract: the master raises 500 when float() overflows; the
+        # tool names the domain instead (1e999999999, 1e400 — 7473451943).
+        raise MicroError("value exceeds the float64 domain (max ~1.8e308) "
+                         "— the source is silent on renderer bounds; this "
+                         "tool names its limit; got value=%r" % str(value))
     if kind == "duration":
         if n != n.to_integral_value():
             raise MicroError(
@@ -162,9 +170,8 @@ def num_human(value, kind, style=None):
         return {"human": human, "kind": kind, "unit": u,
                 "value": q, "base": "1024" if binary else "1000"}
     if kind == "roman":
-        if n != n.to_integral_value():
-            raise MicroError("roman needs an integer 1..3999 — %r is a "
-                             "fraction, and II is not a Roman number" % value)
+        # Gate 7473451943 §3: the master truncates (3999.9 -> MMMCMXCIX);
+        # only the 1..3999 integer-domain refusal is the master's own.
         i = int(n)
         if not 1 <= i <= 3999:
             raise MicroError("roman needs an integer 1..3999")
@@ -178,9 +185,8 @@ def num_human(value, kind, style=None):
                 i -= val
         return {"human": out, "kind": kind}
     if kind == "ordinal":
-        if n != n.to_integral_value():
-            raise MicroError("ordinal needs an integer — %r is a fraction, "
-                             "and 1.5 has no English ordinal" % value)
+        # Gate 7473451943 §3: master truncates (2.5 -> "2nd", 1e-41 ->
+        # "0th"); the fraction refusal had no covering decision.
         i = int(n)
         suf = ("th" if 11 <= abs(i) % 100 <= 13
                else {1: "st", 2: "nd", 3: "rd"}.get(abs(i) % 10, "th"))

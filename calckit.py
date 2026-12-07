@@ -29,12 +29,10 @@ mécanismes seulement s'ajoutent à la référence :
      ... exactly: <Nom> » (mécanisme A1) ; le refus propre de la référence
      (exposant > 64, nombre 1000+ chiffres, B3 « result over 30 exact
      digits », division par zéro) traverse tel quel ;
-  2. exception « zéro-artefact » sur % : quand l'arithmétique prec-50 de
-     la référence écrase des chiffres écrits et rend 0/-0 alors que le
-     reste tronqué EXACT des entiers écrits est non nul (classe
-     « -(10**60+3) % 10**59 » = -3, verdict 06-12), l'outil rend
-     l'entier exact. Jamais l'inverse : si la référence rend un résultat
-     non nul, c'est le résultat de la référence, octet pour octet.
+  2. % suit la référence, octet pour octet — y compris quand le contexte
+     prec-50 écrase des chiffres écrits et rend -0 (décision relais
+     7473423879 §3 : « % tronque comme le master »; l'exception
+     zéro-artefact A1d est annulée).
 """
 import ast
 import re
@@ -283,17 +281,9 @@ def calc(expr, digits=None):
                        "abs; Decimal literals from SOURCE text, never "
                        "float binary; HALF_UP on round; refusals named"}
 
-    # Exception zéro-artefact (verdict 06-12, classe « negative big-int#8 ») :
-    # la référence écrase les chiffres écrits hors du contexte prec-50 et
-    # rend 0/-0 là où le reste tronqué exact est non nul. Un résultat de
-    # référence non nul, lui, n'est jamais touché.
-    if out["value"] in ("0", "-0") and _has_mod(tree):
-        try:
-            exact = _integer_value(tree, expr)
-        except CalcError:
-            exact = None
-        if exact is not None and exact != 0:
-            out["value"] = str(exact)
+    # (A1d exception zéro-artefact RETIRÉE — contrôle relais 7473423879 §3, décision
+    # Décision relais 7473423879 §3 : % est tronqué comme le maitre, y compris le -0 du contexte
+    # prec-50. Quatre lignes calcneg_05 / big-int#8/#10/#20 scellées à -0.)
 
     if digits is not None:
         try:

@@ -84,11 +84,14 @@ def test_b5_euro_legacy_locale_forms_follow_master():
 
 
 # ------------------------------------------------------------------ B6
-def test_b6_roman_ordinal_refuse_fractions():
-    # roman 2.5 -> "II" and ordinal 1.5 -> "1st" were silent truncation.
+def test_b6_roman_ordinal_truncate_like_master():
+    # Gate 7473451943 §3: master truncates (roman 3999.9 -> MMMCMXCIX,
+    # ordinal 1.5 -> 1st). The domain refusal 1..3999 stays the master's.
     code, body = _post("/api/v1/num/human", {"value": "2.5", "kind": "roman"})
-    assert code == 400, body
+    assert code == 200 and body["human"] == "II", body
     code, body = _post("/api/v1/num/human", {"value": "1.5", "kind": "ordinal"})
+    assert code == 200 and body["human"] == "1st", body
+    code, body = _post("/api/v1/num/human", {"value": "4000", "kind": "roman"})
     assert code == 400, body
 
 
@@ -143,9 +146,11 @@ def test_b11_money_split_large_totals_are_exact_or_named_400():
     assert code == 200, body
     assert body["shares"][0]["share"] == "50000000000000000000000000.00", body
 
+    # 1e28: master 500s, branch renders the exact total (A1d) — 7473451943.
     code, body = _post("/api/v1/money/split",
                        {"total": "1e28", "participants": ["a"]})
-    assert code == 400, body
+    assert code == 200, body
+    assert body["shares"][0]["share"] == "10000000000000000000000000000.00", body
 
     code, body = _post("/api/v1/money/split",
                        {"total": "1234567890123456789012345678.91",

@@ -72,12 +72,21 @@ def _dec(raw, field):
         return d
     # M4 follow-up: the scale factors are EXACT (0.01/0.1/1/100); source is
     # silent on resource limits, so the input bounds below are tool-owned.
-    if d.adjusted() > 40 or d.adjusted() < -40 or \
-            len(d.as_tuple().digits) > 1000:
+    # Gate 7473451943 §3: the master converts 1e41 (200); the ±10^40 bound
+    # had no covering decision. Only coefficient materialisation stays
+    # a named tool bound (A5).
+    if len(d.as_tuple().digits) > 1000:
         raise BasisPointError(
-            field, "value magnitude out of range — the source is silent on "
-            "basis-point magnitude bounds; this tool's own safety bounds are "
-            "10^40 and 1000 coefficient digits; got value=%r" % str(raw))
+            field, "value has more than 1000 coefficient digits — the "
+            "source is silent on basis-point magnitude bounds; this tool's "
+            "own bound is 1000 digits; got value=%r" % str(raw))
+    if d.adjusted() > 999995:
+        # Master 500s here (decimal.Overflow in the scaled product, probe
+        # 07-12); A1d names the crash instead.
+        raise BasisPointError(
+            field, "value exponent exceeds the decimal domain (Emax 999999) "
+            "— the master overflows on this; the tool names the bound; "
+            "got value=%r" % str(raw))
     return d
 
 

@@ -286,15 +286,17 @@ def money_split(total, participants, mode="remainder_order"):
     # format(Decimal(text),"f"), sign and decimals included ("0.0", "-0",
     # "-0.00"). Only a zero whose exponent would materialise (0E+/-999999999)
     # is normalised, because format() on it would never finish.
-    if amt == 0 and abs(int(amt.as_tuple().exponent)) > 1000:
+    if amt == 0 and int(amt.as_tuple().exponent) < -1000:
         amt = Decimal(0)
-    # R4 round 2: bound magnitude BEFORE any fixed-point echo — format(x,"f")
-    # on 1e-999999999 materialises a billion-character string; a money total
-    # larger than 10^28 is refused by name, never echoed.
-    if amt.adjusted() >= 28 or (amt.adjusted() < -28 and amt != 0):
-        raise MoneyError("total magnitude out of range — the source is silent "
-                         "on money amount bounds; this tool's own safety "
-                         "bound is 10^28; got total=%r" % str(total))
+    # Gate 7473451943 §3/§4: the ±10^28 refusal is retired — the master
+    # answers 200 on 1e-29, 1e-5000 and 0E+50 with plain fixed-point
+    # echoes. Only echoes that would materialise (exponent beyond ~10^5
+    # digits — the billion-zero strings) stay a named bound.
+    if amt != 0 and (amt.adjusted() < -100000 or amt.adjusted() > 999999):
+        raise MoneyError(
+            "total fixed-point echo would materialise more than 100000 "
+            "characters (exponent bound of this tool; the source is silent "
+            "on bounds) — got total=%r" % str(total))
     names, weights, weight_raws = [], [], []
     for p in participants:
         if isinstance(p, str):
@@ -569,10 +571,9 @@ def num_fx(amount, rate, to, precision=None):
             raise MoneyError("%s must be numeric strings" % field)
         if not value.is_finite():
             raise MoneyError("amount and rate must be numeric strings")
-        if value != 0 and value.adjusted() < -40:
-            raise MoneyError("amount and rate must be numeric strings")
-        if value != 0 and value.adjusted() > 40:
-            raise MoneyError("amount and rate must be numeric strings")
+        # (±10^40 refusals retired per 7473451943 §3: master computes
+        # tiny/huge rates with its decimal context; overflow of the
+        # PRODUCT is still refused by name below.)
         parsed.append(value)
     amount_d, rate_d = parsed
     if rate_d <= 0:
@@ -583,8 +584,12 @@ def num_fx(amount, rate, to, precision=None):
         # C-num (audit Cursor 04-12): the exact decimal product must preserve
         # all source digits; context is sized only after magnitude is bounded.
         with localcontext() as ctx:
-            ctx.prec = max(60, len(amount_d.as_tuple().digits) +
-                           len(rate_d.as_tuple().digits) + 20)
+            # Master's prec formula verbatim (7473451943 §3): the underflow
+            # exponent of tiny rates — and the exact echo length — hang off
+            # it; max(60,…) changed the byte at 1e-999999999.
+            ctx.prec = len(str(amount).replace("-", "").replace(
+                ".", "").lstrip("0")) + len(str(rate).replace(
+                "-", "").replace(".", "").lstrip("0")) + 20
             v = amount_d * rate_d
     except Exception:
         raise MoneyError("amount and rate could not be calculated exactly")
