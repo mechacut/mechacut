@@ -14,6 +14,7 @@ complaisance). Egalite au dernier siege = tie NOMMEE : le tie-break
 (tirage, aine, tete-a-tete) est une regle NATIONALE, hors methode, et la
 porte ne l'invente pas. Seuil = exclusion DITE.
 """
+import heapq
 from fractions import Fraction
 
 METHODS = ("dhondt", "sainte_lague", "hare_lr")
@@ -86,43 +87,79 @@ def allocate(method, seats, votes, threshold=None):
             "zero quota)", "votes")
 
     out, trace, tie = {k: 0 for k in v}, [], None
+    trace_omitted = None
     if m in ("dhondt", "sainte_lague"):
         step = 1 if m == "dhondt" else 2
-        # Gate MONEY_A_FINAL (7464445811 pt 5): the master's full trace — one
-        # entry per awarded seat — is the public contract. The heap variant
-        # kept the same seats but trimmed the trace; reverted to master.
-        # Where no master answer exists at all (it TIMEOUTS on 10**30 seats,
-        # same case in the register) a per-seat trace cannot materialise:
-        # refuse by name. The sources are silent on a seat maximum — D4 —
-        # so this bound is the tool's own, not a domain limit.
+        # Gate follow-up 7471117828, both hold: (a) the allocation is A2's fast
+        # algorithm for EVERY seat count — no ceiling, no 400 on seats (D4:
+        # the sources are silent on a maximum, Gate verified A2 green);
+        # (b) the per-seat trace is the master's full one, one entry per
+        # seat, up to 10**6 seats — beyond that the response stays 200 with
+        # the allocation and the trace is omitted, by a named field.
         if seats > 10 ** 6:
-            raise SeatError(
-                "seats %d exceeds 10**6 — a full one-entry-per-seat trace "
-                "cannot be materialised and the reference itself never "
-                "answers beyond it (TIMEOUT recorded on this very case); "
-                "the sources are silent on a seat maximum, this is the "
-                "tool's own trace bound" % seats, "seats")
-        cand = [(kept[k] / (1 + step * (i - 1)), k, 1 + step * (i - 1))
-                for k in sorted(kept) for i in range(1, seats + 1)]
-        cand.sort(key=lambda t: (-t[0], t[1], t[2]))
-        winners = cand[:seats]
-        contested = len(cand) > seats and cand[seats][0] == winners[-1][0]
-        if contested:
-            q = winners[-1][0]
-            free = [t for t in cand if t[0] > q]
-            pool = sorted({t[1] for t in cand if t[0] == q})
-            for _, k, d in free:
-                out[k] += 1
-            trace = ["%s/%s" % (k, d) for _, k, d in free]
-            tie = ("the last %d seat(s) tie at quotient %s between %s — "
-                   "the divisor method stops here; the tie-break (lot, "
-                   "oldest candidate, head-to-head) is a national rule, "
-                   "named not invented"
-                   % (seats - len(free), _s(q), ", ".join(pool)))
+            total = sum(kept.values())
+            for k, vote_count in kept.items():
+                out[k] = max(0, int(seats * vote_count // total) - 1)
+            candidates = []
+            for k in sorted(kept):
+                divisor = 1 + step * out[k]
+                heapq.heappush(candidates, (-kept[k] / divisor, k, divisor))
+            remaining = seats - sum(out.values())
+            winners = []
+            for _ in range(remaining + 1):
+                neg_q, k, divisor = heapq.heappop(candidates)
+                q = -neg_q
+                winners.append((q, k, divisor))
+                heapq.heappush(candidates,
+                               (-kept[k] / (divisor + step), k,
+                                divisor + step))
+            if (remaining
+                    and winners[remaining - 1][0] == winners[remaining][0]):
+                q = winners[remaining - 1][0]
+                safe = [w for w in winners[:remaining] if w[0] > q]
+                for _, name, _ in safe:
+                    out[name] += 1
+                pool = sorted({name for wq, name, _ in winners
+                               if wq == q})
+                tie = ("the last %d seat(s) tie at quotient %s between %s — "
+                       "the divisor method stops here; the tie-break (lot, "
+                       "oldest candidate, head-to-head) is a national rule, "
+                       "named not invented"
+                       % (remaining - len(safe), _s(q), ", ".join(pool)))
+            else:
+                for _, name, divisor in winners[:remaining]:
+                    out[name] += 1
+            trace_omitted = (
+                "per-seat trace omitted beyond 10**6 seats — a full "
+                "one-entry-per-seat trace of %d entries cannot "
+                "materialise; the allocation above is the same exact-"
+                "quotient result the divisor loop produces; the sources "
+                "are silent on a seat maximum, this omission bound is "
+                "the tool's own" % seats)
         else:
-            for _, k, d in winners:
-                out[k] += 1
-            trace = ["%s/%s" % (k, d) for _, k, d in winners]
+            # Gate MONEY_A_FINAL (7464445811 pt 5): the master's full trace,
+            # one entry per awarded seat — the heap variant trimmed it.
+            cand = [(kept[k] / (1 + step * (i - 1)), k, 1 + step * (i - 1))
+                    for k in sorted(kept) for i in range(1, seats + 1)]
+            cand.sort(key=lambda t: (-t[0], t[1], t[2]))
+            winners = cand[:seats]
+            contested = len(cand) > seats and cand[seats][0] == winners[-1][0]
+            if contested:
+                q = winners[-1][0]
+                free = [t for t in cand if t[0] > q]
+                pool = sorted({t[1] for t in cand if t[0] == q})
+                for _, k, d in free:
+                    out[k] += 1
+                trace = ["%s/%s" % (k, d) for _, k, d in free]
+                tie = ("the last %d seat(s) tie at quotient %s between %s — "
+                       "the divisor method stops here; the tie-break (lot, "
+                       "oldest candidate, head-to-head) is a national rule, "
+                       "named not invented"
+                       % (seats - len(free), _s(q), ", ".join(pool)))
+            else:
+                for _, k, d in winners:
+                    out[k] += 1
+                trace = ["%s/%s" % (k, d) for _, k, d in winners]
     else:
         total = sum(kept.values())
         if total == 0:
@@ -158,6 +195,8 @@ def allocate(method, seats, votes, threshold=None):
         res["quota"] = _s(sum(kept.values()) / seats)
     if trace:
         res["trace"] = trace[:seats]
+    if trace_omitted:
+        res["trace_omitted"] = trace_omitted
     if excluded:
         res["excluded"] = excluded
     if tie:
