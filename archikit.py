@@ -191,9 +191,8 @@ def euro_legacy_convert(amount, frm):
     # never fed to Decimal/Fraction (Fraction("1_000") would raise a raw
     # ValueError -> 500).
     if not re.fullmatch(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?", raw):
-        raise ArchError("amount must be a plain decimal number — no locale "
-                        "comma, no thousands separator (got %r)" % raw,
-                        "amount")
+        raise ArchError("amount must be a plain decimal number as a "
+                        "string, e.g. \"7388.68\"", "amount")
     try:
         amt = Decimal(raw)
     except InvalidOperation:

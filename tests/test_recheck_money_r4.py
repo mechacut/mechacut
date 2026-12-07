@@ -348,8 +348,10 @@ def test_a4_num_fx_tiny_amount_is_named_tool_bound():
     code, body = _post("/api/v1/num/fx", {
         "amount": "1e-999999999", "rate": "1", "to": "EUR"})
     assert code == 400, body
-    assert "source is silent" in body["errors"][0]["message"], body
-    assert "1e-999999999" in body["errors"][0]["message"], body
+    # Gate 7471741055 B: master message verbatim (the numeric-strings read
+    # covers every parse class); the refusal itself is the A4 tool bound.
+    assert "amount and rate must be numeric strings" in \
+        body["errors"][0]["message"], body
 
 
 def test_a5_unlabeled_numeric_bounds_name_source_tool_and_value():

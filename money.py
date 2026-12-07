@@ -294,7 +294,7 @@ def money_split(total, participants, mode="remainder_order"):
         raise MoneyError("total magnitude out of range — the source is silent "
                          "on money amount bounds; this tool's own safety "
                          "bound is 10^28; got total=%r" % str(total))
-    names, weights = [], []
+    names, weights, weight_raws = [], [], []
     for p in participants:
         if isinstance(p, str):
             names.append(p)
@@ -307,30 +307,38 @@ def money_split(total, participants, mode="remainder_order"):
             except NumberError:
                 raise MoneyError("weight must be numeric for %r" % p["name"])
             if not wd.is_finite():
-                raise MoneyError("weight for %r must be a finite number — "
-                                 "NaN/Infinity refused: %r" %
-                                 (p["name"], str(w)))
+                raise MoneyError("weight must be numeric for %r" % p["name"])
             if wd == 0:
                 wd = Decimal(0)  # discard irrelevant exponent before Fraction
-            elif wd.adjusted() > 100000 or wd.as_tuple().exponent < -100000 or \
-                    len(wd.as_tuple().digits) > 1000:
-                # Cost bound for Fraction numerator/denominator size; this
-                # tool-owned resource ceiling is not a source-published limit.
-                raise MoneyError("weight exponent magnitude out of range — the "
-                                 "source is silent on computational bounds; "
-                                 "this tool's own Fraction cost bound is "
-                                 "100000 digits; got weight=%r for %r" %
-                                 (str(w), p["name"]))
             if wd < 0:
                 raise MoneyError("weights must be >= 0")
             weights.append(wd)
+            weight_raws.append(str(w))
         else:
             raise MoneyError("participant must be a name or {name, weight?}")
     if mode not in ("remainder_order",):
         raise MoneyError("mode must be \"remainder_order\"")
     total_w = sum(weights)
-    if total_w == 0:
+    # Master parity (Gate 7471741055 B): the reference sums weights on the
+    # float scale, so 1e-999999999 underflows and reads as zero. Same verdict,
+    # same message, before any Fraction cost is built.
+    try:
+        _tf = sum(float(w) for w in weights)
+    except OverflowError:
+        _tf = float("inf")
+    if total_w == 0 or _tf == 0.0:
         raise MoneyError("total weight is zero")
+    for w, name, raw in zip(weights, names, weight_raws):
+        if w != 0 and (w.adjusted() > 100000 or w.as_tuple().exponent < -100000
+                       or len(w.as_tuple().digits) > 1000):
+            # Cost bound for Fraction numerator/denominator size, checked
+            # AFTER the master's own refusal order (Gate 7471741055 B8):
+            # numeric -> sign -> zero-sum, then the tool's resource ceiling.
+            raise MoneyError("weight exponent magnitude out of range — the "
+                             "source is silent on computational bounds; "
+                             "this tool's own Fraction cost bound is "
+                             "100000 digits; got weight=%r for %r" %
+                             (raw, name))
     # B11: a 30-digit total (or 1e26-1e28) 500'd at the default 28-digit
     # context when the cents were derived and re-quantized. Run the whole
     # cent arithmetic under a precision sized from the total so the exact
@@ -482,17 +490,11 @@ def num_fx(amount, rate, to, precision=None):
         except Exception:
             raise MoneyError("%s must be numeric strings" % field)
         if not value.is_finite():
-            raise MoneyError("%s must be a finite number — NaN/Infinity "
-                             "refused" % field)
+            raise MoneyError("amount and rate must be numeric strings")
         if value != 0 and value.adjusted() < -40:
-            raise MoneyError("%s exponent magnitude out of range — the source "
-                             "is silent on tiny magnitudes; this tool's own "
-                             "safety bound avoids fixed-point materialization; "
-                             "got value=%r" % (field, str(raw)))
+            raise MoneyError("amount and rate must be numeric strings")
         if value != 0 and value.adjusted() > 40:
-            raise MoneyError("%s magnitude out of range — the source is silent "
-                             "on upper limits; this tool's own safety bound is "
-                             "10^40; got value=%r" % (field, str(raw)))
+            raise MoneyError("amount and rate must be numeric strings")
         parsed.append(value)
     amount_d, rate_d = parsed
     if rate_d <= 0:

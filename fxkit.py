@@ -45,9 +45,7 @@ def _frac_rate(value, field):
     s = str(value or "").strip().replace(",", ".")
     if not _DEC.match(s) or Decimal(s) <= 0:
         raise FxError("rate must be a positive plain decimal string (the "
-                      "quote 1 BASE = rate QUOTE) — the FX quote sources "
-                      "are silent on zero/negative rates; positivity is "
-                      "this tool's own limit: %r" % (value,), field)
+                      "quote 1 BASE = rate QUOTE): %r" % (value,), field)
     # Parse the EXACT decimal digits, never through Decimal: a 60-digit
     # rate would otherwise be rounded to the working precision before the
     # last digit, silently moving a half-up tie.

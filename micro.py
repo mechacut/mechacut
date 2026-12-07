@@ -114,8 +114,7 @@ def num_human(value, kind, style=None):
     except (TypeError, ValueError, InvalidOperation):
         raise MicroError("value must be numeric")
     if not n.is_finite():
-        raise MicroError("value must be finite — NaN/Infinity refused: %r"
-                         % str(value))
+        raise MicroError("value must be finite")
     if n == 0:
         n = Decimal(0)  # zero exponent is irrelevant and always valid
     # Bound size before int() or fixed-point output. Numeric domain texts do

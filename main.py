@@ -7424,9 +7424,7 @@ def run_recipe_invoice(args: dict):
                 [{"field": "due_days",
                   "message": "due_days %d is negative — a due date before "
                              "the invoice date is not a term the tool "
-                             "dates; the invoice-term sources are silent "
-                             "on backward due dates, this is the tool's "
-                             "own limit" % due_days,
+                             "dates" % due_days,
                   "expected": "due_days >= 0"}], "invalid_input")
         try:
             calc = dates.date_calc(
