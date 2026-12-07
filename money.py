@@ -353,7 +353,7 @@ def money_split(total, participants, mode="remainder_order"):
                 "silent on computational bounds; fixed-point echo would "
                 "materialise; got total=%r" % str(total))
         with localcontext() as mc30:
-            mc30.prec = 30
+            mc30.prec = 28  # master ambient default (echo parity 7499015327 §4)
             cents_m = amt * 100
             raw_m = [cents_m * w / total_w for w in weights]
             floors_m = [r.quantize(Decimal(1), rounding=ROUND_FLOOR)
@@ -466,7 +466,7 @@ def money_split_basket(total_charged, baskets, base="subtotal"):
         weights.append(v)
     amt = _d(total_charged)
     with localcontext() as mc30:
-        mc30.prec = 30
+        mc30.prec = 28  # master ambient default (echo parity 7499015327 §4)
         total_w = sum(weights)
         _bextreme = any(v != 0 and (v.adjusted() > 40
                                     or v.as_tuple().exponent < -40
