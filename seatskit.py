@@ -91,6 +91,17 @@ def allocate(method, seats, votes, threshold=None):
         # Gate MONEY_A_FINAL (7464445811 pt 5): the master's full trace — one
         # entry per awarded seat — is the public contract. The heap variant
         # kept the same seats but trimmed the trace; reverted to master.
+        # Where no master answer exists at all (it TIMEOUTS on 10**30 seats,
+        # same case in the register) a per-seat trace cannot materialise:
+        # refuse by name. The sources are silent on a seat maximum — D4 —
+        # so this bound is the tool's own, not a domain limit.
+        if seats > 10 ** 6:
+            raise SeatError(
+                "seats %d exceeds 10**6 — a full one-entry-per-seat trace "
+                "cannot be materialised and the reference itself never "
+                "answers beyond it (TIMEOUT recorded on this very case); "
+                "the sources are silent on a seat maximum, this is the "
+                "tool's own trace bound" % seats, "seats")
         cand = [(kept[k] / (1 + step * (i - 1)), k, 1 + step * (i - 1))
                 for k in sorted(kept) for i in range(1, seats + 1)]
         cand.sort(key=lambda t: (-t[0], t[1], t[2]))
