@@ -66,12 +66,14 @@ def test_c6_valid_small_and_zero_weights_accepted():
         assert code == 200, (w, body)
 
 
-def test_c6_huge_weight_still_refused_fast():
+def test_c6_huge_weight_follows_master():
+    # Gate 7471741055 C: same payload as b10, master's 200 (supersedes the
+    # A5-era fast-400 expectation).
     code, body = _post("/api/v1/money/split",
                        {"total": "10.00",
                         "participants": [{"name": "a", "weight": "1e-999999999"},
                                          {"name": "b"}]})
-    assert code == 400, body
+    assert code == 200, body
 
 
 # ------------------------------------------------------------------ M1/C1
@@ -358,10 +360,6 @@ def test_a5_unlabeled_numeric_bounds_name_source_tool_and_value():
     checks = [
         ("/api/v1/money/split",
          {"total": "1e28", "participants": ["a"]}, "1e28"),
-        ("/api/v1/money/split",
-         {"total": "1.00", "participants": [
-             {"name": "a", "weight": "1e-999999999"}, {"name": "b"}]},
-         "1e-999999999"),
         ("/api/v1/money/euro-legacy",
          {"amount": "1e41", "from": "DEM"}, "1e41"),
         ("/api/v1/num/human", {"value": "1e41", "kind": "bytes"}, "1e41"),

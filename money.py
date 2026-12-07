@@ -319,27 +319,19 @@ def money_split(total, participants, mode="remainder_order"):
             raise MoneyError("participant must be a name or {name, weight?}")
     if mode not in ("remainder_order",):
         raise MoneyError("mode must be \"remainder_order\"")
-    total_w = sum(weights)
-    # Master parity (Gate 7471741055 B): the reference sums weights on the
-    # float scale, so 1e-999999999 underflows and reads as zero. Same verdict,
-    # same message, before any Fraction cost is built.
-    try:
-        _tf = sum(float(w) for w in weights)
-    except OverflowError:
-        _tf = float("inf")
-    if total_w == 0 or _tf == 0.0:
+    # Gate 7471741055 C: the master sums weights under its own decimal
+    # context (prec 30): 1e-999999999 + 1e-999999999 underflows to zero and
+    # reads "total weight is zero"; one tiny weight with a normal one sums to
+    # the normal one and SPLITS to 200 (0.00 share for the underflowed one).
+    with localcontext() as _mc:
+        _mc.prec = 30
+        total_w = sum(weights)
+        _extreme = any(w != 0 and (w.adjusted() > 40
+                                   or w.as_tuple().exponent < -40
+                                   or len(w.as_tuple().digits) > 1000)
+                       for w in weights)
+    if total_w == 0:
         raise MoneyError("total weight is zero")
-    for w, name, raw in zip(weights, names, weight_raws):
-        if w != 0 and (w.adjusted() > 100000 or w.as_tuple().exponent < -100000
-                       or len(w.as_tuple().digits) > 1000):
-            # Cost bound for Fraction numerator/denominator size, checked
-            # AFTER the master's own refusal order (Gate 7471741055 B8):
-            # numeric -> sign -> zero-sum, then the tool's resource ceiling.
-            raise MoneyError("weight exponent magnitude out of range — the "
-                             "source is silent on computational bounds; "
-                             "this tool's own Fraction cost bound is "
-                             "100000 digits; got weight=%r for %r" %
-                             (raw, name))
     # B11: a 30-digit total (or 1e26-1e28) 500'd at the default 28-digit
     # context when the cents were derived and re-quantized. Run the whole
     # cent arithmetic under a precision sized from the total so the exact
@@ -347,6 +339,44 @@ def money_split(total, participants, mode="remainder_order"):
     # restored — NO pre-quantization of the total; floors at cent level,
     # leftover = int(cents - sum(floors)) truncated toward zero, and
     # assigned + unassigned == total holds on every 200 line.
+    if _extreme:
+        # Master's decimal arithmetic verbatim (Gate 7471741055 C): ratios
+        # underflow/floor exactly as the reference, no Fraction is built.
+        # Only the echo itself can still materialise a billion characters.
+        if amt != 0 and abs(amt.adjusted()) > 999999:
+            raise MoneyError(
+                "total exponent magnitude out of range — the source is "
+                "silent on computational bounds; fixed-point echo would "
+                "materialise; got total=%r" % str(total))
+        with localcontext() as mc30:
+            mc30.prec = 30
+            cents_m = amt * 100
+            raw_m = [cents_m * w / total_w for w in weights]
+            floors_m = [r.quantize(Decimal(1), rounding=ROUND_FLOOR)
+                        for r in raw_m]
+            left_m = int(cents_m.quantize(Decimal("0.01"),
+                                          rounding=ROUND_HALF_EVEN)
+                         - sum(floors_m))
+            if left_m < 0:
+                left_m = 0
+            rems = [raw_m[i] - floors_m[i] for i in range(len(raw_m))]
+            order_m = sorted(range(len(raw_m)),
+                             key=lambda i: (-rems[i], i))
+            sh = list(floors_m)
+            for k in range(left_m):
+                sh[order_m[k % len(order_m)]] += 1
+            out_m = []
+            for nm, q in zip(names, sh):
+                out_m.append({"participant": nm,
+                              "share": format((q / Decimal(100))
+                                              .quantize(Decimal("0.01")),
+                                              "f")})
+            assigned_m = sum(Decimal(x["share"]) for x in out_m)
+            return {"shares": out_m, "total": format(amt, "f"),
+                    "assigned": format(assigned_m, "f"),
+                    "remainder_cents": left_m,
+                    "unassigned": format(amt - assigned_m, "f"),
+                    "mode": mode}
     with localcontext() as ctx:
         ctx.prec = max(60, amt.adjusted() + 30)
         if amt == 0 and int(amt.as_tuple().exponent) < -1000:
@@ -431,15 +461,56 @@ def money_split_basket(total_charged, baskets, base="subtotal"):
         subtots.append(v)
         weights.append(v)
     amt = _d(total_charged)
-    total_w = sum(weights)
+    with localcontext() as mc30:
+        mc30.prec = 30
+        total_w = sum(weights)
+        _bextreme = any(v != 0 and (v.adjusted() > 40
+                                    or v.as_tuple().exponent < -40
+                                    or len(v.as_tuple().digits) > 1000)
+                        for v in weights) or (
+            amt != 0 and (amt.adjusted() > 40
+                          or amt.as_tuple().exponent < -40))
     if total_w == 0:
         raise MoneyError("total %s is zero" % base)
+    if _bextreme:
+        if amt != 0 and abs(amt.adjusted()) > 999999:
+            raise MoneyError(
+                "total_charged exponent magnitude out of range — the source "
+                "is silent on computational bounds; fixed-point echo would "
+                "materialise; got total_charged=%r" % str(total_charged))
+        with localcontext() as mc:
+            mc.prec = 30
+            cents_m = amt * 100
+            raw_m = [cents_m * w / total_w for w in weights]
+            floors_m = [r.quantize(Decimal(1), rounding=ROUND_FLOOR)
+                        for r in raw_m]
+            left_m = int(cents_m.quantize(Decimal("0.01"),
+                                          rounding=ROUND_HALF_EVEN)
+                         - sum(floors_m))
+            if left_m < 0:
+                left_m = 0
+            rems = [raw_m[i] - floors_m[i] for i in range(len(raw_m))]
+            order_m = sorted(range(len(raw_m)),
+                             key=lambda i: (-rems[i], i))
+            sh = list(floors_m)
+            for k in range(left_m):
+                sh[order_m[k % len(order_m)]] += 1
+            items_m = []
+            for bid, q in zip(ids, sh):
+                d = (q / Decimal(100)).quantize(Decimal("0.01"))
+                items_m.append({"id": bid, "pay": format(d, "f")})
+            assigned_m = sum(Decimal(x["pay"]) for x in items_m)
+            return {"shares": items_m,
+                    "remainder": format(amt - assigned_m, "f"),
+                    "allocation_base_named": base,
+                    "discount_real": format(sum(subtots) - amt, "f"),
+                    "total": format(amt, "f")}
     amt = _d(total_charged)
     if not amt.is_finite():
         raise MoneyError("total_charged must be a finite number — "
                          "NaN/Infinity refused")
-    if amt == 0:
-        amt = Decimal(0)  # discard irrelevant exponent before fixed-point echo
+    if amt == 0 and abs(int(amt.as_tuple().exponent)) > 1000:
+        amt = Decimal(0)  # only pathological zeros lose the exponent echo
     if amt != 0 and amt.adjusted() < -28:
         raise MoneyError("total_charged exponent magnitude out of range — the "
                          "source is silent on tiny magnitudes; this tool's own "

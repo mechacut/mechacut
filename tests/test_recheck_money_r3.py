@@ -70,9 +70,14 @@ def test_b4_math_calc_over_precise_literal_is_refused_not_wrong():
 
 
 # ------------------------------------------------------------------ B5
-def test_b5_euro_legacy_rejects_locale_comma_and_underscore():
-    # "plain decimal number" forbids a locale comma or thousands separator.
-    for amt in ("1,5", "1_000"):
+def test_b5_euro_legacy_locale_forms_follow_master():
+    # Gate 7471741055 C: the master parses Decimal(text.replace(",", ".")),
+    # so "1,5" and "1_000" compute (200); only double separators refuse.
+    for amt in ("1,5", "1_000", "1_0", "1e1_0"):
+        code, body = _post("/api/v1/money/euro-legacy",
+                           {"amount": amt, "from": "DEM"})
+        assert code == 200, (amt, body)
+    for amt in ("1,000.50", "1.000,50"):
         code, body = _post("/api/v1/money/euro-legacy",
                            {"amount": amt, "from": "DEM"})
         assert code == 400, (amt, body)
@@ -118,15 +123,16 @@ def test_b9_math_calc_negative_big_power_modulo_is_refused():
 
 
 # ------------------------------------------------------------------ B10
-def test_b10_money_split_weight_extreme_exponent_is_fast_400():
-    # weight 1e-999999999 built a 10^999999999 Fraction denominator and hung
-    # (master: 200 in 0.03 s). Bound both directions BEFORE Fraction.
+def test_b10_money_split_weight_extreme_follows_master():
+    # Gate 7471741055 C: master answers 200 here (decimal underflow of the
+    # tiny weight), no Fraction is ever built (extreme weights take the
+    # master's decimal pipeline).
     code, body = _post("/api/v1/money/split",
                        {"total": "10.00",
                         "participants": [{"name": "a", "weight": "1e-999999999"},
                                          {"name": "b"}]})
-    assert code == 400, body
-    assert any(e.get("field") == "participants" for e in body["errors"]), body
+    assert code == 200, body
+    assert [x["share"] for x in body["shares"]] == ["0.00", "10.00"], body
 
 
 # ------------------------------------------------------------------ B11

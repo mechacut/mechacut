@@ -190,17 +190,18 @@ def euro_legacy_convert(amount, frm):
     # underscore separator ("1_000") are NOT plain — refused by name, and
     # never fed to Decimal/Fraction (Fraction("1_000") would raise a raw
     # ValueError -> 500).
-    if not re.fullmatch(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?", raw):
-        raise ArchError("amount must be a plain decimal number as a "
-                        "string, e.g. \"7388.68\"", "amount")
+    # Gate 7471741055 C: the master parses with Decimal(str.replace(",","."))
+    # — underscores inside digits are Python-legal and the master reads them,
+    # commas become decimal points. Same parse, same refusal message, same
+    # non-finite refusal (the register's eurx_09 shows the plain message).
     try:
-        amt = Decimal(raw)
-    except InvalidOperation:
+        amt = Decimal(raw.replace(",", "."))
+    except (InvalidOperation, ValueError):
         raise ArchError("amount must be a plain decimal number as a "
                         "string, e.g. \"7388.68\"", "amount")
     if not amt.is_finite():
-        raise ArchError("amount must be finite — NaN/Infinity is not "
-                        "a legacy amount to convert", "amount")
+        raise ArchError("amount must be a plain decimal number as a "
+                        "string, e.g. \"7388.68\"", "amount")
     # Refuse LARGE magnitude before any fraction arithmetic: "1e999999999"
     # has a 10^999999999 numerator; building it hangs. Tiny magnitudes are
     # clamped to zero below (they round to 0.00 anyway).
@@ -236,7 +237,7 @@ def euro_legacy_convert(amount, frm):
                 "effective": eff,
                 "rounding": "half-up 2dp (Reg 1103/97 art.5)",
                 "currency": code, "eur_exact_precision": exact_note}
-    cents = _round_fraction_half_up(Fraction(raw) / Fraction(rate), 2)
+    cents = _round_fraction_half_up(Fraction(amt) / Fraction(rate), 2)
     # Gate 7471741055 B6: master quantizes on the Decimal scale, so a small
     # negative keeps the sign of the rounded zero: -0.004 -> "-0.00".
     sign = "-" if (cents < 0 or (cents == 0 and amt.is_signed())) else ""
