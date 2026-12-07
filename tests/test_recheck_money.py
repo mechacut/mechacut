@@ -137,14 +137,16 @@ def test_vat_nan_string_http_400():
 
 
 # ------------------------------------------------------- 7. flight comp
-def test_flight_comp_distance_exact_not_rounded():
+def test_flight_comp_distance_master_echo():
+    # Gate 7471741055 B9 supersedes the A7 exact echo: the master's
+    # distance_km rendering ("%.2f" of the float product) is the contract.
     from compkit import decide
     d = decide({"regime": "EU", "flight_date": "2026-11-05",
                 "event": "delay", "distance_km": "1500.004",
                 "intra_eu": "yes", "delay_min": "200",
                 "extraordinary": "no"})
-    assert d["distance_km"] == "1500.004"
-    assert "1500.004" in d["verdict"]
+    assert d["distance_km"] == "1500.00"
+    assert "1500.00 km band b" in d["verdict"]
     assert d["band"]["letter"] == "b"
     assert d["owed"]["display"] == "€400"
 

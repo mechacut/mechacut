@@ -257,7 +257,10 @@ def decide(args):
     # The source provides no formula for an impossible zero-distance
     # journey; refuse by name rather than assign a band.
     if d_km <= 0:
-        raise CompError("distance_km", "must be > 0")
+        raise CompError("distance_km", "must be > 0 — Regulation (EC) No 261/2004 "
+                        "Articles 6 and 7 give thresholds/compensation by "
+                        "distance band, but publish no band for zero-distance "
+                        "journeys; this tool does not invent a value")
 
     if regime == "UK":
         if args.get("intra_eu") is not None:
@@ -527,7 +530,7 @@ def decide(args):
 
     owed_display = "%s%s" % (symbol, _disp(owed))
     verdict = ("under %s, flight %s, %s km band %s, %s: %s%s" % (
-        table["id"], fd.isoformat(), _disp_distance(d_km), band, event,
+        table["id"], fd.isoformat(), _disp(d_km), band, event,
         owed_display,
         " — %d reduction option(s) the carrier MAY take" % len(reductions)
         if reductions else ""))
@@ -536,7 +539,7 @@ def decide(args):
         "regime": regime,
         "flight_date": fd.isoformat(),
         "event": event,
-        "distance_km": _disp_distance(d_km),
+        "distance_km": _disp(d_km),  # Gate 7471741055 B9: master echo
         "band": {"letter": band, "cite": band_rule},
         "table": table,
         "threshold": threshold,

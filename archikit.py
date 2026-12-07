@@ -230,12 +230,16 @@ def euro_legacy_convert(amount, frm):
     # materialize a billion-digit denominator. Regulation 1103/97 art. 5
     # rounds only the currency amount to cents; retain the exact-field contract.
     if tiny:
-        return {"eur_exact": str(exact), "eur_rounded": "0.00", "rate": rate,
+        # Gate 7471741055 B6: a signed zero keeps the master's sign there too.
+        zero_r = "-0.00" if (amt == 0 and amt.is_signed()) else "0.00"
+        return {"eur_exact": str(exact), "eur_rounded": zero_r, "rate": rate,
                 "effective": eff,
                 "rounding": "half-up 2dp (Reg 1103/97 art.5)",
                 "currency": code, "eur_exact_precision": exact_note}
     cents = _round_fraction_half_up(Fraction(raw) / Fraction(rate), 2)
-    sign = "-" if cents < 0 else ""
+    # Gate 7471741055 B6: master quantizes on the Decimal scale, so a small
+    # negative keeps the sign of the rounded zero: -0.004 -> "-0.00".
+    sign = "-" if (cents < 0 or (cents == 0 and amt.is_signed())) else ""
     ac = abs(cents)
     rounded = "%s%d.%02d" % (sign, ac // 100, ac % 100)
     return {"eur_exact": str(exact),

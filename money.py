@@ -282,10 +282,11 @@ def money_split(total, participants, mode="remainder_order"):
     amt = _d(total)
     if not isinstance(participants, list) or not participants:
         raise MoneyError("participants must be a non-empty list")
-    # ZERO with any exponent is still zero (0E+999999999) — normalize the
-    # sign/exponent before the magnitude gate, exactly like num_human and
-    # euro_legacy do, so a zero-dollar split is 200 with "0.00" shares.
-    if amt == 0:
+    # Gate 7471741055 B7: the total echoes exactly what the master echoes —
+    # format(Decimal(text),"f"), sign and decimals included ("0.0", "-0",
+    # "-0.00"). Only a zero whose exponent would materialise (0E+/-999999999)
+    # is normalised, because format() on it would never finish.
+    if amt == 0 and abs(int(amt.as_tuple().exponent)) > 1000:
         amt = Decimal(0)
     # R4 round 2: bound magnitude BEFORE any fixed-point echo — format(x,"f")
     # on 1e-999999999 materialises a billion-character string; a money total
@@ -365,12 +366,18 @@ def money_split(total, participants, mode="remainder_order"):
         for k in range(leftover):
             shares[order[k % len(order)]] += 1
         out = []
+        # Gate 7471741055 A (B7/B8 kept): a signed zero total floors to
+        # signed zero shares, "-0.00" like the master's Decimal FLOOR.
+        neg0 = amt == 0 and amt.is_signed()
         for name, s in zip(names, shares):
+            if neg0 and s == 0:
+                out.append({"participant": name, "share": "-0.00"})
+                continue
             d = (Decimal(s) / Decimal(100)).quantize(Decimal("0.01"))
             out.append({"participant": name, "share": format(d, "f")})
         assigned = sum(Decimal(x["share"]) for x in out)
         diff = amt - assigned
-        unassigned = "0.00" if diff == 0 else format(diff, "f")
+        unassigned = format(diff, "f")
         return {"shares": out, "total": format(amt, "f"),
                 "assigned": format(assigned, "f"),
                 "remainder_cents": leftover,
