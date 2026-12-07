@@ -141,18 +141,26 @@ def test_r4_money_split_half_even_tie_rounds_to_even_cent():
 
 
 def test_r4_money_split_extreme_magnitude_follows_master():
-    # Gate 7473451943 §3: the ±10^28 refusal is retired. 1e28 computes
-    # exactly (master 500s — A1d renders the exact total); 1e-999999999
-    # and 1e999999999 stay named: the fixed-point echo would materialise.
+    # 7499015327 §4: the master answers 200 on total=1e-999999999 with a
+    # materialised 1,000,000,001-char echo — parity restored. 1e28 computes
+    # exactly (master 500s; Vince decision 7499077437 keeps the branch);
+    # 1e999999999 stays named (master 500).
     code, body = _post("/api/v1/money/split",
                        {"total": "1e28", "participants": ["a"]})
     assert code == 200, body
     assert body["shares"][0]["share"] == "10000000000000000000000000000.00", body
-    for total in ("1e-999999999", "1e999999999"):
-        code, body = _post("/api/v1/money/split",
-                           {"total": total, "participants": ["a"]})
-        assert code == 400, (total, body)
-        assert "materialise" in body["errors"][0]["message"], (total, body)
+    # byte-level: json-parsing a 1 GB echo would eat the suite budget.
+    r = client.post("/api/v1/money/split", json={
+        "total": "1e-999999999", "participants": ["a", "b"]})
+    assert r.status_code == 200, r.status_code
+    raw = r.content
+    s0 = raw.find(b'"total":"') + len(b'"total":"')
+    s1 = raw.find(b'","', s0)
+    assert s0 > 9 and s1 - s0 == 1000000001, s1 - s0
+    assert raw.count(b'"share":"0.00"') == 2
+    code, body = _post("/api/v1/money/split",
+                       {"total": "1e999999999", "participants": ["a"]})
+    assert code == 400, code
 
 
 def test_r4_money_split_exact_remainder_ties_break_by_position():

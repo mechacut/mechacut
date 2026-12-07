@@ -133,11 +133,9 @@ def money_prorate(amount, cycle_start, cycle_end, service_start, service_end,
         raise MoneyError("amount must be a finite number — NaN/Infinity refused")
     if amt == 0:
         amt = Decimal(0)  # zero exponent is irrelevant; never expand its echo
-    if amt.adjusted() < -28 and amt != 0:
-        raise MoneyError("amount exponent magnitude out of range — the source "
-                         "is silent on tiny magnitudes; this tool's own safety "
-                         "bound avoids fixed-point materialization; got amount=%r"
-                         % str(amount))
+    # (tiny-amount refusal retired — 7499015327 §4: the master renders
+    # 1e-999999999 with its materialised ~1 MB echo, 200. The zero case
+    # above keeps its short echo, the upper bound below stays named.)
     if amt.adjusted() >= 28:
         raise MoneyError("amount magnitude out of range — the source is silent "
                          "on upper limits; this tool's own safety bound is "
@@ -292,7 +290,10 @@ def money_split(total, participants, mode="remainder_order"):
     # answers 200 on 1e-29, 1e-5000 and 0E+50 with plain fixed-point
     # echoes. Only echoes that would materialise (exponent beyond ~10^5
     # digits — the billion-zero strings) stay a named bound.
-    if amt != 0 and (amt.adjusted() < -100000 or amt.adjusted() > 999999):
+    if amt != 0 and amt.adjusted() > 999999:
+        # 7499015327 §4: the MASTER answers 200 on total=1e-999999999 with a
+        # materialised ~1 GB fixed-point echo — parity restored. Positive
+        # exponents stay refused (master 500 there, named by A1d).
         raise MoneyError(
             "total fixed-point echo would materialise more than 100000 "
             "characters (exponent bound of this tool; the source is silent "
@@ -331,7 +332,8 @@ def money_split(total, participants, mode="remainder_order"):
         _extreme = any(w != 0 and (w.adjusted() > 40
                                    or w.as_tuple().exponent < -40
                                    or len(w.as_tuple().digits) > 1000)
-                       for w in weights)
+                       for w in weights) or (
+            amt != 0 and (amt.adjusted() > 40 or amt.adjusted() < -40))
     if total_w == 0:
         raise MoneyError("total weight is zero")
     # B11: a 30-digit total (or 1e26-1e28) 500'd at the default 28-digit
@@ -345,7 +347,7 @@ def money_split(total, participants, mode="remainder_order"):
         # Master's decimal arithmetic verbatim (Gate 7471741055 C): ratios
         # underflow/floor exactly as the reference, no Fraction is built.
         # Only the echo itself can still materialise a billion characters.
-        if amt != 0 and abs(amt.adjusted()) > 999999:
+        if amt != 0 and amt.adjusted() > 999999:
             raise MoneyError(
                 "total exponent magnitude out of range — the source is "
                 "silent on computational bounds; fixed-point echo would "
@@ -470,12 +472,11 @@ def money_split_basket(total_charged, baskets, base="subtotal"):
                                     or v.as_tuple().exponent < -40
                                     or len(v.as_tuple().digits) > 1000)
                         for v in weights) or (
-            amt != 0 and (amt.adjusted() > 40
-                          or amt.as_tuple().exponent < -40))
+            amt != 0 and (amt.adjusted() > 40 or amt.adjusted() < -40))
     if total_w == 0:
         raise MoneyError("total %s is zero" % base)
     if _bextreme:
-        if amt != 0 and abs(amt.adjusted()) > 999999:
+        if amt != 0 and amt.adjusted() > 999999:
             raise MoneyError(
                 "total_charged exponent magnitude out of range — the source "
                 "is silent on computational bounds; fixed-point echo would "
