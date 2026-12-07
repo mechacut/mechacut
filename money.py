@@ -592,7 +592,9 @@ def num_fx(amount, rate, to, precision=None):
                 "-", "").replace(".", "").lstrip("0")) + 20
             v = amount_d * rate_d
     except Exception:
-        raise MoneyError("amount and rate could not be calculated exactly")
+        # Master's own except message verbatim (the try covers parse AND the
+        # overflowing product, 7473451943 §3 num_fx 1e999999999).
+        raise MoneyError("amount and rate must be numeric strings")
     dec = ISO_DECIMALS[to] if precision is None else int(precision)
     if not 0 <= dec <= 30:
         raise MoneyError("precision must be an integer 0..30")
