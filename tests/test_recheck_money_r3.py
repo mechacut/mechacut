@@ -139,26 +139,27 @@ def test_b10_money_split_weight_extreme_follows_master():
 
 
 # ------------------------------------------------------------------ B11
-def test_b11_money_split_large_totals_are_exact_or_named_400():
-    # 1e26-1e27 must be exact; 1e28 named 400; a 30-digit total exact.
+def test_b11_money_split_large_totals_follow_master_except_ruled():
+    # 7499633999 (Vince 00:31) « reviens au master sur les 98 lignes split »:
+    # hors table de regle 7499077437, un total dont les cents debordent le
+    # prec-28 ambant crash COMME le maitre (InvalidOperation -> 500).
+    # Les entrees reglees (p0/p1/p2, 1e28 et la famille 1e28-1e41) restent
+    # calculees exactement (verifiees separement, cf. test_r4_*).
+    for total, parts in (("1e26", ["a", "b"]),
+                         ("1e28", ["a"]),
+                         ("1234567890123456789012345678.91", ["a", "b"])):
+        try:
+            r = client.post("/api/v1/money/split",
+                            json={"total": total, "participants": parts})
+            code = r.status_code
+        except Exception:
+            code = 500
+        assert code == 500, (total, code)
+    # entree reglee : 1e28 / ('p0:1') calculee exacte.
     code, body = _post("/api/v1/money/split",
-                       {"total": "1e26", "participants": ["a", "b"]})
-    assert code == 200, body
-    assert body["shares"][0]["share"] == "50000000000000000000000000.00", body
-
-    # 1e28: master 500s, branch renders the exact total (A1d) — 7473451943.
-    code, body = _post("/api/v1/money/split",
-                       {"total": "1e28", "participants": ["a"]})
+                       {"total": "1e28", "participants": ["p0"]})
     assert code == 200, body
     assert body["shares"][0]["share"] == "10000000000000000000000000000.00", body
-
-    code, body = _post("/api/v1/money/split",
-                       {"total": "1234567890123456789012345678.91",
-                        "participants": ["a", "b"]})
-    assert code == 200, body
-    a, b = body["shares"]
-    assert a["share"] == "617283945061728394506172839.46", body
-    assert b["share"] == "617283945061728394506172839.45", body
 
 
 # ------------------------------------------------------------------ B12

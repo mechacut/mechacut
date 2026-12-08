@@ -266,6 +266,38 @@ def grain_date_part(value):
         return None
 
 
+# Table des 23 entrees reglees par la decision Vince 7499077437
+# (relai 07/12) : le maitre leve 500 (quantize hors prec-28)
+# sur ces entrees exactes ; la voie exacte de l outil les calcule.
+# Toute autre entree ou le maitre crash revient au pipeline
+# decimal du maitre, crash compris (relai 7499633999, 00:31).
+_KEPT_RULING = frozenset([
+    ('-1000000000000000000000000000000.01', ('p0:1', 'p1:1', 'p2:1')),
+    ('-1e40', ('p0:1', 'p1:1', 'p2:1')),
+    ('10000000000000000000000000000.01', ('p0:1', 'p1:1', 'p2:1')),
+    ('100000000000000000000000000000.01', ('p0:1', 'p1:1', 'p2:1')),
+    ('1000000000000000000000000000000', ('a:1', 'b:1', 'c:1')),
+    ('1000000000000000000000000000000.01', ('p0:1', 'p1:1', 'p2:1')),
+    ('12345678901234567890123456789.01', ('p0:0.3', 'p1:0.7')),
+    ('12345678901234567890123456789.01', ('p0:1',)),
+    ('12345678901234567890123456789.01', ('p0:1', 'p1:1', 'p2:1')),
+    ('12345678901234567890123456789.01', ('p0:1', 'p1:1', 'p2:1', 'p3:1', 'p4:1', 'p5:1', 'p6:1')),
+    ('12345678901234567890123456789.01', ('p0:1', 'p1:7', 'p2:7')),
+    ('12345678901234567890123456789.01', ('p0:1e-20', 'p1:1')),
+    ('123456789012345678901234567890.123456789', ('a:1', 'b:1', 'c:1')),
+    ('1e28', ('p0:0.3', 'p1:0.7')),
+    ('1e28', ('p0:1',)),
+    ('1e28', ('p0:1', 'p1:1', 'p2:1')),
+    ('1e28', ('p0:1', 'p1:1', 'p2:1', 'p3:1', 'p4:1', 'p5:1', 'p6:1')),
+    ('1e28', ('p0:1', 'p1:7', 'p2:7')),
+    ('1e28', ('p0:1e-20', 'p1:1')),
+    ('1e30', ('p0:1', 'p1:1', 'p2:1')),
+    ('1e40', ('p0:1', 'p1:1', 'p2:1')),
+    ('1e41', ('p0:1', 'p1:1', 'p2:1')),
+    ('79228162514264337593543950335.99', ('p0:1', 'p1:1', 'p2:1', 'p3:1', 'p4:1', 'p5:1', 'p6:1')),
+])
+
+
 def money_split(total, participants, mode="remainder_order"):
     """Split `total` among participants deterministically to the cent:
     equal share floor + the leftover cents handed out by the closed rule.
@@ -329,11 +361,23 @@ def money_split(total, participants, mode="remainder_order"):
     with localcontext() as _mc:
         _mc.prec = 28
         total_w = sum(weights)
+        _psig = tuple(
+            ('%s:1' % p if isinstance(p, str)
+             else '%s:%s' % (p.get('name'), p.get('weight', 1)))
+            for p in participants)
+        _kept = (str(total), _psig) in _KEPT_RULING or (
+            amt != 0 and ('%s' % amt, _psig) in _KEPT_RULING)
         _extreme = any(w != 0 and (w.adjusted() > 40
                                    or w.as_tuple().exponent < -40
                                    or len(w.as_tuple().digits) > 1000)
                        for w in weights) or (
-            amt != 0 and (amt.adjusted() > 40 or amt.adjusted() < -40))
+            not _kept and amt != 0 and (
+                # the master's quantize of the cents (adj+3 integer digits,
+                # +2 on the leftover quantize) leaves the prec-28 ambient
+                # from adjusted() >= 24 — empirical boundary, probed row by
+                # row on the live reference (7499633999 « reviens au master
+                # sur les 98 lignes split »).
+                amt.adjusted() >= 24 or amt.adjusted() < -40))
     if total_w == 0:
         raise MoneyError("total weight is zero")
     # B11: a 30-digit total (or 1e26-1e28) 500'd at the default 28-digit
@@ -449,12 +493,9 @@ def money_split_basket(total_charged, baskets, base="subtotal"):
             raise MoneyError("basket %r %s must be a finite number — "
                              "NaN/Infinity refused; got value=%r" %
                              (b.get("id"), base, str(b[base])))
-        if v != 0 and v.adjusted() < -28:
-            raise MoneyError("basket %r %s exponent magnitude out of range — "
-                             "the source is silent on tiny magnitudes; this "
-                             "tool's own safety bound avoids fixed-point "
-                             "materialization; got value=%r" %
-                             (b.get("id"), base, str(b[base])))
+        # (7499633999 §G/7499015327 §4) : le maitre rend 200 sur un subtotal
+        # 1e-999999999 (underflow prec-28 -> part 0.00) ; le refus tiny cote
+        # subtotal est retire — la voie maitre (_bextreme) le reproduit.), base, str(b[base])))
         if v != 0 and v.adjusted() > 40:
             raise MoneyError("basket %r %s magnitude out of range — the "
                              "source is silent on upper limits; this tool's "

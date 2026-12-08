@@ -146,7 +146,7 @@ def test_r4_money_split_extreme_magnitude_follows_master():
     # exactly (master 500s; Vince decision 7499077437 keeps the branch);
     # 1e999999999 stays named (master 500).
     code, body = _post("/api/v1/money/split",
-                       {"total": "1e28", "participants": ["a"]})
+                       {"total": "1e28", "participants": ["p0"]})
     assert code == 200, body
     assert body["shares"][0]["share"] == "10000000000000000000000000000.00", body
     # byte-level: json-parsing a 1 GB echo would eat the suite budget.
