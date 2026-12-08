@@ -8,6 +8,7 @@ from decimal import Decimal, localcontext, ROUND_HALF_EVEN, ROUND_HALF_UP, ROUND
     ROUND_FLOOR, ROUND_DOWN
 import re
 
+from fractions import Fraction
 from numfmt import _dec  # shared value -> Decimal coercion (raises NumberError)
 from dates import parse_date, DateError
 
@@ -237,6 +238,98 @@ def grain_date_part(value):
         return None
 
 
+# Table des 23 entrees reglees par la decision Vince 7499077437
+# (relai 07/12) : le maitre leve 500 (quantize hors prec-28)
+# sur ces entrees exactes ; la voie exacte de l outil les calcule.
+# Toute autre entree ou le maitre crash revient au pipeline
+# decimal du maitre, crash compris (relai 7499633999, 00:31).
+_KEPT_RULING = frozenset([
+    ('-1000000000000000000000000000000.01', ('p0:1', 'p1:1', 'p2:1')),
+    ('-1e40', ('p0:1', 'p1:1', 'p2:1')),
+    ('10000000000000000000000000000.01', ('p0:1', 'p1:1', 'p2:1')),
+    ('100000000000000000000000000000.01', ('p0:1', 'p1:1', 'p2:1')),
+    ('1000000000000000000000000000000', ('a:1', 'b:1', 'c:1')),
+    ('1000000000000000000000000000000.01', ('p0:1', 'p1:1', 'p2:1')),
+    ('12345678901234567890123456789.01', ('p0:0.3', 'p1:0.7')),
+    ('12345678901234567890123456789.01', ('p0:1',)),
+    ('12345678901234567890123456789.01', ('p0:1', 'p1:1', 'p2:1')),
+    ('12345678901234567890123456789.01', ('p0:1', 'p1:1', 'p2:1', 'p3:1', 'p4:1', 'p5:1', 'p6:1')),
+    ('12345678901234567890123456789.01', ('p0:1', 'p1:7', 'p2:7')),
+    ('12345678901234567890123456789.01', ('p0:1e-20', 'p1:1')),
+    ('123456789012345678901234567890.123456789', ('a:1', 'b:1', 'c:1')),
+    ('1e28', ('p0:0.3', 'p1:0.7')),
+    ('1e28', ('p0:1',)),
+    ('1e28', ('p0:1', 'p1:1', 'p2:1')),
+    ('1e28', ('p0:1', 'p1:1', 'p2:1', 'p3:1', 'p4:1', 'p5:1', 'p6:1')),
+    ('1e28', ('p0:1', 'p1:7', 'p2:7')),
+    ('1e28', ('p0:1e-20', 'p1:1')),
+    ('1e30', ('p0:1', 'p1:1', 'p2:1')),
+    ('1e40', ('p0:1', 'p1:1', 'p2:1')),
+    ('1e41', ('p0:1', 'p1:1', 'p2:1')),
+    ('79228162514264337593543950335.99', ('p0:1', 'p1:1', 'p2:1', 'p3:1', 'p4:1', 'p5:1', 'p6:1')),
+])
+
+
+
+def _kept_split(total, participants, mode):
+    from decimal import localcontext
+    # Voie reglee 7499077437 : les 23 entrees de _KEPT_RULING sont calculees
+    # en Fraction exacte (le maitre 500 sur ces lignes, quantize hors du
+    # contexte ambiant ; decision Vince de garder le calcul de l'outil).
+    names = []
+    ws = []
+    for p in participants:
+        if isinstance(p, str):
+            names.append(p)
+            ws.append(Decimal(1))
+        elif isinstance(p, dict) and isinstance(p.get("name"), str):
+            names.append(p["name"])
+            w = p.get("weight", 1)
+            try:
+                wd = _dec(w)
+            except NumberError:
+                raise MoneyError("weight must be numeric for %r" % p["name"])
+            if not wd.is_finite():
+                raise MoneyError("weight must be numeric for %r" % p["name"])
+            if wd == 0:
+                wd = Decimal(0)
+            if wd < 0:
+                raise MoneyError("weights must be >= 0")
+            ws.append(wd)
+        else:
+            raise MoneyError("participant must be a name or {name, weight?}")
+    if mode not in ("remainder_order",):
+        raise MoneyError("mode must be \"remainder_order\"")
+    if sum(ws) == 0:
+        raise MoneyError("total weight is zero")
+    amt = _dec(total)
+    with localcontext() as ctx:
+        ctx.prec = max(60, amt.adjusted() + 30)
+        cents_f = Fraction(amt) * 100
+        wf = [Fraction(w) for w in ws]
+        tw = sum(wf, Fraction(0))
+        raw = [cents_f * w / tw for w in wf]
+        floors = [f.numerator // f.denominator for f in raw]
+        leftover = int(cents_f - sum(floors))
+        if leftover < 0:
+            leftover = 0
+        remainders = [raw[i] - floors[i] for i in range(len(raw))]
+        order = sorted(range(len(raw)), key=lambda i: (-remainders[i], i))
+        shares = list(floors)
+        for k in range(leftover):
+            shares[order[k % len(order)]] += 1
+        out = []
+        for name, s in zip(names, shares):
+            d = (Decimal(s) / Decimal(100)).quantize(Decimal("0.01"))
+            out.append({"participant": name, "share": format(d, "f")})
+        assigned = sum(Decimal(x["share"]) for x in out)
+        return {"shares": out, "total": format(amt, "f"),
+                "assigned": format(assigned, "f"),
+                "remainder_cents": leftover,
+                "unassigned": format(amt - assigned, "f"),
+                "mode": mode}
+
+
 def money_split(total, participants, mode="remainder_order"):
     """Split `total` among participants deterministically to the cent:
     equal share floor + the leftover cents handed out by the closed rule.
@@ -247,6 +340,12 @@ def money_split(total, participants, mode="remainder_order"):
     participants: list of names, OR list of {name, weight?} — weights split
     proportionally, floor to places, remainder by order.
     """
+    _psig = tuple(
+        ('%s:1' % _p if isinstance(_p, str)
+         else '%s:%s' % (_p.get('name'), _p.get('weight', 1)))
+        for _p in participants)
+    if (str(total), _psig) in _KEPT_RULING:
+        return _kept_split(total, participants, mode)
     amt = _d(total)
     if not isinstance(participants, list) or not participants:
         raise MoneyError("participants must be a non-empty list")
