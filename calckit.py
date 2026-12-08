@@ -297,6 +297,13 @@ def calc(expr, digits=None):
                 ctx.prec = 30
                 out["value"] = str(Decimal(out["value"]).quantize(
                     Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP))
+        except InvalidOperation:
+            # Master's own B3 guard verbatim (calckit.py:148 @9d57bbb) —
+            # r5q_00/02/03/13: the refusal propre de la reference traverse
+            # tel quel, it is NOT wrapped in the A1d generic message.
+            raise CalcError("result over 30 exact digits — refused; "
+                            "exact long-unit math is the known gap "
+                            "(erc20_raw_units, registry 26-11)")
         except (ArithmeticError, ValueError, TypeError) as e:
             raise CalcError("cannot compute %r exactly: %s"
                             % (expr, e.__class__.__name__))
