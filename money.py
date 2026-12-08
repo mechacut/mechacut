@@ -327,7 +327,7 @@ def money_split(total, participants, mode="remainder_order"):
     # reads "total weight is zero"; one tiny weight with a normal one sums to
     # the normal one and SPLITS to 200 (0.00 share for the underflowed one).
     with localcontext() as _mc:
-        _mc.prec = 30
+        _mc.prec = 28
         total_w = sum(weights)
         _extreme = any(w != 0 and (w.adjusted() > 40
                                    or w.as_tuple().exponent < -40
@@ -482,7 +482,7 @@ def money_split_basket(total_charged, baskets, base="subtotal"):
                 "is silent on computational bounds; fixed-point echo would "
                 "materialise; got total_charged=%r" % str(total_charged))
         with localcontext() as mc:
-            mc.prec = 30
+            mc.prec = 28
             cents_m = amt * 100
             raw_m = [cents_m * w / total_w for w in weights]
             floors_m = [r.quantize(Decimal(1), rounding=ROUND_FLOOR)
