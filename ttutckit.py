@@ -53,6 +53,39 @@ def _leap_eves():
     return _LEAP_EVES
 
 
+def inserted_leap_utc_date(year, month, day, hour, minute, offset):
+    """RFC 3339 §5.7–§5.8. Second 60 is the leap second only when the
+    UTC instant (local minus the zone offset) is 23:59:60 on a day
+    that has an inserted leap second. Returns that UTC date, or None.
+    A missing offset is not a zone, so it is not that instant."""
+    import datetime
+    if not offset:
+        return None
+    if offset in ("Z", "z"):
+        off_min = 0
+    else:
+        sign = 1 if offset[0] == "+" else -1
+        body = offset[1:].replace(":", "")
+        if len(body) != 4 or not body.isdigit():
+            return None
+        oh, om = int(body[:2]), int(body[2:])
+        if oh > 23 or om > 59:
+            return None
+        off_min = sign * (oh * 60 + om)
+    try:
+        local = datetime.datetime(int(year), int(month), int(day),
+                                  int(hour), int(minute))
+    except (TypeError, ValueError):
+        return None
+    utc = local - datetime.timedelta(minutes=off_min)
+    if (utc.hour, utc.minute) != (23, 59):
+        return None
+    key = utc.date().isoformat()
+    if key not in _leap_eves():
+        return None
+    return key
+
+
 def offsets(utc):
     import datetime
     s = str(utc or "").strip()

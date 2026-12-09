@@ -312,16 +312,17 @@ def decide(args):
                 exemptions.append({
                     "cite": cite_evt,
                     "rule": "threshold not met: %d min < 3 h" % delay_min})
-            elif band == "c" and ((regime == "UK" and delay_min < 240)
-                                  or (regime == "EU"
-                                      and delay_min <= 240)):
+            elif band == "c" and delay_min <= 240:
                 if regime == "UK":
-                    owed = base / 2   # table officielle gov.uk : £260
-                    threshold["rule"] += ("; long-haul split: under 4 h "
-                                          "late = 50 % (£260), 4 h or "
-                                          "more = £520 — gov.uk Air "
-                                          "passenger travel guide "
-                                          "Table 2")
+                    # Art. 7(2): the arrival "does not exceed" four hours.
+                    # Minute 240 does not exceed four hours, so the
+                    # reduction includes it. The article says "may".
+                    owed = base / 2
+                    threshold["rule"] += (
+                        "; long-haul: an arrival that does not exceed "
+                        "the scheduled time by four hours — Art. 7(2), "
+                        "the carrier may reduce by 50 % (£260); a delay "
+                        "that exceeds four hours is £520")
                 else:
                     reductions.append(_red(
                         50, "Nelson C-581/10 via Art. 7(2)(c)",

@@ -1,6 +1,6 @@
 """Bundle 27 lot 1 — CAIP identifiers (Chain Agnostic Improvement
 Pool 2 / 10): the exact strings our x402 payments speak
-(`eip155:8453`, `0x…@eip155:8453`). Closed tables: published chain ids,
+(`eip155:8453`, `eip155:8453:0x…`). Closed tables: published chain ids,
 published EIP-55 vectors, base58/bech32 shapes. parse + format, never
 a network call."""
 import re
@@ -27,6 +27,8 @@ SOLANA_REFS = {"mainnet-beta", "devnet", "testnet"}
 COSMOS_REFS = {"cosmoshub-4", "osmosis-1", "injective-1", "celestia"}
 
 _B58 = set("123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz")
+# CAIP-2: reference: [-_a-zA-Z0-9]{1,32}
+_CAIP_REF = re.compile(r"^[-_a-zA-Z0-9]{1,32}$")
 
 
 class CaipError(Exception):
@@ -54,16 +56,21 @@ def caip_parse(value):
     if not isinstance(value, str) or not value.strip():
         raise CaipError("value must be a non-empty CAIP-2 or CAIP-10 string")
     v = value.strip()
-    kind = "caip2"
-    addr = None
-    if "@" in v:
-        addr, chain = v.split("@", 1)
+    # CAIP-10: account_id = chain_id + ":" + account_address,
+    # chain_id = namespace + ":" + reference. Split once so the
+    # address may itself contain ":".
+    parts = v.split(":", 2)
+    if len(parts) == 3:
+        ns, ref, addr = parts
         kind = "caip10"
+    elif len(parts) == 2:
+        ns, ref = parts
+        addr = None
+        kind = "caip2"
     else:
-        chain = v
-    if ":" not in chain:
         raise CaipError("missing namespace: CAIP-2 is namespace:reference")
-    ns, ref = chain.split(":", 1)
+    if not _CAIP_REF.match(ref):
+        raise CaipError("CAIP-2 reference must match [-_a-zA-Z0-9]{1,32}")
     out = {"kind": kind, "namespace": ns, "reference": ref}
     if ns == "eip155":
         if not ref.isdigit():
@@ -74,10 +81,16 @@ def caip_parse(value):
             out["verdict_edge"] = ("valid CAIP-2, chain id outside the "
                                    "published subset shipped here")
     elif ns == "bip122":
-        if not re.match(r"^[0-9a-f]{64}$", ref.lower()):
-            raise CaipError("bip122 reference is the genesis hash (64 hex)")
-        out["chain"] = BIP122_CHAINS.get(ref.lower())
-        out["chain_known"] = ref.lower() in BIP122_CHAINS
+        # CAIP-2 caps a reference at 32 characters. BIP-122's reference
+        # is the 32-hex prefix of the genesis hash.
+        if not re.match(r"^[0-9a-f]{32}$", ref.lower()):
+            raise CaipError("bip122 reference is a 32 hex genesis-hash "
+                            "prefix")
+        ref_l = ref.lower()
+        known = next((name for key, name in BIP122_CHAINS.items()
+                      if key.startswith(ref_l)), None)
+        out["chain"] = known
+        out["chain_known"] = known is not None
     elif ns == "solana":
         out["chain"] = ref if ref in SOLANA_REFS else None
         out["chain_known"] = ref in SOLANA_REFS
@@ -106,15 +119,16 @@ def caip_parse(value):
             if not re.match(r"^[0-9a-zA-Z]{1,84}$", addr):
                 raise CaipError("address shape invalid for this namespace")
             out["address_checksummed"] = addr
-        out["caip10"] = "%s@%s" % (
-            out["address_checksummed"] if ns == "eip155" else addr, chain)
+        chain_id = "%s:%s" % (ns, ref)
+        shown = out["address_checksummed"] if ns == "eip155" else addr
+        out["caip10"] = "%s:%s" % (chain_id, shown)
     return out
 
 
 def caip_format(namespace, reference, address=None):
     if not namespace or not reference:
         raise CaipError("namespace and reference required")
-    parsed = caip_parse(("%s@%s:%s" % (address, namespace, reference))
+    parsed = caip_parse(("%s:%s:%s" % (namespace, reference, address))
                         if address else "%s:%s" % (namespace, reference))
     if address:
         return {"caip10": parsed["caip10"]}

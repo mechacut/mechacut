@@ -84,10 +84,14 @@ def test_uk_table_gov_uk_vectors():
     assert r["owed"]["display"] == "£350"
     r = _fc(regime="UK", flight_date="2026-11-05", event="delay",
             distance_km="5550", delay_min="240")            # London-NY
-    assert r["owed"]["display"] == "£520"                   # 4 h pile
+    # Art. 7(2): exactly four hours does not exceed four hours.
+    assert r["owed"]["display"] == "£260"
     r = _fc(regime="UK", flight_date="2026-11-05", event="delay",
             distance_km="5550", delay_min="239")
     assert r["owed"]["display"] == "£260"                   # sous 4 h
+    r = _fc(regime="UK", flight_date="2026-11-05", event="delay",
+            distance_km="5550", delay_min="241")
+    assert r["owed"]["display"] == "£520"                   # exceeds 4 h
 
 
 def test_cancellation_divergence_same_facts_two_tables():

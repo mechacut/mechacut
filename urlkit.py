@@ -115,7 +115,7 @@ def _remove_dot_segments(path):
     return "".join(out)
 
 
-def canonicalize(url, strip_tracking=True, sort_params=False,
+def canonicalize(url, strip_tracking=False, sort_params=False,
                  drop_fragment=False):
     if not isinstance(url, str) or not url.strip():
         raise UrlError("url must be a non-empty string")

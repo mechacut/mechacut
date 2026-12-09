@@ -46,14 +46,17 @@ def test_idn_punycode_published_vector():
 
 
 def test_tracking_named_removals_and_opt_outs():
+    # RFC 3986 §6.2.2 names case, percent-encoding, and dot-segments.
+    # Deleting utm_* is not one of those, so the default keeps them.
     u = ("https://shop.example/p?utm_source=nl&gclid=X&keep=1"
          "&fbclid=Y")
     r = urlkit.canonicalize(u)
-    assert r["canonical"] == "https://shop.example/p?keep=1"
-    removed = [a for a in r["actions"] if "tracking param" in a]
+    assert "utm_source=nl" in r["canonical"]
+    assert "gclid=X" in r["canonical"]
+    on = urlkit.canonicalize(u, strip_tracking=True)
+    assert on["canonical"] == "https://shop.example/p?keep=1"
+    removed = [a for a in on["actions"] if "tracking param" in a]
     assert len(removed) == 3   # utm_source, gclid, fbclid — tous nommés
-    off = urlkit.canonicalize(u, strip_tracking=False)
-    assert "gclid=X" in off["canonical"]
     # ordre préservé par défaut = la donnée de l'appelant
     o = urlkit.canonicalize("http://x/?b=2&a=1")
     assert "b=2&a=1" in o["canonical"]
@@ -74,6 +77,6 @@ def test_endpoint_and_pin_stability():
                    "?utm_source=n&id=42#%61"}
     r1 = client.post("/api/v1/text/url_canonical", json=body).json()
     assert r1["canonical"] == \
-        "http://www.example.com/b/~user?id=42#a"
+        "http://www.example.com/b/~user?utm_source=n&id=42#a"
     r2 = client.post("/api/v1/text/url_canonical", json=body).json()
     assert r1 == r2 and r1["sha256"]

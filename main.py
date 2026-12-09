@@ -3920,7 +3920,7 @@ def api_relative_date(req: RelativeDateRequest):
 
 class UrlCanonicalRequest(BaseModel):
     url: str
-    strip_tracking: bool = True
+    strip_tracking: bool = False
     sort_params: bool = False
     drop_fragment: bool = False
 
@@ -3929,7 +3929,7 @@ def run_url_canonical(args: dict):
     try:
         out = urlkit.canonicalize(
             args.get("url") or "",
-            strip_tracking=args.get("strip_tracking", True),
+            strip_tracking=args.get("strip_tracking", False),
             sort_params=bool(args.get("sort_params")),
             drop_fragment=bool(args.get("drop_fragment")))
     except urlkit.UrlError as e:
@@ -4470,9 +4470,10 @@ def run_cron(args: dict):
             out = timekit.cron_next(args.get("expr"), args["at"],
                                     count=args.get("count") or 5)
         else:
-            parsed, dom_star, dow_star = timekit.cron_parse(
+            parsed, dom_restricted, dow_restricted = timekit.cron_parse(
                 args.get("expr"))
-            reason = timekit._never_reason(parsed, dom_star, dow_star)
+            reason = timekit._never_reason(
+                parsed, dom_restricted, dow_restricted)
             out = {"expr": args.get("expr"),
                    "fields": {k: sorted(v) for k, v in parsed.items()},
                    "never": bool(reason),
@@ -12050,7 +12051,7 @@ MCP_TOOLS = [
                        "canonical URL you can explain. Free.",
         "inputSchema": {"type": "object", "properties": {
             "url": {"type": "string"},
-            "strip_tracking": {"type": "boolean", "default": True},
+            "strip_tracking": {"type": "boolean", "default": False},
             "sort_params": {"type": "boolean", "default": False},
             "drop_fragment": {"type": "boolean", "default": False}},
             "required": ["url"]}},
@@ -12441,7 +12442,7 @@ MCP_TOOLS = [
     {
         "name": "caip",
         "description": "CAIP-2 / CAIP-10 chain identifiers: parse "
-                       "eip155:8453 or 0x…@eip155:8453 (and format them) "
+                       "eip155:8453 or eip155:8453:0x… (and format them) "
                        "with published chain tables, EIP-55 checksummed "
                        "addresses, base58 solana gates. The exact strings "
                        "x402 payments speak — validated without a node. "

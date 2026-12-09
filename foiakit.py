@@ -83,7 +83,7 @@ REF_NO_TRUTH = ("arithmetique rendue, pas un jugement d'honnetete : "
 
 # L'ensemble ferme, lu dans le statute (loi maison 27-11).
 STATUTE_CODES = ("b1", "b2", "b3", "b4", "b5", "b6",
-                 "b7A", "b7B", "b7C", "b7D", "b7E", "b8", "b9")
+                 "b7A", "b7B", "b7C", "b7D", "b7E", "b7F", "b8", "b9")
 DOJ_SUBCODES = ("b6-1", "b6-2", "b6-3", "b6-4")
 _IN_SET = frozenset(STATUTE_CODES) | frozenset(DOJ_SUBCODES)
 
@@ -143,7 +143,7 @@ def _audit_sheet(declared_total, lines):
             seg = seg.strip().strip(",")
             if not seg:
                 continue
-            bm = re.search(r"(?<![A-Za-z0-9])(b\d(?:[A-E]|-[1-9])?)(.*)$",
+            bm = re.search(r"(?<![A-Za-z0-9])(b\d(?:[A-F]|-[1-9])?)(.*)$",
                            seg, re.IGNORECASE)
             if bm:
                 # leading OR noise-prefixed exemption token — an OCR

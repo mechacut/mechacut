@@ -13,6 +13,8 @@ from datetime import date, datetime, time, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from zoneinfo import ZoneInfo
 
+import ttutckit
+
 
 class DateError(Exception):
     pass
@@ -86,23 +88,44 @@ def parse_date(text, prefer=None, tz=None):
         if not m:
             raise DateError("unparsable ISO-ish date: %r" % s)
         y, mo, d, h, mi, se, fr, off = m.groups()
+        if se == "60":
+            # RFC 3339 §5.7–§5.8. Same rule as formatkit._ok_datetime.
+            # POSIX rendering of the accepted instant is not settled.
+            utc_day = ttutckit.inserted_leap_utc_date(
+                y, mo, d, h or "0", mi or "0", off)
+            if utc_day is None:
+                raise DateError(
+                    "invalid ISO date: second 60 is a leap second only "
+                    "when the UTC instant is 23:59:60 on a day with an "
+                    "inserted leap second (RFC 3339 §5.7); at all other "
+                    "times the maximum value of time-second is 59")
+            frac = ("." + fr) if fr else ""
+            if off in ("Z", "z"):
+                off_s = "+00:00"
+            elif off and ":" not in off:
+                off_s = off[:3] + ":" + off[3:]
+            else:
+                off_s = off
+            iso = "%s-%s-%sT%s:%s:60%s%s" % (
+                y, mo, d, h or "00", mi or "00", frac, off_s)
+            day = date(int(y), int(mo), int(d))
+            return {
+                "iso": iso,
+                "date": day.isoformat(),
+                "weekday": _DOW_CANON[day.weekday()],
+                "iso_week": list(day.isocalendar()[:3]),
+                "naive": False,
+                "source": "iso",
+                "ambiguity": ambiguity,
+                "utc": "%sT23:59:60%s+00:00" % (utc_day, frac),
+                "epoch": None,
+                "leap_second": True,
+            }
         try:
             naive = datetime(int(y), int(mo), int(d),
                              int(h or 0), int(mi or 0), int(se or 0),
                              int((fr or "").ljust(6, "0") or 0))
         except ValueError as e:
-            if se == "60":
-                # B11 (vague Grok 27-11) : un « 0..59 » nu parlait de
-                # l'ecart, pas de la chose. La seconde intercalaire est
-                # NOMMEE, la scale dite, la porte attendue aussi.
-                raise DateError(
-                    "invalid ISO date: second :60 is the UTC LEAP SECOND "
-                    "— real on the IERS table, absent from POSIX civil "
-                    "time, which is the scale this tool renders. "
-                    "Expected: 00..59 here; the leap-second existence "
-                    "question belongs to a named table "
-                    "(utc_tt_offset_named_table, at the door). Never "
-                    "silently coerced to :59")
             raise DateError("invalid ISO date: %s" % e)
         if off:
             if off in ("Z", "z"):
@@ -204,6 +227,11 @@ def parse_date(text, prefer=None, tz=None):
 
 def _parse_instant(value, tz=None):
     r = parse_date(value, tz=tz)
+    if r.get("leap_second"):
+        raise DateError(
+            "RFC 3339 leap second accepted; POSIX rendering of second "
+            "60 is not settled by the text, so this operation does not "
+            "convert it")
     dt = datetime.fromisoformat(r["iso"])
     # Un wall clock naïf interprété dans une zone IANA doit GARDER la zone
     # (règles DST), pas l'offset figé que fromisoformat recuit depuis
@@ -653,8 +681,8 @@ def parse_cron(expression):
         sets[4].add(0)
     return {"minute": sets[0], "hour": sets[1], "dom": sets[2],
             "month": sets[3], "dow": sets[4],
-            "dom_restricted": fields[2] != "*",
-            "dow_restricted": fields[4] != "*"}
+            "dom_restricted": "*" not in fields[2],
+            "dow_restricted": "*" not in fields[4]}
 
 
 def _step_utc(cur, **delta):
