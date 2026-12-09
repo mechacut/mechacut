@@ -934,6 +934,22 @@ TABLE = (
     ("seat_allocation", "/api/v1/vote/seats", "logic",
      "repartition de sieges, methode nommee dhondt sainte lague hare",
      "seat allocation votes method dhondt sainte lague hare quota seuil tie siege election"),
+    ("seat_allocation_es", "/api/v1/vote/seats-es", "logic",
+     "Spain: this allocation is governed by Spain's own law, Ley "
+     "Orgánica 5/1985 del Régimen Electoral General (LOREG) art. 163, "
+     "https://www.boe.es/buscar/act.php?id=BOE-A-1985-11672 — 3 por 100 "
+     "of the votos válidos, division by 1, 2, 3, …, tie by total votes, "
+     "then lot, which is not drawn",
+     "spain espana escaños loreg boe congreso sorteo "
+     "circunscripcion seat allocation votes candidatura"),
+    ("seat_allocation_be", "/api/v1/vote/seats-be", "logic",
+     "Belgium: this allocation is governed by Belgium's own law, Code "
+     "électoral belge art. 165bis, 167 and 168, "
+     "https://www.ejustice.just.fgov.be/eli/loi/1894/04/12/1894041255/justel "
+     "— 5 % of the votes valablement exprimés, division by 1, 2, 3, …, "
+     "tie by chiffre électoral, then suffrages nominatifs, then age",
+     "belgium belgique belgie code electoral justel siege chiffre "
+     "electoral suffrages nominatifs cinq pour cent seat allocation votes"),
     ("eu_vat_rate_table", "/api/v1/vat/rates", "numbers",
      "taux de TVA officiel par pays, date et categorie (TEDB)",
      "vat tva tedb taux standard reduced super exempt country date member declare drift facture invoice commission union liste publiee"),

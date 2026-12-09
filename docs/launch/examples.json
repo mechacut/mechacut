@@ -2732,6 +2732,46 @@
    "source": "not governed by the IDEA electoral-system page",
    "source_kind": "status"
   },
+  "seat_allocation_es": {
+   "name": "seat_allocation_es",
+   "method": "POST",
+   "path": "/api/v1/vote/seats-es",
+   "body": {
+    "seats": 8,
+    "votes": {
+     "A": 168000,
+     "B": 104000,
+     "C": 72000,
+     "D": 64000,
+     "E": 40000,
+     "F": 32000
+    },
+    "valid_votes": 480000
+   },
+   "query": null,
+   "status": 200,
+   "result": "{\"governed_by\":\"This allocation is governed by Spain's own law: Ley Orgánica 5/1985, de 19 de junio, del Régimen Electoral General (LOREG), artículo 163 (https://www.boe.es/buscar/act.php?id=BOE-A-1985-11672).\",\"law_url\":\"https://www.boe.es/buscar/act.php?id=BOE-A-1985-11672\",\"seats\":{\"A\":4,\"B\":2,\"C\":1,\"D\":1,\"E\":0,\"F\":0},\"total_seats\":8,\"not_supplied\":[\"Art. 163.1.e: «Los escaños correspondientes a cada candidatura se adjudican a los candidatos incluidos en ella, por el orden de colocación en que aparezcan.» The order of the candidates was not supplied, so no candidate is named.\",\"Art. 163.2: «En las circunscripciones de Ceuta y Melilla será proclamado electo el candidato que mayor número de votos hubiese obtenido.» This transform applies artículo 163.1. Apartado 2 is a different rule and is not applied.\"],\"threshold\":{\"applied\":true,\"rule\":\"3 por 100\",\"valid_votes\":\"480000\",\"basis\":\"valid_votes supplied as the votos válidos emitidos\"},\"column\":[\"A\",\"B\",\"C\",\"D\",\"E\",\"F\"],\"trace\":[\"A/1\",\"B/1\",\"A/2\",\"C/1\",\"D/1\",\"A/3\",\"B/2\",\"A/4\"],\"sha256\":\"cd25a85fc56813df7f0cd9f41c81d3f7385fb22bdcaff45b48ff6a906b67e513\"}",
+   "source": "LOREG art. 163 https://www.boe.es/buscar/act.php?id=BOE-A-1985-11672",
+   "source_kind": "description"
+  },
+  "seat_allocation_be": {
+   "name": "seat_allocation_be",
+   "method": "POST",
+   "path": "/api/v1/vote/seats-be",
+   "body": {
+    "seats": 1,
+    "votes": {
+     "A": 100,
+     "B": 100
+    },
+    "valid_votes": 200
+   },
+   "query": null,
+   "status": 200,
+   "result": "{\"governed_by\":\"This allocation is governed by Belgium's own law: Code électoral belge, art. 165bis, 167 and 168 (https://www.ejustice.just.fgov.be/eli/loi/1894/04/12/1894041255/justel).\",\"law_url\":\"https://www.ejustice.just.fgov.be/eli/loi/1894/04/12/1894041255/justel\",\"seats\":{\"A\":0,\"B\":0},\"total_seats\":0,\"not_supplied\":[\"Art. 166: «Ce total est déterminé, pour chaque liste, par l'addition des bulletins de chacune des [quatre] sous-catégories visées à l'article 156, § 1, alinéa 2.» Those sub-categories were not supplied. The figure supplied for each list is used as its chiffre électoral. The four sub-categories are not reconstructed.\",\"Art. 167: «Si une liste obtient plus de sièges qu'elle ne porte de candidats, [titulaires et suppléants], les sièges non attribués sont ajoutés à ceux revenant aux autres listes; la répartition entre celles-ci se fait en poursuivant l'opération indiquée à l'alinéa 1, chaque quotient nouveau déterminant, en faveur de la liste à laquelle il appartient, l'attribution d'un siège.» The number of candidats titulaires et suppléants was not supplied, so this cap is not applied.\"],\"threshold\":{\"applied\":true,\"rule\":\"5 %\",\"valid_votes\":\"200\",\"basis\":\"valid_votes supplied as the total général des votes valablement exprimés\"},\"candidate_cap\":\"not applied\",\"diviseur_electoral\":\"100\",\"tie\":\"Lorsqu'un siège revient à titre égal à plusieurs listes, il est attribué à celle qui a obtenu le chiffre électoral le plus élevé et, en cas de parité des chiffres électoraux, à la liste où figure le candidat qui, parmi les candidats dont l'élection est en cause, a obtenu le plus de [ 1 suffrages nominatifs,] 1 ou subsidiairement, qui est le plus âgé.\",\"tie_lists\":[\"A\",\"B\"],\"unresolved_seats\":1,\"missing\":[\"Art. 168 needs the suffrages nominatifs of the candidate dont l'élection est en cause on A, B. They were not supplied (a further candidate on a list already compared is not invented). The seat is not attributed.\"],\"sha256\":\"d9ad8b29812fef5f011a4467d0fc8a658bbaee5734144d7cd187224718e187ac\"}",
+   "source": "Code électoral belge art. 168 https://www.ejustice.just.fgov.be/eli/loi/1894/04/12/1894041255/justel",
+   "source_kind": "description"
+  },
   "eu_vat_rate_table": {
    "name": "eu_vat_rate_table",
    "method": "POST",
