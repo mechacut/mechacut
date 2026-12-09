@@ -1886,7 +1886,7 @@
    },
    "query": null,
    "status": 200,
-   "result": "{\"certificates\":[{\"index\":0,\"subject\":\"C=LU, O=Mechacut, CN=mechacut.studio\",\"issuer\":\"C=LU, O=Mechacut, CN=mechacut.studio\",\"serial_hex\":\"8ababa8b7fae5b78\",\"not_before\":\"2026-11-21T21:31:26Z\",\"not_after\":\"2026-12-21T21:31:26Z\",\"status\":\"valid\",\"days_to_expiry\":20,\"version\":3,\"sig_alg\":\"sha256WithRSA\",\"sig_deprecated\":false,\"ca\":null,\"eku\":[],\"san\":{\"dns\":[\"mechacut.studio\",\"www.mechacut.studio\"],\"ip\":[\"203.0.113.7\"]},\"sha256_fingerprint\":\"18333f1bcfb8a6774ce98b1270128a871b26b8a970489a4f4da29b5b45a5dd44\",\"self_signed\":true,\"critical_unknown_oids\":[],\"warnings\":[]}],\"count\":1,\"evaluated_at\":\"2026-12-01T00:00:00Z\",\"as_of_was_supplied\":true,\"scope_note\":\"parsed, NOT signature-verified; chain output is name-shape only, not trust\",\"sha256\":\"799e23f73e1489492856cb87ae4da31c8f54997c298d93bcbdbf143ad4c828d2\"}",
+   "result": "{\"certificates\":[{\"index\":0,\"subject\":\"C=LU, O=Mechacut, CN=mechacut.studio\",\"issuer\":\"C=LU, O=Mechacut, CN=mechacut.studio\",\"serial_hex\":\"8ababa8b7fae5b78\",\"serial\":\"9996507431207590776\",\"serial_nonconforming\":false,\"not_before\":\"2026-11-21T21:31:26Z\",\"not_after\":\"2026-12-21T21:31:26Z\",\"status\":\"valid\",\"days_to_expiry\":20,\"version\":3,\"sig_alg\":\"sha256WithRSA\",\"sig_deprecated\":false,\"ca\":null,\"eku\":[],\"san\":{\"dns\":[\"mechacut.studio\",\"www.mechacut.studio\"],\"ip\":[\"203.0.113.7\"]},\"sha256_fingerprint\":\"18333f1bcfb8a6774ce98b1270128a871b26b8a970489a4f4da29b5b45a5dd44\",\"self_signed\":true,\"critical_unknown_oids\":[],\"warnings\":[]}],\"count\":1,\"evaluated_at\":\"2026-12-01T00:00:00Z\",\"as_of_was_supplied\":true,\"scope_note\":\"parsed, NOT signature-verified; chain output is name-shape only, not trust\",\"sha256\":\"f29120e688c70e9be80e336c7a3ab9c3c9cc5b8765f050345005c2e3972af0f7\"}",
    "source": "not verified",
    "source_kind": "status"
   },
@@ -3868,7 +3868,7 @@
    },
    "query": null,
    "status": 200,
-   "result": "{\"refs_in\":1,\"results\":[{\"raw\":\"Smith J. Nature. 2020. doi:10.1038/nature12373.\",\"dois\":[{\"kind\":\"doi\",\"normalized\":\"10.1038/nature12373\",\"valid\":true}],\"status\":\"syntax_only\"}],\"note\":\"the recipe parses and normalizes the references it is given; it never fetches the cited document and never declares a reference real or fake - that is the name-registry check, named separately and never conflated\",\"sha256\":\"8affea6a41c2d56abaddd7e800db08197b70dd5536e909d3a9393023c29183b1\"}",
+   "result": "{\"refs_in\":1,\"results\":[{\"raw\":\"Smith J. Nature. 2020. doi:10.1038/nature12373.\",\"dois\":[{\"kind\":\"doi\",\"normalized\":\"10.1038/nature12373\",\"valid\":true}],\"identifiers\":[{\"kind\":\"doi\",\"normalized\":\"10.1038/nature12373\",\"valid\":true}],\"status\":\"syntax_only\"}],\"note\":\"the recipe parses and normalizes the references it is given; it never fetches the cited document and never declares a reference real or fake - that is the name-registry check, named separately and never conflated\",\"sha256\":\"e2ba48e0c43e4b93692f6a66f90219eeafc827c1f8059c99e6e243d109471bc2\"}",
    "source": "not verified",
    "source_kind": "status"
   },

@@ -41,7 +41,11 @@ def test_g1_two_refs_dois_and_existence_flags():
     d = r.json()
     assert d["refs_in"] == 2
     assert d["note"] == INFO
-    assert list(d["results"][0].keys()) == ["raw", "dois", "status"]
+    # chantier-2 row 30: identifiers now carries every kind the row
+    # names (doi + isbn/issn/arxiv, each with its official grammar) —
+    # "dois" kept for contract compatibility.
+    assert list(d["results"][0].keys()) == ["raw", "dois", "identifiers",
+                                            "status"]
     assert d["results"][0]["raw"] == refs[0]
     assert d["results"][0]["dois"] == [
         {"kind": "doi", "normalized": "10.1038/s41586-020-0000",

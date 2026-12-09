@@ -421,3 +421,168 @@ def test_color_palette_conversion_is_css4():
     assert len(p["shades"]) == 5
     q = checkers.color_palette("#1e90ff", scheme="triad")
     assert len(q["swatches"]) == 3
+
+
+# ================================================================ lot 4
+# rows 26-33: TSV 178, 179, 180, 188, 189, 191, 198, 204
+import base64
+import os
+import subprocess
+import addparsekit
+import celestekit
+import provenancekit
+import rules
+import certkit
+from fastapi.testclient import TestClient
+
+_client = TestClient(main.app)
+
+
+def client_post(path, **kw):
+    return _client.post(path, **kw)
+
+
+def _mini_pdf():
+    body = ("BT /F1 12 Tf "
+            + " T* ".join("(%s) Tj" % l
+                          for l in ["Hello World", "Second line"]) + " ET")
+    content = body.encode("latin-1") + b"\n"
+    objs = [b"<< /Type /Catalog /Pages 2 0 R >>",
+            b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            b"<< /Type /Page /Parent 2 0 R /Resources << /Font "
+            b"<< /F1 4 0 R >> >> /Contents 5 0 R >>",
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            b"<< /Length %d >>\nstream\n" % len(content) + content
+            + b"\nendstream",
+            b"<< /Producer (LibreOffice) /CreationDate "
+            b"(D:20260101120000Z) >>"]
+    out = [b"%PDF-1.4\n"]
+    for i, o in enumerate(objs, 1):
+        out.append(b"%d 0 obj\n" % i + o + b"\nendobj\n")
+    out.append(b"trailer << /Root 1 0 R /Info 6 0 R >>\n%%EOF\n")
+    return b"".join(out)
+
+
+# ---------------------------------------------------------------- row 26
+def test_address_parse_is_local_computation():
+    """No law or standard states this operation; the citation is the
+    computation itself. UPU publishes no free grammar for parsing free
+    text; components come from the module's closed split + POSTAL
+    grammars."""
+    r = addparsekit.parse("136 rue de Muehlenbach, 2168 Luxembourg")
+    assert r["verdict"] == "PARSED"
+    assert r["components"]["lines"] and "warnings" in r
+    assert "grammar" in r
+
+
+# ---------------------------------------------------------------- row 27
+def test_bigear_steps45_ladder():
+    """Big Ear 30th anniversary report, Step 5: "an integer value of zero
+    was "printed" out as a blank, the integer values from 1 through 9 were
+    printed directly, and integer values from 10 through 35 were printed
+    out as the upper case letters A through Z, respectively"."""
+    d = celestekit.bigear_decode("6EQUJ5")
+    digs = d["digits"]
+    assert [x["char"] for x in digs] == ["6", "E", "Q", "U", "J", "5"]
+    assert digs[1]["snr_truncated"] == 14        # E = 10 + 4
+    assert digs[2]["snr_truncated"] == 26        # Q = 10 + 16
+    assert digs[3]["snr_truncated"] == 30        # U = 10 + 20
+    assert digs[0]["interval"]["closed_form"] == "[6,7)"   # step 4 truncation
+
+
+# ---------------------------------------------------------------- row 28
+def test_doc_text_follows_table109():
+    """ISO 32000-1 Table 109: "string Tj — Show a text string." — operands
+    of text-showing operators are character codes to paint."""
+    r = _client.post("/api/v1/doc/text",
+                     json={"pdf_b64": base64.b64encode(_mini_pdf()).decode()})
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["page_count"] == 1 and d["verdict"] == "ok"
+    assert "Hello World" in d["pages"][0]["text"]
+
+
+# ---------------------------------------------------------------- row 29
+def test_provenance_audit_verdicts_are_computation():
+    """No law or standard states this audit; Table 317 names the fields
+    ("If the document was converted to PDF from another format, the name
+    of the conforming product...") but no verdict rule."""
+    r = provenancekit.provenance_audit({
+        "producer": "Chrome 131", "creator": "Microsoft Word",
+        "creation_date": "D:20260101120000Z"})
+    assert r["verdict"] == "MISMATCH"
+    assert r["issues"][0]["kind"] == "renderer_vs_editor"
+    with pytest.raises(provenancekit.ProvAuditError):
+        provenancekit.provenance_audit({"fields": "no"})   # closed keys
+
+
+# ---------------------------------------------------------------- row 30
+def test_biblio_verify_keeps_named_identifier_kinds():
+    """DOI Handbook §4.3.2: "The registrant code consists of sequences of
+    digits between 0 and 9, separated by U+002E FULL STOP." Example 2 is
+    10.500.100 — the old 10.\d{2,9} cap dropped it."""
+    out, err = main.run_recipe_biblio_verify({"refs": [
+        "Smith (2020) Title. Nature 123:45. doi:10.500.100/abc, "
+        "ISBN 978-3-16-148410-0, ISSN 1932-6203, arXiv:2103.12345v2"]})
+    assert err is None
+    res = out["results"][0]
+    kinds = sorted(i["kind"] for i in res["identifiers"])
+    assert kinds == ["arxiv", "doi", "isbn", "issn"]   # nothing dropped
+    doi = [i for i in res["identifiers"] if i["kind"] == "doi"][0]
+    assert doi["normalized"] == "10.500.100/abc" and doi["valid"] is True
+    isbn = [i for i in res["identifiers"] if i["kind"] == "isbn"][0]
+    assert isbn["normalized"] == "9783161484100"
+    assert "Modulus 10" in isbn["grammar"]
+
+
+# ---------------------------------------------------------------- row 31
+def test_provenance_report_magic_and_dict():
+    """ISO 32000-1 §7.5.2: "The first line of a PDF file shall be a header
+    consisting of the 5 characters %PDF- followed by a version number";
+    Table 317 names Producer/CreationDate/ModDate. The composition report
+    itself is the computation."""
+    out, err = main.run_recipe_provenance_report(
+        {"blob": base64.b64encode(_mini_pdf()).decode()})
+    assert err is None
+    assert out["detected"] == "application/pdf"
+    assert out["signature_hex"] == "255044462d"
+    assert out["provenance"]["producer"] == "LibreOffice"
+    assert out["provenance"]["created"] == "2026-01-01T12:00:00Z"
+
+
+# ---------------------------------------------------------------- row 32
+def test_sort_multi_tie_keeps_input_order():
+    """No law or standard states this operation; the citation is the
+    computation itself. UTS #10 disclaims ('Collation order is not a
+    stable sort.') and its Appendix A.1.1 index-tie technique is described,
+    not imposed; this sort does not collate."""
+    r = rules.sort_multi([{"a": 1, "n": "x"}, {"a": 1, "n": "y"},
+                          {"a": 0, "n": "z"}], [{"key": "a"}])
+    assert [row["n"] for row in r["sorted"]] == ["z", "x", "y"]
+
+
+# ---------------------------------------------------------------- row 33
+def test_cert_serial_signed_and_time_profile():
+    """RFC 5280 §4.1.2.2: "CAs MUST force the serialNumber to be a
+    non-negative integer" (Note: handle negative/zero gracefully).
+    §4.1.2.5.1/.5.2: UTCTime/GeneralizedTime "MUST include seconds",
+    "MUST be expressed in Greenwich Mean Time (Zulu)", GeneralizedTime
+    "MUST NOT include fractional seconds"."""
+    assert certkit._parse_time(0x17, b"251209120000Z").year == 2025
+    with pytest.raises(certkit.CertError):
+        certkit._parse_time(0x17, b"2512091200Z")       # no seconds
+    with pytest.raises(certkit.CertError):
+        certkit._parse_time(0x18, b"20251209120000.5Z")  # fraction
+    with pytest.raises(certkit.CertError):
+        certkit._parse_time(0x18, b"20251209120000+0100")  # not Zulu
+    pem = "/opt/data/cache/scratch/mechacut/neg3.pem"
+    subprocess.run(
+        ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-keyout",
+         "/dev/null", "-nodes", "-subj", "/CN=t", "-days", "2",
+         "-set_serial", "-3", "-out", pem], check=True, capture_output=True)
+    der = subprocess.run(["openssl", "x509", "-in", pem, "-outform", "DER"],
+                         check=True, capture_output=True).stdout
+    c = certkit.parse_cert(der)
+    assert c["serial"] == "-3"
+    assert c["serial_nonconforming"] is True
+    assert c["serial_hex"] == "fd"           # DER octet, not the lie "253"
