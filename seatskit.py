@@ -466,9 +466,11 @@ def allocate_es(seats, votes, valid_votes=None, blank=None):
             tie_lists = sorted(leaders)
             unresolved = remaining
             res["note"] = (
-                "The remaining seat is unresolved because art. 163.1.c "
-                "does not state a tie-break among more than two equal "
-                "lists.")
+                "%s unresolved because art. 163.1.d states the "
+                "tie-break for two candidatures and states no rule for "
+                "more than two equal lists."
+                % ("The remaining seat is" if remaining == 1
+                   else "The remaining %d seats are" % remaining))
             break
         a, b = leaders
         while (_count_at(available, a, best)

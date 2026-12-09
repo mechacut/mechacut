@@ -125,6 +125,45 @@ def test_seats_reject_bool_and_string():
             assert "seats" in r.text
 
 
+def test_es_nway_note_names_163_1_d_and_counts_open_seats():
+    one = client.post("/api/v1/vote/seats-es", json={
+        "seats": 1, "votes": {"A": 100, "B": 100, "C": 100},
+        "valid_votes": 300}).json()
+    assert "art. 163.1.d" in one["note"]
+    assert "art. 163.1.c" not in one["note"]
+    assert one["unresolved_seats"] == 1
+    four = client.post("/api/v1/vote/seats-es", json={
+        "seats": 3,
+        "votes": {"A": 100, "B": 100, "C": 100, "D": 100},
+        "valid_votes": 400}).json()
+    assert "seats are" in four["note"]
+    assert four["unresolved_seats"] == 3
+
+
+def test_true_is_refused_for_the_other_ballot_fields():
+    # valid_votes, blank, and suffrages_nominatifs are ballot counts.
+    # true is not one. Both routes refuse the body.
+    for path in ("/api/v1/vote/seats-es", "/api/v1/vote/seats-be"):
+        for body in (
+            {"seats": 1, "votes": {"A": 10, "B": 10}, "valid_votes": True},
+            {"seats": 1, "votes": {"A": 10, "B": 10}, "valid_votes": 20,
+             "blank": True},
+            {"seats": 1, "votes": {"A": 100, "B": 100}, "valid_votes": 200,
+             "contenders": {"A": {"suffrages_nominatifs": True},
+                            "B": {"suffrages_nominatifs": 1}}},
+        ):
+            r = client.post(path, json=body)
+            assert r.status_code == 400, (path, body, r.text)
+
+
+def test_be_candidates_reject_bool_string_and_float():
+    base = {"seats": 1, "votes": {"A": 100, "B": 10}, "valid_votes": 110}
+    for bad in (True, "1", 1.0):
+        r = client.post("/api/v1/vote/seats-be", json=dict(
+            base, candidates={"A": bad, "B": 2}))
+        assert r.status_code == 400, (bad, r.text)
+
+
 def test_bool_and_float_are_not_ballot_counts():
     # JSON true and JSON 2.0 are not ballot counts. StrictInt refuses
     # both; a string of digits still passes the type gate.

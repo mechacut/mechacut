@@ -6300,7 +6300,7 @@ class SeatBeRequest(BaseModel):
     seats: StrictInt
     votes: Dict[str, Union[StrictInt, str]]
     valid_votes: Optional[Union[StrictInt, str]] = None
-    candidates: Optional[Dict[str, int]] = None
+    candidates: Optional[Dict[str, StrictInt]] = None
     contenders: Optional[Dict[str, SeatBeContender]] = None
 
 
