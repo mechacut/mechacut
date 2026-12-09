@@ -148,8 +148,8 @@ MISMATCH against JSON Schema Validation 2020-12 §6.1.1. `places="abc"` and `ema
 | `eth_abi_decode` | identity | not verified | enc(X) is the big-endian encoding of X , padded on the higher-order (left) side with zero-bytes such that the length is 32 bytes. |
 | `eth_abi_encode` | identity | not verified | enc(X) is the big-endian encoding of X , padded on the higher-order (left) side with zero-bytes such that the length is 32 bytes. |
 | `eth_selector` | identity | not verified | The first four bytes of the call data for a function call specifies the function to be called. \| It is the first (left, high-order in big-endian) four bytes of the Keccak-256 hash of the signature of the function. |
-| `fingerprint` | identity | not verified | When a message of any length less than 264 bits (for SHA-1, SHA-224 and SHA-256) or less than 2128 bits (for SHA-384, SHA-512, SHA-512/224 and SHA-512/256) is input to a hash algorithm, the result is an output called a message digest. |
-| `hash_digest` | identity | not verified | When a message of any length less than 264 bits (for SHA-1, SHA-224 and SHA-256) or less than 2128 bits (for SHA-384, SHA-512, SHA-512/224 and SHA-512/256) is input to a hash algorithm, the result is an output called a message digest. |
+| `fingerprint` | identity | not verified | When a message of any length less than 2⁶⁴ bits (for SHA-1, SHA-224 and SHA-256) or less than 2¹²⁸ bits (for SHA-384, SHA-512, SHA-512/224 and SHA-512/256) is input to a hash algorithm, the result is an output called a message digest. |
+| `hash_digest` | identity | not verified | When a message of any length less than 2⁶⁴ bits (for SHA-1, SHA-224 and SHA-256) or less than 2¹²⁸ bits (for SHA-384, SHA-512, SHA-512/224 and SHA-512/256) is input to a hash algorithm, the result is an output called a message digest. |
 | `id_slug` | identity | not verified | Mapping from characters to their case-folded forms. |
 | `id_ulid` | identity | not verified | Canonically encoded as a 26 character string, as opposed to the 36 character UUID |
 | `id_uuid` | identity | not verified | UUIDv4 is meant for generating UUIDs from truly random or pseudorandom numbers. \| ¶ UUIDv5 values are created by computing an SHA-1 hash [ FIPS180-4 ] over a given Namespace ID value ( Section 6.6 ) concatenated with the desired name value after both have been converted to a canonical sequence of octets, as defined by the standards or conventions of its namespace, in network byte order. |
@@ -196,7 +196,7 @@ MISMATCH against JSON Schema Validation 2020-12 §6.1.1. `places="abc"` and `ema
 | `html_text` | text | not verified |  |
 | `md_render` | text | MISMATCH | An HTML block is a group of lines that is treated as raw HTML (and will not be escaped in HTML output). |
 | `regex_test` | text | not verified | This module provides regular expression matching operations similar to those found in Perl. |
-| `sort_natural` | text | verified | A customization may be desired to allow sorting numbers in numeric order. If strings including numbers are merely sorted alphabetically, the string “A-10” comes before the string “A-2”, which is often not desired. |
+| `sort_natural` | text | verified, valid for numeric-run order only. | A customization may be desired to allow sorting numbers in numeric order. If strings including numbers are merely sorted alphabetically, the string “A-10” comes before the string “A-2”, which is often not desired. |
 | `text_case` | text | not verified | Mapping from characters to their case-folded forms. |
 | `text_chunk` | text | MISMATCH | This annex describes guidelines for determining default segmentation boundaries between certain significant text elements: grapheme clusters (“user-perceived characters”), words, and sentences. |
 | `text_claimsweep` | text | not governed by RFC 2119 |  |
