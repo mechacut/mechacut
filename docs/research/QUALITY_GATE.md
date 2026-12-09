@@ -6,11 +6,11 @@ Vince, 2026-12-09: "c'est à la base, là que les erreurs sont rentrées."
 
 The base is the admission path. A transform becomes production when a commit reaches `master` and the image in `Dockerfile:4` (`python:3.13-slim`) is what mechacut.studio runs. The checks that exist on that path compare a handler to itself. They do not compare it to a cited source.
 
-Counts below are from this tree and from `git log` unless marked **non prouvé**. Three figures come from Vince's measurements and are not stored as a sample log in the repository, so this note does not re-partition them:
+Counts below are from this tree and from `git log` unless marked **non prouvé**. The 74-name roster and the rail sample (671 and 13) are Vince's measurements and are not stored as a log in the repository, so this note does not re-partition them. The suite count of 8 is measured, and is stated in the third bullet.
 
 - Correctness audit of master `38104201` (2026-12-04): 74 FAIL out of 256 items (240 transforms + 16 recipes). The itemized roster of 74 names is not a file in git. **non prouvé** as a stored list. What is in git is the repair history after that commit.
 - Rail check of master, 2026-12-09: 671 sampled calls return HTTP 500, 13 calls never return. The sample log is not in the repo. **non prouvé** as a per-call partition. Section 3 gives the mechanisms in the code that produce a 500 or a hang, with one request each.
-- 8 pytest failures on master, and golden drift on `chart_bar_series` and `chart_pie_csv`. This session did not re-run pytest (the VM interpreter is Python 3.12.3; production is 3.13). **non prouvé** by re-execution here. Commit messages at `38104201` name 5 pre-existing reds (`114`, `52`, `55` ×3). The later count of 8 is Vince's figure.
+- 8 pytest failures on master `85f4932`, measured by the Gate control on Python 3.13.5 (full suite: 11 failed / 3172 passed; the 3 `test_verdict_ledger` failures appear only in a non-git copy and pass in a git worktree). The 8 are `test_api` golden continuity (the chart drift), `test_bundle114`, `test_bundle52`, `test_bundle55` ×3, `test_bundle72` ×2. Commit messages at `38104201` name the 5 pre-existing reds (`114`, `52`, `55` ×3). The other 3 are the ones that bring the measured total to 8. The same run's `golden.py check` reports `DRIFT: chart_bar_series, chart_pie_csv`.
 
 ## 1. Entry paths
 
@@ -18,11 +18,11 @@ A transform or a recipe reaches master, then production, only along the paths be
 
 ### 1.1 Direct push to `master`
 
-`git rev-list --count origin/master` at this commit is 548. `git log --merges` shows 4 merge commits. The only commit whose subject is a merged GitHub pull request is `85f4932` (PR #5). The other three merges are local merges that were then pushed: `9d57bbb`, `4942146`, `208a3a6` / `7e737b6` (the last two are inside the kits history).
+`git rev-list --count origin/master` at this commit is 548. `git log --merges` shows 4 merge commits, all local merges that were then pushed: `9d57bbb`, `4942146`, `208a3a6`, `7e737b6` (the last two are inside the kits history). The only change that arrived through a GitHub pull request is `85f4932` (PR #5), a single-parent squash merge, not a merge commit. Commits that did not arrive through a pull request: 547.
 
 Authors on master: 540 commits `Davincc77`, 7 `mechahermes`, 1 `Davinc'C`.
 
-GitHub rulesets for the repository return an empty list. The classic branch-protection endpoint answered 403 to this token, so a hidden protection rule is **non prouvé**. The history is enough: hundreds of commits landed on `master` without a pull request. Open PRs #1, #2, and #3 (the 2026-12-04 audit fixes, base `ba569399`) are still open. The repairs that did land (`4942146`, `9d57bbb`) were pushed, not merged through those PRs.
+GitHub rulesets for the repository return an empty list. The classic branch-protection endpoint answered 403 to this token, but `GET /repos/mechacut/mechacut/branches/master` returns `"protected": false` (`protection.enabled: false`) with no required status checks. The history is enough: hundreds of commits landed on `master` without a pull request. Open PRs #1, #2, and #3 (the 2026-12-04 audit fixes, base `ba569399`) are still open. The repairs that did land (`4942146`, `9d57bbb`) were pushed, not merged through those PRs.
 
 The documented ship ritual is `docs/BUNDLE-REGISTER.md:60`: commit, push, then `railway up`, then check the live manifest. There is no deploy job in `.github/workflows/`. The only workflow is `.github/workflows/catalogue-examples.yml:1-16`. Whether Railway rebuilds on every push to `master` is **non prouvé** from this repo (no `railway.toml`). The image production runs is the Dockerfile. An older origin path, `deploy/deploy.sh:10-16`, creates a venv with whatever `python3` is on that host and restarts systemd. It is not the Python 3.13 image.
 
@@ -41,7 +41,7 @@ The register's rule (`docs/BUNDLE-REGISTER.md:10-11` and `:71-72`) says golds ar
 
 ### 1.3 `POST /api/v1/agent/propose` (the door)
 
-`main.py:2167-2170` calls `proposekit.propose`. `proposekit.py:25-92` checks shape only: snake_case name (`:15`), purpose length 20..140 (`:31-35`), 1..10 objects that each have `input` and `expected` dicts (`:36-44`), optional `why` / `source` / `as_of` length caps, and an optional EIP-55 account. It then scores the purpose against `routing.TABLE`. Verdicts are `DUPLICATE-OF`, `SUSPECT-DUPLICATE` (score ≥ 8 and ≥ 2 matched tags, `:12-13` and `:75-90`), or `ELIGIBLE`.
+`main.py:2167-2170` is `POST /api/v1/agent/propose`. It calls `run_agent_propose`, which calls `proposekit.propose` at `main.py:2154-2157`. `proposekit.py:25-92` checks shape only: snake_case name (`NAME_RE` at `:14`), purpose length 20..140 (`:31-35`), 1..10 objects that each have `input` and `expected` dicts (`:36-44`), `why` capped at 300 (`:45-47`), `source` capped at 200 (`:48-49`). `as_of` is stored (`:97-98`) and is not length-capped. An optional EIP-55 account is checked at `:51-69`. It then scores the purpose against `routing.TABLE`. Verdicts are `DUPLICATE-OF`, `SUSPECT-DUPLICATE` (score ≥ 8 and ≥ 2 matched tags, `:12-13` and `:75-90`), or `ELIGIBLE`.
 
 It does not run the examples. It does not compare `expected` to a source. `stored` is false (`proposekit.py:125`). `next_steps` (`:117-120`) tell the caller to commit the blob verbatim as `docs/proposals/<name>.json`. Shipping is a later human commit, which is path 1.1.
 
@@ -53,13 +53,13 @@ It does not run the examples. It does not compare `expected` to a source. `store
 
 Recipes are transforms composed in process. `main.py:8384` is `RECIPE_SPECS` (name, description, input schema). `main.py:9765-9780` serves `GET /recipes` and `GET /api/v1/recipes` from that list. `main.py:17220-17224` appends any recipe missing from `MCP_TOOLS`. Routes are ordinary `@app.post` handlers (the block from `main.py:6641` and `main.py:7501`).
 
-On this commit, 15 `TABLE` rows have a name starting with `recipe_`. The audit's "16 recipes" is the 2026-12-04 scope. **non prouvé** that the two sets are the same sixteen.
+On this commit, 16 `TABLE` rows have a name starting with `recipe_` (and `RECIPE_SPECS` has 16 entries). The audit's "16 recipes" is the 2026-12-04 scope. **non prouvé** that the two sets are the same sixteen.
 
 There is no separate recipe service. A recipe enters by the same push as a transform. `docs/BUNDLE-REGISTER.md:77-78` says this file is also for a sister cron agent. No cron script in the repository proposes or merges recipes. The cron as code is **non prouvé** here. What is in the tree is the instruction that a second agent commits, and the `VERDICTS.md` rows that cite "relevé scout" golds copied into a proposal (the `semver_satisfies` row points at scout artifact sha `23939559`).
 
 ### 1.5 The pin that records the handler
 
-`scripts/golden.py:35-45` posts every `corpus/*.json` to the in-process app and stores `status:sha256(response)`. `write` (`:68-70`) overwrites `golden.json`, `integrity.json`, and `static/agent_examples.json` with those bytes. The comment at `golden.py:102-104` says the site's examples cannot lie because they are the build's own stdout. A bug and its pin move together. The file was born with the product: `8be62ea` (2026-11-22).
+`scripts/golden.py:35-45` posts every `corpus/*.json` to the in-process app and stores `status:sha256(response)`. `write` (`:68-116`) overwrites the three pin files: `:68-70` writes `golden.json`, `:71-101` writes `integrity.json`, and `:102-110` writes `static/agent_examples.json` (the `write_text` call is at `:110`). The comment at `golden.py:102-104` says the site's examples cannot lie because they are the build's own stdout. A bug and its pin move together. The file was born with the product: `8be62ea` (2026-11-22).
 
 `scripts/build_catalogue_examples.py:1-5` captures one example per transform by calling the live handlers. `tests/test_catalogue_examples.py:54-62` fails when the stored body differs from a fresh call. PR #5 (`85f4932`) committed that capture. The test is green whenever the handler is stable, including when the handler is wrong.
 
@@ -91,7 +91,9 @@ The audit count this pattern would have touched: all 74, if each FAIL was a wron
 
 **Missing check:** the source-first rule in section 4. `docs/LOOP.md:27-30` already states it. Nothing in CI reads it.
 
-`docs/launch/INVENTORY.md` (measured on `9d57bbb`, before PR #5 added example text) counts 202 of 257 transforms with no law, ISO, RFC, or equivalent in the purpose, the MCP description, or the example response. PR #5 can attach a citation only by harvesting a token already present in the response or in the first 250 lines of a kit (`scripts/build_catalogue_examples.py:88-119`). That does not create an oracle.
+`docs/launch/INVENTORY.md:272` (measured on `9d57bbb`, before PR #5 added example text) counts source cited y: 55 / n: 202, out of 257 transforms. The row for `cvss_base_score` (`:185`, and the missing-source list at `:449`) is n. Gate's recount with PR #5's `CITE` regex on purpose, MCP description, and example response is 56 cited / 201 uncited. The one name in the difference is `cvss_base_score`: the regex's `\bCVSS:4\.0` matches the vector-field schema text at `main.py:16709` (`CVSS:4.0/AV:N/...`), which the inventory did not count as a citation. No other name differs. The exact uncited count under that regex is 201; the inventory's count is 202; the gap is that one name.
+
+PR #5 attaches a citation only from the response, the purpose, or the MCP description (`scripts/build_catalogue_examples.py:122-132`, `_source_for`). `_index_code` (`:88-119`) stores a kit citation in `CODE_INDEX` (`:315`). Nothing reads `CODE_INDEX` (it is assigned there and cleared at `:377`), so a kit line never becomes the published source. That harvest does not create an oracle.
 
 **Judge transform.** `rounded_figure_consistency` was admitted in `9ac36fb` (bundle 160, "10 golds RE-TRACES MAISON"). It is one of the 17 that `fix2-money` still changes. The audit shard that included this judge had no vector that was a quoted rounding identity from a cited standard, independent of `roundkit.py`.
 
@@ -123,7 +125,7 @@ The 504 middleware that would have cut a long call was reverted (`93773e4`).
 
 **Missing check:** branch protection, required status checks, no direct push. See section 1.1 and 1.6.
 
-This pattern did not by itself compute a wrong number. It is why patterns 2.1–2.3 reached `master`. Count of commits that bypassed a pull request: 548 minus 1 GitHub merge (`85f4932`). The four git merge commits include that PR and three local merges.
+This pattern did not by itself compute a wrong number. It is why patterns 2.1–2.3 reached `master`. Count of commits that bypassed a pull request: 547 (548 minus the squash `85f4932`). The four git merge commits are all local merges; the PR #5 commit is a squash and is not one of them.
 
 ### 2.5 Python-version-dependent bytes
 
@@ -131,7 +133,7 @@ This pattern did not by itself compute a wrong number. It is why patterns 2.1–
 
 `Dockerfile:4` is `python:3.13-slim` (floating 3.13 tag, not a digest). The workflow pins `"3.13"` the same way. `requirements.txt` uses minimum versions, not hashes. `fix3-money` (`d1cb377`) says the crash bound they probed is the one of production runtime 3.13.12, not a constant in the source.
 
-`chart.py:1-4` promises the same request yields the same bytes. `chart.py:305-306` writes a PNG with matplotlib. The golden hash is the hash of the JSON that contains that PNG's sha256 (`golden.py:45`). A different FreeType, libpng, or Python changes the pin. Corpus requests: `corpus/chart_bar_series.json`, `corpus/chart_pie_csv.json`. Vince's drift report on those two names is **non prouvé** by a re-run in this session. The mechanism is in the pin design.
+`chart.py:1-4` promises the same request yields the same bytes. `chart.py:305-306` writes a PNG with matplotlib. The golden hash is the hash of the JSON that contains that PNG's sha256 (`golden.py:45`). A different FreeType, libpng, or Python changes the pin. Corpus requests: `corpus/chart_bar_series.json`, `corpus/chart_pie_csv.json`. Gate measured the drift on Python 3.13.5: `golden.py check` prints `DRIFT: chart_bar_series, chart_pie_csv`. The mechanism is in the pin design.
 
 `rates.py:67` performs an HTTP GET inside a transform. A network body cannot be a deterministic pin. That is a separate dependence (network, not Python).
 
@@ -191,7 +193,7 @@ Source-first rule: every expected value is a quote, or an arithmetic line that s
 
 Same transform, same inputs, same gate version → the same verdict bytes, on any machine.
 
-The gate contains no model call, no random choice, no clock read, no locale, no network, and no read of the system time zone. Fuzzing uses a fixed seed stored in the vector file. The interpreter is the production image, pinned by digest to the 3.13 patch mechacut.studio runs (Vince: 3.13; `fix3-money` probed 3.13.12 — the digest is the pin, the tag `3.13-slim` is not). Dependency versions are hashes, not `>=` ranges.
+The gate contains no model call, no random choice, no clock read, no locale, no network, and no read of the system time zone. The property deadline is not a wall-clock read: it is a deterministic budget (for example a fixed operation/step count or a fixed input-size bound checked before execution), so a busy and an idle runner give the same verdict. Fuzzing uses a fixed seed stored in the vector file. The interpreter is the production image, pinned by digest to the 3.13 patch mechacut.studio runs (Vince: 3.13; `fix3-money` probed 3.13.12 — the digest is the pin, the tag `3.13-slim` is not). Dependency versions are hashes, not `>=` ranges.
 
 Verification: the CI job runs the gate twice in two clean directories and compares the sha256 of the verdict file. A third run on a second runner repeats the hash. A mismatch is a failed check, even if every verdict says `ACCEPT`.
 
@@ -204,7 +206,7 @@ Fields:
 | field | meaning |
 |---|---|
 | `verdict` | `ACCEPT` or `REFUSE` |
-| `gate_version` | sha256 of the gate files listed in 4.6 |
+| `gate_version` | sha256 of the gate files listed in 4.5 (mechanism 1) |
 | `transform` | catalogue name |
 | `segment` | one of the 13 packs |
 | `check` | `segment_accept` , `segment_reject` , `oracle_vector` , `property_status` , `property_deadline` , `pin_source` , `python_pin` |
@@ -220,7 +222,7 @@ Fields:
 
 `ACCEPT` uses the same fields. `expected` equals `actual` on the fields the vector names. Fields the source is silent on are absent from both, so they cannot "match" by accident.
 
-Worked `REFUSE` (format specimen). The oracle is the Gregorian rule used by ISO 8601: a year divisible by 100 is not a leap year unless it is divisible by 400. 1900 is not a leap year, so 1900-02-29 is not a date. 2000-02-29 is a date. This session did not call the live handler for this input; `actual` below is the candidate a self-pin would store if a lenient parser had accepted the day. The gate's job is to emit this object whenever `actual` disagrees with the rule.
+Worked `REFUSE` (format specimen). The oracle is the Gregorian rule used by ISO 8601: a year divisible by 100 is not a leap year unless it is divisible by 400. 1900 is not a leap year, so 1900-02-29 is not a date. 2000-02-29 is a date. The transform is `date_parse` and the input is `{"text":"1900-02-29"}` (`date_calc` requires `base` and `op`, so that body is not this vector). Gate measured the live handler: that call is HTTP 400. `actual` below is not that live body. It is the candidate a self-pin would store if a lenient parser had accepted the day. The gate emits this object whenever `actual` disagrees with the rule. The block below is pretty-printed so a person can read it. A conformant verdict file is the same object re-serialized with sorted keys and separators `(',', ':')`, and with the real `gate_version` in place of the placeholder.
 
 ```json
 {
@@ -228,17 +230,17 @@ Worked `REFUSE` (format specimen). The oracle is the Gregorian rule used by ISO 
   "check": "oracle_vector",
   "expected": {"class": "refuse", "valid": false},
   "gate_version": "<sha256 of the frozen gate files>",
-  "input": {"value": "1900-02-29"},
+  "input": {"text": "1900-02-29"},
   "reason_code": "not_a_gregorian_date",
-  "reason_human": "REFUSE date parse of 1900-02-29: oracle vector dates/gregorian/1900-02-29 expects a refusal because a year divisible by 100 and not by 400 is not a leap year (Gregorian rule, ISO 8601 calendar). The candidate marked the day valid.",
+  "reason_human": "REFUSE oracle_vector: date parse of 1900-02-29: oracle vector dates/date_parse/1900-02-29 expects a refusal because a year divisible by 100 and not by 400 is not a leap year (Gregorian rule, ISO 8601 calendar). The candidate marked the day valid.",
   "segment": "dates",
   "source": {
     "citation": "Gregorian calendar rule, as adopted by ISO 8601",
     "quote": "A year divisible by 100 is a leap year only when it is also divisible by 400. 1900 is not; 2000 is. 1900-02-29 is not a date.",
     "silent_on": ["the wording of the error string"]
   },
-  "transform": "date_calc",
-  "vector_id": "dates/gregorian/1900-02-29",
+  "transform": "date_parse",
+  "vector_id": "dates/date_parse/1900-02-29",
   "verdict": "REFUSE"
 }
 ```
@@ -253,25 +255,48 @@ How the gate uses them: every new or changed transform in that segment must pass
 
 The thirteen segments are `routing.py:20-21`.
 
-**core** — `validate_json`. Source for the parse step: RFC 8259 §2 (a JSON text is a serialized value). Accept: input text `{}` → a single JSON object value. Reject: input text empty → not a JSON text. Schema dialect beyond the parse is **silent** in the inventory (no draft named). The gate does not pin a schema error string until a draft is cited.
+**core** — `validate_json`. Source for the parse step: RFC 8259 §2 (a JSON text is a serialized value). Accept: `{"payload": {}, "schema": {}}` → `{"valid":true}` (RFC 8259 §2: `{}` is a JSON text). Reject: a request body that is not a JSON text (empty body) → HTTP 400, refused before the handler; `validate_json` itself takes already-parsed JSON and cannot receive an empty text. Schema dialect beyond the parse is **silent** in the inventory (no draft named). The gate does not pin a schema error string until a draft is cited. A body `{"payload": ""}` is not this reject: the handler returns 200 `{"valid":true}` because the payload is already a JSON string.
 
-**repair** — `json_patch`. Source: RFC 6902 Appendix A, the add-member example, and RFC 6901 §4 (array index, no leading zeros). Accept: document `{"foo":"bar"}`, patch `[{"op":"add","path":"/baz","value":"qux"}]` → `{"baz":"qux","foo":"bar"}`. Reject: a path with a leading-zero index (`/01`). The RFC requires an error. The error sentence is **silent**; the class is "refused".
+**repair** — `json_patch`. Source: RFC 6902 Appendix A, the add-member example, and RFC 6901 §4 (array index, no leading zeros). Accept: document `{"foo":"bar"}`, patch `[{"op":"add","path":"/baz","value":"qux"}]` → JSON-equal to `{"baz":"qux","foo":"bar"}` (the RFC does not fix key order; the live bytes are `{"foo":"bar","baz":"qux"}`, and the gate compares parsed equality, not those bytes). Reject: document `["a","b"]`, patch `[{"op":"add","path":"/01","value":"x"}]` — an array index with a leading zero (RFC 6901 §4). On an object document `/01` is a legal member name and must not be refused. The error sentence is **silent**; the class is "refused". Live on master: the object case is 200 and adds `"01"`; the array case is 400 `invalid array index: 01`.
 
 **code** — `semver_satisfies`. semver.org 2.0.0 defines precedence (§11) and the `X.Y.Z` grammar (§2). It is **silent** on caret ranges. The tool's purpose claims caret ranges (`routing.py:888-889`), whose grammar is the node-semver range specification: `^1.2.3` means `>=1.2.3 <2.0.0` for a major ≥ 1. Accept: version `1.2.3`, range `^1.2.3` → satisfies. Reject: version `2.0.0`, same range → does not satisfy. A second reject: version text `1.0` is not a semantic version (semver.org §2).
 
-**dates** — Gregorian / ISO 8601. Accept: `2000-02-29` is a date (divisible by 400). Reject: `1900-02-29` is not (the worked verdict above). `crontab` names in the wrong field are the time-segment reject; they also protect `cron_*`, which the table files under `dates` (`routing.py:113`, `cron_next` is segment `dates`). The cron pair is filed under `dates` for that reason. Accept: `0 0 1 1 *` denotes minute 0, hour 0, day-of-month 1, month 1, any weekday (crontab(5) field order) — 00:00 on 1 January. "Next fire after T" exclusivity is **silent** in crontab(5); the gate does not pin a timestamp until the tool's contract states exclusive-after in its own cited note. Reject: `0 0 * * January` (a month name in the weekday field).
+**dates** — Gregorian / ISO 8601, transform `date_parse`. Accept: `2000-02-29` is a date (divisible by 400). Reject: `{"text":"1900-02-29"}` is not (the worked verdict above). `crontab` names in the wrong field are the time-segment reject; they also protect `cron_*`, which the table files under `dates` (`routing.py:113`, `cron_next` is segment `dates`). The cron pair is filed under `dates` for that reason. Accept: `0 0 1 1 *` denotes minute 0, hour 0, day-of-month 1, month 1, any weekday (crontab(5) field order) — 00:00 on 1 January. "Next fire after T" exclusivity is **silent** in crontab(5); the gate does not pin a timestamp until the tool's contract states exclusive-after in its own cited note. Reject: `0 0 * * January` (a month name in the weekday field).
 
-**numbers** — `euro_legacy_convert`. Source: Council Regulation (EC) No 2866/98, Article 1, French franc rate 6.55957 per euro, irrevocably fixed. Accept: 6.55957 FRF at that rate → 1 euro exactly (`6.55957 / 6.55957 = 1`), no rounding step. Reject: a rate of 0. The table has no zero rate. The regulation is **silent** on the error sentence; the gate requires a named refusal and forbids a quotient.
+**numbers** — `euro_legacy_convert`. Source: Council Regulation (EC) No 2866/98, Article 1, French franc rate 6.55957 per euro, irrevocably fixed. The transform takes `amount` and `from`. It has no rate field. Accept: `{"amount":"6.55957","from":"FRF"}` → 1 euro exactly (`6.55957 / 6.55957 = 1`), no rounding step (`eur_exact` `"1"`, `eur_rounded` `"1.00"`, rate 6.55957). Reject: `{"amount":"6.55957","from":"XEU"}` (a currency outside the closed Regulation 2866/98 table) → named refusal, no quotient. Measured on master: HTTP 400, `'XEU' is not in the CLOSED table of irrevocably fixed EU conversion rates`. Article 1 is **silent** on the error sentence; the gate requires that named refusal and forbids a quotient. Zero is not a refusal: `0 / 6.55957 = 0` euro, and the regulation does not forbid a zero amount.
 
 **identity** — `hash_digest`. Source: FIPS 180-4, SHA-256 of the three-byte string `abc` (the standard's published example). Accept: algorithm `sha256`, message `abc` → `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`. Reject: algorithm `sha256`, message `abc`, a result equal to the MD5 of `abc`. Wrong algorithm family is a refusal of the vector, not a second valid digest.
 
 **checks** — `id_checkdigit`, ISBN-13. Source: ISO 2108 check digit, weights alternating 1 and 3, check = `(10 − (sum mod 10)) mod 10`. For the body `978030640615`: `9+21+8+0+3+0+6+12+0+18+1+15 = 93`, `93 mod 10 = 3`, check digit 7. Accept: `9780306406157` valid. Reject: `9780306406158` invalid.
 
-**text** — Unicode Standard Annex #15. Accept, for a transform that claims NFC: `U+0065 U+0301` → `U+00E9`. Reject: the same transform, claiming NFC, mapping `U+212B` (ANGSTROM SIGN) to `U+00C5`. That mapping is NFKC, not NFC. `text_fold_report` (`routing.py:290`, segment `text`) does not cite UAX #15. Its accent table is **silent**. The gate refuses a numeric pin for it until the table is quoted. Copying today's fold output is the rejected example for that tool.
+**text** — Unicode Standard Annex #15 (Unicode Normalization Forms). The name "Unicode Standard Annex #15" is not on master; this citation is new. Accept, for a transform that claims NFC: `U+0065 U+0301` → `U+00E9`. Reject: the same transform, claiming NFC, mapping `U+FB01` (LATIN SMALL LIGATURE FI) to `U+0066 U+0069`. That mapping is a compatibility decomposition (NFKC), not NFC; NFC leaves U+FB01 unchanged. (`U+212B` ANGSTROM SIGN has a canonical decomposition to `U+00C5`, so NFC of U+212B is U+00C5 and is not this reject.) `text_fold_report` (`routing.py:290`, segment `text`) does not cite UAX #15. Its accent table is **silent**. The gate refuses a numeric pin for it until the table is quoted. Copying today's fold output is the rejected example for that tool.
 
-**design** — one tool, `color_palette` (`routing.py:1127`). No standard is cited for the hex values. The pack line (`routing.py:1840`) is a product sentence, not a source. Accept vector: none for colors. The transform may be accepted only with `source.silent_on: ["hex values of the ramps"]` and no golden colors. Reject: any vector whose expected hex equals a previous handler response. That is the self-pin pattern, and this segment has nothing else to pin.
+**design** — `color_palette` (`routing.py:1127`). Measured on this tree, whose code is master `85f4932`: `checkers.color_palette("#ff0000", "complementary")` returns `{"base":"#ff0000","scheme":"complementary","shades":["#1a0000","#8c0000","#ff0000","#ff7373","#ffe6e6"],"swatches":["#ff0000","#00ffff"]}`. There is no hue field and no complement field. The number 180 is not in the response.
 
-**extract** — `pdf_provenance`. Source: ISO 32000-1 §14.3.3, the document information dictionary is the one the trailer refers to. Accept: a PDF whose trailer names no Info dictionary → producer and dates are null (the standard does not require the dictionary; inventing one is the fault). Reject: a CreationDate taken from a content stream while the trailer dictionary is absent or names another. The exact byte fixture is a gate file that quotes the trailer section; this note does not embed a PDF. `2b35bc1` is the commit that records the earlier "last byte wins" behaviour.
+CSS Color Module Level 4 §4.3, https://www.w3.org/TR/css-color-4/#hue-syntax : "Hue is represented as an angle of the color circle" and "Because this value is so often given in degrees, the argument can also be given as a number, which is interpreted as a number of degrees and is the canonical unit. This number is normalized to the range [0,360)." The same section: "in hsl(-540 0 0) or hsl(540 0 0), the component is normalized to 180 degrees." §7, https://www.w3.org/TR/css-color-4/#the-hsl-notation : "The first argument specifies the hue angle. In HSL (and HWB) the angle 0deg represents sRGB primary red" and "an ordinary red, the same color you would see from the keyword red or the hex notation #f00, is represented in HSL as hsl(0deg 100% 50%)." The specification is silent on a complementary palette. It does not say that the complement of a hue is `(h+180) mod 360`. The 540→180 sentence is normalization into `[0,360)`, not a complement.
+
+The vector that satisfies the segment requirement is that arithmetic, and the handler does not expose it. Accept, once a response carries the hue of each swatch: seed hue 0, complementary hue `(0+180) mod 360 = 180`. Hex ramps (`shades`) stay silent and unpinned; CSS Color 4 does not define that ramp. Reject: a response that, claiming complementary, gives hue 90 for seed hue 0, because `(0+180) mod 360` is 180 and not 90. Until `color_palette` returns the hue, the gate cannot score today's JSON against 180, and it must not pin the measured `#00ffff` as if §7.1 had printed that hex. The closed scheme list (`unknown scheme 'random'` → `CheckError`) is the tool's own enum (`checkers.py:397`); CSS Color 4 is silent on it.
+
+**extract** — `pdf_provenance`. Source: ISO 32000-1 §7.5.5 (the trailer `/Info` entry is optional) and §14.3.3 (the document information dictionary is the one that entry references). Accept: the PDF whose trailer is `<< /Size 2 /Root 1 0 R >>` and which has no `/Info` key:
+
+```
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 0 >>
+endobj
+trailer
+<< /Size 2 /Root 1 0 R >>
+startxref
+0
+%%EOF
+```
+
+Measured on this tree: `producer` null, `created` null, `info_location` `"none"`. Those three are the expected values. The standard is silent on the token `"none"` and on the other keys the handler also returns (`modified` null, `producer_count` 0, `info_resolution` `"fallback_global_scan"`, `encrypted` false). The gate pins the three named fields and does not pin the rest.
+
+Reject: the same trailer shape with no `/Info`, and a content stream that contains the bytes `/CreationDate (D:19991231235959Z)`. §14.3.3 does not make that the document CreationDate, so `created` must stay null. Measured on master: `created` is `1999-12-31T23:59:59Z` and `info_location` is `"plain"`. That response is a `REFUSE`. `2b35bc1` is the commit that records the earlier "last byte wins" behaviour.
 
 **logic** — `seat_allocation`, D'Hondt. Source: the divisor method (quotient `votes / i` for seat index `i` starting at 1; seats go to the greatest quotients). Accept: votes A=100, B=80, C=30, seats=3 → quotients A: 100, 50, 33⅓; B: 80, 40, 26⅔; C: 30, 15, 10. The three greatest are 100 (A), 80 (B), 50 (A) → A 2, B 1, C 0. Reject: votes A=50, B=50, seats=1. Both quotients are 50. The method is **silent** on the tie-break. A response that awards the seat is a `REFUSE`. The expected class is a named tie and no winner.
 
@@ -284,9 +309,9 @@ The thirteen segments are `routing.py:20-21`.
 | check | where | blocks | which known failures | cost |
 |---|---|---|---|---|
 | Segment accept + reject pair (4.3) | creation of a transform, and every edit of one | a new tool in a segment that already disagrees with the segment's cited example | the calendar, semver, patch, ISBN, hash, and D'Hondt classes, once the pair exists | one JSON file per segment; low |
-| Per-transform oracle vectors, source-first | creation, before the bundle register's step 7 | a wrong value that happens to be stable | the 74, to the extent each had a citable source; the 17 money names; `rounded_figure_consistency` | high: one traced vector per tool; the 202 silent tools stay unpinned rather than fake-pinned |
+| Per-transform oracle vectors, source-first | creation, before the bundle register's step 7 | a wrong value that happens to be stable | the 74, to the extent each had a citable source; the 17 money names; `rounded_figure_consistency` | high: one traced vector per tool; the 201 uncited by the CITE regex (inventory 202, the extra cited name being `cvss_base_score`) stay unpinned rather than fake-pinned |
 | `silent_on` required when the source is quiet | creation | a golden written to fill the silence | `fix2-money` commits that copied master bytes (`65ddacf` and its siblings); design hex pins | low, once authors stop running `golden.py write` as the oracle |
-| Property: status is never 5xx; deadline ≤ a fixed budget; fuzz seed fixed | creation and merge | the rail class | 671 five-hundreds and 13 hangs, whichever inputs the fuzzer reaches; seats, regex, extreme Decimal are the seeds | medium: the fuzzer is code, the seed list starts from section 3 |
+| Property: status is never 5xx; deadline is the deterministic budget in 4.1 (a fixed step count or input-size bound checked before execution, not a clock); fuzz seed fixed | creation and merge | the rail class | 671 five-hundreds and 13 hangs, whichever inputs the fuzzer reaches; seats, regex, extreme Decimal are the seeds | medium: the fuzzer is code, the seed list starts from section 3 |
 | Pinned Python digest + hashed requirements, pins generated only there | merge | chart and Decimal drift across machines | `chart_bar_series`, `chart_pie_csv` if the drift is the renderer; the 3.13.12 crash bound | medium: lockfile and image digest |
 | Golden or catalogue re-pin refused unless the diff cites a new `source.quote` and a gate `ACCEPT` | merge | `85f4932`, `38104201` regen, `c67d17e` | every self-pin | low if the pin script is not the approver |
 | Required CI status, no direct push (4.6) | merge | path 1.1 | all of the above reaching master | GitHub settings; the workflow must run the gate, not `test_catalogue_examples.py` alone |
@@ -313,7 +338,7 @@ Mechanisms:
 
 6. **Tamper detection.** The production image bakes the gate hash. The canary recomputes it. A mismatch pages a person and does not promote the deploy. This blocks a built image that is not the reviewed tree.
 
-Intentional change to the gate: its own lot, its own branch, two greens (double-run hash, and one historical vector that must still `REFUSE` exactly as in 4.2), and Vince's approval. A transform lot may not edit `docs/gate/`.
+Intentional change to the gate: its own lot, its own branch, the two independent greens of 4.6, plus the double-run hash and one historical vector that must still `REFUSE` exactly as in 4.2, and Vince's approval. A transform lot may not edit `docs/gate/`.
 
 Threats:
 
@@ -335,7 +360,7 @@ Green A and green B do not share an implementation. A is the gate runner. B is a
 
 Each lot is its own branch. Merge only with the two greens of 4.6 and, once lot 2 has landed, with the freeze. No lot merges by pushing `master`.
 
-1. **Verdict and determinism.** Add the runner and the worked `1900-02-29` vector only. Greens: two runs, identical hash; the specimen in 4.2 matches byte for byte. Product handlers untouched.
+1. **Verdict and determinism.** Add the runner and the worked `1900-02-29` vector only. Greens: two runs, identical hash; the specimen in 4.2, re-serialized with sorted keys and separators `(',', ':')` and with the real `gate_version`, matches byte for byte. Product handlers untouched.
 
 2. **Freeze.** CODEOWNERS, branch protection, pinned workflow SHAs, gate-file hash check. Greens: a PR that edits `docs/gate/` without Vince stays blocked; a one-line comment in a kit still runs green A and green B. This lot is GitHub settings plus the files those settings name.
 
@@ -343,7 +368,7 @@ Each lot is its own branch. Merge only with the two greens of 4.6 and, once lot 
 
 4. **Numbers, including the 17.** Source vectors for Regulation 2866/98 and for each of the 17 whose standard actually speaks. Where it is silent, `silent_on` and no pin. `fix2-money` does not merge on the strength of master-byte equality. Greens: the gate, and a second arithmetic implementation (fractions or a published table). `rounded_figure_consistency` is in this lot because its pending status is the money branch, and because a judge that is wrong blesses other tools.
 
-5. **Property and fuzz.** Seeds from section 3 (money exponents, seats, regex). Status never 5xx. Deadline enforced inside the gate's subprocess, since the server has none. Greens: the fuzzer on the fixed seed, and a replay of the same seed list by a second runner. Python digest pinned here.
+5. **Property and fuzz.** Seeds from section 3 (money exponents, seats, regex). Status never 5xx. The deadline is the deterministic budget in 4.1 (a fixed step count or a fixed input-size bound checked before execution), not a wall-clock read inside the subprocess. Greens: the fuzzer on the fixed seed, and a replay of the same seed list by a second runner. Python digest pinned here.
 
 6. **Intake.** `ELIGIBLE` only if the gate has `ACCEPT` on the proposal's examples. Recipes run the same vectors as their bricks. Scout artifacts are attachments, not expected values. Greens: a proposal with a self-copied `expected` receives the 4.2-style `REFUSE`; a proposal whose example is the ISBN accept vector can be `ELIGIBLE`. The door still stores nothing.
 
@@ -355,8 +380,8 @@ Lot 1 has no product risk. Lots 3 and 4 are where the 74 and the 17 actually get
 
 - The 74 names, as a list, are not in the repository. Section 2.2 lists the names the later fix commits and the recheck tests actually contain.
 - The partition of 671 fives and 13 hangs across section 3 is not in the repository.
-- The 8 pytest failures and the two chart-pin drifts were not re-run here. The pin mechanism that would cause chart drift is in `golden.py` and `chart.py`.
-- Classic branch protection may exist and be invisible to this token (403). Rulesets are empty, and the push history did not require a pull request.
+- (resolved) The full suite at `85f4932` is 8 failures, as measured by the Gate control on Python 3.13.5 (named in the opening). The same run measured `DRIFT: chart_bar_series, chart_pie_csv`.
+- (resolved) `GET /repos/mechacut/mechacut/branches/master` reports `protected: false`.
 - Railway auto-deploy on push is not configured in this tree.
 - A sister cron that commits is described in `docs/BUNDLE-REGISTER.md:77-78` and is not a file in the tree. Seven commits are authored `mechahermes`; tying each of them to that cron is **non prouvé**.
 - Whether each of the 17 money results is numerically false, or merely unstable under a ruling, was not re-adjudicated. The branch that would change them also contains commits whose stated goal is to copy master bytes back.
