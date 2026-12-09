@@ -1974,19 +1974,18 @@
    "source": "no source rule is cited by this transform",
    "source_kind": "none"
   },
-  "money_interest": {
-   "name": "money_interest",
+  "money_amortize": {
+   "name": "money_amortize",
    "method": "POST",
-   "path": "/api/v1/money/interest",
+   "path": "/api/v1/money/amortize",
    "body": {
-    "principal": "1000",
-    "annual_rate_pct": "5",
-    "years": "1",
-    "compounds_per_year": 1
+    "principal": 1000,
+    "annual_rate_pct": 12,
+    "months": 3
    },
    "query": null,
    "status": 200,
-   "result": "{\"final_amount\":\"1050.00\",\"interest_earned\":\"50.00\",\"effective_annual_rate_pct\":\"5.00000000\",\"formula\":\"A = P(1 + r/m)^(mt); EAR = (1 + r/m)^m - 1\",\"inputs\":{\"principal\":\"1000\",\"nominal_pct\":\"5.00\",\"years\":\"1\",\"compounds\":1},\"sha256\":\"7e58c1494adeef018d83493ee7f0e37704c2edf172918279f841a8fb27c01669\"}",
+   "result": "{\"payment\":\"340.02\",\"total_paid\":\"1020.07\",\"total_interest\":\"20.07\",\"monthly_rate\":\"0.0100000000\",\"schedule\":[{\"month\":1,\"payment\":\"340.02\",\"interest\":\"10.00\",\"amortization\":\"330.02\",\"balance\":\"669.98\"},{\"month\":2,\"payment\":\"340.02\",\"interest\":\"6.70\",\"amortization\":\"333.32\",\"balance\":\"336.66\"},{\"month\":3,\"payment\":\"340.03\",\"interest\":\"3.37\",\"amortization\":\"336.66\",\"balance\":\"0.00\"}],\"final_balance\":\"0.00\",\"convention\":\"annuity, monthly compounding, last line absorbs rounding to hit balance 0.00 exactly\",\"sha256\":\"49c2b66d9d21464172de9af7bdef7d016f02bbac54d57509c62078b7a467fde1\"}",
    "source": "no source rule is cited by this transform",
    "source_kind": "none"
   },

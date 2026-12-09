@@ -79,8 +79,9 @@ def test_pending_money_transforms_have_no_example():
         assert name not in cat.load()
         spec = client.get("/tools/%s.json" % name).json()
         assert "<<out:" not in spec["purpose"]
-        assert cat.REMINDER not in spec["purpose"]
-        assert cat.REMINDER not in spec["schema"]["description"]
+        assert cat.REMINDER in spec["purpose"]
+        assert "<<out:" not in spec["schema"]["description"]
+        assert cat.REMINDER in spec["schema"]["description"]
 
 
 def test_catalogue_shows_examples_without_the_agent_reminder():

@@ -22,7 +22,7 @@ PENDING = frozenset({
     "money_split",
     "money_split_basket",
     "money_settle",
-    "money_amortize",
+    "money_interest",
     "math_calc",
     "money_flight_comp",
     "num_fx",
@@ -53,13 +53,14 @@ def load():
 
 
 def agent_description(name, base):
-    """Append the exact example and the agent reminder. Pending tools
-    and tools with no captured example keep the original description."""
+    """Append the exact example when one is published, and the agent
+    reminder on every transform."""
+    base = base or ""
     if name in PENDING:
-        return base
+        return base.rstrip() + "\n" + REMINDER
     ex = load().get(name)
     if not ex:
-        return base
+        return base.rstrip() + "\n" + REMINDER
     call = _call_text(ex)
     out = ex["result"]
     block = (

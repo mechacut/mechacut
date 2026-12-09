@@ -277,7 +277,7 @@ Columns: description = the manifest purpose is non-empty. example = an exact wor
 
 Not merged. `origin/fix2-money` is `b34731272acd96891e23bbba7e34807622feb1c8`. `git merge-base --is-ancestor origin/fix2-money origin/master` is false. The merge-base is master `9d57bbb`, so the branch is master plus later commits.
 
-Diff `origin/master...origin/fix2-money`: 27 files, about +2177 / −250. The code that moves is `money.py`, `calckit.py`, `fxkit.py`, `basispointskit.py`, `meankit.py`, `seatskit.py`, `settlementkit.py`, `roundkit.py`, `vatnetkit.py`, `archikit.py`, `formulakit.py`, `micro.py` (`num_human`), `compkit.py`, `main.py` (amortize default and several money descriptions), `SKILL.md`, `routing.py` (one comment), `golden.json`, `integrity.json`, `static/agent_examples.json`, and the `tests/test_recheck_money*.py` files plus a few bundle tests.
+Diff `origin/master...origin/fix2-money`: 27 files, about +2177 / −250. The code that moves is `money.py`, `calckit.py`, `fxkit.py`, `basispointskit.py`, `meankit.py`, `seatskit.py`, `settlementkit.py`, `roundkit.py`, `vatnetkit.py`, `archikit.py`, `formulakit.py`, `micro.py` (`num_human`), `compkit.py`, `main.py` (money_interest compounds_per_year default and several money descriptions), `SKILL.md`, `routing.py` (one comment), `golden.json`, `integrity.json`, `static/agent_examples.json`, and the `tests/test_recheck_money*.py` files plus a few bundle tests.
 
 ## Pending
 
@@ -288,9 +288,9 @@ No example is published for these money transforms, because `fix2-money` changes
 - `fx_cross_named_direction`
 - `math_calc`
 - `money_aging`
-- `money_amortize`
 - `money_basispoints`
 - `money_flight_comp`
+- `money_interest`
 - `money_prorate`
 - `money_settle`
 - `money_split`
