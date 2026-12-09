@@ -25,7 +25,9 @@ def test_palette_exact_rotations():
     r = _twice({"color": "#6d28d9", "scheme": "triad"})
     assert r.json()["swatches"] == ["#6d28d9", "#d96d28", "#28d96d"]
     r = _twice({"color": "#3a7bd5", "scheme": "analogous"})
-    assert r.json()["swatches"] == ["#3ac8d5", "#3a7bd5", "#463ad5"]
+    # CSS Color 4 §7 rounds the 8-bit channel towards +∞, so the
+    # neighbours are one step from the old half-even result.
+    assert r.json()["swatches"] == ["#3ac9d5", "#3a7bd5", "#473ad5"]
     r = _twice({"color": "#3a7bd5", "scheme": "split"})
     assert r.json()["swatches"][0] == "#3a7bd5"  # base is always first
     r = _twice({"color": "#767676", "scheme": "complementary"})

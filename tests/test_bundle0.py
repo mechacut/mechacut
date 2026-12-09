@@ -182,7 +182,9 @@ def test_recipe_clean_json_pipeline():
     assert b["bytes"] == len(b["text"])
     r = client.post("/api/v1/recipe/clean-json",
                     json={"text": '{"a": 1}\n{"a": 2}', "style": "pretty"})
-    assert "\n  {" in r.json()["text"]
+    # RFC 8785 §3.2.1: the canonical step refuses insignificant whitespace.
+    assert r.status_code == 400
+    assert "3.2.1" in r.text
 
 
 def test_recipes_registry():

@@ -87,7 +87,7 @@ def test_json_query_dot_star_v147_fix():
     # alors que [*] passait — le . * courant (JSONPath) est l'ALIAS
     # exact du wildcard bracket. Les deux syntaxes rendent le MEME
     # objet : meme canon, meme sha256. La grammaire reste fermee :
-    # $..descend n'entre pas.
+    # La descente est `..`, pas `.*`.
     data = {"meta": {"anomalies": ["a", "b"]}}
     r1 = client.post("/api/v1/json/query",
                      json={"data": data, "path": "$.meta.anomalies.*"})
@@ -110,11 +110,13 @@ def test_json_query_dot_star_midpath():
 
 
 def test_json_query_grammar_closed():
+    # RFC 9535 §2.5.2: $..users is a descendant name selector. On an
+    # empty object it selects nothing; it is not a grammar error.
     r = client.post("/api/v1/json/query",
                     json={"data": {}, "path": "$..users"})
-    assert r.status_code == 400
-    assert "$" in json.dumps(r.json())
-    # v1.47.0 : l'alias .* n'ouvre PAS la descente recursive — toujours 400
+    assert r.status_code == 200, r.text
+    assert r.json()["matches"] == 0
+    # Filters are not the descendant segment and stay outside the grammar.
     r = client.post("/api/v1/json/query",
                     json={"data": {}, "path": "$.a.*x"})
     assert r.status_code == 400

@@ -1147,36 +1147,178 @@ def window(event, direction, min_days, max_days):
 
 
 # --------------------------------------------------------------------------
-# date_deemed — bundle 86. Une date de réception RÉPUTÉE dépend du mode
-# d'envoi ; sans mode connu, on ne donne PAS de date. Table fermée, nommée,
-# dépassable par argument explicite (l'argument est dit comme argument).
+# date_deemed — CPR 6.26. The six rows of the rule, not a calendar-day
+# table. CPR 6.2(a)(b): a business day is not a Saturday, a Sunday, a
+# bank holiday under the Banking and Financial Dealings Act 1971 in the
+# part of the UK where service takes place, Good Friday, or Christmas Day.
+# Schedule 1 of that Act, as revised on legislation.gov.uk, is the holiday
+# list below. Proclamations under s.1(2) and s.1(3) are not applied: no
+# proclamation was opened. Easter Monday and Good Friday are dated by the
+# Gregorian computus already in holidays.easter; the Act names the days
+# and does not give an algorithm.
+# Rows 1 and 2: the second day after, or the next business day if that
+# day is not one. Rows 3–6: before 4.30p.m. on a business day is that
+# day; otherwise the next business day. 4.30p.m. itself is not "before".
+# deemed_days remains an explicit override: CPR 6.26 does not mention one,
+# so an argument still wins and is named "argument".
 # --------------------------------------------------------------------------
-_DEEMED_TABLE = {"email": 0, "courier": 1, "registered": 2,
-                 "standard_mail": 5}
+_CPR_METHODS = ("first_class_post", "document_exchange", "leaving",
+                "fax", "email", "personal")
+_CPR_CUTOFF = {"leaving", "fax", "email", "personal"}
+_CPR_PARTS = ("england-and-wales", "scotland", "northern-ireland")
 
 
-def deemed(sent, method, deemed_days=None):
+def _last_monday(year, month):
+    d = date(year, month, calendar.monthrange(year, month)[1])
+    return d - timedelta(days=d.weekday())
+
+
+def _first_monday(year, month):
+    d = date(year, month, 1)
+    return d + timedelta(days=(0 - d.weekday()) % 7)
+
+
+def _bank_holidays(year, part):
+    """Banking and Financial Dealings Act 1971, Schedule 1."""
+    import holidays as _hol
+    easter = _hol.easter(year)
+    if part == "england-and-wales":
+        # Sch. 1 para. 1
+        days = {easter + timedelta(days=1),
+                _last_monday(year, 5),
+                _last_monday(year, 8)}
+        dec25 = date(year, 12, 25)
+        dec26 = date(year, 12, 26)
+        if dec26.weekday() != 6:
+            days.add(dec26)
+        if dec25.weekday() == 6 or dec26.weekday() == 6:
+            days.add(date(year, 12, 27))
+        return days
+    if part == "scotland":
+        # Sch. 1 para. 2, including the St Andrew's Day amendment (2007).
+        days = set()
+        ny = date(year, 1, 1)
+        days.add(date(year, 1, 3) if ny.weekday() == 6 else ny)
+        jan2 = date(year, 1, 2)
+        days.add(date(year, 1, 3) if jan2.weekday() == 6 else jan2)
+        days.add(easter - timedelta(days=2))
+        days.add(_first_monday(year, 5))
+        days.add(_first_monday(year, 8))
+        andrew = date(year, 11, 30)
+        if andrew.weekday() >= 5:
+            andrew = andrew + timedelta(days=(7 - andrew.weekday()))
+        days.add(andrew)
+        xmas = date(year, 12, 25)
+        days.add(date(year, 12, 26) if xmas.weekday() == 6 else xmas)
+        return days
+    # Sch. 1 para. 3, Northern Ireland
+    days = {easter + timedelta(days=1),
+            _last_monday(year, 5),
+            _last_monday(year, 8)}
+    mar17 = date(year, 3, 17)
+    days.add(date(year, 3, 18) if mar17.weekday() == 6 else mar17)
+    dec25 = date(year, 12, 25)
+    dec26 = date(year, 12, 26)
+    if dec26.weekday() != 6:
+        days.add(dec26)
+    if dec25.weekday() == 6 or dec26.weekday() == 6:
+        days.add(date(year, 12, 27))
+    return days
+
+
+def _is_business_day(d, part):
+    # CPR 6.2(b)
+    if d.weekday() >= 5:
+        return False
+    if d.month == 12 and d.day == 25:
+        return False
+    import holidays as _hol
+    if d == _hol.easter(d.year) - timedelta(days=2):
+        return False
+    return d not in _bank_holidays(d.year, part)
+
+
+def _next_business_day(d, part):
+    d = d + timedelta(days=1)
+    while not _is_business_day(d, part):
+        d += timedelta(days=1)
+    return d
+
+
+def _parse_sent_time(sent_time):
+    """Minutes from midnight. 4.30p.m. is 16:30. Absent stays absent."""
+    if sent_time is None:
+        return None
+    if not isinstance(sent_time, str):
+        raise DateError("sent_time must be HH:MM (24-hour)")
+    m = re.match(r"^(\d{1,2}):(\d{2})$", sent_time.strip())
+    if not m:
+        raise DateError("sent_time must be HH:MM (24-hour); "
+                        "4.30p.m. is 16:30")
+    hh, mm = int(m.group(1)), int(m.group(2))
+    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+        raise DateError("sent_time out of range: %s" % sent_time)
+    return hh * 60 + mm
+
+
+def _cpr_deemed(d, method, part, minutes):
+    if part not in _CPR_PARTS:
+        raise DateError(
+            "part_required: CPR 6.2(a) takes the bank holiday of the "
+            "part of the United Kingdom where service takes place — "
+            "part is england-and-wales, scotland or northern-ireland")
+    if method in _CPR_CUTOFF:
+        if minutes is None:
+            raise DateError(
+                "sent_time_required: CPR 6.26 rows 3 to 6 turn on "
+                "whether service was before 4.30p.m.; the time is not "
+                "invented")
+        # "before 4.30p.m." — 16:30 itself is the other case.
+        if _is_business_day(d, part) and minutes < 16 * 60 + 30:
+            return d
+        return _next_business_day(d, part)
+    # Rows 1 and 2: the second day after, if that day is a business day,
+    # otherwise the next business day after that day.
+    second = d + timedelta(days=2)
+    if _is_business_day(second, part):
+        return second
+    return _next_business_day(second, part)
+
+
+def deemed(sent, method, deemed_days=None, part=None, sent_time=None):
     if not isinstance(method, str) or not method.strip():
         raise DateError("method_required: no deemed receipt date is given "
                         "until the mode of sending is known — accepted: "
-                        "email | courier | registered | standard_mail")
-    if method not in _DEEMED_TABLE:
-        raise DateError("unknown method: %r (closed table: email, courier, "
-                        "registered, standard_mail)" % method)
+                        + " | ".join(_CPR_METHODS))
+    if method not in _CPR_METHODS:
+        raise DateError("unknown method: %r (CPR 6.26: %s)"
+                        % (method, ", ".join(_CPR_METHODS)))
     d = _strict_day(sent, "sent")
-    table = _DEEMED_TABLE[method]
+    minutes = _parse_sent_time(sent_time)
     if deemed_days is None:
-        days, source = table, "table"
+        receipt = _cpr_deemed(d, method, part, minutes)
+        days = (receipt - d).days
+        table = days
+        source = "table"
     else:
         if isinstance(deemed_days, bool) or not isinstance(deemed_days, int):
             raise DateError("deemed_days must be an integer")
         if not 0 <= deemed_days <= 90:
             raise DateError("deemed_days outside 0..90 (named ceiling): %d"
                             % deemed_days)
-        days, source = deemed_days, "argument"
+        days = deemed_days
+        source = "argument"
+        receipt = d + timedelta(days=days)
+        # The override is not in CPR 6.26. table_days is the rule's own
+        # day when part (and the time, for a cutoff row) were given, and
+        # null when they were not — the missing time is not invented.
+        if part is None or (method in _CPR_CUTOFF and minutes is None):
+            table = None
+        else:
+            table = (_cpr_deemed(d, method, part, minutes) - d).days
     return {"sent": d.isoformat(), "method": method, "days": days,
             "table_days": table, "source": source,
-            "deemed_receipt": (d + timedelta(days=days)).isoformat()}
+            "deemed_receipt": receipt.isoformat()}
 
 
 # --------------------------------------------------------------------------

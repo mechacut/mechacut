@@ -1011,7 +1011,14 @@ def run_json_canonical(args: dict):
         req = CanonicalRequest(**args)
     except Exception as e:
         return None, bad_request(_pyd_errors(e))
-    text = repair.json_canonical(req.input, req.style)
+    try:
+        text = repair.json_canonical(req.input, req.style)
+    except repair.RepairError as e:
+        return None, bad_request(
+            [{"field": "style" if "whitespace" in str(e) else "input",
+              "message": str(e),
+              "expected": "RFC 8785 canonical JSON: no whitespace, "
+                          "numbers by ECMAScript NumberToString"}])
     return {"text": text, "bytes": len(text.encode("utf-8")),
             "sha256": _sha_text(text)}, None
 
@@ -2103,6 +2110,10 @@ class DateDeemedRequest(BaseModel):
     method: str = ""    # le refus method_required vient du module, en
                         # table nommée — pas d'un 422 pydantic muet
     deemed_days: Optional[int] = None
+    # CPR 6.2(a): the part of the UK where service takes place.
+    # CPR 6.26 rows 3–6: the time, because 4.30p.m. is in the rule.
+    part: Optional[str] = None
+    sent_time: Optional[str] = None
 
 
 def run_date_deemed(args: dict):
@@ -2111,13 +2122,16 @@ def run_date_deemed(args: dict):
     except Exception as e:
         return None, bad_request(_pyd_errors(e))
     try:
-        out = dates.deemed(req.sent, req.method, req.deemed_days)
+        out = dates.deemed(req.sent, req.method, req.deemed_days,
+                           req.part, req.sent_time)
     except dates.DateError as e:
         return None, bad_request(
             [{"field": "sent/method/deemed_days", "message": str(e),
-              "expected": "sent ISO YYYY-MM-DD; method email|courier|"
-                          "registered|standard_mail; deemed_days 0..90 "
-                          "optional"}])
+              "expected": "sent ISO YYYY-MM-DD; method one of the CPR "
+                          "6.26 rows (first_class_post, document_exchange, "
+                          "leaving, fax, email, personal); part of the UK "
+                          "when the table is used; sent_time HH:MM before "
+                          "the 4.30p.m. rows; deemed_days 0..90 optional"}])
     out["sha256"] = canon(out)
     return out, None
 
@@ -10377,8 +10391,10 @@ MCP_TOOLS = [
     {
         "name": "json_canonical",
         "description": (
-            "Canonical JSON bytes: keys sorted, minified or pretty, exact "
-            "sha256 of the emitted text. Free."
+            "Canonical JSON bytes, RFC 8785: keys sorted, no whitespace "
+            "between tokens, numbers by ECMAScript NumberToString. "
+            "style=pretty is refused (§3.2.1). Exact sha256 of the "
+            "emitted text. Free."
         ),
         "inputSchema": {
             "type": "object",
@@ -15819,14 +15835,15 @@ MCP_TOOLS = [
     {
         "name": "date_deemed",
         "description": (
-            "A deemed receipt date depends on HOW it was sent. Closed "
-            "table: email +0, courier +1, registered +2, standard_mail +5 "
-            "(calendar days; the table is returned in the answer, named). "
-            "No method, no date: method_required is a refusal, not a "
-            "default — 'the deadline is unknown' is the honest answer "
-            "until the mode of dispatch is known. deemed_days 0..90 "
-            "overrides the table and the answer says 'argument' so the "
-            "provenance is never blurred. Strict ISO sent. Free."
+            "A deemed receipt date under CPR 6.26. The six rows: "
+            "first_class_post and document_exchange are the second day "
+            "after, or the next business day if that day is not one; "
+            "leaving, fax, email and personal are that day when sent on "
+            "a business day before 4.30p.m., otherwise the next business "
+            "day. Business days follow CPR 6.2 (the 1971 Act bank holiday "
+            "of the part of the UK named in part). No method, no date. "
+            "deemed_days 0..90 overrides and the answer says 'argument'. "
+            "Strict ISO sent. Free."
         ),
         "inputSchema": {
             "type": "object",
@@ -15834,8 +15851,12 @@ MCP_TOOLS = [
             "properties": {
                 "sent": {"type": "string"},
                 "method": {"type": "string",
-                           "enum": ["email", "courier", "registered",
-                                    "standard_mail"]},
+                           "enum": ["first_class_post", "document_exchange",
+                                    "leaving", "fax", "email", "personal"]},
+                "part": {"type": "string",
+                         "enum": ["england-and-wales", "scotland",
+                                  "northern-ireland"]},
+                "sent_time": {"type": "string"},
                 "deemed_days": {"type": "integer"},
             },
         },

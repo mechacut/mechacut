@@ -6,6 +6,7 @@ kind=check_failed with precise errors + valid:false — the value is never
 "200, sorry it's wrong".
 """
 
+import math
 import re
 
 
@@ -215,28 +216,166 @@ def check_phone(raw, default_country=None):
 # ------------------------------------------------------------------ email
 
 _EMAIL_ATOM = re.compile(r"^[A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]+$")
+# RFC 5321 §4.1.2 Dot-string. The atom set is the one this checker already
+# closed; the dot rules apply only to a dot-string, not to a quoted-string.
+_HOST = re.compile(
+    r"^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+    r"(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*"
+    r"\.[A-Za-z]{2,63}$")
+
+
+def _quoted_local(local):
+    """RFC 5321 §4.1.2 quoted-string: qtextSMTP or a quoted-pair."""
+    if len(local) < 2 or local[0] != '"' or local[-1] != '"':
+        return False
+    i = 1
+    last = len(local) - 1
+    while i < last:
+        c = local[i]
+        o = ord(c)
+        if c == "\\":
+            if i + 1 >= last or not 32 <= ord(local[i + 1]) <= 126:
+                return False
+            i += 2
+            continue
+        # qtextSMTP: ASCII 32-33, 35-91, 93-126 (space and graphics, not \ or ")
+        if o == 32 or o == 33 or 35 <= o <= 91 or 93 <= o <= 126:
+            i += 1
+            continue
+        return False
+    return True
+
+
+def _snum(tok):
+    if not tok.isdigit() or not 1 <= len(tok) <= 3:
+        return False
+    return 0 <= int(tok) <= 255
+
+
+def _ipv4_literal(body):
+    parts = body.split(".")
+    return len(parts) == 4 and all(_snum(p) for p in parts)
+
+
+def _ipv6_literal(body):
+    """RFC 5321 §4.1.3 IPv6-addr, including the IPv4-tail forms."""
+    def hex4(tok):
+        return tok != "" and len(tok) <= 4 and all(
+            c in "0123456789abcdefABCDEF" for c in tok)
+
+    def groups(side):
+        if side == "":
+            return []
+        parts = side.split(":")
+        if not all(hex4(p) for p in parts):
+            return None
+        return parts
+
+    if body.endswith(":") and not body.endswith("::"):
+        return False
+    ipv4 = None
+    head = body
+    if ":" in body:
+        maybe = body.rsplit(":", 1)[-1]
+        if "." in maybe:
+            if not _ipv4_literal(maybe):
+                return False
+            ipv4 = maybe
+            head = body[:-(len(maybe) + 1)]
+    halves = head.split("::")
+    if len(halves) > 2:
+        return False
+    if len(halves) == 1:
+        left = groups(halves[0])
+        if left is None:
+            return False
+        need = 6 if ipv4 else 8
+        return len(left) == need
+    left = groups(halves[0])
+    right = groups(halves[1])
+    if left is None or right is None:
+        return False
+    # "::" stands for at least two zero groups. An IPv4 tail is two groups.
+    cap = 6 if ipv4 else 6
+    # RFC: no more than 6 groups besides "::" in IPv6-comp, and no more
+    # than 4 besides "::" when an IPv4 tail is present (IPv6v4-comp).
+    cap = 4 if ipv4 else 6
+    return len(left) + len(right) <= cap
+
+
+def _general_literal(body):
+    """RFC 5321 §4.1.3 General-address-literal. Not used for IPv6:."""
+    if body.startswith("IPv6:"):
+        return False
+    tag, sep, rest = body.partition(":")
+    if not sep or not tag or not rest:
+        return False
+    if not re.match(r"^[A-Za-z0-9-]*[A-Za-z0-9]$", tag):
+        return False
+    return all(33 <= ord(c) <= 90 or 94 <= ord(c) <= 126 for c in rest)
+
+
+def _address_literal(domain):
+    """RFC 5321 §4.1.2 address-literal, e.g. [192.0.2.1]."""
+    if len(domain) < 2 or domain[0] != "[" or domain[-1] != "]":
+        return False
+    body = domain[1:-1]
+    if _ipv4_literal(body):
+        return True
+    if body.startswith("IPv6:"):
+        return _ipv6_literal(body[5:])
+    return _general_literal(body)
+
+
+def _split_addr(s):
+    if s.startswith('"'):
+        i = 1
+        while i < len(s):
+            if s[i] == "\\":
+                i += 2
+                continue
+            if s[i] == '"':
+                break
+            i += 1
+        else:
+            return None
+        if i + 1 >= len(s) or s[i + 1] != "@":
+            return None
+        return s[:i + 1], s[i + 2:]
+    if s.count("@") != 1:
+        return None
+    local, _, domain = s.partition("@")
+    return local, domain
 
 
 def check_email(raw):
     if not isinstance(raw, str) or not raw.strip():
         raise CheckError("email must be a non-empty string")
     s = raw.strip()
-    if s.count("@") != 1:
+    if not s.startswith('"') and s.count("@") != 1:
         raise CheckError("exactly one @ required")
-    local, _, domain = s.partition("@")
+    parts = _split_addr(s)
+    if parts is None:
+        if s.startswith('"'):
+            raise CheckError("quoted local-part is not a quoted-string")
+        raise CheckError("exactly one @ required")
+    local, domain = parts
     errors = []
-    if not local or len(local) > 64:
+    # §4.5.3.1.1: the local-part is at most 64 octets. The grammar is
+    # ASCII, so a character is an octet.
+    if not local or len(local.encode("utf-8")) > 64:
         errors.append("local-part must be 1-64 bytes")
-    if local.startswith(".") or local.endswith(".") or ".." in local:
-        errors.append("local-part dot rules violated")
-    if not _EMAIL_ATOM.match(local) and not (local.startswith('"')
-                                             and local.endswith('"')):
-        errors.append("local-part has characters outside the closed atom set")
-    if len(s) > 254:
+    if local.startswith('"'):
+        if not _quoted_local(local):
+            errors.append("quoted local-part is not a quoted-string")
+    else:
+        if local.startswith(".") or local.endswith(".") or ".." in local:
+            errors.append("local-part dot rules violated")
+        if not _EMAIL_ATOM.match(local):
+            errors.append("local-part has characters outside the closed atom set")
+    if len(s.encode("utf-8")) > 254:
         errors.append("total length over 254")
-    if not re.match(r"^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
-                    r"(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*"
-                    r"\.[A-Za-z]{2,63}$", domain):
+    if not (_address_literal(domain) or _HOST.match(domain)):
         errors.append("domain is not a valid ascii/punycode hostname with "
                       "an alphabetic TLD")
     if errors:
@@ -361,20 +500,27 @@ def _lum(rgb):
 def color_check(value, against=None):
     rgb = _parse_color(value)
     h, s, l = _rgb_to_hsl(rgb)
+    # CSS Color 4 §4.4: legacy color syntax presents a missing component
+    # as zero. The hsl triple here is that legacy presentation.
+    hue_deg = 0.0 if h is None else h * 360.0
     out = {"hex": "#%02x%02x%02x" % rgb, "rgb": list(rgb),
-           "hsl": [round(h * 360, 2), round(s * 100, 2),
+           "hsl": [round(hue_deg, 2), round(s * 100, 2),
                    round(l * 100, 2)],
            "luminance": round(_lum(rgb), 6)}
     if against is not None:
         c2 = _parse_color(against)
         l1, l2 = _lum(rgb), _lum(c2)
         hi, lo = max(l1, l2), min(l1, l2)
-        ratio = round((hi + 0.05) / (lo + 0.05), 3)
+        # WCAG 2.2 contrast ratio: (L1 + 0.05) / (L2 + 0.05). The
+        # thresholds 4.5, 3 and 7 are compared to that value. The
+        # three-decimal figure is only how the ratio is printed.
+        raw = (hi + 0.05) / (lo + 0.05)
+        ratio = round(raw, 3)
         out["contrast"] = {"against": "#%02x%02x%02x" % c2, "ratio": ratio,
-                           "AA_normal": ratio >= 4.5,
-                           "AA_large": ratio >= 3.0,
-                           "AAA_normal": ratio >= 7.0,
-                           "AAA_large": ratio >= 4.5}
+                           "AA_normal": raw >= 4.5,
+                           "AA_large": raw >= 3.0,
+                           "AAA_normal": raw >= 7.0,
+                           "AAA_large": raw >= 4.5}
     return out
 
 
@@ -396,38 +542,62 @@ def iban_table_widths():
 
 SCHEMES = ("complementary", "analogous", "triad", "tetradic", "split")
 
+def _u8(x):
+    """8-bit channel. CSS Color 4: round towards +∞. 127.5 becomes 128."""
+    if x <= 0:
+        return 0
+    if x >= 255:
+        return 255
+    return int(math.floor(x + 0.5))
+
+
 def _rgb_to_hsl(rgb):
+    """CSS Color 4 §7.2. Hue is None when it is powerless (S <= 0.001)."""
     r, g, b = [c / 255.0 for c in rgb]
     mx, mn = max(r, g, b), min(r, g, b)
-    l = (mx + mn) / 2.0
-    if mx == mn:
-        return 0.0, 0.0, l
+    light = (mx + mn) / 2.0
     d = mx - mn
-    sl = d / (2.0 - mx - mn) if l > 0.5 else d / (mx + mn)
-    if mx == r:
-        h = ((g - b) / d + (6 if g < b else 0)) / 6
-    elif mx == g:
-        h = ((b - r) / d + 2) / 6
+    if d == 0:
+        return None, 0.0, light
+    if light == 0 or light == 1:
+        sat = 0.0
     else:
-        h = ((r - g) / d + 4) / 6
-    return h, sl, l
+        sat = (mx - light) / min(light, 1.0 - light)
+    if mx == r:
+        hue = (g - b) / d + (6 if g < b else 0)
+    elif mx == g:
+        hue = (b - r) / d + 2
+    else:
+        hue = (r - g) / d + 4
+    hue *= 60.0
+    if sat < 0:
+        # CSS Color 4 §7.2: a negative saturation rotates the hue 180°.
+        hue += 180.0
+        sat = abs(sat)
+    hue %= 360.0
+    # The hsl() table: powerless hue ε is S <= 0.001 on the 0..100 range.
+    if sat * 100.0 <= 0.001:
+        return None, 0.0, light
+    return hue / 360.0, sat, light
+
 
 def _hsl_to_rgb(h, sl, l):
-    if sl == 0:
-        v = round(l * 255)
+    """CSS Color 4 §7.1 hslToRgb. h is a turn (0..1) or None.
+
+    hsl(60, 100%, 25%) is 0.5, 0.5, 0 before the 8-bit step, which is
+    127.5, 127.5, 0.
+    """
+    if sl == 0 or h is None:
+        v = _u8(l * 255.0)
         return (v, v, v)
-    q = l * (1 + sl) if l < 0.5 else l + sl - l * sl
-    p = 2 * l - q
-    def f(t):
-        t = t % 1.0
-        if t < 1 / 6:
-            return p + (q - p) * 6 * t
-        if t < 1 / 2:
-            return q
-        if t < 2 / 3:
-            return p + (q - p) * (2 / 3 - t) * 6
-        return p
-    return tuple(round(f(h + off) * 255) for off in (1 / 3, 0, -1 / 3))
+    hue = (h % 1.0) * 360.0
+
+    def f(n):
+        k = (n + hue / 30.0) % 12.0
+        a = sl * min(l, 1.0 - l)
+        return l - a * max(-1.0, min(k - 3.0, 9.0 - k, 1.0))
+
+    return tuple(_u8(f(n) * 255.0) for n in (0, 8, 4))
 
 def _rot(h, deg):
     return (h + deg / 360.0) % 1.0
@@ -441,12 +611,22 @@ def color_palette(color, scheme="complementary", steps=5, neutral=False):
             or not 2 <= steps <= 21:
         raise CheckError("steps must be 2..21")
     h, sl, l = _rgb_to_hsl(base)
+    # Complementary hue is this hue plus 180° on the CSS Color 4 HSL
+    # circle. An achromatic color has no hue (§7, S <= 0.001), so the
+    # rotation is not applied and every swatch stays that grey.
     angles = {"complementary": [0, 180], "analogous": [-30, 0, 30],
               "triad": [0, 120, 240], "tetradic": [0, 90, 180, 270],
               "split": [0, 150, 210]}[scheme]
+    if h is None:
+        sl = 0.0
+
     def hx(hh, ss, ll):
-        return "#%02x%02x%02x" % _hsl_to_rgb(hh % 1.0, ss, ll)
-    swatches = [hx(_rot(h, a), sl, l) for a in angles]
+        return "#%02x%02x%02x" % _hsl_to_rgb(
+            None if hh is None else hh % 1.0, ss, ll)
+    if h is None:
+        swatches = [hx(None, sl, l) for _a in angles]
+    else:
+        swatches = [hx(_rot(h, a), sl, l) for a in angles]
     shades = []
     if steps:
         for i in range(steps):

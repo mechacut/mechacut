@@ -108,7 +108,9 @@ def test_canonical():
     assert r.json()["text"] == '{"a":{"c":1,"d":[3,2]},"b":1}'
     rp = client.post("/api/v1/json/canonical",
                      json={"input": {"b": 1}, "style": "pretty"})
-    assert rp.json()["text"].startswith('{\n  "b": 1')
+    # RFC 8785 §3.2.1: whitespace between tokens is not canonical JSON.
+    assert rp.status_code == 400
+    assert "3.2.1" in rp.text
 
 
 # ---------------------------------------------------------------- dedupe
@@ -121,10 +123,14 @@ def test_dedupe_modes():
     r = client.post("/api/v1/list/dedupe", json={"mode": "url", "items": [
         "https://A.com/x/", "https://a.com/x", "http://B.com:80/",
         "https://a.com/x#frag"]})
-    assert r.json()["output"] == ["https://A.com/x/", "http://B.com:80/"]
+    # RFC 3986 §6.1: trailing slash and fragment are not equivalent.
+    assert r.json()["output"] == [
+        "https://A.com/x/", "https://a.com/x", "http://B.com:80/",
+        "https://a.com/x#frag"]
     r = client.post("/api/v1/list/dedupe",
                     json={"mode": "email", "items": ["A@B.com", "a@b.com", "x"]})
-    assert r.json()["output"] == ["A@B.com", "x"]
+    # RFC 5321 §2.4: the local-part stays case sensitive.
+    assert r.json()["output"] == ["A@B.com", "a@b.com", "x"]
 
 
 # --------------------------------------------------------------- csv/fix
@@ -136,7 +142,7 @@ def test_csv_fix():
     r = _deterministic("/api/v1/csv/fix", {"csv": DIRTY})
     assert r.status_code == 200, r.text
     b = r.json()
-    assert b["output"] == "name,name_2,age\nBob,X,42\nAnn,,\n"
+    assert b["output"] == "name,name_2,age\r\nBob,X,42\r\nAnn,,\r\n"
     assert "delimiter_detected:;" in b["notes"]
     assert "bom_removed" in b["notes"]
     assert "duplicate_headers_renamed" in b["notes"]

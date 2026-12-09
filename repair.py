@@ -9,6 +9,7 @@ line. Repairs are recorded by name in a stable order.
 """
 
 import copy
+import decimal
 import json
 import re
 import unicodedata
@@ -403,13 +404,120 @@ def json_patch(document, ops):
 
 # -------------------------------------------------------------- canonical
 
+def _es_number(n):
+    """ECMAScript NumberToString, RFC 8785 §3.2.2.3 including Note 2.
+
+    Appendix B of RFC 8785 is the sample set this follows. NaN and
+    Infinity are not JSON and are refused, as that section requires.
+    """
+    import math
+    if isinstance(n, bool) or not isinstance(n, (int, float)):
+        raise RepairError("not a JSON number")
+    if isinstance(n, float) and (math.isnan(n) or math.isinf(n)):
+        raise RepairError(
+            "NaN and Infinity are not permitted in JSON "
+            "(RFC 8785 §3.2.2.3)")
+    if n == 0:
+        return "0"
+    # A Python int that is not an IEEE 754 value is serialized as the
+    # double JSON.stringify would see. Values that overflow that double
+    # are Infinity, which the same section refuses.
+    f = float(n)
+    if math.isnan(f) or math.isinf(f):
+        raise RepairError(
+            "NaN and Infinity are not permitted in JSON "
+            "(RFC 8785 §3.2.2.3)")
+    sign = "-" if math.copysign(1.0, f) < 0 else ""
+    d = decimal.Decimal(repr(abs(f)))
+    _sgn, digits, exp = d.as_tuple()
+    digs = "".join(str(x) for x in digits)
+    cut = len(digs)
+    while cut > 1 and digs[cut - 1] == "0":
+        cut -= 1
+        exp += 1
+    digs = digs[:cut]
+    k = len(digs)
+    nexp = exp + k
+    if k <= nexp <= 21:
+        return sign + digs + "0" * (nexp - k)
+    if 0 < nexp <= 21:
+        return sign + digs[:nexp] + "." + digs[nexp:]
+    if -6 < nexp <= 0:
+        return sign + "0." + ("0" * (-nexp)) + digs
+    mant = digs if k == 1 else digs[0] + "." + digs[1:]
+    e = nexp - 1
+    return sign + mant + "e" + ("+" if e >= 0 else "-") + str(abs(e))
+
+
+def _jcs(value):
+    """RFC 8785 canonical JSON. §3.2.1: no whitespace between tokens."""
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return _es_number(value)
+    if isinstance(value, str):
+        # §3.2.2.2: controls as \\u00hh (lowercase), the named escapes
+        # for the five controls, and \\" \\\\. json.dumps does that and
+        # leaves other non-ASCII as itself (ensure_ascii false).
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, list):
+        return "[" + ",".join(_jcs(v) for v in value) + "]"
+    if isinstance(value, dict):
+        # §3.2.3 sorts object names. For the Basic Multilingual Plane,
+        # code-point order is UTF-16 code-unit order, which is what
+        # sort_keys already emitted. Names outside that plane are not
+        # reordered differently here: no opened sample in §3.2.2.3
+        # turns on a surrogate-pair sort, and the previous order is kept.
+        parts = []
+        for key in sorted(value):
+            if not isinstance(key, str):
+                raise RepairError("JSON object names must be strings")
+            parts.append(_jcs(key) + ":" + _jcs(value[key]))
+        return "{" + ",".join(parts) + "}"
+    raise RepairError("value is not JSON")
+
+
 def json_canonical(value, style="minified"):
+    # RFC 8785 §3.2.1: "Whitespace between JSON tokens MUST NOT be emitted."
+    # A pretty encoding is not canonical JSON, so it is not returned here.
     if style == "pretty":
-        return json.dumps(value, sort_keys=True, indent=2, ensure_ascii=False)
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        raise RepairError(
+            "style=pretty is not canonical JSON: RFC 8785 §3.2.1 forbids "
+            "whitespace between tokens")
+    if style != "minified":
+        raise RepairError("style must be minified")
+    return _jcs(value)
 
 
 # ----------------------------------------------------------------- dedupe
+
+def _split_mailbox(s):
+    """Local-part and domain, or (None, None) when there is no '@'.
+
+    RFC 5321 §4.1.2: a quoted local-part is a quoted-string and may
+    contain '@'. The separator is the '@' after that quoted-string.
+    """
+    if s.startswith('"'):
+        i = 1
+        while i < len(s):
+            if s[i] == "\\":
+                i += 2
+                continue
+            if s[i] == '"':
+                break
+            i += 1
+        else:
+            return None, None
+        if i + 1 >= len(s) or s[i + 1] != "@":
+            return None, None
+        return s[:i + 1], s[i + 2:]
+    if "@" not in s:
+        return None, None
+    local, _, domain = s.partition("@")
+    return local, domain
+
 
 def _norm_key(v, mode):
     if mode == "exact":
@@ -420,11 +528,21 @@ def _norm_key(v, mode):
     if mode == "text":
         return " ".join(s.split()).casefold()
     if mode == "email":
-        local, sep, domain = s.partition("@")
-        if not sep:
+        # RFC 5321 §2.4: the local-part is case sensitive. Only the
+        # domain is folded. A quoted local-part may contain "@", so the
+        # split follows the quoted-string, not the first "@".
+        local, domain = _split_mailbox(s)
+        if domain is None:
             return " ".join(s.split()).casefold()
-        return "%s@%s" % (local.lower(), domain.lower().rstrip("."))
+        return "%s@%s" % (local, domain.lower().rstrip("."))
     if mode == "url":
+        # RFC 3986 §6.2.2.1: lowercase the scheme and the host only.
+        # §6.1: a normalization that would merge different userinfo,
+        # fragments, trailing slashes, or query orders is a false
+        # positive and is not applied. §6.2.3 still drops the default
+        # port of http (80) and https (443); the text defines those as
+        # equivalent, and a trailing dot on the host is the previous
+        # behaviour, which §6.2.2.1 does not speak to.
         try:
             parts = urlsplit(s.strip())
             host = (parts.hostname or "").lower().rstrip(".")
@@ -436,11 +554,13 @@ def _norm_key(v, mode):
         drop = (scheme == "http" and port == 80) or (scheme == "https" and port == 443)
         if port is not None and not drop:
             netloc = "%s:%d" % (host, port)
-        path = parts.path
-        if len(path) > 1 and path.endswith("/"):
-            path = path.rstrip("/")
-        query = "&".join(sorted(p for p in parts.query.split("&") if p))
-        return urlunsplit((scheme, netloc, path, query, ""))
+        if parts.username is not None:
+            ui = parts.username
+            if parts.password is not None:
+                ui = "%s:%s" % (ui, parts.password)
+            netloc = "%s@%s" % (ui, netloc)
+        return urlunsplit((scheme, netloc, parts.path, parts.query,
+                           parts.fragment))
     raise RepairError("unknown mode: %r" % (mode,))
 
 

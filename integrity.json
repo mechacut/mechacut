@@ -1837,8 +1837,8 @@
    },
    "name": "canonical_pretty",
    "path": "/api/v1/json/canonical",
-   "sha256": "eb5e2948a054ec7332b3688e40fb814ea3abc7ec8e6428c7a9932e1740eb19c5",
-   "status": 200
+   "sha256": "51c228dd22a3a37da399f849a31fffb6c2d0cb936d292386bb2a57fcb507b929",
+   "status": 400
   },
   {
    "body": {
@@ -2478,7 +2478,7 @@
    },
    "name": "csvfix_dirty",
    "path": "/api/v1/csv/fix",
-   "sha256": "66480852c396669a466530171cecbb26dcfa4fcbec6dec937d7dacbf36ef7de8",
+   "sha256": "e93397295bdf3f9bc1b8a085ee78855df0673476fc1c7799cc0c68bee666bfae",
    "status": 200
   },
   {
@@ -2765,7 +2765,7 @@
    },
    "name": "dedupe_urls",
    "path": "/api/v1/list/dedupe",
-   "sha256": "64505855c1e0508997cb354acb156504f20de62a1903592e9bdce0031b2f084f",
+   "sha256": "ff42ea58dcfaf078b4230d3bd6d4aa4715356e0f7b9c3bebbd7f83c16b8be64f",
    "status": 200
   },
   {
@@ -4619,7 +4619,7 @@
    },
    "name": "money_baggage_legal_edge_day",
    "path": "/api/v1/money/baggage",
-   "sha256": "4ab50e2cd72daaca8092f004278a7ac3d20569e7db710d71ca1becba68248f16",
+   "sha256": "97b2a544687482110bcdfbc859ff2359bee1f424b0ec9aa17fc4c77915acf2f6",
    "status": 200
   },
   {

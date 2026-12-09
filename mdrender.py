@@ -51,6 +51,76 @@ def _inline(line):
 
 _FENCE = "```"
 
+# CommonMark 0.30 §4.6 block tags. "search" is not in 0.30.
+_HTML_BLOCK_TAGS = {
+    "address", "article", "aside", "base", "basefont", "blockquote", "body",
+    "caption", "center", "col", "colgroup", "dd", "details", "dialog", "dir",
+    "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form",
+    "frame", "frameset", "h1", "h2", "h3", "h4", "h5", "h6", "head", "header",
+    "hr", "html", "iframe", "legend", "li", "link", "main", "menu",
+    "menuitem", "nav", "noframes", "ol", "optgroup", "option", "p", "param",
+    "section", "source", "summary", "table", "tbody", "td", "tfoot", "th",
+    "thead", "title", "tr", "track", "ul",
+}
+_HTML_TAG_OPEN = re.compile(
+    r"""<[A-Za-z][A-Za-z0-9-]*
+        (?:\s+[A-Za-z_:][-A-Za-z0-9_.:]*
+           (?:\s*=\s*(?:[^"'=<>`\s]+|'[^']*'|"[^"]*"))?
+        )*
+        \s*/?>\s*$""", re.VERBOSE)
+_HTML_TAG_CLOSE = re.compile(r"</[A-Za-z][A-Za-z0-9-]*\s*>\s*$")
+
+
+def _html_block_open(raw, in_para):
+    """CommonMark 0.30 §4.6 start condition, or None.
+
+    Types 1–6 may interrupt a paragraph. Type 7 may not. Inline HTML
+    (§6.6) is not this rule and stays escaped.
+    """
+    if raw.startswith("\t"):
+        return None
+    indent = len(raw) - len(raw.lstrip(" "))
+    if indent > 3:
+        return None
+    s = raw[indent:]
+    low = s.lower()
+    for tag in ("script", "pre", "style", "textarea"):
+        if low.startswith("<" + tag):
+            rest = s[1 + len(tag):]
+            if rest == "" or rest[0] in " \t>" or rest.startswith("/>"):
+                return ("1", tag)
+    if low.startswith("<!--"):
+        return ("2", None)
+    if low.startswith("<?"):
+        return ("3", None)
+    if len(s) >= 3 and s.startswith("<!") and "A" <= s[2] <= "Z":
+        return ("4", None)
+    if low.startswith("<![cdata["):
+        return ("5", None)
+    m = re.match(r"</?([A-Za-z][A-Za-z0-9-]*)", s)
+    if m and m.group(1).lower() in _HTML_BLOCK_TAGS:
+        after = s[m.end():]
+        if after == "" or after[0] in " \t>" or after.startswith("/>"):
+            return ("6", None)
+    if not in_para and (_HTML_TAG_OPEN.match(s) or _HTML_TAG_CLOSE.match(s)):
+        return ("7", None)
+    return None
+
+
+def _html_block_end(kind, raw):
+    low = raw.lower()
+    if kind[0] == "1":
+        return ("</" + kind[1] + ">") in low
+    if kind[0] == "2":
+        return "-->" in raw
+    if kind[0] == "3":
+        return "?>" in raw
+    if kind[0] == "4":
+        return ">" in raw
+    if kind[0] == "5":
+        return "]]>" in raw
+    return False
+
 
 def md_render(text, heading_ids=False):
     if not isinstance(text, str):
@@ -102,6 +172,27 @@ def md_render(text, heading_ids=False):
             fence = True
             fence_lang = stripped[3:].strip().split(" ")[0]
             i += 1
+            continue
+
+        # CommonMark 0.30 §4.6: an HTML block is raw HTML and is not escaped.
+        html_kind = _html_block_open(raw, bool(para))
+        if html_kind:
+            flush_para()
+            flush_list()
+            block = [raw]
+            if not _html_block_end(html_kind, raw):
+                i += 1
+                while i < len(lines):
+                    if html_kind[0] in ("6", "7") and not lines[i].strip():
+                        break
+                    block.append(lines[i])
+                    ended = _html_block_end(html_kind, lines[i])
+                    i += 1
+                    if ended:
+                        break
+            else:
+                i += 1
+            out.append("\n".join(block))
             continue
 
         # tables: consecutive |...| lines, header + separator + rows

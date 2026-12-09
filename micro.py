@@ -874,13 +874,27 @@ def fold_report(values, mode="accents"):
 # rien de plus que le titre : le compte des mots NOUVEAUX, borne nommée,
 # verdict par item et sur la liste.
 # --------------------------------------------------------------------------
-_WORD_RE = re.compile(r"[0-9a-zà-ÿ']+", re.UNICODE)
+def _fold_word(word):
+    """Comparison key. UAX #29 is silent on case and accents, so the
+    novelty comparison keeps the previous NFKD + casefold + strip."""
+    t = unicodedata.normalize("NFKD", word.casefold())
+    return "".join(c for c in t if not unicodedata.combining(c))
+
+
+def _uax_words(text):
+    """UAX #29 §4.1.1 word-break segments that contain a letter or number."""
+    import uax29
+    raw = str(text)
+    out = []
+    for a, b in uax29.word_spans(raw):
+        key = _fold_word(raw[a:b])
+        if key:
+            out.append(key)
+    return out
 
 
 def _tokset(text):
-    t = unicodedata.normalize("NFKD", str(text).casefold())
-    t = "".join(c for c in t if not unicodedata.combining(c))
-    return set(_WORD_RE.findall(t))
+    return set(_uax_words(text))
 
 
 def novel_words(items, max_echo=3):
@@ -899,10 +913,7 @@ def novel_words(items, max_echo=3):
             raise ValueError("items_grammar: each item needs title AND "
                              "description")
         base = _tokset(it["title"])
-        desc_tokens = _WORD_RE.findall(
-            "".join(c for c in unicodedata.normalize(
-                "NFKD", str(it["description"]).casefold())
-                if not unicodedata.combining(c)))
+        desc_tokens = _uax_words(it["description"])
         seen, new = set(), []
         for w in desc_tokens:
             if w not in base and w not in seen:

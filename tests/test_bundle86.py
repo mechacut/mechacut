@@ -10,12 +10,13 @@ le 23-11, 16h) :
   W4  bornes égales 30..30         -> fenêtre d'un jour, span 0, pas un refus
   W5  max 271 en clause            -> 2025-08-31 ? NON : 271 -> 2025-09-03
 
-  D1  2026-11-20 registered        -> 2026-11-22 (+2 table)
-  D2  2026-11-20 standard_mail     -> 2026-11-25 (+5 table)
-  D3  sans method                  -> refus method_required (pas de date
-                                      tant que le mode d'envoi n'est pas connu)
-  D4  2026-11-20 email             -> 2026-11-20 (+0)
-  D5  deemed_days=14 + registered  -> 2026-12-04, source argument, pas table
+  D1  2026-11-20 first_class_post, England and Wales -> 2026-11-23
+      (Friday; the second day is Sunday, so the next business day)
+  D2  standard_mail                -> refus (not a CPR 6.26 row)
+  D3  sans method                  -> refus method_required
+  D4  email without a time         -> refus sent_time_required;
+      email at 16:00               -> 2026-11-20
+  D5  deemed_days=14 + email       -> 2026-12-04, source argument
 """
 from fastapi.testclient import TestClient
 import main
@@ -72,17 +73,20 @@ def _d(body):
     return r.status_code, r.json()
 
 
-def test_d1_registered_two_days():
-    s, b = _d({"sent": "2026-11-20", "method": "registered"})
-    assert s == 200
-    assert b["deemed_receipt"] == "2026-11-22"
-    assert b["days"] == 2 and b["source"] == "table"
+def test_d1_first_class_second_day_rolls_off_sunday():
+    # 2026-11-20 is a Friday. CPR 6.26 row 1: the second day is Sunday,
+    # which is not a business day, so the next business day, Monday.
+    s, b = _d({"sent": "2026-11-20", "method": "first_class_post",
+               "part": "england-and-wales"})
+    assert s == 200, b
+    assert b["deemed_receipt"] == "2026-11-23"
+    assert b["source"] == "table"
 
 
-def test_d2_standard_five_days():
+def test_d2_old_standard_mail_is_not_a_cpr_row():
     s, b = _d({"sent": "2026-11-20", "method": "standard_mail"})
-    assert s == 200
-    assert b["deemed_receipt"] == "2026-11-25"
+    assert s == 400
+    assert "CPR 6.26" in str(b)
 
 
 def test_d3_no_method_no_date():
@@ -91,18 +95,23 @@ def test_d3_no_method_no_date():
     assert "method_required" in str(b)
 
 
-def test_d4_email_same_day():
-    s, b = _d({"sent": "2026-11-20", "method": "email"})
-    assert s == 200
+def test_d4_email_needs_the_time():
+    # CPR 6.26 row 5 turns on 4.30p.m. A date alone does not say which.
+    s, b = _d({"sent": "2026-11-20", "method": "email",
+               "part": "england-and-wales"})
+    assert s == 400
+    assert "sent_time_required" in str(b)
+    s, b = _d({"sent": "2026-11-20", "method": "email",
+               "part": "england-and-wales", "sent_time": "16:00"})
+    assert s == 200, b
     assert b["deemed_receipt"] == "2026-11-20"
-    assert b["days"] == 0
 
 
 def test_d5_argument_beats_table_and_is_named():
-    s, b = _d({"sent": "2026-11-20", "method": "registered", "deemed_days": 14})
-    assert s == 200
+    s, b = _d({"sent": "2026-11-20", "method": "email", "deemed_days": 14})
+    assert s == 200, b
     assert b["deemed_receipt"] == "2026-12-04"
-    assert b["source"] == "argument" and b["table_days"] == 2
+    assert b["source"] == "argument"
 
 
 def test_b86_mcp_and_manifest_present():

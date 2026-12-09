@@ -1,7 +1,9 @@
 """Deterministic CSV repair/typing/join, pivot/unpivot and format conversion.
 
 Pure functions (stdlib + PyYAML + tomli-w for conversion). No LLM, no storage.
-Same input -> same bytes. Output CSV/JSON/YAML use \\n line endings.
+Same input -> same bytes. csv_fix emits CRLF between records (RFC 4180 §2).
+Other CSV writers in this module still use \\n; RFC 4180 was not the rule
+those writers were checked against.
 """
 
 import csv as _csv
@@ -96,8 +98,9 @@ def csv_fix(text, preserve_delimiter=False):
     if truncated:
         notes.append("long_rows_truncated:%d" % truncated)
     out = io.StringIO()
+    # RFC 4180 §2 rule 1: each record is delimited by CRLF.
     w = _csv.writer(out, delimiter="," if not preserve_delimiter else delim,
-                    lineterminator="\n")
+                    lineterminator="\r\n")
     w.writerow(header)
     w.writerows(body)
     return out.getvalue(), notes
