@@ -1,11 +1,10 @@
-# Bundle 153_hermes — display_eei_eu (registre Grok S3 Host, recu
-# 61bbecc1...ea67, ADMIS 27-11). La formule 2019/2013 Annexe II.B, lue
-# dans la couche de texte du PDF officiel et DEBROUILLEE contre le piege
-# documente du segment : le « +4 » est HORS du tanh (lecture litterale de
-# l'image = 11/14 fausses classes, Host 26-11).
+# Bundle 153_hermes — display_eei_eu. The source is the Corrigendum to
+# Delegated Regulation (EU) 2019/2013, OJ L 50, 24.2.2020, p. 18, which
+# replaced the misprinted formula of OJ L 315/12. Annex II.B as printed
+# there has « +4 » outside the tanh.
 #
 # OR = 10/10 : dix fiches EPREL PUBLIEES (6 enregistrements, URL des
-# fiches citees), classes publiees SDR et HDR reproduites par la formule,
+# fiches citees), classes publiees SDR et HDR reproduites by that text,
 # sans que le module intervienne (oracle Decimal direct ci-dessous,
 # preleve 29-11 via recherche publique eprel.ec.europa.eu/fiches/).
 # Le test recalcule la formule avec son PROPRE oracle (Decimal, Taylor)
@@ -91,9 +90,9 @@ def test_p1_a_p10_fiches_publiees_reproduites():
 
 
 def test_p11_le_piege_de_lecture_image_tue():
-    # le piege du Host : « +4 » DEDANS le tanh. L'oracle du test est la
-    # formule debrouillee (dehors). Si un jour le module glissait vers
-    # la lecture litterale, les classes publiques cesseraient de tomber.
+    # Guard against the superseded print of OJ L 315/12, which placed
+    # « +4 » inside the tanh. The corrigendum (OJ L 50, 24.2.2020, p. 18)
+    # is the text in force. This reading must not reproduce fiche 2545371.
     u = D("0.025") + D("0.0035") * (D("82.3") - D("11"))
     bad = D("71.0") / (D(3) * (D(90) * _tanh(u + D("4")) + D(3)))
     assert oracle_class(bad) != "F"  # la MAUVAISE lecture rate le 2545371

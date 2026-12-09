@@ -2837,7 +2837,7 @@
    },
    "name": "display_eei_signage_corr_pin",
    "path": "/api/v1/display/eei",
-   "sha256": "e2c14e9a370b7420ebdf586e9d0338ac916d4541fc963ef5268c09742bad285a",
+   "sha256": "35d11dde4bdc05f5ba3ebd53a1541b76a47d6ff88a5279a09312206817186dff",
    "status": 200
   },
   {
@@ -2850,7 +2850,7 @@
    },
    "name": "display_eei_tcl2545371_pin",
    "path": "/api/v1/display/eei",
-   "sha256": "f73e5ed7667951941db616c5caec517d2de3248c754047589282e01a529aec90",
+   "sha256": "e9e1d884507dbd182c3d244dec853a1030a620406c417c9f1d4b3893839df589",
    "status": 200
   },
   {

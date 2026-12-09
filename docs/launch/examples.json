@@ -2909,7 +2909,7 @@
    },
    "query": null,
    "status": 200,
-   "result": "{\"eei\":\"0.7561\",\"class\":\"F\",\"applied_band\":\"0,75 ≤ EEIlabel < 0,90\",\"applied_power\":\"100.00\",\"corr_l\":\"31.0000\",\"formula\":\"EEI=(P+1)/(3x(90xtanh(0,025+0,0035x(A-11))+4)+3+corr_l)\",\"kind\":\"digital_signage\",\"range\":\"SDR\",\"abc\":false,\"verdict\":null,\"source\":\"2019/2013 Annex II.B (the +4 outside the tanh — 10/10 published EPREL classes reproduce)\",\"sha256\":\"358b0be4f231ad3546700dfc6d765012afa28953c2159d91cbc636b530e33fe2\"}",
+   "result": "{\"eei\":\"0.7561\",\"class\":\"F\",\"applied_band\":\"0,75 ≤ EEIlabel < 0,90\",\"applied_power\":\"100.00\",\"corr_l\":\"31.0000\",\"formula\":\"EEI=(P+1)/(3x(90xtanh(0,025+0,0035x(A-11))+4)+3+corr_l)\",\"kind\":\"digital_signage\",\"range\":\"SDR\",\"abc\":false,\"verdict\":null,\"source\":\"2019/2013 Annex II.B as replaced by Corrigendum OJ L 50, 24.2.2020, p.18 (+4 outside the tanh)\",\"sha256\":\"980caffa667c64eafa23bc9ad4ecac845c7abcd8916c6a20eb6cd4f46a325f18\"}",
    "source": "not verified",
    "source_kind": "status"
   },
