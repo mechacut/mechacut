@@ -1152,11 +1152,10 @@ def window(event, direction, min_days, max_days):
 # CPR 6.2(a): "‘bank holiday’ means a bank holiday under the Banking and Financial Dealings Act 1971 in the part of the United Kingdom where service is to take place;"
 # CPR 6.2(b): "‘business day’ means any day except Saturday, Sunday, a bank holiday, Good Friday or Christmas Day;"
 # Row 1: "The second day after it was posted, left with, delivered to or collected by the relevant service provider provided that day is a business day; or if not, the next business day after that day."
-# Schedule 1 of the 1971 Act is the holiday list when the year is outside the
-# opened gov.uk bank-holiday list (2021-2029). Days appointed by proclamation
-# under s.1(2) and s.1(3) are that list. Easter Monday and Good Friday are dated by the
-# Gregorian computus already in holidays.easter; the Act names the days
-# and does not give an algorithm.
+# Days appointed by proclamation under s.1(2) and s.1(3) are the opened
+# gov.uk list (2021-2029). A year that list does not name is refused:
+# Schedule 1 alone does not include those proclamations, and no proclamation
+# for that year was opened.
 # deemed_days remains an explicit override: CPR 6.26 does not mention one,
 # so an argument still wins and is named "argument".
 # --------------------------------------------------------------------------
@@ -1444,11 +1443,12 @@ def _bank_holidays(year, part):
 
     s.1(2): "the day appointed by the proclamation shall, in that year, be a bank holiday under this Act instead of the day specified in Schedule 1."
     s.1(3): "Her Majesty may from time to time by proclamation appoint a special day to be, either throughout the United Kingdom or in any place or locality in the United Kingdom, a bank holiday under this Act."
-    The opened list of those days is https://www.gov.uk/bank-holidays.json (fetched 2026-12-09), years 2021 through 2029. A year that list does not name uses Schedule 1 only; no proclamation for that year was opened.
+    The opened list of those days is https://www.gov.uk/bank-holidays.json (fetched 2026-12-09, sha256 d699abfad684b428392302cd9f3fd32f3550ff11ede9e6870954e5ea9046dd2c), years 2021 through 2029. A year that list does not name is refused; no proclamation for that year was opened.
     """
     listed = {d for d in _GOVUK_BANK_HOLIDAYS[part] if d.year == year}
     if listed:
         return listed
+    raise DateError("bank_holidays_unknown: CPR 6.2(a) takes every bank holiday under the 1971 Act, including days appointed by proclamation; the opened gov.uk list covers 2021-2029 only")
     import holidays as _hol
     easter = _hol.easter(year)
     if part == "england-and-wales":

@@ -13228,10 +13228,12 @@ MCP_TOOLS = [
     {
         "name": "md_render",
         "description": (
-            "Closed-subset Markdown -> HTML, escape-first (raw HTML never "
-            "survives), javascript:/data: urls refused, tables, fences "
-            "with language class, optional NFKD heading ids. Not "
-            "CommonMark — it is the contract stated here, byte-stable. "
+            "Closed-subset Markdown -> HTML. HTML blocks (CommonMark 0.30 "
+            "§4.6) and raw inline HTML tags (§6.6) pass through unescaped: "
+            "the output is not safe to embed without a sanitizer. "
+            "javascript:/data: urls in Markdown links are refused, tables, "
+            "fences with language class, optional NFKD heading ids. "
+            "Not full CommonMark — the contract stated here, byte-stable. "
             "Free under 32 KB, x402 above."
         ),
         "inputSchema": {

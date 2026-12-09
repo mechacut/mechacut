@@ -29,7 +29,7 @@ def _safe_url(url):
     return _html.escape(u, quote=True)
 
 
-_HTML_TAG = re.compile(r"<[^>\n]+>")
+_HTML_TAG = re.compile(r"<[A-Za-z][A-Za-z0-9-]*(?:\s+[A-Za-z_:][A-Za-z0-9_.:-]*(?:\s*=\s*(?:[^\s\"'=<>`]+|'[^']*'|\"[^\"]*\"))?)*\s*/?>" r"|</[A-Za-z][A-Za-z0-9-]*\s*>" r"|<!---->|<!--(?!>|->)(?:(?!--).)*?[^-]-->" r"|<\?.*?\?>" r"|<![A-Za-z][^>]*>" r"|<!\[CDATA\[.*?\]\]>", re.S)
 
 
 def _inline(line):
@@ -58,11 +58,12 @@ def _inline_text(line):
             _safe_url(m.group(2)),
             ' title="%s"' % _html.escape(m.group(3), quote=True)
             if m.group(3) else "", m.group(1)), out)
-    out = re.sub(r"`([^`]+)`", r"<code>\1</code>", out)
+    # CommonMark 0.30 §6.1: "First, line endings are converted to spaces."
+    out = re.sub(r"`([^`]+)`", lambda m: "<code>%s</code>" % m.group(1).replace("\n", " "), out)
     out = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", out)
     out = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", out)
-    # CommonMark emphasis also uses _. The flanks are not inside a word.
-    out = re.sub(r"(?<![A-Za-z0-9])_([^_]+)_(?![A-Za-z0-9])", r"<em>\1</em>", out)
+    # CommonMark 0.30 §6.2: an underscore run inside a word or next to whitespace neither opens nor closes.
+    out = re.sub(r"(?<![^\W_])(?<![^\W_]_)(?<![^\W_]__)(?<![^\W_]___)_(?![\s_])([^_]*?[^\s_])_(?![^\W_])(?!_[^\W_])(?!__[^\W_])(?!___[^\W_])", r"<em>\1</em>", out)
     return out
 
 
