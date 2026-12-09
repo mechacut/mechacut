@@ -13,7 +13,7 @@ A quote is a sentence re-found word for word. Status `not verified` means the se
 
 ## sort_natural replay
 
-Handler `context.sort_natural`, offline, no network. The UTS #10 §1.4 quote is kept. Numeric order holds, so the row is **verified**.
+Handler `context.sort_natural`, offline, no network. Numeric-run order holds, so the row stays **verified** for that order only. The quote is UTS #10 §1.4 Customization (Numbers).
 
 | input | output |
 |---|---|
@@ -27,7 +27,7 @@ Handler `context.sort_natural`, offline, no network. The UTS #10 §1.4 quote is 
 
 ## validate_json
 
-Verified. Quote is the JSON Schema core 2020-12 abstract: `JSON Schema asserts what a JSON document must look like, ways to extract information from it, and how to interact with it.` URL `https://json-schema.org/draft/2020-12/json-schema-core`.
+Verified. Core §7: `Assertions validate that an instance satisfies constraints, producing a boolean result.` Validation §6.1.1: `If the value of "type" is a string, then an instance validates successfully if its type matches the type represented by the value of the string.` URLs `https://json-schema.org/draft/2020-12/json-schema-core` and `https://json-schema.org/draft/2020-12/json-schema-validation`.
 
 ## intent_check
 
@@ -35,13 +35,13 @@ MISMATCH against JSON Schema Validation 2020-12 §6.1.1. `places="abc"` and `ema
 
 | transform | segment | match | quote |
 |---|---|---|---|
-| `batch` | core | not governed by JSON Schema 2020-12 abstract |  |
+| `batch` | core | not governed by JSON Schema 2020-12 abstract | JSON Schema asserts what a JSON document must look like, ways to extract information from it, and how to interact with it. |
 | `chart_from_data` | core | not verified | The simplest form of specification is a specification of a single view , which describes a view that uses a single mark type to visualize the data. |
-| `intent_card` | core | not governed by JSON Schema 2020-12 abstract |  |
+| `intent_card` | core | not governed by JSON Schema 2020-12 abstract | JSON Schema asserts what a JSON document must look like, ways to extract information from it, and how to interact with it. |
 | `intent_check` | core | MISMATCH | If the value of "type" is a string, then an instance validates successfully if its type matches the type represented by the value of the string. |
-| `intent_reflect` | core | not governed by JSON Schema 2020-12 abstract |  |
-| `reshape_json` | core | not governed by JSON Schema 2020-12 abstract |  |
-| `validate_json` | core | verified | JSON Schema asserts what a JSON document must look like, ways to extract information from it, and how to interact with it. |
+| `intent_reflect` | core | not governed by JSON Schema 2020-12 abstract | JSON Schema asserts what a JSON document must look like, ways to extract information from it, and how to interact with it. |
+| `reshape_json` | core | not governed by JSON Schema 2020-12 abstract | JSON Schema asserts what a JSON document must look like, ways to extract information from it, and how to interact with it. |
+| `validate_json` | core | verified | Assertions validate that an instance satisfies constraints, producing a boolean result. \| If the value of "type" is a string, then an instance validates successfully if its type matches the type represented by the value of the string. |
 | `csv_diff` | repair | not governed by RFC 4180 | Each record is located on a separate line, delimited by a line break (CRLF). |
 | `csv_excel_damage` | repair | not verified | Remove leading zeros and convert to a number Disable this option to store numerical data with leading zeros as text and retain the leading zeros instead of converting it to a number and losing the leading zeros. \| Keep first 15 digits of long numbers and display in scientific notation Disable this option to store numerical data with 16 or more digits as text and retain all digits instead of only keeping the first 15 digits and converting it to a number that might be displayed in scientific notation. |
 | `csv_excel_display` | repair | not verified | Remove leading zeros and convert to a number Disable this option to store numerical data with leading zeros as text and retain the leading zeros instead of converting it to a number and losing the leading zeros. \| Keep first 15 digits of long numbers and display in scientific notation Disable this option to store numerical data with 16 or more digits as text and retain all digits instead of only keeping the first 15 digits and converting it to a number that might be displayed in scientific notation. |
@@ -196,7 +196,7 @@ MISMATCH against JSON Schema Validation 2020-12 §6.1.1. `places="abc"` and `ema
 | `html_text` | text | not verified |  |
 | `md_render` | text | MISMATCH | An HTML block is a group of lines that is treated as raw HTML (and will not be escaped in HTML output). |
 | `regex_test` | text | not verified | This module provides regular expression matching operations similar to those found in Perl. |
-| `sort_natural` | text | verified | If strings including numbers are merely sorted alphabetically, the string “A-10” comes before the string “A-2”, which is often not desired. |
+| `sort_natural` | text | verified | A customization may be desired to allow sorting numbers in numeric order. If strings including numbers are merely sorted alphabetically, the string “A-10” comes before the string “A-2”, which is often not desired. |
 | `text_case` | text | not verified | Mapping from characters to their case-folded forms. |
 | `text_chunk` | text | MISMATCH | This annex describes guidelines for determining default segmentation boundaries between certain significant text elements: grapheme clusters (“user-perceived characters”), words, and sentences. |
 | `text_claimsweep` | text | not governed by RFC 2119 |  |
@@ -254,4 +254,28 @@ MISMATCH against JSON Schema Validation 2020-12 §6.1.1. `places="abc"` and `ema
 | `text_count` | `context.py:51` | Words and sentences follow the UAX #29 word-break and sentence-break rules. | Words are the runs matched by \w+. Sentences split on [.!?…] followed by whitespace. "don't 3.14 e-mail" is 6 words here; UAX #29 gives 4. "Use e.g. this one. Then stop." is 3 sentences here; SB8 gives 2. |
 | `text_novel_words` | `micro.py:877` | A word is a UAX #29 word-break segment. | Tokens are the runs of [0-9a-zà-ÿ'] after NFKD, casefold, and stripping combining marks. A new Greek word is not detected. |
 | `json_query` | `rules.py:295` | The descendant segment $.. is part of JSONPath. | The path grammar refuses $.. by name. Filters and slices are not implemented. |
+
+## searched, none open
+
+The 19 rows (DEV-R5-NONE) and what was tried:
+
+- :27 table_sql_dump (not verified) — searched, none open: iso.org/standard/76583.html (ISO/IEC 9075-2, paywalled; landing only, 403 to curl); no official open text of 9075 found
+- :56 maya_long_count (not sourced) — searched, none open: loc.gov root (cited) has no Long Count text; no official standards body publishes the GMT 584283 correlation; FAMSI/academic pages are not official
+- :61 shop_pricedrop_refund (not verified) — searched, none open: fnac.com root and offer pages: HTTP 403 to curl; WebFetch not tried beyond landing; no other open copy of the offer terms
+- :68 formula_catalog (not verified) — searched, none open: dlmf.nist.gov/1.2 (fetched, 200): only binomials, finite series, partial fractions, means; no sentence on exact addition/multiplication of rationals; no other official open text governs exact fraction arithmetic
+- :72 math_calc (not verified) — searched, none open: dlmf.nist.gov/1.2 (fetched, 200): only binomials, finite series, partial fractions, means; no sentence on exact addition/multiplication of rationals; no other official open text governs exact fraction arithmetic
+- :73 mecha_scientific_calc (not sourced) — searched, none open: dlmf.nist.gov root, 4.14, 4.2 fetched: only formula displays (tan z = sin z / cos z; ln principal branch), no sentence on degree arguments or the function set
+- :96 num_round (not verified) — searched, none open: standards.ieee.org 754-2019 (paywalled, landing only); no official open text of IEEE 754 rounding attributes
+- :101 recipe_partage_reste (not verified) — searched, none open: dlmf.nist.gov/1.2 (fetched, 200): only binomials, finite series, partial fractions, means; no sentence on exact addition/multiplication of rationals; no other official open text governs exact fraction arithmetic
+- :105 rounded_figure_consistency (not verified) — searched, none open: iso.org/standard/76921.html (ISO 80000-1, paywalled); BIPM SI Brochure 9 fetched: decimal marker and grouping only, no rounding-interval sentence
+- :106 shadow_length_sun_elevation (not verified) — searched, none open: dlmf.nist.gov/4.14 fetched: only the formula display 4.14.4 (tan z = sin z / cos z), no shadow/elevation sentence
+- :156 validate_iban (not verified) — searched, none open: iso.org/standard/81090.html (ISO 13616-1, paywalled; 403); iteh.ai sample PDF is not an official open text; no other official open IBAN check-digit text fetched
+- :158 validate_postal (not verified) — searched, none open: upu.int Addressing-Solutions page (cited) and UPU POST*CODE pages: no per-country pattern text open; S42 is paywalled
+- :160 html_text (not verified) — searched, none open: html.spec.whatwg.org root and multipage/dom.html fetched: innerText is only named there; no sentence that text skips script/style; the algorithm sits in another section not fetched as a rule sentence
+- :178 address_parse (not verified) — searched, none open: upu.int Addressing-Solutions page (cited); UPU S42 paywalled; no official open text
+- :184 geo_distance (not sourced) — searched, none open: iugg.org root (cited): no haversine or mean-radius text; NOAA inverse.pdf is ellipsoidal (not the sphere rule)
+- :185 geo_geohash (not verified) — searched, none open: geohash.org: HTTP 500; no official open specification of geohash
+- :189 recipe_biblio_verify (not verified) — searched, none open: doi.org/the-identifier/resources/handbook/ fetched (3318 chars, index page only): no identifier-syntax sentence
+- :191 recipe_provenance_report (not verified) — searched, none open: doi.org/the-identifier/resources/handbook/ fetched (3318 chars, index page only): no identifier-syntax sentence
+- :198 schedule_overlap (not verified) — searched, none open: dl.acm.org/doi/10.1145/182.358434 landing (browser, FREE ACCESS); PDF dl.acm.org/doi/pdf/10.1145/182.358434 HTTP 403 x2 -> landing only, no overlap sentence
 
