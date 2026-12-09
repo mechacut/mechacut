@@ -16,6 +16,13 @@ import retentionkit
 import rates
 import pricedroprefundkit as prk
 import main
+import money
+import spell
+import dimkit
+import units
+import taxid
+import ethabi
+import standingskit as sk
 
 
 # ---------------------------------------------------------------- row 1
@@ -157,3 +164,142 @@ def test_money_rates_inverse_cross_is_computation():
     assert x["rate"] == "158.64422202"            # S_JPY / S_USD
     assert x["converted"] == "1586.44"            # half-even 2dp
     assert x["crossed_through"] == "EUR"
+
+
+# ================================================================ lot 2
+# rows 10-17: TSV 93, 98, 107, 109, 122, 144, 153, 158
+
+
+# ---------------------------------------------------------------- row 10
+def test_num_fx_caller_rate_half_even():
+    """No law or standard states this operation; the citation is the
+    computation itself. The ECB page states its rates are "published for
+    information purposes only" and no conversion or rounding formula."""
+    from money import num_fx
+    r = num_fx("1", "0.0125", "USD")
+    assert r["result"] == "0.01" and r["method"] == "half_even"
+    assert num_fx("1", "0.005", "USD")["result"] == "0.00"   # tie -> even
+    assert num_fx("1", "0.015", "USD")["result"] == "0.02"   # tie -> even
+    assert num_fx("1", "0.025", "USD")["result"] == "0.02"   # tie -> even
+    assert num_fx("100", "1.234567", "JPY")["result"] == "123"  # 0 dp
+
+
+# ---------------------------------------------------------------- row 11
+def test_words_pair_verdicts_are_computation():
+    """No law or standard states this operation; the citation is the
+    computation itself. (SI Brochure §5.4.4 governs the decimal marker and
+    grouping only — silent on spelled-number equivalence.)"""
+    r = spell.words_pair("deux (2) et vingt (19)")
+    assert r["verdict"] == "MISMATCH"
+    assert [p["agree"] for p in r["pairs"]] == [True, False]
+    assert r["pairs"][1]["word_value"] == "20"
+    assert spell.words_pair("deux 2")["verdict"] == "NO_PAIR"
+
+
+# ---------------------------------------------------------------- row 12
+def test_dimweight_divisor_is_caller_argument():
+    """No law or standard states this operation; the citation is the
+    computation itself. The opened UPS FAQ sentence is verbatim but the page
+    is a carrier price sheet, not a standard (139/166 are its own values)."""
+    d = dimkit.run_dimweight({"dims": {"l": 12, "w": 12, "h": 12,
+                                       "unit": "in"},
+                              "actual_weight": {"value": 1, "unit": "lb"},
+                              "rules": [{"name": "r139", "divisor": "139",
+                                         "divisor_unit": "in3_lb",
+                                         "dim_round": "ceil",
+                                         "weight_step": "1"}]})
+    res = d["results"][0]
+    assert res["billed_weight"] == "13"          # 1728/139 -> ceil
+    assert res["governs"] == "dimensional"
+    with pytest.raises(dimkit.DimError):
+        dimkit.run_dimweight({"dims": {"l": 1, "w": 1, "h": 1, "unit": "in"},
+                              "actual_weight": {"value": 1, "unit": "lb"},
+                              "rules": [{"name": "x", "divisor": "139",
+                                         "divisor_unit": "in3/lb",
+                                         "dim_round": "ceil",
+                                         "weight_step": "1"}]})
+
+
+# ---------------------------------------------------------------- row 13
+def test_units_convert_exact_sp811_factors():
+    """NIST SP 811: "Factors in boldface are exact" — inch 2.54 cm,
+    mile 1.609 344 km, nmi 1852 m, lb 4.535 923 7 E-01 kg. The text is
+    silent on league (0 occurrences): league = 3 x exact mi is local."""
+    c = units.units_convert
+    assert c("1", "inch", "cm")["value"] == "2.54"
+    assert c("1", "mile", "km")["value"] == "1.609344"
+    assert c("1", "nmi", "km")["value"] == "1.852"
+    assert c("1", "lb", "kg")["value"] == "0.45359237"
+    assert c("1", "league", "km")["value"] == "4.828032"  # 3 x exact mile
+
+
+# ---------------------------------------------------------------- row 14
+def test_taxid_branches_per_opened_texts():
+    """INSEE: "Les numéros SIREN, NIC et SIRET intègrent le mécanisme de
+    contrôle de parité connu sous le nom de formule (ou clé) de Luhn."
+    Guia de validação AT: « Se o resto for 0 ou 1, o dígito de controle será
+    0 / Se for outro algarismo x, o dígito de controle será o resultado de
+    11 - x » ; gamme 8 « deixou de ser utilizado, já não é válido ».
+    VIES: "The European Commission cannot divulge these algorithms."
+    """
+    v = taxid.tax_validate
+    assert v("120 027 016")["valid"] is True            # INSEE's own SIREN
+    assert v("123 456 789")["valid"] is False           # INSEE example
+    assert v("12002701600563", "siret")["valid"] is True  # SIRENE siege
+    assert v("18.781.203/0001-28", "cnpj")["valid"] is True  # manual ex.
+    # NIF gamas + plain mod-11 (VIES SOAP cross-checked 2026-12-09):
+    assert v("509706703", "nif_pt")["valid"] is True    # registered in VIES
+    assert v("509706708", "nif_pt")["valid"] is False   # VIES: false
+    assert v("800000005", "nif_pt")["valid"] is False   # gama 8 périmée,
+    # refusée même avec une clef mod-11 exacte
+    assert v("900000007", "nif_pt")["valid"] is True    # gama 90 ok
+    assert v("450000001", "nif_pt")["valid"] is True    # gama 45 ok
+
+
+# ---------------------------------------------------------------- row 15
+def test_receipt_match_follows_abi_events_spec():
+    """Solidity ABI spec: "Log entries provide the contract's address, a
+    series of up to four topics..." and "topics[0] :
+    keccak(EVENT_NAME+"("+EVENT_ARGS.map(canonical_type_of).join(",")+")")"."""
+    log = {"address": "0x" + "ab" * 20,
+           "topics": ["0x" + ethabi.TRANSFER_TOPIC,
+                      "0x" + "0" * 24 + "11" * 20,
+                      "0x" + "0" * 24 + "22" * 20],
+           "data": "0x" + "{:064x}".format(1000)}
+    m = ethabi.receipt_match([log], {"topic": "Transfer",
+                                     "from": "0x" + "11" * 20,
+                                     "to": "0x" + "22" * 20,
+                                     "value": 1000})
+    assert m["pass"] is True and m["matched"] == 1
+    assert m["matches"][0]["value"] == "1000"
+    assert ethabi.receipt_match([log], {"topic": "Approval"})["matched"] == 0
+
+
+# ---------------------------------------------------------------- row 16
+def test_h2h_goal_diff_is_gf_minus_ga_within_tied_group():
+    """RFEF Reglamento General CD 24.04.2025, Art. 224.3 b): "Por la mayor
+    diferencia de goles a favor y en contra, considerando únicamente, los
+    partidos jugados entre sí por los clubs empatados." """
+    teams = [{"name": "X", "won": 1, "drawn": 0, "lost": 1, "gf": 7, "ga": 3},
+             {"name": "Y", "won": 1, "drawn": 0, "lost": 1, "gf": 2, "ga": 7},
+             {"name": "Z", "won": 1, "drawn": 0, "lost": 1, "gf": 3, "ga": 2}]
+    results = [{"home": "X", "away": "Y", "hg": 7, "ag": 0},
+               {"home": "Y", "away": "Z", "hg": 2, "ag": 0},
+               {"home": "Z", "away": "X", "hg": 3, "ag": 0}]
+    r = sk.rank("laliga_rfef_2019", teams, results)
+    assert r["order"] == ["X", "Z", "Y"]          # h2h diffs +4 / +1 / -5
+    assert r["decided_by"]["X"] == "head_to_head_goal_diff"
+    # the pre-fix expression p-ga ranked Z (+1) ahead of X (0) — pinned out
+
+
+# ---------------------------------------------------------------- row 17
+def test_postal_patterns_are_locally_authored():
+    """No law or standard states this operation; the citation is the
+    computation itself. The opened UPU page describes S42 parts A/B but
+    publishes no postcode patterns; the S42 text itself is not free."""
+    p = units.validate_postal("1011 NX", "NL")
+    assert p["valid"] is True and p["canonical"] == "1011 NX"
+    bad = units.validate_postal("XXXX", "NL")
+    assert bad["valid"] is False and "expected" in bad
+    with pytest.raises(Exception):
+        units.validate_postal("1011", "XX")   # closed country subset

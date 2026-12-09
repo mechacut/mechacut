@@ -105,7 +105,7 @@ def rank(regulation, teams, results=None, points_win=3, points_draw=1):
     def h2h(field):
         def f(g, n):
             t = table(set(g))
-            return t[n]["p"] - t[n]["ga"] if field == "diff" else t[n]["p"]
+            return t[n]["gf"] - t[n]["ga"] if field == "diff" else t[n]["p"]
         return f
     crit_fun["head_to_head_points"] = h2h("points")
     crit_fun["head_to_head_goal_diff"] = h2h("diff")

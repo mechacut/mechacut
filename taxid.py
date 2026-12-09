@@ -1,8 +1,9 @@
 """Bundle 27 lot 2 — TAX IDs. Check digits are published algorithms, not
 opinions: mod-11 Receita (CNPJ/CPF), INSEE SIREN weighting, SIRET =
 SIREN + Luhn, VAT-EU per-country (DE iterative mod-11, FR derived from
-SIREN key, IT odd-even mod-11, NL mod-11, LU mod-89), PT NIF mod-11 with
-the published 7/8-prefix adjustment. A model "computes" these by vibes
+SIREN key, IT odd-even mod-11, NL mod-11, LU mod-89), PT NIF mod-11 on the
+closed AT gama set, no prefix exception (Guia de validação: resto 0/1 -> 0,
+else 11 - x). A model "computes" these by vibes
 and the invoice dies at the accountant; here the verdict is exact."""
 import re
 
@@ -139,16 +140,27 @@ def vat_lu(value):
     return bool(m) and int(m.group(1)) % 89 == 0
 
 
+# Gamas de premier(s) chiffre(s) publiées par le Guia de validação (AT) :
+# 1-3 pessoa singular, 45 não-residente retida na fonte, 5 pessoa coletiva,
+# 6 administração, 70/71/72/74/75/77/79 cas especiais, 90/91/98/99
+# condomínios/sociedades irregulares/heranças/não residentes. La gamme 8 est
+# périmée, verbatim : « "empresário em nome individual" (deixou de ser
+# utilizado, já não é válido) ».
+_NIFPT_GAMAS = ("1", "2", "3", "45", "5", "6", "70", "71", "72", "74",
+                "75", "77", "79", "90", "91", "98", "99")
+
+
 def nif_pt(value):
     v = _digits(value)
-    if len(v) != 9 or v[0] not in "1235678":
+    if len(v) != 9 or not v.startswith(_NIFPT_GAMAS):
         return False
     s = sum(int(ch) * (9 - i) for i, ch in enumerate(v[:8]))
+    # Controlo modulo 11, sans exception de gamme : « Se o resto for 0 ou 1,
+    # o dígito de controle será 0 / Se for outro algarismo x, o dígito de
+    # controle será o resultado de 11 - x » (Guia de validação §NIF).
     chk = 11 - s % 11
     if chk >= 10:
         chk = 0
-    if v[0] in "78" and chk != 0:
-        chk = (chk - 1) % 10
     return chk == int(v[8])
 
 
@@ -211,4 +223,5 @@ def tax_validate(value, kind="auto"):
                           "cpf": "mod-11 two DV, repeated digits rejected",
                           "siren": "Luhn clé 1-2 sur 9 chiffres (INSEE)",
                           "siret": "Luhn clé 1-2 sur 14 chiffres",
-                          "nif_pt": "mod-11, 7/8 prefix adjustment"}[k]}
+                          "nif_pt": "mod-11, closed AT gama set (Guia de "
+                                    "validação, no prefix exception)"}[k]}
