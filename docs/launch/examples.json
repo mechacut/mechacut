@@ -2040,7 +2040,7 @@
    },
    "query": null,
    "status": 200,
-   "result": "{\"mode\":\"compress\",\"gzip_b64\":\"H4sIAAAAAAACA8tNTc5ITC4tAQCwlUscCAAAAA==\",\"input_bytes\":8,\"archive_bytes\":28,\"ratio\":3.5,\"deterministic\":\"mtime=0, no FNAME, XFL (4/2/0 by level) (RFC 1952)\",\"sha256\":\"67521572c76ba17d9d59a4ca1cc6063bceaa74526051eae233aff1f66d7aaa59\"}",
+   "result": "{\"mode\":\"compress\",\"gzip_b64\":\"H4sIAAAAAAAC/8tNTc5ITC4tAQCwlUscCAAAAA==\",\"input_bytes\":8,\"archive_bytes\":28,\"ratio\":3.5,\"deterministic\":\"mtime=0, no FNAME, XFL (4/2/0 by level) (RFC 1952)\",\"sha256\":\"28642cd1c1a94271f3a8f487ee72379ab3ae362ea3c315978fbd7d8d7a9ba9c5\"}",
    "source": "RFC 1952",
    "source_kind": "response"
   },
