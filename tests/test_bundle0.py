@@ -205,6 +205,15 @@ def test_recipe_clean_json_pretty_is_refused_and_unpublished():
     style = spec["components"]["schemas"]["RecipeCleanJsonRequest"][
         "properties"]["style"]
     assert style["enum"] == ["minified"]
+    canon = spec["components"]["schemas"]["CanonicalRequest"][
+        "properties"]["style"]
+    assert canon["enum"] == ["minified"]
+    r = client.post("/api/v1/json/canonical",
+                    json={"input": {"a": 1}, "style": "pretty"})
+    assert r.status_code == 400
+    assert r.json()["errors"][0]["message"] == (
+        "style=pretty is not canonical JSON: RFC 8785 §3.2.1 forbids "
+        "whitespace between tokens")
 
 
 def test_recipes_registry():
