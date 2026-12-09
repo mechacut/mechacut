@@ -17262,7 +17262,15 @@ async def mcp_rpc(request: Request):
                      "capabilities": {"tools": {}},
                      "serverInfo": {"name": "mechacut", "version": app.version}}, rid)
     if method == "tools/list":
-        return _rpc({"tools": MCP_TOOLS}, rid)
+        import catalogue_examples
+        tools = []
+        for spec in MCP_TOOLS:
+            copied = dict(spec)
+            if isinstance(copied.get("description"), str):
+                copied["description"] = catalogue_examples.agent_description(
+                    spec["name"], copied["description"])
+            tools.append(copied)
+        return _rpc({"tools": tools}, rid)
     if method == "tools/call":
         params = body.get("params") or {}
         name = params.get("name")
@@ -17656,6 +17664,23 @@ def index(request: Request):
                    "and scene breakdowns are Moovicut, the sister product: "
                    "https://moovicut.studio"),
     }
+
+
+@app.get("/catalogue", response_class=HTMLResponse)
+def catalogue_index():
+    import catalogue_examples
+    return HTMLResponse(catalogue_examples.render_index(routing.PACKS))
+
+
+@app.get("/catalogue/{pack}", response_class=HTMLResponse)
+def catalogue_segment(pack: str):
+    import catalogue_examples
+    if pack not in routing.PACKS:
+        return HTMLResponse("<h1>unknown segment</h1>", status_code=404)
+    rows = [(name, path, purpose)
+            for name, path, pk, purpose, _tags in routing.TABLE
+            if pk == pack]
+    return HTMLResponse(catalogue_examples.render_segment(pack, rows))
 
 
 @app.get("/tools")

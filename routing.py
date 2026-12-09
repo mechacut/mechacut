@@ -1634,7 +1634,8 @@ def manifest_text(version):
           # DEJA ailleurs » dedoublonne). Mesure : -212 octets rendus,
           # +26 au pointeur, marge 10 -> ~160.
           + "packs: /SKILL-<pack>.md; "
-          "line=free;"
+          "line=free; "
+          "read /tools/<name>.json description and example before every call; "
           # b155 REMESURE : « plain line=free » REVIENT en tete. La coupe
           # b154 avait tort contre la doctrine b128 (« l'absence a son
           # operateur ») : dans le corps plie, le non-label des lignes
@@ -1803,9 +1804,16 @@ def manifest_text(version):
 
 
 def tool_spec(name, mcp_schema):
+    import copy
+    import catalogue_examples
     row = next(t for t in TABLE if t[0] == name)
+    schema = copy.deepcopy(mcp_schema)
+    if isinstance(schema, dict) and isinstance(schema.get("description"), str):
+        schema["description"] = catalogue_examples.agent_description(
+            name, schema["description"])
+    purpose = catalogue_examples.agent_description(name, row[3])
     out = {"tool": name, "path": row[1], "tier": tier(row[1]),
-           "pack": row[2], "purpose": row[3], "schema": mcp_schema,
+           "pack": row[2], "purpose": purpose, "schema": schema,
            "manifest": "GET /agent/manifest"}
     out["sha256"] = _canon(out)
     return out
