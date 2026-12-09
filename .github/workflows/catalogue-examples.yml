@@ -13,4 +13,4 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements.txt
-      - run: python -m pytest tests/test_catalogue_examples.py -q
+      - run: python -m pytest tests/test_catalogue_examples.py tests/test_image_modules.py -q
