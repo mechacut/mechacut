@@ -6266,6 +6266,62 @@ def run_seat_allocation(args: dict):
     return out, None
 
 
+class SeatEsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    seats: StrictInt
+    votes: Dict[str, Union[StrictInt, str]]
+    valid_votes: Optional[Union[StrictInt, str]] = None
+    blank: Optional[Union[StrictInt, str]] = None
+
+
+def run_seat_allocation_es(args: dict):
+    try:
+        req = SeatEsRequest(**args)
+    except Exception as e:
+        return None, bad_request(_pyd_errors(e), tool="seat_allocation_es")
+    try:
+        out = seatskit.allocate_es(req.seats, req.votes, req.valid_votes,
+                                   req.blank)
+    except seatskit.SeatError as e:
+        return None, bad_request([{"field": e.field, "message": e.msg}],
+                                 tool="seat_allocation_es")
+    out["sha256"] = canon(out)
+    return out, None
+
+
+class SeatBeContender(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    suffrages_nominatifs: Optional[Union[StrictInt, str]] = None
+    age: Optional[Union[StrictInt, str]] = None
+
+
+class SeatBeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    seats: StrictInt
+    votes: Dict[str, Union[StrictInt, str]]
+    valid_votes: Optional[Union[StrictInt, str]] = None
+    candidates: Optional[Dict[str, StrictInt]] = None
+    contenders: Optional[Dict[str, SeatBeContender]] = None
+
+
+def run_seat_allocation_be(args: dict):
+    try:
+        req = SeatBeRequest(**args)
+    except Exception as e:
+        return None, bad_request(_pyd_errors(e), tool="seat_allocation_be")
+    try:
+        contenders = None
+        if req.contenders is not None:
+            contenders = {k: v.model_dump() for k, v in req.contenders.items()}
+        out = seatskit.allocate_be(req.seats, req.votes, req.valid_votes,
+                                   req.candidates, contenders)
+    except seatskit.SeatError as e:
+        return None, bad_request([{"field": e.field, "message": e.msg}],
+                                 tool="seat_allocation_be")
+    out["sha256"] = canon(out)
+    return out, None
+
+
 class StandingsRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     regulation: str
@@ -6320,6 +6376,24 @@ def run_weighted_mean_exact(args: dict):
 @app.post("/api/v1/vote/seats")
 def api_vote_seats(req: SeatAllocRequest):
     body, err = run_seat_allocation(req.model_dump())
+    return err if err else body
+
+
+@app.post("/api/v1/vote/seats-es")
+def api_vote_seats_es(req: SeatEsRequest):
+    """This allocation is governed by Spain's own law: Ley Orgánica
+    5/1985 del Régimen Electoral General (LOREG) art. 163,
+    https://www.boe.es/buscar/act.php?id=BOE-A-1985-11672."""
+    body, err = run_seat_allocation_es(req.model_dump())
+    return err if err else body
+
+
+@app.post("/api/v1/vote/seats-be")
+def api_vote_seats_be(req: SeatBeRequest):
+    """This allocation is governed by Belgium's own law: Code électoral
+    belge art. 165bis, 167 and 168,
+    https://www.ejustice.just.fgov.be/eli/loi/1894/04/12/1894041255/justel."""
+    body, err = run_seat_allocation_be(req.model_dump())
     return err if err else body
 
 
@@ -10059,6 +10133,8 @@ TOOL_RUN = {
            "series_date_order": run_series_date_order,
            "eu_vat_rate_table": run_eu_vat_rate_table,
            "seat_allocation": run_seat_allocation,
+           "seat_allocation_es": run_seat_allocation_es,
+           "seat_allocation_be": run_seat_allocation_be,
            "standings_tiebreak_named": run_standings_tiebreak_named,
            "weighted_mean_exact": run_weighted_mean_exact,
            "utc_tt_offset_named_table": run_utc_tt_offset_named_table,
@@ -12834,6 +12910,62 @@ MCP_TOOLS = [
              "votes": {"type": "object"},
              "threshold": {"type": "string"}},
              "required": ["method", "seats", "votes"]}},
+        {"name": "seat_allocation_es",
+         "description": "Spain. This allocation is governed by Spain's "
+                        "own law: Ley Orgánica 5/1985, de 19 de junio, "
+                        "del Régimen Electoral General (LOREG), "
+                        "artículo 163 "
+                        "(https://www.boe.es/buscar/act.php?id=BOE-A-1985-11672). "
+                        "3 por 100 of the votos válidos emitidos, then "
+                        "division by 1, 2, 3, … . A tied quotient goes "
+                        "to the candidature with more votes. If the "
+                        "votes are also equal, the article draws lots; "
+                        "this transform does not, and returns that "
+                        "sentence instead. Ceuta and Melilla (apartado 2) "
+                        "are a different rule and are not applied.",
+         "inputSchema": {"type": "object", "additionalProperties": False,
+             "properties": {
+             "seats": {"type": "integer", "description":
+                       "escaños correspondientes a la circunscripción"},
+             "votes": {"type": "object", "description":
+                       "votos obtenidos por cada candidatura"},
+             "valid_votes": {"type": ["integer", "string"], "description":
+                             "votos válidos emitidos en la circunscripción "
+                             "(art. 163.1.a)"},
+             "blank": {"type": ["integer", "string"], "description":
+                       "votos en blanco. Art. 108.4 adds them to the "
+                       "candidature votes to make the votos válidos"}},
+             "required": ["seats", "votes"]}},
+        {"name": "seat_allocation_be",
+         "description": "Belgium. This allocation is governed by "
+                        "Belgium's own law: Code électoral belge art. "
+                        "165bis, 167 and 168 "
+                        "(https://www.ejustice.just.fgov.be/eli/loi/1894/04/12/1894041255/justel). "
+                        "Only lists with at least 5 % of the votes "
+                        "valablement exprimés are admitted. Each chiffre "
+                        "électoral is divided by 1, 2, 3, 4, 5, etc. A "
+                        "tie goes to the higher chiffre électoral, then "
+                        "to the suffrages nominatifs of the candidate "
+                        "whose election is at stake, then to the older "
+                        "candidate. A figure the article needs and the "
+                        "request does not carry is named, not invented.",
+         "inputSchema": {"type": "object", "additionalProperties": False,
+             "properties": {
+             "seats": {"type": "integer", "description":
+                       "membres à élire"},
+             "votes": {"type": "object", "description":
+                       "chiffre électoral of each list (art. 166)"},
+             "valid_votes": {"type": ["integer", "string"], "description":
+                             "total général des votes valablement "
+                             "exprimés (art. 165bis)"},
+             "candidates": {"type": "object", "description":
+                            "titulaires et suppléants on each list "
+                            "(art. 167)"},
+             "contenders": {"type": "object", "description":
+                            "for each list, the candidate dont "
+                            "l'élection est en cause: "
+                            "suffrages_nominatifs and age (art. 168)"}},
+             "required": ["seats", "votes"]}},
         {"name": "standings_tiebreak_named",
          "description": "Classement sportif dont le departage est CALCULE "
                         "sur les rencontres, pas fourni en cle : face-a-"

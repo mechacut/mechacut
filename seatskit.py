@@ -136,3 +136,661 @@ def allocate(method, seats, votes, threshold=None):
     if tie:
         res["tie"] = tie
     return res
+
+
+# --- Spain and Belgium. seat_allocation above is unchanged. ---
+#
+# Spain. Ley Orgánica 5/1985, de 19 de junio, del Régimen Electoral
+# General (LOREG), artículo 163, consolidated text opened at
+# https://www.boe.es/buscar/act.php?id=BOE-A-1985-11672
+# (última actualización publicada el 02/07/2026). Word for word:
+#
+# «1. La atribución de los escaños en función de los resultados del
+# escrutinio se realiza conforme a las siguientes reglas:
+# a) No se tienen en cuenta aquellas candidaturas que no hubieran
+# obtenido, al menos, el 3 por 100 de los votos válidos emitidos en la
+# circunscripción.
+# b) Se ordenan de mayor a menor, en una columna, las cifras de votos
+# obtenidos por las restantes candidaturas.
+# c) Se divide el número de votos obtenidos por cada candidatura por 1,
+# 2, 3, etcétera, hasta un número igual al de escaños correspondientes a
+# la circunscripción, formándose un cuadro similar al que aparece en el
+# ejemplo práctico. Los escaños se atribuyen a las candidaturas que
+# obtengan los cocientes mayores en el cuadro, atendiendo a un orden
+# decreciente.
+# d) Cuando en la relación de cocientes coincidan dos correspondientes a
+# distintas candidaturas, el escaño se atribuirá a la que mayor número
+# total de votos hubiese obtenido. Si hubiera dos candidaturas con igual
+# número total de votos, el primer empate se resolverá por sorteo y los
+# sucesivos de forma alternativa.
+# e) Los escaños correspondientes a cada candidatura se adjudican a los
+# candidatos incluidos en ella, por el orden de colocación en que
+# aparezcan.
+# 2. En las circunscripciones de Ceuta y Melilla será proclamado electo
+# el candidato que mayor número de votos hubiese obtenido.»
+#
+# Artículo 108.4, same law, defines the votos válidos the threshold
+# uses: «a cuyos efectos se computarán como votos válidos los obtenidos
+# por cada candidatura más los votos en blanco.»
+#
+# Belgium. Code électoral of 12 April 1894, Justel consolidation opened
+# at https://www.ejustice.just.fgov.be/eli/loi/1894/04/12/1894041255/justel
+# (mise à jour au 15-07-2025). The amendment markers are part of the
+# text Justel shows. Word for word:
+#
+# «Art. 165bis.[1 Sont seules admises à la répartition des sièges, les
+# listes qui ont obtenu au moins 5 % du total général des votes
+# valablement exprimés dans la circonscription électorale.]1»
+#
+# «Art. 166. Le total des bulletins valables favorables à une liste
+# constitue le chiffre électoral de celle-ci. Ce total est déterminé,
+# pour chaque liste, par l'addition des bulletins de chacune des
+# [quatre] sous-catégories visées à l'article 156, § 1, alinéa 2.»
+#
+# «Art. 167. Le bureau principal de la circonscription électorale
+# [1 ...]1 divise successivement par 1, 2, 3, 4, 5, etc. le chiffre
+# électoral de chacune des listes et range les quotients dans l'ordre de
+# leur importance jusqu'à concurrence d'un nombre total de quotients
+# égal à celui des membres à élire. Le dernier quotient sert de diviseur
+# électoral. La répartition entre les listes s'opère en attribuant à
+# chacune d'elles autant de sièges que son chiffre électoral comprend de
+# fois ce diviseur, sauf application de l'article 168. Si une liste
+# obtient plus de sièges qu'elle ne porte de candidats, [titulaires et
+# suppléants], les sièges non attribués sont ajoutés à ceux revenant aux
+# autres listes; la répartition entre celles-ci se fait en poursuivant
+# l'opération indiquée à l'alinéa 1, chaque quotient nouveau déterminant,
+# en faveur de la liste à laquelle il appartient, l'attribution d'un
+# siège.»
+#
+# «Art. 168. Lorsqu'un siège revient à titre égal à plusieurs listes, il
+# est attribué à celle qui a obtenu le chiffre électoral le plus élevé
+# et, en cas de parité des chiffres électoraux, à la liste où figure le
+# candidat qui, parmi les candidats dont l'élection est en cause, a
+# obtenu le plus de [1 suffrages nominatifs,]1 ou subsidiairement, qui
+# est le plus âgé.»
+
+ES_URL = "https://www.boe.es/buscar/act.php?id=BOE-A-1985-11672"
+BE_URL = ("https://www.ejustice.just.fgov.be/eli/loi/1894/04/12/"
+          "1894041255/justel")
+
+ES_GOVERNED = (
+    "This allocation is governed by Spain's own law: Ley Orgánica "
+    "5/1985, de 19 de junio, del Régimen Electoral General (LOREG), "
+    "artículo 163, the rule for the Congreso de los Diputados (Título II). "
+    "Municipal seats (art. 180, 5 por 100) and the European Parliament "
+    "(art. 216, without 163.1.a) are not applied (%s)." % ES_URL)
+BE_GOVERNED = (
+    "This allocation is governed by Belgium's own law: Code électoral "
+    "belge, Chapter V «De la répartition des sièges pour l'élection du "
+    "Sénat et pour l'élection de la Chambre des représentants», "
+    "art. 165bis, 167 and 168 (%s)." % BE_URL)
+
+# Artículo 163.1.d, second sentence. A draw is not performed.
+ES_SORTEO = (
+    "Si hubiera dos candidaturas con igual número total de votos, "
+    "el primer empate se resolverá por sorteo y los sucesivos de "
+    "forma alternativa.")
+# Artículo 163.1.d, first sentence.
+ES_MORE_VOTES = (
+    "Cuando en la relación de cocientes coincidan dos correspondientes "
+    "a distintas candidaturas, el escaño se atribuirá a la que mayor "
+    "número total de votos hubiese obtenido.")
+# Art. 168, Justel, markers kept.
+BE_TIE = (
+    "Lorsqu'un siège revient à titre égal à plusieurs listes, il est "
+    "attribué à celle qui a obtenu le chiffre électoral le plus élevé "
+    "et, en cas de parité des chiffres électoraux, à la liste où figure "
+    "le candidat qui, parmi les candidats dont l'élection est en cause, "
+    "a obtenu le plus de [1 suffrages nominatifs,]1 ou subsidiairement, "
+    "qui est le plus âgé.")
+BE_CAP = (
+    "Si une liste obtient plus de sièges qu'elle ne porte de candidats, "
+    "[titulaires et suppléants], les sièges non attribués sont ajoutés "
+    "à ceux revenant aux autres listes; la répartition entre celles-ci "
+    "se fait en poursuivant l'opération indiquée à l'alinéa 1, chaque "
+    "quotient nouveau déterminant, en faveur de la liste à laquelle il "
+    "appartient, l'attribution d'un siège.")
+
+
+def _seats(seats):
+    if not isinstance(seats, int) or isinstance(seats, bool) or seats <= 0:
+        raise SeatError("seats must be a positive integer, got %r"
+                        % (seats,), "seats")
+    return seats
+
+
+def _lists(votes):
+    if not isinstance(votes, dict) or not votes:
+        raise SeatError("votes must be a non-empty object "
+                        "list -> votes", "votes")
+    out = {}
+    for k, n in votes.items():
+        name = str(k).strip()
+        if not name:
+            continue
+        if name in out:
+            raise SeatError("duplicate list name %r" % (name,), "votes")
+        out[name] = _frac(n, "votes[%s]" % name)
+    if not out:
+        raise SeatError("votes has no usable list name", "votes")
+    return out
+
+
+def _optional_number(value, field):
+    if value is None:
+        return None
+    return _frac(value, field)
+
+
+def _pop_quotient(available, name, value):
+    best_i, best_d = None, None
+    for i, (q, n, d) in enumerate(available):
+        if n == name and q == value and (best_d is None or d < best_d):
+            best_i, best_d = i, d
+    if best_i is None:
+        raise SeatError("internal: quotient missing for %s" % name, "votes")
+    return available.pop(best_i)
+
+
+def _names_at(available, value):
+    seen = []
+    for q, n, _d in available:
+        if q == value and n not in seen:
+            seen.append(n)
+    return seen
+
+
+def _count_at(available, name, value):
+    return sum(1 for q, n, _d in available if n == name and q == value)
+
+
+def _whole_ballots(votes, valid, blank):
+    """A voto and a bulletin are one ballot each. Called only from
+    allocate_es and allocate_be; allocate keeps using _frac as before."""
+    bad = []
+    for name, n in votes.items():
+        if n.denominator != 1:
+            bad.append("votes[%s]" % name)
+    if valid is not None and valid.denominator != 1:
+        bad.append("valid_votes")
+    if blank is not None and blank.denominator != 1:
+        bad.append("blank")
+    if bad:
+        raise SeatError(
+            "art. 163 counts «votos», art. 166 counts «bulletins "
+            "valables», and neither article defines a fraction of a "
+            "ballot, so no quotient is formed",
+            bad[0])
+
+
+def allocate_es(seats, votes, valid_votes=None, blank=None):
+    """LOREG art. 163, word for word (BOE-A-1985-11672).
+
+    No se tienen en cuenta aquellas candidaturas que no hubieran obtenido, al menos, el 3 por 100 de los votos válidos emitidos en la circunscripción.
+    Se ordenan de mayor a menor, en una columna, las cifras de votos obtenidos por las restantes candidaturas.
+    Se divide el número de votos obtenidos por cada candidatura por 1, 2, 3, etcétera, hasta un número igual al de escaños correspondientes a la circunscripción, formándose un cuadro similar al que aparece en el ejemplo práctico. Los escaños se atribuyen a las candidaturas que obtengan los cocientes mayores en el cuadro, atendiendo a un orden decreciente.
+    Cuando en la relación de cocientes coincidan dos correspondientes a distintas candidaturas, el escaño se atribuirá a la que mayor número total de votos hubiese obtenido. Si hubiera dos candidaturas con igual número total de votos, el primer empate se resolverá por sorteo y los sucesivos de forma alternativa.
+    Los escaños correspondientes a cada candidatura se adjudican a los candidatos incluidos en ella, por el orden de colocación en que aparezcan.
+    En las circunscripciones de Ceuta y Melilla será proclamado electo el candidato que mayor número de votos hubiese obtenido.
+    Art. 108.4: se computarán como votos válidos los obtenidos por cada candidatura más los votos en blanco.
+    """
+    seats = _seats(seats)
+    votes = _lists(votes)
+    valid = _optional_number(valid_votes, "valid_votes")
+    blancos = _optional_number(blank, "blank")
+    _whole_ballots(votes, valid, blancos)
+    total = sum(votes.values())
+    out = {k: 0 for k in votes}
+    not_supplied = [
+        "Art. 163.1.e: «Los escaños correspondientes a cada candidatura "
+        "se adjudican a los candidatos incluidos en ella, por el orden "
+        "de colocación en que aparezcan.» The order of the candidates "
+        "was not supplied, so no candidate is named.",
+        "Art. 163.2: «En las circunscripciones de Ceuta y Melilla será "
+        "proclamado electo el candidato que mayor número de votos "
+        "hubiese obtenido.» This transform applies artículo 163.1. "
+        "Apartado 2 is a different rule and is not applied.",
+    ]
+    base = {
+        "governed_by": ES_GOVERNED,
+        "law_url": ES_URL,
+        "seats": out,
+        "total_seats": 0,
+        "not_supplied": not_supplied,
+    }
+    if valid is None and blancos is None:
+        base["missing"] = [
+            "Art. 163.1.a needs the votos válidos emitidos en la "
+            "circunscripción («No se tienen en cuenta aquellas "
+            "candidaturas que no hubieran obtenido, al menos, el 3 por "
+            "100 de los votos válidos emitidos en la circunscripción.»). "
+            "They were not supplied. Art. 108.4 counts them as the votes "
+            "of each candidature plus the votos en blanco. Neither "
+            "valid_votes nor blank was supplied, so the 3 por 100 "
+            "exclusion is not applied and no seat is attributed."]
+        base["threshold"] = {"applied": False, "rule": "3 por 100"}
+        return base
+    if blancos is not None:
+        computed = total + blancos
+    else:
+        computed = None
+    if valid is not None and computed is not None and valid != computed:
+        raise SeatError(
+            "valid_votes (%s) is not the candidature votes plus the "
+            "votos en blanco (%s). Art. 108.4: «se computarán como votos "
+            "válidos los obtenidos por cada candidatura más los votos en "
+            "blanco.»" % (_s(valid), _s(computed)), "valid_votes")
+    if valid is None:
+        valid = computed
+        basis = ("art. 108.4: votos de cada candidatura más los votos "
+                 "en blanco supplied")
+    else:
+        basis = "valid_votes supplied as the votos válidos emitidos"
+    if valid < total:
+        raise SeatError(
+            "votos válidos emitidos (%s) are less than the sum of the "
+            "candidature votes (%s). Art. 108.4 counts the candidature "
+            "votes plus the votos en blanco." % (_s(valid), _s(total)),
+            "valid_votes")
+    if valid == 0:
+        raise SeatError(
+            "votos válidos emitidos are 0. Art. 163.1.a states the 3 por "
+            "100 of that figure, and the percentage of 0 is not defined "
+            "by the article.", "valid_votes")
+    thr = Fraction(3, 100)
+    excluded, admitted = [], {}
+    for name, n in votes.items():
+        if n / valid < thr:
+            excluded.append({
+                "list": name,
+                "votes": _s(n),
+                "share": _s(n / valid * 100),
+                "reason": "under 3 por 100 of the votos válidos emitidos "
+                          "(art. 163.1.a)",
+            })
+        else:
+            admitted[name] = n
+    # Art. 163.1.b: column, greatest votes first. Equal totals are not
+    # ranked by the article; the name order below awards no seat.
+    column = sorted(admitted, key=lambda n: (-admitted[n], n))
+    res = dict(base)
+    res["threshold"] = {
+        "applied": True,
+        "rule": "3 por 100",
+        "valid_votes": _s(valid),
+        "basis": basis,
+    }
+    res["column"] = column
+    if any(admitted[a] == admitted[b]
+           for i, a in enumerate(column) for b in column[i + 1:]):
+        res["column_order"] = (
+            "Art. 163.1.b orders the column by votes. It does not rank "
+            "equal totals. Names with equal votes are listed "
+            "alphabetically and that order attributes no seat.")
+    if excluded:
+        res["excluded"] = excluded
+    if not admitted:
+        res["missing"] = [
+            "Art. 163.1.c has no remaining candidature: every list is "
+            "under the 3 por 100. No quotient is formed."]
+        return res
+    available = [(admitted[n] / d, n, d)
+                 for n in admitted for d in range(1, seats + 1)]
+    remaining = seats
+    trace = []
+    paired = False
+    more_votes = False
+    tie_lists, unresolved = None, 0
+    while remaining and available:
+        best = max(q for q, _n, _d in available)
+        pool = _names_at(available, best)
+        top = max(votes[n] for n in pool)
+        leaders = [n for n in pool if votes[n] == top]
+        if len(leaders) == 1:
+            n = leaders[0]
+            _q, _n, d = _pop_quotient(available, n, best)
+            out[n] += 1
+            trace.append("%s/%s" % (n, d))
+            remaining -= 1
+            if len(pool) > 1:
+                more_votes = True
+            continue
+        if len(leaders) > 2 and remaining >= len(leaders):
+            for n in sorted(leaders):
+                _q, _n, d = _pop_quotient(available, n, best)
+                out[n] += 1
+                trace.append("%s/%s" % (n, d))
+            remaining -= len(leaders)
+            continue
+        if len(leaders) > 2:
+            tie_lists = sorted(leaders)
+            unresolved = remaining
+            res["note"] = (
+                "%s unresolved because art. 163.1.d states the "
+                "tie-break for two candidatures and states no rule for "
+                "more than two equal lists."
+                % ("The remaining seat is" if remaining == 1
+                   else "The remaining %d seats are" % remaining))
+            break
+        a, b = leaders
+        while (_count_at(available, a, best)
+               and _count_at(available, b, best) and remaining >= 2):
+            for n in sorted((a, b)):
+                _q, _n, d = _pop_quotient(available, n, best)
+                out[n] += 1
+                trace.append("%s/%s" % (n, d))
+            remaining -= 2
+            paired = True
+        if (remaining >= 1 and _count_at(available, a, best)
+                and _count_at(available, b, best)):
+            tie_lists = sorted((a, b))
+            unresolved = remaining
+            break
+    res["total_seats"] = sum(out.values())
+    if trace:
+        res["trace"] = trace
+    if more_votes:
+        res["quotient_tie_by_total_votes"] = ES_MORE_VOTES
+    if paired:
+        res["lot_does_not_change_counts"] = (
+            "Art. 163.1.d draws the first tie by lot and alternates the "
+            "following ones. An even number of those tied seats between "
+            "the same two candidatures gives each the same count, so "
+            "the draw does not change the counts. The trace lists each "
+            "such pair in list-name order and does not draw the lot.")
+    if tie_lists:
+        res["tie"] = ES_SORTEO
+        res["tie_lists"] = tie_lists
+        res["unresolved_seats"] = unresolved
+    return res
+
+
+def _contender_fracs(contenders, names):
+    if contenders is None:
+        return {}
+    if not isinstance(contenders, dict):
+        raise SeatError("contenders must be an object list -> "
+                        "{suffrages_nominatifs, age}", "contenders")
+    out = {}
+    for k, raw in contenders.items():
+        name = str(k).strip()
+        if name not in names:
+            raise SeatError("contenders[%s] is not a list in votes"
+                            % name, "contenders")
+        if not isinstance(raw, dict):
+            raise SeatError("contenders[%s] must be an object" % name,
+                            "contenders")
+        item = {}
+        if raw.get("suffrages_nominatifs") is not None:
+            item["suffrages_nominatifs"] = _frac(
+                raw["suffrages_nominatifs"],
+                "contenders[%s].suffrages_nominatifs" % name)
+            if item["suffrages_nominatifs"].denominator != 1:
+                raise SeatError(
+                    "art. 168 compares «suffrages nominatifs», and the "
+                    "article defines no fraction of a ballot, so no "
+                    "comparison is made",
+                    "contenders[%s].suffrages_nominatifs" % name)
+        if raw.get("age") is not None:
+            item["age"] = _frac(raw["age"], "contenders[%s].age" % name)
+            if item["age"] < 0:
+                raise SeatError("age must be >= 0", "contenders")
+        out[name] = item
+    return out
+
+
+def _resolve_be(pool, votes, contenders, used):
+    """Art. 168, one seat. Returns (winner, blocker).
+
+    blocker is None when the article names a list. Otherwise it says
+    which input is missing, or that the article has run out of rules.
+    """
+    top = max(votes[n] for n in pool)
+    grp = [n for n in pool if votes[n] == top]
+    if len(grp) == 1:
+        return grp[0], None
+    missing = []
+    noms = {}
+    for n in grp:
+        if n in used:
+            missing.append(n)
+            continue
+        item = contenders.get(n) or {}
+        if "suffrages_nominatifs" not in item:
+            missing.append(n)
+            continue
+        noms[n] = item["suffrages_nominatifs"]
+    if missing:
+        return None, {
+            "step": "suffrages_nominatifs",
+            "lists": sorted(missing),
+        }
+    topn = max(noms.values())
+    grp2 = [n for n in grp if noms[n] == topn]
+    if len(grp2) == 1:
+        used.add(grp2[0])
+        return grp2[0], None
+    missing_age, ages = [], {}
+    for n in grp2:
+        item = contenders.get(n) or {}
+        if "age" not in item:
+            missing_age.append(n)
+            continue
+        ages[n] = item["age"]
+    if missing_age:
+        return None, {"step": "age", "lists": sorted(missing_age)}
+    topa = max(ages.values())
+    grp3 = [n for n in grp2 if ages[n] == topa]
+    if len(grp3) == 1:
+        used.add(grp3[0])
+        return grp3[0], None
+    return None, {"step": "silent", "lists": sorted(grp3)}
+
+
+def allocate_be(seats, votes, valid_votes=None, candidates=None,
+                contenders=None):
+    """Code électoral belge art. 165bis, 166, 167 and 168, Justel, word for word, amendment markers kept.
+
+    Art. 165bis.[1 Sont seules admises à la répartition des sièges, les listes qui ont obtenu au moins 5 % du total général des votes valablement exprimés dans la circonscription électorale.]1
+    Art. 166. Le total des bulletins valables favorables à une liste constitue le chiffre électoral de celle-ci. Ce total est déterminé, pour chaque liste, par l'addition des bulletins de chacune des [quatre] sous-catégories visées à l'article 156, § 1, alinéa 2.
+    Art. 167. Le bureau principal de la circonscription électorale [1 ...]1 divise successivement par 1, 2, 3, 4, 5, etc. le chiffre électoral de chacune des listes et range les quotients dans l'ordre de leur importance jusqu'à concurrence d'un nombre total de quotients égal à celui des membres à élire. Le dernier quotient sert de diviseur électoral. La répartition entre les listes s'opère en attribuant à chacune d'elles autant de sièges que son chiffre électoral comprend de fois ce diviseur, sauf application de l'article 168. Si une liste obtient plus de sièges qu'elle ne porte de candidats, [titulaires et suppléants], les sièges non attribués sont ajoutés à ceux revenant aux autres listes; la répartition entre celles-ci se fait en poursuivant l'opération indiquée à l'alinéa 1, chaque quotient nouveau déterminant, en faveur de la liste à laquelle il appartient, l'attribution d'un siège.
+    Art. 168. Lorsqu'un siège revient à titre égal à plusieurs listes, il est attribué à celle qui a obtenu le chiffre électoral le plus élevé et, en cas de parité des chiffres électoraux, à la liste où figure le candidat qui, parmi les candidats dont l'élection est en cause, a obtenu le plus de [1 suffrages nominatifs,]1 ou subsidiairement, qui est le plus âgé.
+    """
+    seats = _seats(seats)
+    votes = _lists(votes)
+    valid = _optional_number(valid_votes, "valid_votes")
+    _whole_ballots(votes, valid, None)
+    info = _contender_fracs(contenders, set(votes))
+    out = {k: 0 for k in votes}
+    not_supplied = [
+        "Art. 166: «Ce total est déterminé, pour chaque liste, par "
+        "l'addition des bulletins de chacune des [quatre] "
+        "sous-catégories visées à l'article 156, § 1, alinéa 2.» Those "
+        "sub-categories were not supplied. The figure supplied for each "
+        "list is used as its chiffre électoral. The four sub-categories "
+        "are not reconstructed.",
+    ]
+    base = {
+        "governed_by": BE_GOVERNED,
+        "law_url": BE_URL,
+        "seats": out,
+        "total_seats": 0,
+        "not_supplied": not_supplied,
+    }
+    if valid is None:
+        base["missing"] = [
+            "Art. 165bis needs the total général des votes valablement "
+            "exprimés dans la circonscription électorale («Sont seules "
+            "admises à la répartition des sièges, les listes qui ont "
+            "obtenu au moins 5 % du total général des votes valablement "
+            "exprimés dans la circonscription électorale.»). It was not "
+            "supplied. The sum of the chiffres électoraux is not that "
+            "total, so the 5 % admission is not applied and no seat is "
+            "attributed."]
+        base["threshold"] = {"applied": False, "rule": "5 %"}
+        return base
+    total = sum(votes.values())
+    if valid < total:
+        raise SeatError(
+            "the total général des votes valablement exprimés (%s) is "
+            "less than the sum of the chiffres électoraux (%s). Art. 166 "
+            "makes each chiffre électoral a total of valid ballots for "
+            "that list, so it cannot exceed the general total."
+            % (_s(valid), _s(total)), "valid_votes")
+    if valid == 0:
+        raise SeatError(
+            "the total général des votes valablement exprimés is 0. "
+            "Art. 165bis states 5 % of that total, and the percentage "
+            "of 0 is not defined by the article.", "valid_votes")
+    caps = None
+    if candidates is None:
+        not_supplied.append(
+            "Art. 167: «%s» The number of candidats titulaires et "
+            "suppléants was not supplied, so this cap is not applied."
+            % BE_CAP)
+    else:
+        if not isinstance(candidates, dict):
+            raise SeatError(
+                "candidates must be an object list -> number of "
+                "titulaires et suppléants", "candidates")
+        caps = {}
+        for k, n in candidates.items():
+            name = str(k).strip()
+            if name not in votes:
+                raise SeatError("candidates[%s] is not a list in votes"
+                                % name, "candidates")
+            if not isinstance(n, int) or isinstance(n, bool) or n < 0:
+                raise SeatError(
+                    "candidates[%s] must be a non-negative integer "
+                    "(titulaires et suppléants)" % name, "candidates")
+            caps[name] = n
+        absent = [n for n in votes if n not in caps]
+        if absent:
+            not_supplied.append(
+                "Art. 167 asks for the candidats titulaires et "
+                "suppléants of %s. That number was not supplied, so "
+                "the cap is not applied to %s."
+                % (", ".join(absent), ", ".join(absent)))
+    thr = Fraction(5, 100)
+    excluded, admitted = [], {}
+    for name, n in votes.items():
+        if n / valid < thr:
+            excluded.append({
+                "list": name,
+                "votes": _s(n),
+                "share": _s(n / valid * 100),
+                "reason": "under 5 % of the total général des votes "
+                          "valablement exprimés (art. 165bis)",
+            })
+        else:
+            admitted[name] = n
+    res = dict(base)
+    res["not_supplied"] = not_supplied
+    res["threshold"] = {
+        "applied": True,
+        "rule": "5 %",
+        "valid_votes": _s(valid),
+        "basis": "valid_votes supplied as the total général des votes "
+                 "valablement exprimés",
+    }
+    if excluded:
+        res["excluded"] = excluded
+    if caps is None:
+        res["candidate_cap"] = "not applied"
+    else:
+        res["candidate_cap"] = "applied"
+    if not admitted:
+        res["missing"] = [
+            "Art. 167 has no admitted list: every list is under the "
+            "5 % of art. 165bis. No quotient is formed."]
+        return res
+    available = [(admitted[n] / d, n, d)
+                 for n in admitted for d in range(1, seats + 1)]
+    ranked = sorted(available, key=lambda t: (-t[0], t[1], t[2]))
+    # «Le dernier quotient sert de diviseur électoral.» The value at
+    # position `seats` is defined even when several quotients are equal.
+    res["diviseur_electoral"] = _s(ranked[seats - 1][0])
+    if ranked[seats - 1][0] == 0:
+        res["missing"] = [
+            "The diviseur électoral is 0. Art. 167 attributes to each "
+            "list as many seats as its chiffre électoral contains that "
+            "divisor a whole number of times. Division by zero is not "
+            "defined by the article, so no seat is attributed."]
+        return res
+    remaining = seats
+    trace = []
+    used = set()
+    blocker = None
+    while remaining:
+        pool_src = available
+        if caps is not None:
+            pool_src = [(q, n, d) for q, n, d in available
+                        if n not in caps or out[n] < caps[n]]
+        if not pool_src:
+            res["silent"] = (
+                "Art. 167 gives the seats a list cannot take, because "
+                "it has more seats than candidats [titulaires et "
+                "suppléants], to the other lists. Every remaining list "
+                "is at the number of candidates supplied. The article "
+                "does not name a further recipient, so these seats are "
+                "left unattributed.")
+            res["unresolved_seats"] = remaining
+            break
+        best = max(q for q, _n, _d in pool_src)
+        pool = _names_at(pool_src, best)
+        # Art. 167 gives each list as many seats as its chiffre
+        # contains the diviseur. Art. 168 applies only when a seat
+        # belongs equally to more lists than can receive it.
+        blocker = None
+        by_chiffre = {}
+        for n in pool:
+            by_chiffre.setdefault(votes[n], []).append(n)
+        for chiffre in sorted(by_chiffre, reverse=True):
+            if remaining == 0:
+                break
+            grp = by_chiffre[chiffre]
+            if len(grp) <= remaining:
+                for n in sorted(grp):
+                    _q, _n, d = _pop_quotient(available, n, best)
+                    out[n] += 1
+                    trace.append("%s/%s" % (n, d))
+                    remaining -= 1
+                continue
+            winner, blocker = _resolve_be(grp, votes, info, used)
+            if blocker is not None:
+                break
+            _q, _n, d = _pop_quotient(available, winner, best)
+            out[winner] += 1
+            trace.append("%s/%s" % (winner, d))
+            remaining -= 1
+            break
+        if blocker is not None:
+            break
+    res["total_seats"] = sum(out.values())
+    if trace:
+        res["trace"] = trace
+    if blocker is not None:
+        res["tie"] = BE_TIE
+        res["tie_lists"] = blocker["lists"]
+        res["unresolved_seats"] = remaining
+        if blocker["step"] == "suffrages_nominatifs":
+            res["missing"] = [
+                "Art. 168 needs the suffrages nominatifs of the "
+                "candidate dont l'élection est en cause on %s. They "
+                "were not supplied (a further candidate on a list "
+                "already compared is not invented). The seat is not "
+                "attributed." % ", ".join(blocker["lists"])]
+        elif blocker["step"] == "age":
+            res["missing"] = [
+                "Art. 168, the chiffres électoraux and the suffrages "
+                "nominatifs being equal, needs the age of the candidate "
+                "dont l'élection est en cause on %s («qui est le plus "
+                "âgé»). Age was not supplied. The seat is not "
+                "attributed." % ", ".join(blocker["lists"])]
+        else:
+            res["silent"] = (
+                "Art. 168 stops at the oldest candidate. These "
+                "candidates are equally old, and the article says "
+                "nothing further, so the seat is not attributed: %s."
+                % ", ".join(blocker["lists"]))
+    return res
