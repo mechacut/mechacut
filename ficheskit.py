@@ -16,6 +16,8 @@ import re
 from decimal import Decimal
 from fractions import Fraction
 
+import pricelaw
+
 F = Fraction
 
 SLOT_RE = re.compile(r"^-?\d+(?:\.\d+)?$|^-?\d+/\d+$|^-?\d{1,4}%$")
@@ -186,6 +188,19 @@ def soldes2(args):
     after1 = price * (1 - p1)
     final = after1 * (1 - p2)
     naive = price * (1 - (p1 + p2))
+    successive = bool(args.get("successive_determined_period"))
+    prior = args.get("prior_prices")
+    try:
+        ref = pricelaw.legal_reference(
+            prior,
+            price_before_first_reduction=Decimal(price.numerator)
+            / Decimal(price.denominator) if successive else None,
+            successive_determined_period=successive)
+    except pricelaw.PriceLawError as e:
+        raise Slot("prior_prices", prior, str(e))
+    # L112-1-1 successive sentence, when the caller says the two
+    # reductions are during one determined period: the prior price is
+    # the price before the first reduction, which is `price`.
     return {
         "recipe": "soldes2",
         "trace": _trace([
@@ -203,7 +218,8 @@ def soldes2(args):
         "see_also": "/api/v1/money/discount for N-step chains "
                     "(order impact, buy2pay1)",
         "note": "two discounts, exact factors — the checkout will "
-                "still add the percentages; it won't be exact"}
+                "still add the percentages; it won't be exact",
+        "prior_price": ref}
 
 
 FICHES = {"shop_reste": shop_reste, "partage_reste": partage_reste,

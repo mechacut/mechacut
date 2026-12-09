@@ -40,16 +40,19 @@ def test_gold_a_main():
     assert s == 200
     inv = {x["id"]: x for x in b["invoices"]}
     pay = {x["id"]: x for x in b["payments"]}
+    # Art. 1342-10 imputes first to debts that are due. F3 is not yet
+    # due on either payment date, so it stays open.
     assert inv["F1"]["status"] == "paid" and inv["F1"]["applied"] == "100.00"
-    assert inv["F2"]["applied"] == "200.00" and inv["F3"]["applied"] == "300.00"
+    assert inv["F2"]["applied"] == "200.00" and inv["F3"]["applied"] == "0.00"
     assert pay["P1"]["allocations"] == [
         {"invoice": "F1", "amount": "100.00"},
         {"invoice": "F2", "amount": "150.00"}]
-    assert pay["P2"]["leftover"] == "50.00"
+    assert pay["P2"]["leftover"] == "350.00"
+    assert "not yet due" in pay["P2"]["allocations"][-1]["note"]
     assert b["payment_total"] == "650.00"
-    assert b["applied_total"] == "600.00"
-    assert b["unapplied_total"] == "50.00"
-    assert b["open_total"] == "0.00"
+    assert b["applied_total"] == "300.00"
+    assert b["unapplied_total"] == "350.00"
+    assert b["open_total"] == "300.00"
 
 
 def test_invoices_keep_input_order_ledger_is_not_resorted():
@@ -57,14 +60,16 @@ def test_invoices_keep_input_order_ledger_is_not_resorted():
     assert [x["id"] for x in b["invoices"]] == ["F1", "F2", "F3"]
 
 
-def test_tie_on_due_keeps_input_order():
+def test_tie_on_due_is_proportional():
+    # Code civil art. 1342-10: "toutes choses égales, elle se fait
+    # proportionnellement." Same due date, no stated interest.
     s, b = _post(
         [{"id": "A", "due": "2026-10-01", "amount": "10.00"},
          {"id": "B", "due": "2026-10-01", "amount": "10.00"}],
         [{"id": "P", "date": "2026-11-01", "amount": "10.00"}])
-    assert s == 200
-    assert b["payments"][0]["allocations"] == [{"invoice": "A",
-                                                "amount": "10.00"}]
+    assert s == 200, b
+    alloc = {a["invoice"]: a["amount"] for a in b["payments"][0]["allocations"]}
+    assert alloc == {"A": "5.00", "B": "5.00"}
 
 
 def test_partial_and_previously_paid():

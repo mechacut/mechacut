@@ -243,6 +243,7 @@ import qrkit
 import holidays
 import icskit
 import amortize
+import creditlaw
 import pdftext
 import rates
 import pngkit
@@ -1785,6 +1786,9 @@ class MoneyAgingInvoice(BaseModel):
     amount: str
     paid: Optional[str] = None
     id: Optional[str] = None
+    # Art. 1342-10 does not define this measure. Present only when the
+    # caller states it. Absent is not zero.
+    interest: Optional[str] = None
 
 
 class MoneyAgingRequest(BaseModel):
@@ -1833,6 +1837,8 @@ class LedgerPayment(BaseModel):
     date: str
     amount: str
     id: Optional[str] = None
+    # Art. 1342-10: the debtor may indicate, when paying, which debt.
+    impute: Optional[str] = None
 
 
 class LedgerApplyPaymentsRequest(BaseModel):
@@ -3745,6 +3751,8 @@ class DiscountRequest(BaseModel):
     steps: list
     qty: int = 1
     currency: Optional[str] = None
+    prior_prices: Optional[list] = None
+    successive_determined_period: bool = False
 
 
 def run_discount(args: dict):
@@ -3752,7 +3760,10 @@ def run_discount(args: dict):
         out = discountkit.discount_chain(
             args.get("price"), args.get("steps") or [],
             qty=int(args.get("qty") or 1),
-            currency=args.get("currency"))
+            currency=args.get("currency"),
+            prior_prices=args.get("prior_prices"),
+            successive_determined_period=bool(
+                args.get("successive_determined_period")))
     except discountkit.DiscountError as e:
         return None, bad_request([{"field": "steps",
                                    "message": "discount: %s" % e}])
@@ -4085,6 +4096,8 @@ class AmortizeRequest(BaseModel):
     principal: Optional[object] = None
     annual_rate_pct: Optional[object] = None
     months: Optional[int] = None
+    # Annex III includes payments of charges. None is not [].
+    charges: Optional[list] = None
 
 
 class InterestRequest(BaseModel):
@@ -4092,16 +4105,20 @@ class InterestRequest(BaseModel):
     annual_rate_pct: Optional[object] = None
     years: Optional[object] = None
     compounds_per_year: int = 12
+    charges: Optional[list] = None
 
 
 def run_amortize(args: dict):
     try:
         out = amortize.money_amortize(args.get("principal"),
                                       args.get("annual_rate_pct"),
-                                      args.get("months"))
+                                      args.get("months"),
+                                      charges=args.get("charges"))
     except amortize.MoneyError as e:
         return None, bad_request([{"field": "principal",
                                    "message": "amortize: %s" % e}])
+    except creditlaw.CreditLawError as e:
+        return None, bad_request([{"field": "charges", "message": str(e)}])
     out["sha256"] = canon(out)
     return out, None
 
@@ -4111,12 +4128,121 @@ def run_interest(args: dict):
         out = amortize.money_interest(args.get("principal"),
                                       args.get("annual_rate_pct"),
                                       args.get("years"),
-                                      args.get("compounds_per_year") or 12)
+                                      args.get("compounds_per_year") or 12,
+                                      charges=args.get("charges"))
     except amortize.MoneyError as e:
         return None, bad_request([{"field": "principal",
                                    "message": "interest: %s" % e}])
+    except creditlaw.CreditLawError as e:
+        return None, bad_request([{"field": "charges", "message": str(e)}])
     out["sha256"] = canon(out)
     return out, None
+
+
+class CreditFlow(BaseModel):
+    amount: str
+    t_years: str
+
+
+class InterestEuRequest(BaseModel):
+    drawdowns: List[CreditFlow]
+    repayments: List[CreditFlow]
+    charges: Optional[List[CreditFlow]] = None
+    interval_basis: Optional[str] = None
+
+
+class InterestUsRequest(BaseModel):
+    amount_financed: str
+    payments: List[Dict[str, str]]
+    unit_periods_per_year: int
+    method: str = "actuarial"
+    unit_period_rate: Optional[str] = None
+
+
+def _credit_err(exc):
+    return None, bad_request([{"field": "payload", "message": str(exc)}])
+
+
+def run_money_interest_eu(args: dict):
+    try:
+        out = creditlaw.aprc_eu(args.get("drawdowns"), args.get("repayments"),
+                                args.get("charges"), args.get("interval_basis"))
+    except creditlaw.CreditLawError as e:
+        return _credit_err(e)
+    out["sha256"] = canon(out)
+    return out, None
+
+
+def run_money_amortize_eu(args: dict):
+    """Same Annex III equation as money_interest_eu. The annex does not
+    state an installment formula, so this transform does not build one.
+    It reports the APRC of the stated drawdowns, repayments and charges."""
+    try:
+        out = creditlaw.aprc_eu(args.get("drawdowns"), args.get("repayments"),
+                                args.get("charges"), args.get("interval_basis"))
+    except creditlaw.CreditLawError as e:
+        return _credit_err(e)
+    out["schedule_note"] = (
+        "Annex III does not state a formula that turns a nominal rate "
+        "into an installment. No installment schedule is invented. The "
+        "APRC above is the rate that equates the present value of the "
+        "stated drawdowns to the present value of the stated repayments "
+        "and payments of charges.")
+    out["sha256"] = canon(out)
+    return out, None
+
+
+def run_money_interest_us(args: dict):
+    try:
+        out = creditlaw.appendix_j(
+            args.get("amount_financed"), args.get("payments"),
+            args.get("unit_periods_per_year"),
+            args.get("method") or "actuarial",
+            unit_period_rate=args.get("unit_period_rate"))
+    except creditlaw.CreditLawError as e:
+        return _credit_err(e)
+    out["sha256"] = canon(out)
+    return out, None
+
+
+def run_money_amortize_us(args: dict):
+    """Appendix J (a)(2) or (a)(3) balance, and (b)(1) nominal APR.
+    Pass unit_period_rate to build the schedule from a known rate, or
+    omit it and the rate is the one that brings the balance to zero."""
+    try:
+        out = creditlaw.appendix_j(
+            args.get("amount_financed"), args.get("payments"),
+            args.get("unit_periods_per_year"),
+            args.get("method") or "actuarial",
+            unit_period_rate=args.get("unit_period_rate"))
+    except creditlaw.CreditLawError as e:
+        return _credit_err(e)
+    out["sha256"] = canon(out)
+    return out, None
+
+
+@app.post("/api/v1/money/interest-eu")
+def api_money_interest_eu(req: InterestEuRequest):
+    body, err = run_money_interest_eu(req.model_dump())
+    return err if err else body
+
+
+@app.post("/api/v1/money/amortize-eu")
+def api_money_amortize_eu(req: InterestEuRequest):
+    body, err = run_money_amortize_eu(req.model_dump())
+    return err if err else body
+
+
+@app.post("/api/v1/money/interest-us")
+def api_money_interest_us(req: InterestUsRequest):
+    body, err = run_money_interest_us(req.model_dump())
+    return err if err else body
+
+
+@app.post("/api/v1/money/amortize-us")
+def api_money_amortize_us(req: InterestUsRequest):
+    body, err = run_money_amortize_us(req.model_dump())
+    return err if err else body
 
 
 @app.post("/api/v1/money/amortize")
@@ -6599,6 +6725,7 @@ def run_recipe_payment_run(args: dict):
         return None, err
     out = {"allocation": {k: a[k] for k in ("invoices", "payments")
                           if k in a},
+           "governing": a.get("governing"),
            "summary": {k: s[k] for k in ("months", "months_emitted",
                                          "opening_balance") if k in s},
            "verdict": "APPLIED",
@@ -9356,6 +9483,8 @@ class MoneyBogoRequest(BaseModel):
     extras: Optional[List[str]] = None
     second_percent: Optional[str] = None
     coupon_percent: Optional[str] = None
+    prior_prices: Optional[List[str]] = None
+    successive_determined_period: bool = False
 
 
 def run_money_bogo(args: dict):
@@ -10189,6 +10318,10 @@ TOOL_RUN = {
            "pdf_provenance": run_pdf_provenance,
            "money_amortize": run_amortize,
            "money_interest": run_interest,
+           "money_interest_eu": run_money_interest_eu,
+           "money_amortize_eu": run_money_amortize_eu,
+           "money_interest_us": run_money_interest_us,
+           "money_amortize_us": run_money_amortize_us,
            "ics_validate": run_ics,
            "schedule_holidays": run_holidays,
            "web_cache": run_web_cache,
@@ -12064,30 +12197,105 @@ MCP_TOOLS = [
             "required": ["pdf_b64"]}},
     {
         "name": "money_amortize",
-        "description": "Full amortization schedule on Decimal: constant "
-                       "annuity, exact monthly interest, last line "
-                       "absorbs rounding so balance hits 0.00 EXACTLY, "
-                       "zero-rate branch handled without division. Every "
-                       "total re-derives from its own rows. Free.",
+        "description": "Ordinary annuity schedule on Decimal (Annex III "
+                       "does not govern the installment) plus the "
+                       "Directive (EU) 2023/2225 Annex III APRC when "
+                       "charges is a list. Omitting charges does not "
+                       "compute the APRC and is not a refusal: an omitted "
+                       "list is not []. Free.",
         "inputSchema": {"type": "object", "properties": {
             "principal": {"type": "number"},
             "annual_rate_pct": {"type": "number"},
-            "months": {"type": "integer", "minimum": 1, "maximum": 600}},
+            "months": {"type": "integer", "minimum": 1, "maximum": 600},
+            "charges": {"type": "array", "items": {"type": "object"},
+                        "description": "Annex III payments of charges. "
+                                       "Omit the field and the APRC is "
+                                       "not computed (an omitted list is "
+                                       "not []). [] means no charges."}},
             "required": ["principal", "annual_rate_pct", "months"]}},
     {
         "name": "money_interest",
-        "description": "Compound interest + effective annual rate, closed "
-                       "form A = P(1 + r/m)^(mt), Decimal throughout, "
-                       "formula echoed in the answer so the caller can "
-                       "audit it. No rate is ever invented: all inputs "
-                       "are arguments. Free.",
+        "description": "Compound interest and effective annual rate, "
+                       "A = P(1 + r/m)^(mt) (Annex III does not govern "
+                       "these figures), plus the Directive (EU) 2023/2225 "
+                       "Annex III APRC when charges is a list. Omitting "
+                       "charges does not compute the APRC and is not a "
+                       "refusal. Free.",
         "inputSchema": {"type": "object", "properties": {
             "principal": {"type": "number"},
             "annual_rate_pct": {"type": "number"},
             "years": {"type": "number"},
             "compounds_per_year": {"type": "integer",
-                                   "minimum": 1, "maximum": 365}},
+                                   "minimum": 1, "maximum": 365},
+            "charges": {"type": "array", "items": {"type": "object"},
+                        "description": "Annex III payments of charges. "
+                                       "Omit the field and the APRC is "
+                                       "not computed (an omitted list is "
+                                       "not []). [] means no charges."}},
             "required": ["principal", "annual_rate_pct", "years"]}},
+    {
+        "name": "money_interest_eu",
+        "description": ("APRC under Directive (EU) 2023/2225 Article 30 and "
+                        "Annex III, including payments of charges. The "
+                        "present value of drawdowns equals the present "
+                        "value of repayments and charges. Charges must be "
+                        "stated; an omitted list is not zero. The annex "
+                        "states three year presumptions and does not pick "
+                        "one. Free."),
+        "inputSchema": {"type": "object", "properties": {
+            "drawdowns": {"type": "array"},
+            "repayments": {"type": "array"},
+            "charges": {"type": "array"},
+            "interval_basis": {"type": "string",
+                               "enum": ["365_days", "366_days", "52_weeks",
+                                        "12_equal_months"]}},
+            "required": ["drawdowns", "repayments", "charges",
+                         "interval_basis"]}},
+    {
+        "name": "money_amortize_eu",
+        "description": ("Same Directive (EU) 2023/2225 Annex III APRC as "
+                        "money_interest_eu, for a stated repayment "
+                        "schedule plus charges. Annex III does not state "
+                        "an installment formula, so none is built. Free."),
+        "inputSchema": {"type": "object", "properties": {
+            "drawdowns": {"type": "array"},
+            "repayments": {"type": "array"},
+            "charges": {"type": "array"},
+            "interval_basis": {"type": "string"}},
+            "required": ["drawdowns", "repayments", "charges",
+                         "interval_basis"]}},
+    {
+        "name": "money_interest_us",
+        "description": ("Nominal APR under 12 CFR 1026 Appendix J (b)(1): "
+                        "the unit-period rate times the unit-periods in a "
+                        "year, by the actuarial method (a)(2) or the "
+                        "United States Rule (a)(3). The (b)(8) summation "
+                        "figure is not reproduced; the rate is the one "
+                        "that brings that balance to zero. Free."),
+        "inputSchema": {"type": "object", "properties": {
+            "amount_financed": {"type": "string"},
+            "payments": {"type": "array"},
+            "unit_periods_per_year": {"type": "integer"},
+            "method": {"type": "string",
+                       "enum": ["actuarial", "united_states_rule"]}},
+            "required": ["amount_financed", "payments",
+                         "unit_periods_per_year"]}},
+    {
+        "name": "money_amortize_us",
+        "description": ("Appendix J schedule: each unit-period the unpaid "
+                        "balance of the amount financed is increased by "
+                        "the finance charge and decreased by the payment "
+                        "(a)(2), or postponed when the payment is smaller "
+                        "than the charge (a)(3). Nominal APR by (b)(1). "
+                        "Free."),
+        "inputSchema": {"type": "object", "properties": {
+            "amount_financed": {"type": "string"},
+            "payments": {"type": "array"},
+            "unit_periods_per_year": {"type": "integer"},
+            "method": {"type": "string"},
+            "unit_period_rate": {"type": "string"}},
+            "required": ["amount_financed", "payments",
+                         "unit_periods_per_year"]}},
     {
         "name": "ics_validate",
         "description": "RFC 5545 lint with the spec's own severity: MUSTs "
@@ -16917,13 +17125,14 @@ MCP_TOOLS = [
             "closed five places, uinal rolls at 18 — 18 uinal = 1 "
             "tun, never a silent carry) under a NAMED correlation "
             "from the closed table {gmt-584283 "
-            "Goodman-Martinez-Thompson, gmt-584285 "
-            "Thompson/Lounsbury GMT+2}: days, JDN and the civil date "
-            "in both calendars over the bundle-135 JDN bridge. The "
-            "2012 split becomes auditable: 13.0.0.0.0 is 2012-12-21 "
-            "Friday under 584283 and 2012-12-23 Sunday under 584285; "
-            "the epoch 0.0.0.0.0 = JDN 584283 = -3113-08-11 is the "
-            "same gold date_julian_gregorian already pins. Correlation "
+            "Goodman-Martinez-Thompson}. Thompson 1950 Appendix II: "
+            "\"my original Ahau equation of 584,285 must be reduced to "
+            "584,283\"; gmt-584285 is refused with that sentence. "
+            "Days, JDN and the civil date in both calendars over the "
+            "bundle-135 JDN bridge. 13.0.0.0.0 is 2012-12-21 Friday "
+            "under 584283; the epoch 0.0.0.0.0 = JDN 584283 = "
+            "-3113-08-11 is the same gold date_julian_gregorian already "
+            "pins. Correlation "
             "REQUIRED (a bare number is refused — the choice is "
             "typed); unknown correlations, bad digits and dates "
             "outside the closed -9999..9999 window die by their "
@@ -16939,7 +17148,7 @@ MCP_TOOLS = [
                                               "places, e.g. "
                                               "13.0.0.0.0"},
                 "correlation": {"type": "string",
-                                "enum": ["gmt-584283", "gmt-584285"]},
+                                "enum": ["gmt-584283"]},
             },
         },
     },

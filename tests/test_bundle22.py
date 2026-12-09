@@ -18,8 +18,12 @@ def test_identical_agree():
     assert d["agree"] is True and d["divergences"] == []
 
 
-def test_numeric_string_tolerance():
+def test_numeric_string_is_not_the_number():
+    # JSON Schema 2020-12 §4.2.2: "1255.00" is a string, 1255 is a number.
     d = agree([{"total": "1255.00"}, {"total": 1255}])
+    assert d["agree"] is False
+    assert d["divergences"][0]["kind"] == "type"
+    d = agree([{"total": 1255}, {"total": 1255.0}])
     assert d["agree"] is True
 
 

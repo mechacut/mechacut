@@ -21,6 +21,8 @@ import itertools
 import math
 from decimal import Decimal, ROUND_HALF_UP
 
+import pricelaw
+
 TWO = Decimal("0.01")
 
 
@@ -60,7 +62,8 @@ def _step(step, price, qty):
                         "percent, fixed, buy2pay1" % t)
 
 
-def discount_chain(price, steps, qty=1, currency=None):
+def discount_chain(price, steps, qty=1, currency=None, prior_prices=None,
+                   successive_determined_period=False):
     p0 = _d(price, "price")
     if p0 <= 0:
         raise DiscountError("price must be > 0")
@@ -104,6 +107,14 @@ def discount_chain(price, steps, qty=1, currency=None):
         out["percent_lie_delta"] = str((naive - eff).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP))
     # ordre : si des paliers fixed existent, tester les permutations
+    try:
+        out["prior_price"] = pricelaw.legal_reference(
+            prior_prices,
+            price_before_first_reduction=p0 if successive_determined_period
+            else None,
+            successive_determined_period=bool(successive_determined_period))
+    except pricelaw.PriceLawError as e:
+        raise DiscountError(str(e))
     if len(steps) > 1 and any(s.get("type") == "fixed" for s in steps):
         best, worst = None, None
         variants = []

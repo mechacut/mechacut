@@ -52,126 +52,59 @@ def bigear(**kw):
     return client.post(URL_BIGEAR, json=kw)
 
 
-# ========= astro_precess_equatorial — la formule d'Ehman rejouee =======
+# ========= astro_precess_equatorial — IAU 2006 B1, P03 ================
 
-def test_p1_positive_horn_published_corrections():
-    # Gold LITTERAL du rapport (Conversion of RA/Dec to Epoch 2000) :
-    # entree 19h22m25s -27d03m, B1950->2000 : m = 3.073735,
-    # n = 20.040425 ( = 1.3360283 s RA), Delta_RA = 185.615 s,
-    # declination correction = 352.62". La porte rend les memes chiffres.
-    r = precess(ra="19:22:25", dec="-27:03", from_epoch="1950",
-                to_epoch="2000")
-    assert r.status_code == 200, r.text
-    d = r.json()
-    assert d["rates"]["m_s_per_year"] == "3.073735"
-    assert d["rates"]["n_arcsec_per_year"] == "20.040425"
-    assert d["rates"]["n_ra_s_per_year"] == "1.3360283"
-    assert d["delta"]["ra_s_of_time"] == "185.615"
-    assert d["delta"]["dec_arcsec"] == "352.621"   # 2 dp publiees = 352.62
-    assert d["output"]["ra_dms"] == "19:25:30.615"
-    assert d["output"]["dec_dms"] == "-26:57:07.379"
-
-
-def test_p2_digits_0_reproduces_published_j2000_19h25m31s():
-    # LE gold titre : a la precision publiee (seconde), la porte rend
-    # 19h25m31s — exactement le J2000 imprime par le rapport. Le refus
-    # de fabriquer un chiffre plus faux que la source est le contrat.
-    d = precess(ra="19:22:25", dec="-27:03", from_epoch="1950",
-                to_epoch="2000", digits=0).json()
-    assert d["output"]["ra_dms"] == "19:25:31"
-    assert d["output"]["dec_dms"] == "-26:57:07"    # -26d57' publie
-
-
-def test_p3_negative_horn_published_corrections():
-    # 19h25m17s : Delta_RA = 185.463 s, declination correction =
-    # 364.325" — les deux chiffres PUBLIES du rapport, au dernier
-    # decimal print pret. J2000 arondi a la seconde = 19h28m22s publie.
-    d = precess(ra="19:25:17", dec="-27:03", from_epoch="1950",
-                to_epoch="2000").json()
-    assert d["delta"]["ra_s_of_time"] == "185.463"
-    assert d["delta"]["dec_arcsec"] == "364.325"
-    d0 = precess(ra="19:25:17", dec="-27:03", from_epoch="1950",
-                 to_epoch="2000", digits=0).json()
-    assert d0["output"]["ra_dms"] == "19:28:22"
-
-
-def test_p4_campaign_precise_inputs_replay_report_trace():
-    # le rapport de campagne (controle positif) : avec 19h22m24.64s et
-    # 19h25m17.01s, 185.616 s -> 19h25m30.256s et 185.463 s ->
-    # 19h28m22.473s, 352.60" -> -26d57'07.4" (litteraux main du rapport)
-    a = precess(ra="19h22m24.64s", dec="-27:03", from_epoch="1950",
-                to_epoch="2000").json()
-    assert a["delta"]["ra_s_of_time"] == "185.616"
-    assert a["output"]["ra_dms"] == "19:25:30.256"
-    assert a["output"]["dec_dms"] == "-26:57:07.404"
-    b = precess(ra="19:25:17.01", dec="-27:03", from_epoch="1950",
-                to_epoch="2000").json()
-    assert b["delta"]["ra_s_of_time"] == "185.463"
-    assert b["output"]["ra_dms"] == "19:28:22.473"
-    # claim trace : a 1 dp la porte rend le chiffre du rapport
-    assert Decimal(a["delta"]["dec_arcsec"]).quantize(
-        Decimal("0.01")) == Decimal("352.60")
-
-
-def test_p5_published_divergences_are_claims_not_answers():
-    # la matiere du segment : TROIS J2000 publies pour la meme bande
-    # d'ascension (Ehman/Wikipedia 31s ; Mendez 02s — pointing
-    # recalibre, pas la meme entree ; site PHL 26s). La porte rend son
-    # modele nomme ; l'ecart est joue ICI en arithmetique, jamais fondu.
-    mine = Decimal(precess(ra="19:22:25", dec="-27:03",
-                           from_epoch="1950", to_epoch="2000",
-                           digits=3).json()["output"]["ra_dms"]
-                   .split(":")[2])
-    for who, pub in (("ehman", Decimal("31")),
-                     ("mendez", Decimal("2")),
-                     ("phl", Decimal("26"))):
-        gap = pub - mine
-        assert abs(gap) <= Decimal("30"), (who, str(gap))
-    # ehman - mendez = 29 s d'ecart PUBLIE entre deux versions —
-    # l'outil ne tranche pas, il nomme son modele (reference IAU 1976 +
-    # rapport Ehman, version + sha dans chaque reponse).
-    assert Decimal("31") - Decimal("2") == Decimal("29")
-
-
-def test_p6_hms_forms_and_decimal_hours_round_trip():
-    # 19h22m24.64s == 19:22:24.64 == 19.373511111h (heures decimales)
-    a = precess(ra="19:22:24.64", dec="-27:03", from_epoch="1950",
-                to_epoch="2000").json()
-    b = precess(ra="19.373511111111", dec="-27.05", from_epoch="1950",
-                to_epoch="2000").json()
-    assert a["delta"] == b["delta"]
+def test_p1_equation_37_at_one_century():
+    # Capitaine, Wallace & Chapront 2003 eq. 37, t = 1 Julian century:
+    # psi_A = 5038.481507 - 1.0790069 - 0.00114045 + 0.000132851
+    #         - 0.0000000951 = 5037.4014924059 arcsec.
+    d = precess(ra="0:00:00", dec="0:00", from_epoch="2000",
+                to_epoch="2100", digits=6).json()
+    assert d["p03_arcsec"]["to"]["psi_A"] == "5037.4014924059"
+    assert d["p03_arcsec"]["to"]["epsilon_0"] == "84381.406"
+    assert "Eqs. 37" in d["governing"]["text"] or "Resolution B1" in d["governing"]["text"]
+    assert "37" in d["model"]["equations"]
 
 
 def test_p7_model_block_versioned_hashed_and_declared():
-    d = precess(ra="19:22:25", dec="-27:03", from_epoch="1950",
-                to_epoch="2000").json()
+    d = precess(ra="19:22:25", dec="-27:03", from_epoch="2000",
+                to_epoch="2100").json()
     m = d["model"]
-    assert m["name"] == "iau1976-first-order-epoch-precession-145"
-    assert "IAU 1976" in m["version"] and "1976" in m["reference"]
-    assert "bigear.org/Wow30th" in m["reference"]
+    assert m["name"] == "iau2006-p03-equatorial-precession"
+    assert "Resolution B1" in m["version"]
+    assert "Capitaine" in m["reference"]
     assert m["neglected"].startswith("nutation")
     assert len(m["sha256"]) == 64 and d["sha256"]
     assert d["digits"]["mode"] == "HALF_UP"
     assert d["applied_defaults"] == ["digits"]
+    assert "Besselian" in d["time"]["silent"]
 
 
 def test_p8_same_epoch_is_said_identity():
-    # span 0 : identite arithmetique, dite — pas un nombre fabrique.
     d = precess(ra="19:22:25", dec="-27:03", from_epoch="1950",
                 to_epoch="1950").json()
-    assert d["delta"]["ra_s_of_time"] == "0.000"
     assert d["output"]["ra_dms"] == "19:22:25.000"
+    assert d["output"]["dec_dms"] == "-27:03:00.000"
     assert d["note"].startswith("same_epoch_identity")
 
 
+def test_p6_hms_forms_and_decimal_hours_round_trip():
+    a = precess(ra="19:22:24.64", dec="-27:03", from_epoch="1950",
+                to_epoch="2000").json()
+    b = precess(ra="19.373511111111", dec="-27.05", from_epoch="1950",
+                to_epoch="2000").json()
+    assert a["output"] == b["output"]
+
+
 def test_p9_refusals_named():
-    # pole : tan(Dec) diverge — refuse PAR LE NOM, designe dans le
-    # message, jamais un 90 deg fabrique.
-    r = precess(ra="19:22:25", dec="90", from_epoch="1950",
-                to_epoch="2000")
-    assert r.status_code == 400
-    assert any("dec_polar_singularity" in e["message"]
-               for e in r.json()["errors"]), r.text
+    # Eqs. 37-40 have no tan(Dec). The pole is a coordinate, not a refusal.
+    r = precess(ra="0:00:00", dec="90", from_epoch="2000", to_epoch="2100")
+    assert r.status_code == 200, r.text
+    # Eqs. 37-40 state no 200-year cutoff and no 1500..2500 window.
+    assert precess(ra="19:22:25", dec="-27:03", from_epoch="1700",
+                   to_epoch="2000").status_code == 200
+    assert precess(ra="19:22:25", dec="-27:03", from_epoch="1200",
+                   to_epoch="1300").status_code == 200
     r = precess(ra="24:00:00", dec="-27:03", from_epoch="1950",
                 to_epoch="2000")
     assert r.status_code == 400
@@ -186,16 +119,6 @@ def test_p9_refusals_named():
                 to_epoch="2000")
     assert r.status_code == 400
     assert any("dec_field_sign" in e["message"]
-               for e in r.json()["errors"]), r.text
-    r = precess(ra="19:22:25", dec="-27:03", from_epoch="1700",
-                to_epoch="2000")
-    assert r.status_code == 400
-    assert any("span_beyond_first_order" in e["message"]
-               for e in r.json()["errors"]), r.text
-    r = precess(ra="19:22:25", dec="-27:03", from_epoch="1200",
-                to_epoch="1300")
-    assert r.status_code == 400
-    assert any("epoch_range" in e["message"]
                for e in r.json()["errors"]), r.text
     # extra=forbid ne negocie pas
     assert precess(ra="19:22:25", dec="-27:03", from_epoch="1950",

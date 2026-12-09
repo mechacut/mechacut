@@ -1,10 +1,39 @@
-"""Bundle 28 lot 7 — GEO. Haversine & geohash: the two closed earth
-maths an agent gets wrong with floats in prose. Great-circle distances
-are arithmetic with a published formula; geohash is a published base32
-grid. Both here in exact steps, same inputs -> same 6-decimal answer."""
-import math
+"""Bundle 28 lot 7 — GEO. Great-circle distance and geohash.
 
-EARTH_RADIUS_M = 6_371_008.8  # mean radius, IUGG published value
+Bowditch, American Practical Navigator, 2019, Volume I, section 1208
+(NGA Pub. No. 9): "There are many formulae appropriate for great circle
+solutions." The worked example prints the spherical cosine
+
+    cos D = (sin L1)(sin L2) + (cos L1)(cos L2)(cos DLo)
+
+and "D = 78.23° = 4,693.8 nm". 78.23 × 60 = 4,693.8, so the nautical
+mile in that example is one sixtieth of a degree.
+
+"If crossing the equator, make L2 negative."
+
+Section 1208 does not state a metre radius and does not state a
+statute mile. Those units, when offered, cite another table of the
+same publication or are omitted. The old radius 6_371_008.8 m is used
+only for the metre/km figures, which §1208 does not give.
+"""
+import math
+from decimal import Decimal, ROUND_HALF_UP
+
+# Bowditch 2019 §1208 worked example: degrees × 60 = nautical miles.
+NM_PER_DEGREE = Decimal(60)
+# Not stated by §1208. Kept only so a caller can see the old sphere
+# figure, and the response says the chapter does not govern it.
+EARTH_RADIUS_M = 6_371_008.8
+# Volume II (NGA Pub. No. 9, 2024 edition, opened), Table 9:
+# "1 nautical mile = 1.15077945 statute miles".
+# Section 1208 does not state this factor.
+STATUTE_PER_NM = Decimal("1.15077945")
+# Volume II Table 8: "1 meter = 39.370079 inches", "1 foot = 12 inches".
+# Table 12's horizon formula uses 6076.1 feet per nautical mile.
+# Section 1208 does not state a metre.
+FT_PER_NM = Decimal("6076.1")
+IN_PER_M = Decimal("39.370079")
+IN_PER_FT = Decimal(12)
 _B32 = "0123456789bcdefghjkmnpqrstuvwxyz"   # geohash alphabet (no a,i,l,o)
 
 
@@ -17,43 +46,125 @@ def _pt(v, what):
     return lat, lon
 
 
-def geo_distance(a, b=None, route=None):
-    """Two modes: point-to-point, or a closed route (sum of successive
-    great-circle legs, order preserved — a route is not a set)."""
-    if route:
-        pts = [_pt(p, "route[%d]" % i) for i, p in enumerate(route)]
-        if len(pts) < 2:
-            raise ValueError("route needs >= 2 points")
-        total = 0.0
-        legs = []
-        for (la1, lo1), (la2, lo2) in zip(pts, pts[1:]):
-            d = _hav(la1, lo1, la2, lo2)
-            legs.append(round(d, 1))
-            total += d
-        return {"mode": "route", "legs_m": legs,
-                "total_m": round(total, 1),
-                "model": "sphere", "radius_m": EARTH_RADIUS_M,
-                "total_km": round(total / 1000.0, 3),
-                "points": len(pts)}
-    if not b:
-        raise ValueError("give b (point) or route (list)")
-    la1, lo1 = _pt(a, "a")
-    la2, lo2 = _pt(b, "b")
-    d = _hav(la1, lo1, la2, lo2)
-    return {"mode": "pair", "meters": round(d, 1),
-            "km": round(d / 1000.0, 3), "miles": round(d / 1609.344, 3),
-            # B17 (vague Grok 27-11, Flux) : la sphere ne le disait pas.
-            # Desormais le modele et le RAYON REELLEMENT UTILISE sont
-            # rendus — l'ecart WGS84 est nommable par l'appelant.
-            "model": "sphere", "radius_m": EARTH_RADIUS_M}
+def _nm_units(nm, metres_sphere):
+    """nm is the §1208 distance. metres_sphere is the old sphere figure.
+
+    Section 1208 does not state a radius or a statute mile. Those
+    figures are offered only with the sentence that says so.
+    """
+    q = Decimal("0.001")
+    statute = (nm * STATUTE_PER_NM).quantize(q, rounding=ROUND_HALF_UP)
+    return {
+        "nautical_miles": str(nm.quantize(q, rounding=ROUND_HALF_UP)),
+        "central_angle_deg": str((nm / NM_PER_DEGREE).quantize(
+            Decimal("0.000001"), rounding=ROUND_HALF_UP)),
+        "statute_miles": str(statute),
+        "meters": round(metres_sphere, 1),
+        "km": round(metres_sphere / 1000.0, 3),
+        "units": {
+            "nautical_miles": (
+                "Bowditch 2019 §1208 worked example: D in degrees × 60 "
+                "= nautical miles (78.23° = 4,693.8 nm). This is the "
+                "distance the section prints."),
+            "statute_miles": (
+                "Not stated by §1208. Bowditch Volume II Table 9 "
+                "(2024 edition of the same Pub. No. 9): \"1 nautical "
+                "mile = 1.15077945 statute miles\"."),
+            "meters": (
+                "Not stated by §1208. The metre and km figures use the "
+                "sphere radius 6371008.8 m, which this chapter does not "
+                "give. They are not the Bowditch distance."),
+            "km": (
+                "Same unstated radius as meters, divided by 1000. "
+                "§1208 does not govern it."),
+        },
+    }
 
 
-def _hav(la1, lo1, la2, lo2):
+def _hav_m(la1, lo1, la2, lo2):
+    """Metre distance on the radius §1208 does not state. The angle is
+    the haversine; §1208 says many formulae are appropriate, and this
+    angle matches the spherical cosine. The radius is not the text."""
     p1, p2 = math.radians(la1), math.radians(la2)
     dp, dl = p2 - p1, math.radians(lo2 - lo1)
     h = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) \
         * math.sin(dl / 2) ** 2
-    return 2 * EARTH_RADIUS_M * math.asin(math.sqrt(h))
+    return 2 * EARTH_RADIUS_M * math.asin(math.sqrt(min(1.0, h)))
+
+
+def geo_distance(a, b=None, route=None):
+    """Two modes: point-to-point, or a closed route (sum of successive
+    great-circle legs, order preserved — a route is not a set).
+
+    Distance is the spherical cosine of Bowditch 2019 §1208, in
+    nautical miles at 60 per degree. Section 1208: "There are many
+    formulae appropriate for great circle solutions." The worked
+    formula is the one applied. Refraction is not mentioned in §1208;
+    none is applied.
+    """
+    cite = {
+        "text": "Bowditch, American Practical Navigator, 2019, Volume I, §1208",
+        "formula": "cos D = (sin L1)(sin L2) + (cos L1)(cos L2)(cos DLo)",
+        "sign": "If crossing the equator, make L2 negative",
+        "nautical_mile": "D in degrees × 60, as 78.23° = 4,693.8 nm",
+        "refraction": ("§1208 does not mention refraction. None is "
+                       "applied."),
+    }
+    if route:
+        pts = [_pt(p, "route[%d]" % i) for i, p in enumerate(route)]
+        if len(pts) < 2:
+            raise ValueError("route needs >= 2 points")
+        total = Decimal(0)
+        metres = 0.0
+        legs = []
+        legs_m = []
+        for (la1, lo1), (la2, lo2) in zip(pts, pts[1:]):
+            nm = _bowditch_nm(la1, lo1, la2, lo2)
+            legs.append(str(nm.quantize(Decimal("0.001"),
+                                        rounding=ROUND_HALF_UP)))
+            total += nm
+            leg_m = _hav_m(la1, lo1, la2, lo2)
+            legs_m.append(round(leg_m, 1))
+            metres += leg_m
+        out = {"mode": "route", "legs_nautical_miles": legs,
+               "legs_m": legs_m, "total_m": round(metres, 1),
+               "points": len(pts), "governing": cite}
+        out.update(_nm_units(total, metres))
+        return out
+    if not b:
+        raise ValueError("give b (point) or route (list)")
+    la1, lo1 = _pt(a, "a")
+    la2, lo2 = _pt(b, "b")
+    nm = _bowditch_nm(la1, lo1, la2, lo2)
+    out = {"mode": "pair", "governing": cite, "model": "spherical cosine",
+           "radius_m_not_in_section_1208": EARTH_RADIUS_M}
+    out.update(_nm_units(nm, _hav_m(la1, lo1, la2, lo2)))
+    return out
+
+
+def _bowditch_nm(la1, lo1, la2, lo2):
+    """Spherical cosine, Bowditch 2019 §1208 Example 1 and Example 2.
+
+    Same side of the equator: both latitudes enter as positive
+    magnitudes (Example 1 uses sin 22° and sin 20° for two south
+    latitudes). Crossing the equator: L2 is made negative
+    (Example 2: sin 28° and sin -24°).
+    DLo is the absolute difference of longitude, folded into 0..180
+    because cos is even and cos(360° - x) = cos x.
+    """
+    dlo = abs(lo2 - lo1) % 360.0
+    if dlo > 180.0:
+        dlo = 360.0 - dlo
+    L1 = abs(la1)
+    L2 = abs(la2)
+    if (la1 > 0 and la2 < 0) or (la1 < 0 and la2 > 0):
+        L2 = -L2
+    r1, r2, rd = math.radians(L1), math.radians(L2), math.radians(dlo)
+    cos_d = (math.sin(r1) * math.sin(r2)
+             + math.cos(r1) * math.cos(r2) * math.cos(rd))
+    cos_d = max(-1.0, min(1.0, cos_d))
+    deg = Decimal(repr(math.degrees(math.acos(cos_d))))
+    return deg * NM_PER_DEGREE
 
 
 def _geohash_encode(lat, lon, precision):

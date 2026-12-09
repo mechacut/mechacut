@@ -31,6 +31,8 @@ La formule et la trace sont rendues dans la réponse — pas de boîte noire.
 from decimal import Decimal, ROUND_HALF_UP
 from fractions import Fraction
 
+import pricelaw
+
 Q4 = Decimal("0.0001")
 OFFERS = ("bogo_free", "bogo_percent")
 MAX_PAIRS = 12
@@ -251,4 +253,18 @@ def run_bogo(args):
         out["second_percent"] = _money(sec)
     if cp is not None:
         out["coupon_percent"] = _money(cp)
+    # Article 6a / L112-1-1 govern the prior price an announcement must
+    # indicate. They do not state the BOGO factor. If prior_prices is
+    # absent, the legal reference price is missing — it is not invented
+    # from the pair prices.
+    try:
+        out["prior_price"] = pricelaw.legal_reference(
+            args.get("prior_prices"),
+            price_before_first_reduction=None,
+            successive_determined_period=bool(
+                args.get("successive_determined_period")))
+    except pricelaw.PriceLawError as e:
+        raise BogoError("prior_prices", str(e),
+                        "a list of prices applied in the prior 30 days, "
+                        "or omit the field")
     return out

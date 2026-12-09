@@ -270,14 +270,14 @@ def test_m2_13_0_0_0_0_gmt_friday():
                               "value_days": 144000}
 
 
-def test_m3_13_0_0_0_0_lounsbury_sunday():
-    # « Same Long Count under 584285 = JDN 2456285 = 2012-12-23, a
-    # Sunday » — le désaccord public des claims 2012 est NOMMABLE ici.
-    d = maya({"long_count": "13.0.0.0.0", "correlation": "gmt-584285"}).json()
-    assert d["jdn"] == 2456285
-    assert d["gregorian"] == "2012-12-23"
-    assert d["weekday"]["name"] == "Sunday"
-    assert d["weekday"]["iso"] == 7
+def test_m3_584285_refused_by_thompson_1950():
+    # Thompson 1950 Appendix II: "my original Ahau equation of 584,285
+    # must be reduced to 584,283". The constant is refused, not computed.
+    r = maya({"long_count": "13.0.0.0.0", "correlation": "gmt-584285"})
+    assert r.status_code == 400
+    msg = r.json()["errors"][0]["message"]
+    assert "584,285 must be reduced to 584,283" in msg
+    assert "mesoweb.com" in msg
 
 
 def test_m4_last_day_of_13th_baktun():
@@ -310,7 +310,8 @@ def test_m_r1_unknown_correlation_refused_by_name():
     assert r.status_code == 400
     e = r.json()["errors"][0]
     assert e["field"] == "correlation"
-    assert "gmt-584283" in e["message"] and "gmt-584285" in e["message"]
+    assert "gmt-584283" in e["message"]
+    assert "584,283" in e["message"]
 
 
 def test_m_r2_bare_number_correlation_refused():
@@ -394,9 +395,9 @@ def test_m_d1_correlation_table_vintage_declared():
     assert "584283" in t["version"] and len(t["sha256"]) == 64
     assert d["correlation"]["days"] == 584283
     assert "Goodman" in d["correlation"]["label"]
-    d2 = maya({"long_count": "1.0.0.0.0", "correlation": "gmt-584285"}).json()
-    assert d2["correlation_table"]["sha256"] == t["sha256"]  # stable
-    assert "Lounsbury" in d2["correlation"]["label"]
+    assert "584,285" in t["version"]
+    r = maya({"long_count": "1.0.0.0.0", "correlation": "gmt-584285"})
+    assert r.status_code == 400
 
 
 def test_m_d2_jdn_identity_said():

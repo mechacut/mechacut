@@ -3,21 +3,9 @@ sha ed7e5fc9 / 423b030c / 813dcb95, campagne releveur celeste Wow!/SETI).
 Trois outils, trois grammaires publiques CLOSES, chaque gold porte sa
 REFERENCE publiee nommee.
 
-astro_precess_equatorial — precession d'epoch EQUATORIALE au 1er ordre,
-transcrite mot a mot du rapport d'anniversaire de J. D. Ehman
-(https://www.bigear.org/Wow30th/wow30th.htm) : Delta_RA_an = m +
-n_ra*sin(RA)*tan(Dec) (secondes de temps), Delta_Dec_an = n*cos(RA)
-(secondes d'arc), m = 3.07234 + 0.00186*T, n = 20.0468 - 0.0085*T, T en
-siecles tropiques depuis 1900 — constantes IAU 1976 (Lieske et al. 1977 /
-Explanatory Supplement). Nutation et aberration EXPLICITEMENT negliees,
-comme la source : l'outil dit son modele, il ne certifie pas le ciel.
-Golds : les corrections PUBLIEES du rapport recalculees au meme chiffre
-(19h22m25s -> 185.615 s / 352.621", 19h25m17s -> 185.463 s / 364.325",
-J2000 arrondi a la seconde = 19h25m31s publie) ; les entrees de precision
-du rapport de campagne (19h22m24.64s) rendent 185.616 s -> 19h25m30.256s.
-Le pole refuse PAR LE NOM (tan(Dec) diverge), 24h refuse par le nom (la
-page ferme l'intervalle avant 24h), au-dela de 2 siecles refuse par le
-nom : 1er ordre = aune annoncee, pas fait cache.
+astro_precess_equatorial applies IAU 2006 Resolution B1 / P03
+(Capitaine, Wallace & Chapront 2003) equations 37-40 through equation 5,
+as two successive transformations via J2000.
 
 units_freq_wavelength — lambda = c/f avec c = 299792458 m/s EXACT (SI,
 17e CGPM 1983). Ce n'est PAS une conversion units_convert : les familles
@@ -52,19 +40,48 @@ import math
 from decimal import Decimal, ROUND_HALF_UP, localcontext
 
 # ---------------------------------------------------------------- model
-PRECESS_NAME = "iau1976-first-order-epoch-precession-145"
-PRECESS_VERSION = ("145-v1 — termes seculaires du 1er ordre transcrits "
-                   "mot a mot du rapport Big Ear 30e anniversaire "
-                   "(Ehman, bigear.org/Wow30th) : m = 3.07234 + 0.00186*T "
-                   "(s RA/an), n = 20.0468 - 0.0085*T (\"/an), T en "
-                   "siecles tropiques depuis 1900, systeme IAU 1976 "
-                   "(Lieske 1977) ; nutation et aberration negliees "
-                   "COMME LA SOURCE")
-PRECESS_REF = ("IAU 1976 precession constants (Lieske et al. 1977; "
-               "Explanatory Supplement) under the first-order secular "
-               "form, printed in J. D. Ehman, 'The Wow! Signal', Big Ear "
-               "30th anniversary report, "
-               "https://www.bigear.org/Wow30th/wow30th.htm")
+PRECESS_NAME = "iau2006-p03-equatorial-precession"
+PRECESS_VERSION = (
+    "IAU 2006 Resolution B1: from 1 January 2009 the precession "
+    "component is the P03 theory of Capitaine, Wallace & Chapront "
+    "2003, A&A 412, 567, eq. 37 (precession of the equator) and "
+    "eq. 38 (precession of the ecliptic). Equatorial coordinates use "
+    "the equinox-based angles of eq. 40 and the rotation of eq. 5, "
+    "P = R3(-z_A) R2(+theta_A) R3(-zeta_A), applied as two successive "
+    "transformations through J2000, which is the procedure section 1 "
+    "of that paper states.")
+PRECESS_REF = (
+    "IAU 2006 Resolution B1, "
+    "https://www.iers.org/fileadmin/SharedDocs/Publikationen/EN/IERS/"
+    "resolutions/IAU/IAU2006_Resolution_B1.pdf ; "
+    "Capitaine, Wallace & Chapront, A&A 412, 567-586 (2003), "
+    "https://syrte.obspm.fr/iau2006/aa03_412_P03.pdf")
+# Eq. 37, arcseconds, t in Julian centuries from J2000.
+# "Precession of the equator, P03 solution" and "with epsilon_0 = 84381''.406".
+_PSI = (Decimal("5038.481507"), Decimal("-1.0790069"),
+        Decimal("-0.00114045"), Decimal("0.000132851"),
+        Decimal("-0.0000000951"))
+_OMEGA = (Decimal("-0.025754"), Decimal("0.0512623"),
+          Decimal("-0.00772503"), Decimal("-0.000000467"),
+          Decimal("0.0000003337"))
+_EPS0 = Decimal("84381.406")
+# Eq. 38, precession of the ecliptic.
+_P_A = (Decimal("4.199094"), Decimal("0.1939873"),
+        Decimal("-0.00022466"), Decimal("-0.000000912"),
+        Decimal("0.0000000120"))
+_Q_A = (Decimal("-46.811015"), Decimal("0.0510283"),
+        Decimal("0.00052413"), Decimal("-0.000000646"),
+        Decimal("-0.0000000172"))
+# Eq. 40, derived equatorial precession angles, arcseconds.
+_ZETA = (Decimal("2.650545"), Decimal("2306.083227"),
+         Decimal("0.2988499"), Decimal("0.01801828"),
+         Decimal("-0.000005971"), Decimal("-0.0000003173"))
+_ZED = (Decimal("-2.650545"), Decimal("2306.077181"),
+        Decimal("1.0927348"), Decimal("0.01826837"),
+        Decimal("-0.000028596"), Decimal("-0.0000002904"))
+_THETA = (Decimal("2004.191903"), Decimal("-0.4294934"),
+          Decimal("-0.04182264"), Decimal("-0.000007089"),
+          Decimal("-0.0000001274"))
 FREQ_NAME = "freq-wavelength-si-exact-145"
 FREQ_VERSION = ("145-v1 — lambda = c/f, c = 299792458 m/s EXACT (SI 17e "
                 "CGPM 1983), familles fermees Hz kHz MHz GHz THz (noms "
@@ -135,9 +152,7 @@ def _pad_s(d_str):
 
 # ============================ astro_precess_equatorial ================
 
-EPOCH_LO = Decimal("1500")
-EPOCH_HI = Decimal("2500")
-SPAN_LIMIT = Decimal("200")
+# P03 §6.1.2: the polynomials "can be expected to be valid over the entire time span used (in our case 1000–3000AD)". Epochs outside that span are stated.
 
 
 def _parse_ra(v):
@@ -232,6 +247,33 @@ def _parse_dec(v):
 
 def precess_equatorial(ra=None, dec=None, from_epoch=None, to_epoch=None,
                        digits=None):
+    """Equatorial precession by IAU 2006 Resolution B1 / P03.
+
+    Resolution B1: "that, beginning on 1 January 2009, the precession
+    component of the IAU 2000A precession-nutation model be replaced by
+    the P03 precession theory, of Capitaine et al. (2003, A&A, 412,
+    567-586) for the precession of the equator (Eqs. 37) and the
+    precession of the ecliptic (Eqs. 38)".
+
+    Eq. 37 is labelled "Precession of the equator" (psi_A, omega_A).
+    Eq. 38 is labelled "Precession of the ecliptic" (P_A, Q_A).
+    The introductory sentence of the paper says "(37) and (38) ...
+    relative to the ecliptic and equator, respectively", which names
+    the pair in the other order. The equation headings, the later
+    sentence "Using solutions (37) for psi_A and omega_A", and
+    Resolution B1 agree: 37 is the equator, 38 is the ecliptic. Those
+    headings are followed.
+
+    Equatorial coordinates use eq. 40 (zeta_A, z_A, theta_A), which the
+    paper derives from eq. 37, and eq. 5:
+    P = R3(-z_A) · R2(+theta_A) · R3(-zeta_A).
+    Section 1: two successive transformations, starting epoch to J2000
+    then J2000 to the final epoch. t is a Julian century from J2000.
+    A year number is that Julian epoch year. The paper does not define
+    a Besselian epoch; none is converted.
+
+    Nutation is not in equations 37, 38 or 40. It is not applied.
+    """
     applied = []
     if digits is None:
         d = 3
@@ -242,103 +284,178 @@ def precess_equatorial(ra=None, dec=None, from_epoch=None, to_epoch=None,
     dec_secs = _parse_dec(dec)
     if from_epoch is None or to_epoch is None:
         raise CelesteKitError("from_epoch and to_epoch are required "
-                              "(1950 / 2000 for B1950 -> J2000), never "
+                              "(Julian epoch years; J2000 is 2000), never "
                               "assumed",
                               "to_epoch" if from_epoch is not None
                               else "from_epoch")
     e_from = _dec(from_epoch, "from_epoch")
     e_to = _dec(to_epoch, "to_epoch")
-    for name, e in (("from_epoch", e_from), ("to_epoch", e_to)):
-        if e < EPOCH_LO or e > EPOCH_HI:
-            raise CelesteKitError("epoch_range — epochs 1500..2500 for "
-                                  "this first-order secular model "
-                                  "(%s = %s)" % (name, e), name)
-    span = e_to - e_from
-    if abs(span) > SPAN_LIMIT:
-        raise CelesteKitError(
-            "span_beyond_first_order — |to-from| <= 200 years: beyond "
-            "that the 1st-order secular terms (nutation and aberration "
-            "neglected, as the source report itself warns) are the "
-            "wrong tool and the answer would be a fabricated number",
-            "to_epoch")
-    t_mid = ((e_from + e_to) / 2 - Decimal(1900)) / Decimal(100)
-    m = Decimal("3.07234") + Decimal("0.00186") * t_mid
-    n = Decimal("20.0468") - Decimal("0.0085") * t_mid
-    n_ra = n / Decimal(15)
-    if abs(dec_secs) == Decimal(90) * 3600:
-        raise CelesteKitError(
-            "dec_polar_singularity — the published formula carries "
-            "tan(Dec), infinite at the poles: right ascension is "
-            "undefined there and the tool refuses instead of guessing "
-            "a coordinate", "dec")
-    ra_deg_f = float(ra_hours) * 15.0
-    dec_f = float(dec_secs) / 3600.0
-    sinra = math.sin(math.radians(ra_deg_f))
-    tan_d = math.tan(math.radians(dec_f))
-    cosra = math.cos(math.radians(ra_deg_f))
-    rate_ra = float(m) + float(n_ra) * sinra * tan_d
-    rate_dec = float(n) * cosra
-    dra_s = rate_ra * float(span)
-    ddec_s = rate_dec * float(span)
-    total_ra = (ra_secs + Decimal(repr(dra_s))).quantize(
-        Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP) \
-        % (Decimal(24) * 3600)
-    rh = int(total_ra // 3600)
-    rm = int((total_ra % 3600) // 60)
-    rs = total_ra % 60
-    total_dec = (dec_secs + Decimal(repr(ddec_s))).quantize(
-        Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP)
-    if abs(total_dec) > Decimal(90) * 3600:
-        raise CelesteKitError(
-            "dec_polar_crossing — the corrected declination leaves "
-            "-90..+90: the first-order secular form breaks down past "
-            "the pole and the tool refuses to fold a coordinate it "
-            "cannot state", "dec")
-    dsign = "-" if total_dec < 0 else ""
-    mag = abs(total_dec)
+    # t = (Julian epoch year - 2000) / 100. The paper's unit is the
+    # Julian century from J2000. It does not state another zero.
+    t_from = (e_from - Decimal(2000)) / Decimal(100)
+    t_to = (e_to - Decimal(2000)) / Decimal(100)
+    outside = e_from < 1000 or e_from > 3000 or e_to < 1000 or e_to > 3000
+    ang_from = _p03_angles(t_from)
+    ang_to = _p03_angles(t_to)
+    ra_rad = float(ra_secs) * math.pi / (12 * 3600)
+    dec_rad = float(dec_secs) * math.pi / (180 * 3600)
+    r = _vec(ra_rad, dec_rad)
+    # r_date = P(t) r_J2000, so r_to = P(t_to) P(t_from)^T r_from.
+    moved = _mul(_p_matrix(ang_to), _mul(_transpose(_p_matrix(ang_from)), r))
+    ra_out, dec_out = _from_vec(moved)
+    # seconds of RA and of arc, for the printed sexagesimal
+    ra_sec = (Decimal(repr(ra_out)) * Decimal(12 * 3600) / Decimal(str(math.pi))
+              ) % (Decimal(24) * 3600)
+    # Decimal(repr) of a float is exact for that float. Quantize.
+    ra_q = ra_sec.quantize(Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP)
+    ra_q = ra_q % (Decimal(24) * 3600)
+    dec_sec = Decimal(repr(dec_out)) * Decimal(180 * 3600) / Decimal(str(math.pi))
+    dec_q = dec_sec.quantize(Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP)
+    rh = int(ra_q // 3600)
+    rm = int((ra_q % 3600) // 60)
+    rs = ra_q % 60
+    dsign = "-" if dec_q < 0 else ""
+    mag = abs(dec_q)
     dd = int(mag // 3600)
     dm = int((mag % 3600) // 60)
     ds = mag % 60
     out = {"tool": "astro_precess_equatorial",
+           "governing": {
+               "text": "IAU 2006 Resolution B1",
+               "url": ("https://www.iers.org/fileadmin/SharedDocs/"
+                       "Publikationen/EN/IERS/resolutions/IAU/"
+                       "IAU2006_Resolution_B1.pdf"),
+               "paper": ("Capitaine, Wallace & Chapront 2003, A&A 412, "
+                         "567, eqs. 37, 38, 40 and 5"),
+               "paper_url": "https://syrte.obspm.fr/iau2006/aa03_412_P03.pdf",
+           },
            "inputs": {"ra_hours": _q(ra_hours, 9),
                       "dec_deg": _q(dec_secs / Decimal(3600), 9),
                       "from_epoch": str(e_from), "to_epoch": str(e_to)},
-           "rates": {"T_mid_centuries": _q(t_mid, 6),
-                     "m_s_per_year": _q(m, 6),
-                     "n_arcsec_per_year": _q(n, 6),
-                     "n_ra_s_per_year": _q(n_ra, 7)},
-           "delta": {"ra_s_of_time_per_year": _q(Decimal(repr(rate_ra)),
-                                                 6),
-                     "dec_arcsec_per_year": _q(Decimal(repr(rate_dec)),
-                                               6),
-                     "ra_s_of_time": _q(Decimal(repr(dra_s)), d),
-                     "dec_arcsec": _q(Decimal(repr(ddec_s)), d)},
-           "span_years": _q(span, 4),
+           "time": {
+               "unit": "Julian century from J2000.0",
+               "t_from": str(t_from), "t_to": str(t_to),
+               "silent": ("Equations 37-40 do not define a Besselian "
+                          "epoch. The year number is the Julian epoch "
+                          "year, t = (year - 2000) / 100. No Besselian "
+                          "conversion is applied."),
+           },
+           "p03_arcsec": {"from": ang_from, "to": ang_to},
            "output_epoch": str(e_to),
-           "output": {"ra_dms": "%02d:%02d:%s" % (rh, rm,
-                                                  _pad_s(str(rs))),
+           "output": {"ra_dms": "%02d:%02d:%s" % (rh, rm, _pad_s(str(rs))),
                       "dec_dms": "%s%02d:%02d:%s" % (dsign, dd, dm,
                                                      _pad_s(str(ds))),
-                      "ra_hours": _q(total_ra / Decimal(3600), 9),
-                      "dec_deg": _q(total_dec / Decimal(3600), 9)}}
-    if span == 0:
-        out["note"] = ("same_epoch_identity — span 0: the output is the "
-                       "input by arithmetic, an identity, not a fix")
+                      "ra_hours": _q(ra_q / Decimal(3600), 9),
+                      "dec_deg": _q(dec_q / Decimal(3600), 9)},
+           "nutation": ("Equations 37, 38 and 40 are precession. They do "
+                        "not state a nutation. None is applied.")}
+    if outside:
+        out["validity"] = ("P03 states validity over 1000–3000 AD; "
+                           "this epoch is outside that span")
+    if e_from == e_to:
+        out["note"] = ("same_epoch_identity — the two epochs are the "
+                       "same Julian epoch, so P(t) P(t)^T is the "
+                       "identity")
     out["model"] = _model(
         PRECESS_NAME, PRECESS_VERSION, PRECESS_REF,
-        {"formulas": {"delta_ra_per_year":
-                      "m + (n/15)*sin(RA)*tan(Dec) [s RA]",
-                      "delta_dec_per_year": "n*cos(RA) [arcsec]",
-                      "m": "3.07234 + 0.00186*T",
-                      "n": "20.0468 - 0.0085*T"},
-         "neglected": "nutation, aberration, 2nd-order precession — "
-                      "named by the source, not hidden here",
-         "trig": "IEEE binary64 (~15 digits), Decimal inputs"})
+        {"equations": "37 equator, 38 ecliptic, 40 zeta/z/theta, 5 rotation",
+         "neglected": "nutation — not in eqs. 37-40",
+         "trig": "IEEE binary64 rotation, Decimal polynomial coefficients"})
     out["digits"] = {"mode": "HALF_UP", "value": d,
                      "continuous_fields_dp": 9}
     if applied:
         out["applied_defaults"] = applied
     return out
+
+
+def _poly(coeffs, t, constant=None):
+    """coeffs are c1..c5 or, if constant is set, (c0, c1..)."""
+    acc = Decimal(0) if constant is None else constant
+    p = t
+    for c in coeffs:
+        acc += c * p
+        p *= t
+    return acc
+
+
+def _p03_angles(t):
+    """Arcsecond polynomials, equations 37, 38 and 40, as printed."""
+    def s(x):
+        return format(x, "f")
+    return {
+        "psi_A": s(_poly(_PSI, t)),
+        "omega_A": s(_EPS0 + _poly(_OMEGA, t)),
+        "epsilon_0": s(_EPS0),
+        "P_A": s(_poly(_P_A, t)),
+        "Q_A": s(_poly(_Q_A, t)),
+        "zeta_A": s(_ZETA[0] + _poly(_ZETA[1:], t)),
+        "z_A": s(_ZED[0] + _poly(_ZED[1:], t)),
+        "theta_A": s(_poly(_THETA, t)),
+    }
+
+
+def _arcsec_rad(arcsec):
+    return float(arcsec) * math.pi / (180.0 * 3600.0)
+
+
+def _p_matrix(ang):
+    """Eq. 5: P = R3(-z_A) R2(+theta_A) R3(-zeta_A).
+
+    R3 and R2 are the standard right-handed coordinate rotations used
+    with that equation in the IERS/SOFA formulation the paper cites:
+    R3(phi) = [[c, s, 0], [-s, c, 0], [0, 0, 1]],
+    R2(phi) = [[c, 0, -s], [0, 1, 0], [s, 0, c]].
+    The paper writes the product and does not reprint the matrix
+    entries. Those two matrices are the ones that make P(0) the
+    identity, which eq. 40 requires: zeta_A(0) = -z_A(0) and theta_A(0) = 0.
+    """
+    z = _arcsec_rad(Decimal(ang["z_A"]))
+    th = _arcsec_rad(Decimal(ang["theta_A"]))
+    ze = _arcsec_rad(Decimal(ang["zeta_A"]))
+    return _mm(_r3(-z), _mm(_r2(th), _r3(-ze)))
+
+
+def _r3(phi):
+    c, s = math.cos(phi), math.sin(phi)
+    return ((c, s, 0.0), (-s, c, 0.0), (0.0, 0.0, 1.0))
+
+
+def _r2(phi):
+    c, s = math.cos(phi), math.sin(phi)
+    return ((c, 0.0, -s), (0.0, 1.0, 0.0), (s, 0.0, c))
+
+
+def _mm(a, b):
+    return tuple(
+        tuple(sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3))
+        for i in range(3))
+
+
+def _mul(m, v):
+    return tuple(sum(m[i][k] * v[k] for k in range(3)) for i in range(3))
+
+
+def _transpose(m):
+    return tuple(tuple(m[j][i] for j in range(3)) for i in range(3))
+
+
+def _vec(ra, dec):
+    return (math.cos(dec) * math.cos(ra),
+            math.cos(dec) * math.sin(ra),
+            math.sin(dec))
+
+
+def _from_vec(v):
+    x, y, z = v
+    n = math.sqrt(x * x + y * y + z * z)
+    if n == 0:
+        raise CelesteKitError("precession produced a zero vector", "ra")
+    x, y, z = x / n, y / n, z / n
+    dec = math.asin(max(-1.0, min(1.0, z)))
+    ra = math.atan2(y, x)
+    if ra < 0:
+        ra += 2 * math.pi
+    return ra, dec
 
 
 # ============================ units_freq_wavelength ===================
