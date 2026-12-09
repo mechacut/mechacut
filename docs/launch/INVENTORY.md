@@ -301,30 +301,7 @@ No example is published for these money transforms, because `fix2-money` changes
 - `rounded_figure_consistency`
 - `weighted_mean_exact`
 
-## Defects
-
-Reproduced on this tree. Not fixed here: they are outside descriptions and the catalogue. Proposed fixes are the code change, not a public notice.
-
-### D1. `money_prorate` counts days its own text says do not count when `clamp` is false
-
-- file: `money.py`
-- line: 38–39 (the rule) and 112–117 (the branch)
-- current text: `service window clamped to the cycle when clamp (else days outside simply don't count)`
-- current value: `POST /api/v1/money/prorate` with amount `3100`, cycle `2026-01-01`..`2026-01-31`, service `2026-01-15`..`2026-02-10`, `clamp: false` returns `covered_days` 27 and `prorated` `2700.00`. The same call with `clamp: true` returns `covered_days` 17 and `prorated` `1700.00`. 27 is 17 January days plus 10 February days.
-- proposed fix: in `money_prorate`, when `clamp` is false, return the named 400 that `fix2-money` writes into `SKILL.md`: days outside the cycle never count, and `clamp: false` is not supported. Keep the true/omitted path on the intersection (17 days, `1700.00` on this input). Add a test for that 400. Do it on the money branch, not here.
-- reason: the function's own rule says days outside the cycle do not count. `clamp: false` counted them.
-- source: the docstring in `money.py`. No statute defines this flag.
-
-### D2. `num_human` bytes renders `2**53+1` as exactly 8 PiB
-
-- file: `micro.py`
-- line: 106 (`n = float(value)`), return at 115–119. The comment at 84–86 already records that float collapses `2**53+1`.
-- current value: `POST /api/v1/num/human` `{"kind":"bytes","value":"9007199254740993"}` returns `human` `8 PiB`, `value` `8.0`, `base` `1024`. `9007199254740993` is `2**53+1`. A PiB is `2**50` bytes, so the quotient is `8 + 2**(-50)`, not 8. `float(2**53+1) == float(2**53)` is true.
-- proposed fix: render the exact terminating decimal of the integer count divided by the prefix, as `fix2-money` does with `_exact_dec_str` in `micro.py`, and do not pass the count through `float`. Add a test that this input's `value` is not `8.0`. Not applied on this branch.
-- reason: the duration path was taken off float; the bytes path was not, so an integer the caller sent is replaced by a different integer.
-- source: IEEE 754 binary64, which is what `float()` implements. This function's comment names the collapse and does not print the name IEEE 754. `fix2-money` also names IEC 80000-13 for the KiB/MiB prefixes; that sentence is not in master `micro.py`.
-
-### Missing source
+## Missing source
 
 202 transforms do not cite a law article, ISO/RFC section, or equivalent in their purpose, their MCP description, or the response of the call used for the example. The example on this branch says `no source rule is cited by this transform` for those whose response and description are silent. That sentence is the absence, not a standard invented for them.
 
