@@ -346,7 +346,7 @@ turns vague human words into a gated tool call.
 - **regex_test** — match/spans/groups/replace without touching your own
   process (and a 64 KB ReDoS blast-radius cap)
 - **text_chunk** — exact token-budget chunks, the real tokenizer (paid)
-- **md_render** — closed-subset markdown to safe, stable HTML
+- **md_render** — closed-subset markdown to stable HTML (raw HTML passes through; sanitize before embedding)
 - **html_text** — HTML to canonical readable text, links kept as
   label (href), `javascript:` refused (paid)
 

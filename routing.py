@@ -1094,7 +1094,7 @@ TABLE = (
      "chunk rag tokens budget embedding split document tiktoken embeddings "
      "context window cl100k ingestion decoupe"),
     ("md_render", "/api/v1/md/render", "text",
-     "markdown -> safe closed HTML",
+     "markdown -> closed-subset HTML (raw HTML passes through)",
      "markdown html render convert table headings sanitize readme email "
      "escape safe rendu"),
     ("html_text", "/api/v1/html/text", "text",

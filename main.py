@@ -10409,7 +10409,7 @@ MCP_TOOLS = [
     {
         "name": "csv_fix",
         "description": (
-            "Dirty CSV -> clean comma-CSV with \\n endings: BOM stripped, line "
+            "Dirty CSV -> clean comma-CSV with CRLF record endings (RFC 4180 §2): BOM stripped, line "
             "endings unified, delimiter detected, blank rows removed, headers "
             "normalized (empty named, duplicates suffixed), short/long rows "
             "padded/truncated. Returns notes. Free under 32 KB, x402 above."
@@ -17757,7 +17757,7 @@ def index(request: Request):
             "/api/v1/text/truncate": "POST text + max -> boundary-exact truncation",
             "/api/v1/regex/test": "POST pattern + text -> match/spans/groups/replace",
             "/api/v1/text/chunk": "POST text + budget -> exact token chunks (tiktoken)",
-            "/api/v1/md/render": "POST markdown -> safe closed-subset HTML (free < 32 KB)",
+            "/api/v1/md/render": "POST markdown -> closed-subset HTML, raw HTML passes through (free < 32 KB)",
             "/api/v1/html/text": "POST html -> canonical readable text ($0.001)",
             "/api/v1/color/palette": "POST color + scheme -> palette + ramps (free)",
             "/api/v1/check/constraints": "POST text + closed constraints -> per-rule verdicts (free)",

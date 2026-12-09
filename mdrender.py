@@ -55,7 +55,8 @@ def _is_unicode_space(ch):
 
 
 def _is_unicode_punct(ch):
-    return ch is not None and unicodedata.category(ch).startswith("P")
+    # CommonMark 0.30 §2.1: an ASCII punctuation character, or Unicode category Pc, Pd, Pe, Pf, Pi, Po or Ps.
+    return ch is not None and (ch in "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~" or unicodedata.category(ch).startswith("P"))
 
 
 def _left_flanking(before, after):
@@ -95,57 +96,64 @@ def _can_close_strong(before, after):
 
 
 def _strong_underscores(text):
-    """A run of exactly two underscores is one delimiter run, not two emphases."""
-    while True:
-        runs = []
-        i, n = 0, len(text)
-        while i < n:
-            if text[i] != "_":
-                i += 1
-                continue
-            j = i + 1
-            while j < n and text[j] == "_":
-                j += 1
-            if j - i == 2:
-                runs.append((i, j))
-            i = j
-        best = None
-        for oi, (a, b) in enumerate(runs):
-            before = text[a - 1] if a else None
-            after = text[b] if b < n else None
-            if not _can_open_strong(before, after):
-                continue
-            for c, d in runs[oi + 1:]:
-                content = text[b:c]
-                if not content or _is_unicode_space(content[0]) or _is_unicode_space(content[-1]):
-                    continue
-                before2 = text[c - 1] if c else None
-                after2 = text[d] if d < n else None
-                if not _can_close_strong(before2, after2):
-                    continue
-                if best is None or (c - b) < best[0]:
-                    best = (c - b, a, d, content)
-        if best is None:
-            return text
-        _, a, d, content = best
-        text = text[:a] + "<strong>" + content + "</strong>" + text[d:]
+    """A run of exactly two underscores is one delimiter run. One left-to-right pass with a stack
+    (CommonMark 0.30 §6.2 'process emphasis': a closer takes the nearest opener); linear in len(text)."""
+    n = len(text)
+    marks = {}
+    stack = []
+    i = 0
+    while i < n:
+        if text[i] != "_":
+            i += 1
+            continue
+        j = i + 1
+        while j < n and text[j] == "_":
+            j += 1
+        if j - i == 2:
+            before = text[i - 1] if i else None
+            after = text[j] if j < n else None
+            if stack and _can_close_strong(before, after):
+                oi = stack.pop()
+                marks[oi] = "<strong>"
+                marks[i] = "</strong>"
+            elif _can_open_strong(before, after):
+                stack.append(i)
+        i = j
+    if not marks:
+        return text
+    out, last = [], 0
+    for k in sorted(marks):
+        out.append(text[last:k])
+        out.append(marks[k])
+        last = k + 2
+    out.append(text[last:])
+    return "".join(out)
 
 
 def _inline_text(line):
     out = _html.escape(line, quote=False)
+    stash = []
+
+    tok = "\ue000"
+    while tok in line:
+        tok += "\ue000"
+
+    def keep(h):
+        stash.append(h)
+        return "%s%d%s" % (tok, len(stash) - 1, tok)
     # images before links (link syntax is a subset of image syntax)
     out = _IMG_RE.sub(
         lambda m: '<img alt="%s" src="%s"%s>' % (
-            m.group(1), _safe_url(m.group(2)),
-            ' title="%s"' % _html.escape(m.group(3), quote=True)
+            keep(m.group(1)), keep(_safe_url(m.group(2))),
+            ' title="%s"' % keep(_html.escape(m.group(3), quote=True))
             if m.group(3) else ""), out)
     out = _LINK_RE.sub(
         lambda m: '<a href="%s"%s>%s</a>' % (
-            _safe_url(m.group(2)),
-            ' title="%s"' % _html.escape(m.group(3), quote=True)
+            keep(_safe_url(m.group(2))),
+            ' title="%s"' % keep(_html.escape(m.group(3), quote=True))
             if m.group(3) else "", m.group(1)), out)
     # CommonMark 0.30 §6.1: "First, line endings are converted to spaces."
-    out = re.sub(r"`([^`]+)`", lambda m: "<code>%s</code>" % m.group(1).replace("\n", " "), out)
+    out = re.sub(r"`([^`]+)`", lambda m: "<code>%s</code>" % keep(m.group(1).replace("\n", " ")), out)
     out = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", out)
     out = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", out)
     # CommonMark 0.30 §6.2: "A delimiter run is either a sequence of one or
@@ -157,11 +165,11 @@ def _inline_text(line):
     # emphasis rule below, and a _ beside another _ is not its own run.
     out = _strong_underscores(out)
     out = re.sub(
-        r"(?<!_)(?<![^\W_])(?<![^\W_]_)(?<![^\W_]__)(?<![^\W_]___)"
-        r"_(?![\s_])([^_<]*?[^\s_<])_(?!_)"
+        r"(?<![^\W_])(?<![^\W_]_)(?<![^\W_]__)(?<![^\W_]___)"
+        r"_(?![\s_])([^_<]*?[^\s_<])_"
         r"(?![^\W_])(?!_[^\W_])(?!__[^\W_])(?!___[^\W_])",
         r"<em>\1</em>", out)
-    return out
+    return re.sub(re.escape(tok) + r"(\d+)" + re.escape(tok), lambda m: stash[int(m.group(1))], out)
 
 
 _FENCE = "```"

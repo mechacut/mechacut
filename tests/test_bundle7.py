@@ -1,5 +1,7 @@
 """Bundle 7.1 — text tools: boundary-exact, permutation-exact."""
 
+import time
+
 from fastapi.testclient import TestClient
 
 import main
@@ -169,6 +171,56 @@ def test_md_render_double_underscore_is_strong():
     assert "<em>" not in html
     single = client.post("/api/v1/md/render", json={"markdown": "_foo_"})
     assert "<em>foo</em>" in single.json()["html"]
+
+
+def _md_inner(html):
+    prefix = '<div class="markdown">'
+    assert html.startswith(prefix) and html.endswith("</div>")
+    return html[len(prefix):-len("</div>")]
+
+
+def test_md_render_strong_underscores_are_linear():
+    # K16: a cubic scan of "__a__ " made 30 KB take minutes. One pass is under a second.
+    body = "__a__ " * 5000
+    assert len(body) == 30000
+    t0 = time.perf_counter()
+    r = client.post("/api/v1/md/render", json={"markdown": body})
+    elapsed = time.perf_counter() - t0
+    assert r.status_code == 200
+    assert elapsed < 1.0
+    assert "<strong>a</strong>" in r.json()["html"]
+
+
+def test_md_render_url_underscores_stay_literal():
+    # K14: emphasis must not rewrite a link destination.
+    r = client.post("/api/v1/md/render",
+                    json={"markdown": "[a](http://e.com/_x_)"})
+    assert r.status_code == 200
+    assert 'href="http://e.com/_x_"' in r.json()["html"]
+    assert "<em>" not in r.json()["html"]
+
+
+def test_md_render_link_text_strong_after_ascii_punct():
+    # K15: '[' is ASCII punctuation, so __a__ inside a link opens strong.
+    r = client.post("/api/v1/md/render", json={"markdown": "[__a__](u)"})
+    assert r.status_code == 200
+    html = r.json()["html"]
+    assert '<a href="u"><strong>a</strong></a>' in html
+
+
+def test_md_render_commonmark_examples_453_454_456_458():
+    # K13: a single _ beside a longer run is still that run's emphasis.
+    # CommonMark 0.30 examples 453, 454, 456 and 458.
+    cases = {
+        "__foo_\n": "<p>_<em>foo</em></p>",
+        "_foo__\n": "<p><em>foo</em>_</p>",
+        "____foo_\n": "<p>___<em>foo</em></p>",
+        "_foo____\n": "<p><em>foo</em>___</p>",
+    }
+    for md, want in cases.items():
+        r = client.post("/api/v1/md/render", json={"markdown": md})
+        assert r.status_code == 200
+        assert _md_inner(r.json()["html"]).rstrip("\n") == want
 
 
 def test_md_render_escapes_and_refuses():
