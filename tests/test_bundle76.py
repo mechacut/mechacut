@@ -30,12 +30,17 @@ def _p(**kw):
     return r.status_code, r.json()
 
 
-def test_g1_ok_ordre_et_representation():
+def test_g1_number_and_string_are_not_equal():
+    # JSON Schema 2020-12 §4.2.2: same type and same value. "2.50" is a
+    # string; 2.5 is a number. Key order does not matter for the objects.
     s, b = _p(expected={"a": 1, "b": "2.50", "c": [1, 2]},
               got={"c": [1, 2], "a": 1, "b": 2.5})
-    assert s == 200 and b["verdict"] == "OK"
-    assert b["counts"]["matched"] == 4
-    assert b["divergences"] == []
+    assert s == 200 and b["verdict"] == "WRONG"
+    kinds = {d["pointer"]: d["kind"] for d in b["divergences"]}
+    assert kinds["/b"] == "type"
+    # two numbers with the same mathematical value still agree
+    s, b = _p(expected={"b": 2.5}, got={"b": 2.50})
+    assert b["verdict"] == "OK"
 
 
 def test_g2_value_divergence():
@@ -44,7 +49,7 @@ def test_g2_value_divergence():
     assert b["verdict"] == "WRONG"
     assert len(b["divergences"]) == 1
     d = b["divergences"][0]
-    assert d["pointer"] == "/vat/pct" and d["kind"] == "value"
+    assert d["pointer"] == "/vat/pct" and d["kind"] == "type"
     assert d["expected"] == 20 and d["got"] == "20.5"
 
 
@@ -73,9 +78,11 @@ def test_g5_ignore_paths_sha():
     assert b["verdict"] == "WRONG"
 
 
-def test_g6_fraction_equivalence():
+def test_g6_fraction_string_is_not_a_number():
+    # "3/4" is a JSON string. §4.2.2 does not treat it as the number 0.75.
     s, b = _p(expected={"n": "3/4"}, got={"n": 0.75})
-    assert b["verdict"] == "OK"
+    assert b["verdict"] == "WRONG"
+    assert b["divergences"][0]["kind"] == "type"
 
 
 def test_g7_strict_types_form_counts():
@@ -87,7 +94,10 @@ def test_g7_strict_types_form_counts():
 
 def test_g8_scalar_roots():
     s, b = _p(expected=5, got="5")
-    assert s == 200 and b["verdict"] == "OK"
+    assert s == 200 and b["verdict"] == "WRONG"
+    assert b["divergences"][0]["kind"] == "type"
+    s, b = _p(expected=5, got=5.0)
+    assert b["verdict"] == "OK"
 
 
 def test_refusals_named():
@@ -104,7 +114,8 @@ def test_refusals_named():
 def test_report_sha_stable():
     _, a = _p(expected={"a": 1}, got={"a": "1.00"})
     _, b = _p(expected={"a": 1}, got={"a": "1.00"})
-    assert a["sha256"] == b["sha256"] and a["verdict"] == "OK"
+    # §4.2.2: 1 and "1.00" are not the same type. The report is stable.
+    assert a["sha256"] == b["sha256"] and a["verdict"] == "WRONG"
 
 
 def test_wired_everywhere():

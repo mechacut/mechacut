@@ -7,11 +7,13 @@ nous-mêmes). eval/compare répond en octets : canonique, classes
 nommées, divergences pointées, sha du rapport.
 
 Règles fermées, écrites AVANT l'impl (golds dans tests/test_bundle76) :
-- Même quantité n'est jamais un désaccord : 2.5 ≡ "2.50" ≡ "5/2"
-  (Decimal exact ; la fraction est la représentation légitime du
-  décimal, leçon de l'incident « 3829/10 » du juge v2).
-- strict_types=true change la QUESTION, pas la réponse : alors la
-  FORME compte et "1.50" vs 1.5 diverge en kind "type".
+- JSON Schema 2020-12 core §4.2.2: "Two JSON instances are said to
+  be equal if and only if they are of the same type and have the same
+  value according to the data model." A number and a string are not
+  equal: 2.5 ≠ "2.5". Two numbers with the same mathematical value
+  are equal. Two strings are equal only codepoint-for-codepoint, so
+  "2.5" ≠ "2.50". "5/2" is a string, not a JSON number.
+  https://json-schema.org/draft/2020-12/json-schema-core#section-4.2.2
 - Tableaux alignés position par position ; un manque = divergence
   nommée (kind missing/extra), jamais un silence.
 - ignore_paths : grammaire des pointeurs de check/format ($.a.b[0])
@@ -45,9 +47,12 @@ def _loads(v, strict=False):
         except json.JSONDecodeError as e:
             raise EvalError("not valid JSON at line %d col %d: %s"
                             % (e.lineno, e.colno, e.msg))
-        if strict and not isinstance(r, (dict, list)):
-            return v
-        return r
+        if isinstance(r, (dict, list)):
+            return r
+        # A string that json.loads accepts as a number, true, false or
+        # null is still the string the caller passed. JSON Schema
+        # §4.2.2: that string is not that scalar. 2.5 ≠ "2.5".
+        return v
     return v
 
 
@@ -76,12 +81,42 @@ def _eq(a, b, strict):
     return _eq_strict(a, b) if strict else _eq_loose(a, b)
 
 
+def _json_type(v):
+    """JSON Schema data model. bool is not a number (Python subclasses
+    int). The model makes no distinction between integers and other
+    numbers: §4.2.1, the note after the type list."""
+    if v is None:
+        return "null"
+    if isinstance(v, bool):
+        return "boolean"
+    if isinstance(v, (int, float)):
+        return "number"
+    if isinstance(v, str):
+        return "string"
+    if isinstance(v, list):
+        return "array"
+    if isinstance(v, dict):
+        return "object"
+    return type(v).__name__
+
+
+def _math_number(v):
+    """A JSON number's mathematical value. Not a numeric string."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    if isinstance(v, int):
+        return Decimal(v)
+    return Decimal(repr(v))
+
+
 def _eq_loose(a, b):
-    na, nb = _num(a), _num(b)
+    # §4.2.2: same type and same value. Numbers: same mathematical
+    # value. Strings: codepoint-for-codepoint. 2.5 ≠ "2.5".
+    if _json_type(a) != _json_type(b):
+        return False
+    na, nb = _math_number(a), _math_number(b)
     if na is not None and nb is not None:
         return na == nb
-    if na is not None or nb is not None:
-        return False  # number vs non-number-shape string is a divergence
     return a == b
 
 
@@ -112,7 +147,6 @@ def _walk(a, b, path, ignore, strict, divs, counts):
     if path in ignore:
         counts["ignored"] += 1
         return
-    na, nb = _num(a), _num(b)
     if isinstance(a, dict) and isinstance(b, dict):
         for k in sorted(set(a) | set(b)):
             sub = path + "/" + k
@@ -149,7 +183,7 @@ def _walk(a, b, path, ignore, strict, divs, counts):
         return
     same = _eq(a, b, strict)
     if not same:
-        if strict and na is not None and nb is not None:
+        if _json_type(a) != _json_type(b):
             kind = "type"
         elif isinstance(a, (dict, list)) or isinstance(b, (dict, list)):
             kind = "shape"
@@ -178,8 +212,14 @@ def eval_compare(expected, got, ignore_paths=None, strict_types=False):
            "counts": counts,
            "strict_types": strict_types,
            "ignore_paths_applied": sorted(ignore) if ignore else [],
-           "note": ("equal quantity is never a disagreement: 2.5, "
-                    "\"2.50\" and \"5/2\" match — unless strict_types"
-                    if not strict_types else
-                    "strict_types: form is part of the answer")}
+           "note": ("JSON Schema 2020-12 core §4.2.2: equal if and only "
+                    "if they are of the same type and have the same "
+                    "value according to the data model. 2.5 ≠ \"2.5\". "
+                    "Two numbers with the same mathematical value are "
+                    "equal. Two strings are equal codepoint-for-codepoint. "
+                    "Numbers are compared after JSON decoding to binary64; "
+                    "two literals that decode to the same double are equal "
+                    "here. "
+                    "https://json-schema.org/draft/2020-12/json-schema-core"
+                    "#section-4.2.2")}
     return out

@@ -95,9 +95,15 @@ def test_c8_agreement_absent_marker_is_identity_not_string():
     assert r.json()["agree"] is True
 
 
-def test_c9_agreement_numeric_string_still_equal():
+def test_c9_agreement_number_and_string_differ():
+    # §4.2.2: "1255.00" is a string, 1255 is a number.
     r = client.post("/api/v1/check/agreement", json={
         "payloads": [{"a": "1255.00"}, {"a": 1255}]})
+    body = r.json()
+    assert body["agree"] is False
+    assert body["divergences"][0]["kind"] == "type"
+    r = client.post("/api/v1/check/agreement", json={
+        "payloads": [{"a": 1255}, {"a": 1255.0}]})
     assert r.json()["agree"] is True
 
 

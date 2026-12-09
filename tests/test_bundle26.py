@@ -49,6 +49,14 @@ def test_scan_luhn_gate():
     assert any(f["kind"] == "visa" for f in d2["findings"])
 
 
+def test_scan_kinds_visa_runs_the_luhn_check():
+    d = scan("carte " + CARD, kinds=["visa"])
+    assert any(f["kind"] == "visa" for f in d["findings"])
+    assert scan("carte " + CARD, kinds=["card"])["count"] == 1
+    assert scan("carte " + CARD, kinds=["mastercard"])["findings"] == []
+    assert scan("carte " + CARD, kinds=["amex"])["findings"] == []
+
+
 def test_scan_bip39_real_checksum():
     assert "bip39-seed-valid" in [f["kind"] for f in
                                   scan(SEED)["findings"]]

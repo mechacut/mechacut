@@ -723,13 +723,25 @@ TABLE = (
      "teacher enseignant triche fraude honestamente autoria autor "
      "verificacao contradicao"),
     ("money_amortize", "/api/v1/money/amortize", "numbers",
-     "loan schedule: annuity payments, interest per month, balance to 0.00",
+     "annuity schedule, balance to 0.00, plus Annex III APRC when charges is a list; omitting charges does not compute the APRC and is not a refusal",
      "loan amortization mortgage financiamento empréstimo pret crédito "
      "mensualité tableau"),
     ("money_interest", "/api/v1/money/interest", "numbers",
-     "compound interest + effective annual rate, formula included",
+     "compound interest and effective annual rate, plus Annex III APRC when charges is a list; omitting charges does not compute the APRC and is not a refusal",
      "compound interest savings juros compostos intérêts composés EAR "
      "capitalisation épargne"),
+    ("money_interest_eu", "/api/v1/money/interest-eu", "numbers",
+     "Directive (EU) 2023/2225 Article 30 and Annex III APRC, charges included",
+     "aprc2023 taeg drawdowns charges annexiii consumercredit"),
+    ("money_amortize_eu", "/api/v1/money/amortize-eu", "numbers",
+     "Annex III APRC of a stated repayment schedule plus charges; no invented installment",
+     "aprcschedule taegamort repayments charges annexiii"),
+    ("money_interest_us", "/api/v1/money/interest-us", "numbers",
+     "12 CFR 1026 Appendix J nominal APR, actuarial method or United States Rule",
+     "regz1026 actuarial unitperiod nominalapr closedend"),
+    ("money_amortize_us", "/api/v1/money/amortize-us", "numbers",
+     "Appendix J (a)(2) or (a)(3) balance schedule and (b)(1) nominal APR",
+     "regzschedule unitedstatesrule financecharge unitperiod"),
     ("ics_validate", "/api/v1/ics/validate", "time",
      "VCALENDAR lint: RFC 5545 MUSTs as errors, SHOULDs as warnings",
      "ics calendar validate lint vevent dtstart dtend RFC rfc5545 "
@@ -1546,7 +1558,7 @@ TABLE = (
      "pascua ortodoxa"),
     ("maya_long_count", "/api/v1/date/long-count", "dates",
      "five places baktun.katun.tun.uinal.kin + NAMED closed "
-     "correlation gmt-584283 / gmt-584285 -> days, JDN, both "
+     "correlation gmt-584283 only (Thompson 1950 Appendix II reduces 584,285 to 584,283; gmt-584285 is refused) -> days, JDN, both "
      "calendars over the bundle-135 bridge; 18-uinal carry refused "
      "by name; 2012 split auditable",
      "maya long count baktun katun tun uinal kin gmt lounsbury "
@@ -1623,7 +1635,7 @@ def manifest_text(version):
         # b152 elagage MESURE (tete PAVEE, consigne b150 « le prochain
           # cycle paie sa tete ») : « keyless 30/min » COUPE — le mot
           # keyless vit dans les lignes PRICING/contract du listing long
-          # (main.py:7359) et la cadence 30/min dans SKILL-MINI (ligne 69)
+          # (main.py:8843) et la cadence 30/min dans SKILL-MINI (ligne 69)
           # et le 429 NOMME a chaque depassement ; « x402 from 1 » COUPE —
           # chaque 402 porte SON prix a payer et le listing long calcule la
           # fourchette depuis payments.PRICES (precedent b127 « le prix se

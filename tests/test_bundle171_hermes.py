@@ -276,10 +276,19 @@ def test_b_interest_fini():
     assert client.post("/api/v1/money/interest", json={
         "principal": "NaN", "annual_rate_pct": "5",
         "years": "1"}).status_code == 400
+    # The compound amount is master's figure. The Annex III APRC of
+    # 1000 at t=0 repaid by 1050 at t=1, charges [], is 5.0. Omitting
+    # charges does not refuse the call.
     r = J("/api/v1/money/interest", {"principal": "1000",
                                      "annual_rate_pct": "5", "years": "1",
-                                     "compounds_per_year": 1})
+                                     "compounds_per_year": 1,
+                                     "charges": []})
     assert r["final_amount"] == "1050.00"
+    assert r["aprc"]["apr_percent"] == "5.0"
+    bare = J("/api/v1/money/interest", {"principal": "1000",
+                                        "annual_rate_pct": "5", "years": "1",
+                                        "compounds_per_year": 1})
+    assert bare["final_amount"] == "1050.00" and bare["aprc"] is None
 
 
 def test_b_fx_exact():

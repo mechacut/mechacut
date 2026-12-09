@@ -206,6 +206,30 @@ def _install_hands():
     _hand("money_interest", "POST", "/api/v1/money/interest",
           {"principal": "1000", "annual_rate_pct": "5", "years": "1",
            "compounds_per_year": 1})
+    _hand("money_interest_eu", "POST", "/api/v1/money/interest-eu",
+          {"drawdowns": [{"amount": "1000", "t_years": "0"}],
+           "repayments": [{"amount": "1120", "t_years": "1"}],
+           "charges": [{"amount": "10", "t_years": "0"}],
+           "interval_basis": "12_equal_months"})
+    _hand("money_amortize_eu", "POST", "/api/v1/money/amortize-eu",
+          {"drawdowns": [{"amount": "1000", "t_years": "0"}],
+           "repayments": [{"amount": "560", "t_years": "0.5"},
+                          {"amount": "560", "t_years": "1"}],
+           "charges": [],
+           "interval_basis": "12_equal_months"})
+    _hand("money_interest_us", "POST", "/api/v1/money/interest-us",
+          {"amount_financed": "1000",
+           "unit_periods_per_year": 12,
+           "method": "actuarial",
+           "payments": [{"amount": "88.848788678", "unit_periods": str(k)}
+                        for k in range(1, 13)]})
+    _hand("money_amortize_us", "POST", "/api/v1/money/amortize-us",
+          {"amount_financed": "1000",
+           "unit_periods_per_year": 12,
+           "method": "actuarial",
+           "unit_period_rate": "0.01",
+           "payments": [{"amount": "88.85", "unit_periods": "1"},
+                        {"amount": "88.85", "unit_periods": "2"}]})
     _hand("web_cache", "POST", "/api/v1/web/cache",
           {"header": "max-age=60"})
     _hand("table_peek", "POST", "/api/v1/table/peek",

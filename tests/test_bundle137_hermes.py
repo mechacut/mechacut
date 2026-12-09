@@ -172,7 +172,7 @@ def test_h1_hidden_height_6ft_20mi_k0_and_k13():
     # thescience360 : 6 ft observer, 20 mi — 193 ft cache (k=0),
     # 163 ft (k=0,13). Golds exacts du rapport : 58,747 m / 49,817 m.
     a = horizon(mode="hidden_height", observer_height_m="1.8288",
-                distance_m="32186.88", digits=3)
+                distance_m="32186.88", k="0", R_m="6371000", digits=3)
     assert a.status_code == 200, a.text
     da = a.json()
     assert da["hidden_height_m"] == "58.747"
@@ -196,6 +196,7 @@ def test_h2_rule_8in_per_mile_squared_is_not_hidden_height():
     hidden = Decimal(horizon(mode="hidden_height",
                              observer_height_m="1.8288",
                              distance_m="32186.88",
+                             k="0", R_m="6371000",
                              digits=3).json()["hidden_height_m"])
     hidden_ft = (hidden / FT).quantize(Decimal(1), rounding=ROUND_HALF_UP)
     assert str(hidden_ft) == "193"
@@ -207,7 +208,7 @@ def test_h3_tangent_and_arc_both_returned():
     # 517 vs la porte 518). h = 21 000 m : tangente 517,709 km -> 518,
     # arc 516,574 km — litteraux du gold.
     d = horizon(mode="horizon", observer_height_m="21000",
-                digits=0).json()
+                k="0", R_m="6371000", digits=0).json()
     assert d["horizon"]["tangent_m"] == "517709"
     assert d["horizon"]["arc_m"] == "516574"
     assert str(km_of(d["horizon"]["arc_m"])) == "516.574"
@@ -215,7 +216,7 @@ def test_h3_tangent_and_arc_both_returned():
     # sa propre tangente fait 369. Les deux vivent ici.
     h35 = str(Decimal(35000) * FT)
     d2 = horizon(mode="horizon", observer_height_m=h35,
-                 digits=0).json()
+                 k="0", R_m="6371000", digits=0).json()
     assert d2["horizon"]["tangent_m"] == "368843"   # -> 369 km
     assert d2["horizon"]["arc_m"] == "368432"       # -> 368,432 km
 
@@ -235,28 +236,27 @@ def test_h5_chicago_5m_93km():
     assert d["hidden_height_m"] == "486.887"
 
 
-def test_h6_r_and_k_declared_always():
-    # consigne owner : R et k NOMMES dans chaque reponse — meme quand
-    # ce sont les defauts, et alors applied_defaults le dit (B8).
-    d = horizon(mode="horizon", observer_height_m="1.7",
-                digits=3).json()
-    m = d["model"]
-    assert m["R_m"] == "6371000"
-    assert m["k"] == "0"
-    assert m["R_eff_m"] == "6371000.000000"
-    assert m["refraction"] == "R_eff = R / (1 - k)"
-    assert sorted(d["applied_defaults"]) == ["R_m", "k"]
+def test_h6_default_is_bowditch_table_13_refraction():
+    # §608 Table 13: 14.3 nm at 150 feet. k = 0 is about 13.03 nm and
+    # is not the default. 150 ft = 45.72 m by Table 8 (39.370079 in/m).
+    d = horizon(mode="horizon", observer_height_m="45.72",
+                digits=1).json()
+    assert d["refraction"]["value"] == "0.8279"
+    assert d["horizon"]["nautical_miles"] == "14.3"
+    assert "refraction=bowditch_beta_0.8279" in d["applied_defaults"]
     d2 = horizon(mode="horizon", observer_height_m="1.7",
                  k="0.13", R_m="6371000", digits=3).json()
     assert d2["model"]["R_eff_m"] == "7322988.505747"
-    assert "applied_defaults" not in d2 or d2["applied_defaults"] == []
+    assert not any(x in ("R_m", "k") or x.startswith(("R_m=", "k="))
+                   for x in d2.get("applied_defaults", []))
 
 
 def test_h7_drop_definitions():
     # drop a 60 mi : parabolique 2401 ft (2R = 6371 km), exact
     # 731,736 m — le gold du rapport ; et la regle 8 in/mi^2 implique
     # R = 3960,0 mi (G4), nommee par le test, pas par la prose.
-    d = horizon(mode="drop", distance_m="96560.64", digits=3).json()
+    d = horizon(mode="drop", distance_m="96560.64",
+                k="0", R_m="6371000", digits=3).json()
     assert d["drop"]["exact_m"] == "731.736"
     parab = Decimal(d["drop"]["parabolic_m"]) / FT
     assert str(parab.quantize(Decimal(1), rounding=ROUND_HALF_UP)) == "2401"
@@ -268,7 +268,7 @@ def test_h7_drop_definitions():
 def test_h8_refusals_named():
     # distance sous l'horizon : rien n'est cache — refus NOMME.
     r = horizon(mode="hidden_height", observer_height_m="1.7",
-                distance_m="1000")
+                distance_m="1000", k="0", R_m="6371000")
     assert r.status_code == 400
     assert any("distance_within_horizon" in e["message"]
                for e in r.json()["errors"]), r.text
@@ -279,8 +279,11 @@ def test_h8_refusals_named():
     assert r.status_code == 400
     assert any("refraction_k_range" in e["message"]
                for e in r.json()["errors"]), r.text
-    # drop sans distance, et champ invente : 400
-    assert horizon(mode="drop", observer_height_m="1.7").status_code == 400
+    # Default drop is not a Table 12 quantity: no number, not a guess.
+    # The geometric model still refuses a missing distance.
+    silent = horizon(mode="drop", observer_height_m="1.7")
+    assert silent.status_code == 200 and silent.json()["result"] is None
+    assert horizon(mode="drop", k="0", R_m="6371000").status_code == 400
     assert horizon(mode="horizon", observer_height_m="1.7",
                    weather="clear").status_code == 400
 

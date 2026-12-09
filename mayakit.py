@@ -7,14 +7,13 @@ date_parse refuse « 13.0.0.0.0 », date_calc ne sait pas remonter
 cinq mots — un outil qui ne peut PAS nommer la corrélation ne peut pas
 auditer les claims 2012 qui divergent justement sur elle.
 
-Table fermée des corrélations, version + sha dans chaque réponse
-(doctrine 27-11) : les deux constantes consignées de la matière, GMT
-584283 (Goodman–Martinez–Thompson) et GMT+2 584285 (Thompson, dite
-« Lounsbury »), lues sur la table de corrélation publiée (page
-Mesoamerican Long Count calendar, récupérée 27-11). Les autres
-constantes publiées de la même table (Stock, Goodman 584280, Böhm,
-Kreichgauer…) sont d'autres contrats : refus par le nom, jamais une
-extrapolation.
+Table fermée des corrélations. J. Eric S. Thompson, Maya Hieroglyphic
+Writing: An Introduction, Carnegie Institution of Washington, 1950,
+Appendix II (https://www.mesoweb.com/publications/Thompson/Thompson1950-Appendix-II.pdf):
+"my original Ahau equation of 584,285 must be reduced to 584,283,
+making it two days greater than the Martinez-Hernandez equation."
+gmt-584285 is refused with that sentence. It is not a second
+correlation the appendix adopts.
 
 Grammaire close, publique : cinq positions baktun.katun.tun.uinal.kin ;
 valeurs de position 144000 / 7200 / 360 / 20 / 1 ; le compte n'est PAS
@@ -42,24 +41,33 @@ PLACE_VALUES = (144000, 7200, 360, 20, 1)
 # seul le uinal roule à 18)
 PLACE_MAX = {"kin": 19, "uinal": 17, "tun": 19, "katun": 19}
 
+# Thompson 1950 Appendix II: "my original Ahau equation of 584,285 must
+# be reduced to 584,283, making it two days greater than the
+# Martinez-Hernandez equation."
+# https://www.mesoweb.com/publications/Thompson/Thompson1950-Appendix-II.pdf
 CORRELATIONS = {
     "gmt-584283": {"days": 584283,
                    "label": "Goodman-Martinez-Thompson (GMT)"},
-    "gmt-584285": {"days": 584285,
-                   "label": "GMT+2 - Thompson (Lounsbury)"},
 }
+_ABANDONED_584285 = (
+    "correlation gmt-584285 is refused. J. Eric S. Thompson, Maya "
+    "Hieroglyphic Writing: An Introduction, Carnegie Institution of "
+    "Washington, 1950, Appendix II: \"my original Ahau equation of "
+    "584,285 must be reduced to 584,283, making it two days greater "
+    "than the Martinez-Hernandez equation.\" "
+    "https://www.mesoweb.com/publications/Thompson/Thompson1950-Appendix-II.pdf"
+)
 
 _WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday",
              "Saturday", "Sunday")
 
 TABLE_NAME = "maya-long-count-correlations"
 TABLE_VERSION = (
-    "v1 (2026-11-27) — the two correlations of the named table on the "
-    "published Mesoamerican Long Count calendar page: GMT 584283 and "
-    "Thompson/Lounsbury GMT+2 584285; place values 144000/7200/360/20/1 "
-    "with the published base-18 uinal carry; civil faces replayed on "
-    "the juliankit JDN bridge (bundle 135, where JDN 584283 is already "
-    "gold)")
+    "v2 — Thompson 1950 Appendix II adopts 584,283 and withdraws "
+    "584,285 (\"my original Ahau equation of 584,285 must be reduced "
+    "to 584,283\"); place values 144000/7200/360/20/1 with the "
+    "published base-18 uinal carry; civil faces replayed on the "
+    "juliankit JDN bridge (bundle 135, where JDN 584283 is already gold)")
 TABLE_RULE = ("JDN = correlation_days + 144000*baktun + 7200*katun "
               "+ 360*tun + 20*uinal + 1*kin; digits: kin 0..19, "
               "uinal 0..17 (18 uinal = 1 tun), tun 0..19, katun 0..19, "
@@ -125,11 +133,11 @@ def _parse_long_count(lc):
 def long_count_to_day(long_count=None, correlation=None):
     if correlation is None:
         raise MayaKitError(
-            "correlation: gmt-584283 or gmt-584285 — REQUIRED, never "
-            "guessed. The 2012 claims disagree exactly because of this "
-            "number (13.0.0.0.0: 21 Dec Friday under 584283, 23 Dec "
-            "Sunday under 584285) — a tool that cannot name it cannot "
-            "audit them", "correlation")
+            "correlation: gmt-584283 — REQUIRED, never guessed. "
+            "Thompson 1950 Appendix II reduced 584,285 to 584,283; "
+            "gmt-584285 is not accepted", "correlation")
+    if correlation == "gmt-584285":
+        raise MayaKitError(_ABANDONED_584285, "correlation")
     if correlation not in CORRELATIONS:
         hint = ""
         if re.fullmatch(r"-?\d{4,7}", correlation):
@@ -137,12 +145,11 @@ def long_count_to_day(long_count=None, correlation=None):
                     "typed, never guessed: name the correlation, not "
                     "just its days")
         raise MayaKitError(
-            "correlation=%r is not in the closed set {gmt-584283, "
-            "gmt-584285} of this contract%s. The other correlations on "
-            "the published table (Stock, Goodman 584280, Modified "
-            "Thompson 1, Pogo, +2CR, Bohm, Kreichgauer) are separate "
-            "contracts, not modelled and not synonyms" % (
-                correlation, hint), "correlation")
+            "correlation=%r is not gmt-584283%s. Thompson 1950 "
+            "Appendix II: \"my original Ahau equation of 584,285 must "
+            "be reduced to 584,283, making it two days greater than "
+            "the Martinez-Hernandez equation.\" Other constants are "
+            "not this contract" % (correlation, hint), "correlation")
     if long_count is None:
         raise MayaKitError(
             "long_count: the five dot-separated places as written "

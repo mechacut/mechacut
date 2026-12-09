@@ -52,7 +52,29 @@ F_INV = Decimal("298.257223563")
 F = Decimal(1) / F_INV
 B_M = A_M * (Decimal(1) - F)
 
-R_DEFAULT = Decimal("6371000")   # le R des pages auditees (dit, jamais vole)
+R_DEFAULT = Decimal("6371000")   # geometric model, only when the caller passes R_m or k
+
+# Bowditch, American Practical Navigator, Volume I, 2019, §608:
+# "A light’s geographic range depends upon the height of both the light
+# and the observer. The sum of the observer’s distance to the visible
+# horizon (based on their height of eye) plus the light’s distance to
+# the horizon (based on its height) is its geographic range. [...]
+# Entering Table 13 -Distance of the Horizon (in Volume 2), yields a
+# value of 14.3 nautical miles for a height of 150 feet."
+# Volume II (NGA Pub. No. 9, 2024 edition), Explanation of Table 12:
+# "ro is the mean radius of the earth, 3440.1 nautical miles; hf is the
+# height of eye in feet; and βo (0.8279) accounts for terrestrial
+# refraction." The printed formula is
+# D = sqrt(2 * ro * hf / (6076.1 * βo)). The radical glyph did not
+# survive extraction; the constants and the quotient did, and that
+# square root is 14.32 nm at 150 feet, which §608 prints as 14.3.
+# Table 8 of the same volume: "1 meter = 39.370079 inches",
+# "1 foot = 12 inches".
+# A default of k = 0 is not this refraction.
+BOWDITCH_RO_NM = Decimal("3440.1")
+BOWDITCH_BETA = Decimal("0.8279")
+BOWDITCH_FT_PER_NM = Decimal("6076.1")
+BOWDITCH_IN_PER_M = Decimal("39.370079")
 
 _MODEL_DICT = {"name": MODEL_NAME, "version": MODEL_VERSION,
                "constants": {"WGS84_a_m": str(A_M), "WGS84_f": "1/298.257223563"},
@@ -251,12 +273,111 @@ def _arc_m(h, Re):
     return float(Re) * math.acos(float(Re) / (float(Re) + float(h)))
 
 
+def _bowditch_nm(height_m):
+    """Table 12 distance of the horizon, nautical miles, with βo."""
+    feet = height_m * BOWDITCH_IN_PER_M / Decimal(12)
+    inside = (2 * BOWDITCH_RO_NM * feet) / (BOWDITCH_FT_PER_NM * BOWDITCH_BETA)
+    if inside < 0:
+        raise GeoKitError("height makes the Table 12 radicand negative",
+                          "observer_height_m")
+    return inside.sqrt(), feet
+
+
+def _bowditch_m(nm):
+    return nm * BOWDITCH_FT_PER_NM * Decimal(12) / BOWDITCH_IN_PER_M
+
+
+def _horizon_bowditch(mode, observer_height_m, distance_m, target_height_m,
+                      d, applied):
+    """Default refraction is Table 12's βo = 0.8279, not k = 0.
+
+    Drop and hidden height are not printed by §608 or by the Table 12
+    explanation that was opened. Those modes say so and return no
+    invented metre. Horizon distance and geographic range (the sum of
+    the two horizon distances, §608) are computed.
+    """
+    if mode not in MODES:
+        raise GeoKitError("mode must be one of %s" % " | ".join(MODES),
+                          "mode")
+    applied.append("refraction=bowditch_beta_0.8279")
+    cite = {
+        "text": ("Bowditch 2019 Vol. I §608, and Vol. II Explanation of "
+                 "Table 12 (NGA Pub. No. 9, 2024 edition): βo (0.8279) "
+                 "accounts for terrestrial refraction; ro = 3440.1 "
+                 "nautical miles."),
+        "formula": "D = sqrt(2 * ro * hf / (6076.1 * βo))",
+        "geographic_range": ("§608: the sum of the observer's distance "
+                             "to the horizon and the light's distance "
+                             "to the horizon. Table 13 gives 14.3 "
+                             "nautical miles at 150 feet."),
+        "not_k0": ("A default of k = 0 is geometric and gives about "
+                   "13.03 nautical miles at 150 feet, not Table 13's "
+                   "14.3. It is not the default."),
+    }
+    out = {"tool": "horizon_hidden_height", "mode": mode,
+           "governing": cite,
+           "refraction": {"name": "beta_o", "value": "0.8279",
+                          "source": "Bowditch Vol. II, Table 12"},
+           "digits": {"mode": "HALF_UP", "value": d}}
+    if applied:
+        out["applied_defaults"] = applied
+
+    def _one(h_m, field):
+        if h_m is None:
+            raise GeoKitError("%s required for this mode" % field, field)
+        h = _dec(h_m, field)
+        if h <= 0:
+            raise GeoKitError("height must be > 0", field)
+        nm, feet = _bowditch_nm(h)
+        return h, nm, feet
+
+    if mode in ("drop", "hidden_height"):
+        out["result"] = None
+        out["silent"] = (
+            "Bowditch 2019 §608 and the opened Table 12 explanation "
+            "state the horizon distance and the geographic range. They "
+            "do not state a curvature drop or a hidden height. No "
+            "number is invented for this mode. Pass k and R_m to use "
+            "the geometric model, which is not Table 13.")
+        return out
+    if mode == "horizon":
+        h, nm, feet = _one(observer_height_m, "observer_height_m")
+        metres = _bowditch_m(nm)
+        out["inputs"] = {"observer_height_m": str(h),
+                         "height_feet": _q(feet, 6)}
+        out["horizon"] = {
+            "nautical_miles": _q(nm, d),
+            "meters": _q(metres, d),
+        }
+        return out
+    h, nm, feet = _one(observer_height_m, "observer_height_m")
+    ht, nmt, feett = _one(target_height_m, "target_height_m")
+    total = nm + nmt
+    out["inputs"] = {"observer_height_m": str(h),
+                     "target_height_m": str(ht),
+                     "observer_height_feet": _q(feet, 6),
+                     "target_height_feet": _q(feett, 6)}
+    out["vanish"] = {
+        "nautical_miles": _q(total, d),
+        "meters": _q(_bowditch_m(total), d),
+        "observer_nautical_miles": _q(nm, d),
+        "target_nautical_miles": _q(nmt, d),
+    }
+    return out
+
+
 def horizon_height(mode=None, observer_height_m=None, distance_m=None,
                    target_height_m=None, R_m=None, k=None, digits=None):
     applied = []
     d = 3 if digits is None else digits
     if digits is None:
         applied.append("digits")
+    # Default is Bowditch Table 12/13 (βo = 0.8279), not k = 0.
+    # A caller who passes k or R_m leaves that table and gets the
+    # geometric model, which §608 does not state.
+    if k is None and R_m is None:
+        return _horizon_bowditch(mode, observer_height_m, distance_m,
+                                 target_height_m, d, applied)
     R = R_DEFAULT if R_m is None else _dec(R_m, "R_m")
     if R_m is None:
         applied.append("R_m")

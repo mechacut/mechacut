@@ -161,11 +161,12 @@ def test_age_sans_on_horloge_murale_refusee():
 
 
 def test_b17_geo_distance_dison_modele():
-    import geo
     d = call("geo/distance", {"a": {"lat": 0, "lon": 0},
-                              "b": {"lat": 1, "lon": 1}}).json()
-    assert d["model"] == "sphere"
-    assert d["radius_m"] == geo.EARTH_RADIUS_M  # le rayon REELLEMENT utilise
+                              "b": {"lat": 0, "lon": 1}}).json()
+    assert d["model"] == "spherical cosine"
+    # §1208: one degree of DLo on the equator is 60 nautical miles.
+    assert d["nautical_miles"] == "60.000"
+    assert "does not" in d["units"]["km"]
 
 
 # ---------------- B3 : chaque 400 nomme le bon coupable ------------------

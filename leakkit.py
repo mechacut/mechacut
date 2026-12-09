@@ -36,6 +36,17 @@ _IBANISH = re.compile(r"\b[A-Z]{2}\d{2}[ ]?(?:[A-Z0-9]{4}[ ]?){3,7}[A-Z]{0,4}\b"
 
 
 def _luhn_ok(digits):
+    # US 2,950,048 (https://patents.google.com/patent/US2950048A/en):
+    # the complete number is walked from the right; the rightmost digit
+    # is an original digit and is not doubled ("the check digit will
+    # always be added in as an original number"); a doubled digit above
+    # 9 is reduced by the end-around carry, which for a two-digit product
+    # is the same as subtracting 9; the cross-addition must be divisible
+    # by 10 ("the result will be a zero"). CMS restates the same formula.
+    # ISO/IEC 7812-1:2017 Annex B (https://www.iso.org/standard/70484.html)
+    # is the normative PAN statement; its clause text was not in the free
+    # preview. The lengths at the detector (13, 14, 15, 16, 19) are the
+    # module's choice, not a set stated by the opened preview.
     s = 0
     for i, d in enumerate(reversed(digits)):
         n = int(d)
@@ -169,12 +180,18 @@ def scan_secrets(text, kinds=None):
             continue
         for m in rx.finditer(text):
             findings.append(_finding(kind, m.start(), m.group(0), text))
-    if not want or "card" in (want or {"card"}):
+    # 13, 14, 15, 16, 19 are this module's card-detector choice. The
+    # patent's worked example is 8 digits. The opened ISO preview states
+    # a minimum PAN length of 10 and does not state this set.
+    card_kinds = {"card", "visa", "mastercard", "amex"}
+    if not want or want & card_kinds:
         for m in _LUHN_RUN.finditer(text):
             run = re.sub(r"[ -]", "", m.group(0))
             if len(run) in (13, 14, 15, 16, 19) and _luhn_ok(run):
-                findings.append(_finding(_card_brand(run), m.start(),
-                                         m.group(0), text))
+                brand = _card_brand(run)
+                if not want or "card" in want or brand in want:
+                    findings.append(_finding(brand, m.start(),
+                                             m.group(0), text))
     if not want or "iban" in (want or {"iban"}):
         for m in _IBANISH.finditer(text):
             if _iban_mod97(m.group(0)) and not m.group(0).startswith("0"):

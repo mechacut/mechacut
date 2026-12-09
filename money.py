@@ -581,14 +581,113 @@ def money_apply_payments(invoices, payments):
                 "invoices[%d] is overpaid by %s on its face — aging "
                 "refuses this too; here the fix is upstream data, "
                 "not an invented bucket" % (i, (paid - amt)))
+        # Code civil art. 1342-10 does not define a numeric measure of
+        # "le plus d'intérêt d'acquitter". A caller-stated interest is
+        # used only when every invoice in the comparison states one.
+        # An absent interest is not treated as zero.
+        interest = inv.get("interest")
+        if interest is not None:
+            interest = _d(interest)
+            if not interest.is_finite():
+                raise MoneyError("invoices[%d].interest must be finite" % i)
         rows.append({"id": inv_id, "due": due, "amount": amt,
                      "paid": paid, "applied": Decimal(0),
-                     "allocations": []})
+                     "interest": interest, "allocations": []})
     seen_p = set()
     prows = []
-    order = sorted(range(len(rows)), key=lambda k: (rows[k]["due"], k))
-    queue = [rows[k] for k in order]
-    qi = 0
+    # Code civil art. 1342-10 (Légifrance LEGIARTI000032035255):
+    # "Le débiteur de plusieurs dettes peut indiquer, lorsqu'il paie,
+    # celle qu'il entend acquitter. A défaut d'indication par le
+    # débiteur, l'imputation a lieu comme suit : d'abord sur les dettes
+    # échues ; parmi celles-ci, sur les dettes que le débiteur avait le
+    # plus d'intérêt d'acquitter. A égalité d'intérêt, l'imputation se
+    # fait sur la plus ancienne ; toutes choses égales, elle se fait
+    # proportionnellement."
+    # https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000032035255
+    from fractions import Fraction as _F
+
+    def _open(row):
+        return (_F(row["amount"]) - _F(row["paid"])
+                - _F(row["applied"]))
+
+    def _shown(fr):
+        fr = fr if isinstance(fr, _F) else _F(fr)
+        if (fr * 100).denominator != 1:
+            return "%s/%s" % (fr.numerator, fr.denominator)
+        return _fmt2(Decimal(fr.numerator) / Decimal(fr.denominator))
+
+    def _left_text(x):
+        # exact: a non-cent surplus prints as n/d, like the shares
+        return _shown(x)
+
+    def _take(row, amount):
+        row["applied"] = _F(row["applied"]) + _F(amount)
+        return {"invoice": row["id"], "amount": _shown(amount)}
+
+    def _proportional(group, left):
+        """All else equal: impute in proportion to the amounts still open.
+        Art. 1342-10 does not state a rounding to the cent. A share that
+        is not a whole number of cents is returned as a fraction and is
+        not rounded."""
+        opens = [(row, _F(_open(row))) for row in group if _open(row) > 0]
+        total = sum((o for _, o in opens), _F(0))
+        if total == 0 or left <= 0:
+            return left, []
+        budget = _F(left)
+        pay = budget if budget < total else total
+        shares = [(row, pay * o / total) for row, o in opens]
+        if any((share * 100).denominator != 1 for _, share in shares):
+            # Art. 1342-10 imputes. It states no cent rounding, so the
+            # shares are the exact rationals and the payment is applied.
+            note = ("Art. 1342-10 imputes proportionally and states no "
+                    "cent rounding; shares are exact.")
+            allocs = []
+            for row, share in shares:
+                row["applied"] = _F(row["applied"]) + share
+                allocs.append({
+                    "invoice": row["id"],
+                    "amount": "%s/%s" % (share.numerator, share.denominator),
+                    "note": note})
+            rest = budget - pay
+            return rest, allocs
+        allocs = []
+        for row, share in shares:
+            cents = (share.numerator * Decimal(1)) / share.denominator
+            allocs.append(_take(row, cents))
+        return _F(left) - sum((_F(a["amount"]) for a in allocs),
+                              _F(0)), allocs
+
+    def _impute_group(group, left):
+        """Equal interest inside this group: oldest due date first;
+        same due date, proportional."""
+        if left <= 0:
+            return left, []
+        dates = sorted({row["due"] for row in group})
+        allocs = []
+        for due in dates:
+            if left <= 0:
+                break
+            tied = [row for row in group
+                    if row["due"] == due and _open(row) > 0]
+            if not tied:
+                continue
+            if len(tied) == 1:
+                row = tied[0]
+                open_amount = _open(row)
+                take = left if _F(left) < open_amount else open_amount
+                if take > 0:
+                    take = _F(take)
+                    row["applied"] = _F(row["applied"]) + take
+                    allocs.append({"invoice": row["id"],
+                                   "amount": _shown(take)})
+                    left = _F(left) - take
+            else:
+                left, part = _proportional(tied, left)
+                allocs.extend(part)
+                if left <= 0:
+                    break
+        return left, allocs
+
     for j, p in enumerate(payments):
         pdate = _iso_day(p["date"], "payments[%d].date" % j)
         pamt = _money2(p["amount"], "payments[%d].amount" % j)
@@ -605,40 +704,124 @@ def money_apply_payments(invoices, payments):
                              "a credit note, not a payment" % j)
         left = pamt
         allocs = []
-        while left > 0 and qi < len(queue):
-            row = queue[qi]
-            open_amount = row["amount"] - row["paid"] - row["applied"]
-            take = left if left < open_amount else open_amount
-            row["applied"] += take
-            left -= take
-            allocs.append({"invoice": row["id"],
-                           "amount": _fmt2(take)})
-            if row["paid"] + row["applied"] == row["amount"]:
-                qi += 1
+        indicated = p.get("impute")
+        if indicated:
+            # "Le débiteur de plusieurs dettes peut indiquer, lorsqu'il
+            # paie, celle qu'il entend acquitter."
+            match = [row for row in rows if row["id"] == indicated]
+            if not match:
+                raise MoneyError(
+                    "payments[%d].impute %r matches no invoice. "
+                    "Art. 1342-10 gives the debtor that indication; "
+                    "it does not name a debt that is not in the list."
+                    % (j, indicated))
+            row = match[0]
+            open_amount = _open(row)
+            take = _F(left) if _F(left) < open_amount else open_amount
+            if take > 0:
+                row["applied"] = _F(row["applied"]) + take
+                allocs.append({"invoice": row["id"],
+                               "amount": _shown(take)})
+                left = _F(left) - take
+            if left > 0:
+                allocs.append({
+                    "invoice": None,
+                    "note": ("Art. 1342-10 does not state where a surplus "
+                             "goes after the debt the debtor indicated "
+                             "is paid. The surplus is not imputed to "
+                             "another debt.")})
+                # surplus stays leftover; it was not applied
+        else:
+            open_rows = [row for row in rows if _open(row) > 0]
+            due = [row for row in open_rows if row["due"] <= pdate]
+            later = [row for row in open_rows if row["due"] > pdate]
+            stated = [row["interest"] is not None for row in due]
+            if due and all(stated) and len({row["interest"] for row in due}) > 1:
+                # Higher stated interest first. The article does not
+                # define the measure; the caller-stated interest is
+                # used and named as that substitution.
+                ranks = sorted({row["interest"] for row in due},
+                               reverse=True)
+                for rate in ranks:
+                    cohort = [row for row in due if row["interest"] == rate]
+                    left, part = _impute_group(cohort, left)
+                    allocs.extend(part)
+                    # al. 2: a lower-interest group takes nothing while
+                    # a higher one is still open, and nothing further
+                    # once the payment is exhausted.
+                    if left <= 0:
+                        break
+            else:
+                left, part = _impute_group(due, left)
+                allocs.extend(part)
+            if left > 0 and later:
+                # "d'abord sur les dettes échues". The article does not
+                # state an imputation onto a debt that is not yet due.
+                allocs.append({
+                    "invoice": None,
+                    "unimputed": _left_text(left),
+                    "note": ("Art. 1342-10 imputes first to debts that "
+                             "are due and does not state where a "
+                             "remainder goes. It is not imputed to "
+                             "debts that are not yet due.")})
+        if any(row["interest"] is None for row in rows):
+            interest_note = (
+                "Art. 1342-10 does not define a numeric measure of "
+                "\"le plus d'intérêt d'acquitter\". No interest was "
+                "stated on every invoice, so none was invented and the "
+                "debts are treated as equal in interest.")
+        else:
+            interest_note = (
+                "The caller stated an interest on every invoice. The "
+                "article does not define that measure; the stated "
+                "interest is the one used, higher first.")
         prows.append({"id": pid, "date": pdate.isoformat(),
-                      "amount": _fmt2(pamt), "leftover": _fmt2(left),
-                      "allocations": allocs})
+                      "amount": _fmt2(pamt), "leftover": _left_text(left),
+                      "allocations": allocs,
+                      "interest_measure": interest_note})
+    def _show_out(x):
+        fr = x if isinstance(x, _F) else _F(x)
+        if fr.denominator != 1 and (fr * 100).denominator != 1:
+            return "%s/%s" % (fr.numerator, fr.denominator)
+        return _fmt2(Decimal(fr.numerator) / Decimal(fr.denominator))
+
     pay_total = sum((Decimal(r["amount"]) for r in prows), Decimal(0))
-    applied_total = sum((p["applied"] for p in rows), Decimal(0))
-    out_rows, open_total = [], Decimal(0)
+    applied_total = sum((_F(p["applied"]) for p in rows), _F(0))
+    out_rows = []
+    open_total = _F(0)
     for row in rows:
-        outstanding = row["amount"] - row["paid"] - row["applied"]
+        outstanding = (_F(row["amount"]) - _F(row["paid"])
+                       - _F(row["applied"]))
         open_total += outstanding
+        paid_applied = _F(row["paid"]) + _F(row["applied"])
         status = ("paid" if outstanding == 0 else
-                  "partial" if row["paid"] + row["applied"] > 0
-                  else "unpaid")
+                  "partial" if paid_applied > 0 else "unpaid")
         out_rows.append({"id": row["id"], "due": row["due"].isoformat(),
                          "amount": _fmt2(row["amount"]),
                          "paid_before": _fmt2(row["paid"]),
-                         "applied": _fmt2(row["applied"]),
-                         "outstanding": _fmt2(outstanding),
+                         "applied": _show_out(row["applied"]),
+                         "outstanding": _show_out(outstanding),
                          "status": status})
+    unapplied = _F(pay_total) - applied_total
     return {"invoices": out_rows, "payments": prows,
             "payment_total": _fmt2(pay_total),
-            "applied_total": _fmt2(applied_total),
-            "unapplied_total": _fmt2(pay_total - applied_total),
-            "open_total": _fmt2(open_total),
-            "count": len(out_rows)}
+            "applied_total": _show_out(applied_total),
+            "unapplied_total": _show_out(unapplied),
+            "open_total": _show_out(open_total),
+            "count": len(out_rows),
+            "governing": {
+                "text": "Code civil art. 1342-10",
+                "url": ("https://www.legifrance.gouv.fr/codes/article_lc/"
+                        "LEGIARTI000032035255"),
+                "quote": ("A défaut d'indication par le débiteur, "
+                          "l'imputation a lieu comme suit : d'abord sur "
+                          "les dettes échues ; parmi celles-ci, sur les "
+                          "dettes que le débiteur avait le plus "
+                          "d'intérêt d'acquitter. A égalité d'intérêt, "
+                          "l'imputation se fait sur la plus ancienne ; "
+                          "toutes choses égales, elle se fait "
+                          "proportionnellement."),
+            }}
 
 
 MAX_SUMMARY_MONTHS = 1200

@@ -108,13 +108,13 @@ Verified against JSON Schema Validation 2020-12 §6.1.1. `places="abc"` and `ema
 | `math_calc` | numbers | not verified |  |
 | `mecha_scientific_calc` | numbers | not sourced |  |
 | `money_aging` | numbers | not governed by IAS 1 |  |
-| `money_amortize` | numbers | not governed by DLMF 4.4 |  |
+| `money_amortize` | numbers | the annuity and compound-interest figures are not stated by DLMF 4.4; the zero-rate branch is principal/n, unsourced (Annex III and DLMF 4.4 do not state it); the aprc field is Directive (EU) 2023/2225 Annex III |  |
 | `money_baggage` | numbers | verified | It shall apply from 23 October 2027. \| “personal item” means a piece of unchecked baggage, which complies with security and safety requirements, and either with maximum dimensions of 40 x 30 x 15 cm or on the condition that it fits under the seat in front of the seat in which the passenger is sitting; \| Without prejudice to Regulation (EC) No 1107/2006, operating air carriers shall permit passengers to carry a personal item into the cabin and at no extra cost. |
 | `money_basispoints` | numbers | not governed by the ECB policy page |  |
 | `money_bogo` | numbers | not governed by ISO 4217 |  |
 | `money_crossover` | numbers | not governed by DLMF 1.2 |  |
 | `money_discount` | numbers | not governed by ISO 4217 |  |
-| `money_interest` | numbers | not governed by DLMF 4.4 |  |
+| `money_interest` | numbers | the annuity and compound-interest figures are not stated by DLMF 4.4; the aprc field is Directive (EU) 2023/2225 Annex III |  |
 | `money_keep_records_uk` | numbers | not verified | Generally, you must keep all your business records for VAT purposes for at least 6 years. |
 | `money_payscale` | numbers | not verified | (1) To derive an hourly rate, divide the annual rate by 2,087. \| Rates are computed to the nearest cent, counting one-half and over as a whole cent. |
 | `money_points` | numbers | not governed by ISO 4217 |  |
@@ -185,9 +185,9 @@ Verified against JSON Schema Validation 2020-12 §6.1.1. `places="abc"` and `ema
 | `proposals_registry` | checks | not governed by RFC 8259 |  |
 | `recipe_consistency_check` | checks | not governed by RFC 8259 |  |
 | `recipe_contact_verify` | checks | not governed by RFC 8259 |  |
-| `secret_scan` | checks | not governed by ISO/IEC 7812-1 |  |
+| `secret_scan` | checks | the check at leakkit.py:38-58 matches US 2,950,048; Annex B’s clause text was not opened; the lengths 13, 14, 15, 16, 19 are the module’s choice. The other secret patterns in the same transform are not this standard. |  |
 | `standings_tiebreak_named` | checks | not verified | c) Por el resultado de los partidos jugados entre ellos. |
-| `text_redact` | checks | not governed by ISO/IEC 7812-1 |  |
+| `text_redact` | checks | the check at leakkit.py:38-58 matches US 2,950,048; Annex B’s clause text was not opened; the lengths 13, 14, 15, 16, 19 are the module’s choice. The other secret patterns in the same transform are not this standard. |  |
 | `validate_email` | checks | verified | The maximum total length of a user name or other local-part is 64 octets. |
 | `validate_iban` | checks | not verified |  |
 | `validate_phone` | checks | not verified | ITU-T recommends that the maximum number of digits for the international geographic, global services, Network and groups of countries applications should be 15 (excluding the international prefix). |

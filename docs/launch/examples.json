@@ -748,9 +748,9 @@
    },
    "query": null,
    "status": 200,
-   "result": "{\"verdict\":\"WRONG\",\"divergences\":[{\"pointer\":\"/lines/2\",\"kind\":\"only_expected\",\"expected\":3,\"got\":null}],\"counts\":{\"matched\":4,\"diverged\":0,\"only_expected\":1,\"only_got\":0,\"ignored\":0},\"strict_types\":false,\"ignore_paths_applied\":[],\"note\":\"equal quantity is never a disagreement: 2.5, \\\"2.50\\\" and \\\"5/2\\\" match — unless strict_types\",\"sha256\":\"816e93d88840d63f7d7e11b6e9ca280da0a31329b33e3c29c132b785556649d9\"}",
-   "source": "not governed by RFC 8259",
-   "source_kind": "status"
+   "result": "{\"verdict\":\"WRONG\",\"divergences\":[{\"pointer\":\"/lines/2\",\"kind\":\"only_expected\",\"expected\":3,\"got\":null},{\"pointer\":\"/vat/pct\",\"kind\":\"type\",\"expected\":20,\"got\":\"20\"}],\"counts\":{\"matched\":3,\"diverged\":1,\"only_expected\":1,\"only_got\":0,\"ignored\":0},\"strict_types\":false,\"ignore_paths_applied\":[],\"note\":\"JSON Schema 2020-12 core §4.2.2: equal if and only if they are of the same type and have the same value according to the data model. 2.5 ≠ \\\"2.5\\\". Two numbers with the same mathematical value are equal. Two strings are equal codepoint-for-codepoint. Numbers are compared after JSON decoding to binary64; two literals that decode to the same double are equal here. https://json-schema.org/draft/2020-12/json-schema-core#section-4.2.2\",\"sha256\":\"f9a31e69f1e90ce1120a0948102766166d4be9c19a7a7fd089200721487884e2\"}",
+   "source": "§4.2.2",
+   "source_kind": "response"
   },
   "check_allowlist": {
    "name": "check_allowlist",
@@ -1420,9 +1420,9 @@
    },
    "query": null,
    "status": 200,
-   "result": "{\"invoices\":[{\"id\":\"F1\",\"due\":\"2026-10-01\",\"amount\":\"100.00\",\"paid_before\":\"0.00\",\"applied\":\"100.00\",\"outstanding\":\"0.00\",\"status\":\"paid\"},{\"id\":\"F2\",\"due\":\"2026-11-01\",\"amount\":\"200.00\",\"paid_before\":\"0.00\",\"applied\":\"200.00\",\"outstanding\":\"0.00\",\"status\":\"paid\"},{\"id\":\"F3\",\"due\":\"2026-12-01\",\"amount\":\"300.00\",\"paid_before\":\"0.00\",\"applied\":\"300.00\",\"outstanding\":\"0.00\",\"status\":\"paid\"}],\"payments\":[{\"id\":\"P1\",\"date\":\"2026-11-15\",\"amount\":\"250.00\",\"leftover\":\"0.00\",\"allocations\":[{\"invoice\":\"F1\",\"amount\":\"100.00\"},{\"invoice\":\"F2\",\"amount\":\"150.00\"}]},{\"id\":\"P2\",\"date\":\"2026-11-20\",\"amount\":\"400.00\",\"leftover\":\"50.00\",\"allocations\":[{\"invoice\":\"F2\",\"amount\":\"50.00\"},{\"invoice\":\"F3\",\"amount\":\"300.00\"}]}],\"payment_total\":\"650.00\",\"applied_total\":\"600.00\",\"unapplied_total\":\"50.00\",\"open_total\":\"0.00\",\"count\":3,\"sha256\":\"9ed8f771e8abc3edb078d7937b979a2f26ac4ac5eeecb63a6799c2fc7456f55e\"}",
-   "source": "not governed by the Census apportionment page",
-   "source_kind": "status"
+   "result": "{\"invoices\":[{\"id\":\"F1\",\"due\":\"2026-10-01\",\"amount\":\"100.00\",\"paid_before\":\"0.00\",\"applied\":\"100.00\",\"outstanding\":\"0.00\",\"status\":\"paid\"},{\"id\":\"F2\",\"due\":\"2026-11-01\",\"amount\":\"200.00\",\"paid_before\":\"0.00\",\"applied\":\"200.00\",\"outstanding\":\"0.00\",\"status\":\"paid\"},{\"id\":\"F3\",\"due\":\"2026-12-01\",\"amount\":\"300.00\",\"paid_before\":\"0.00\",\"applied\":\"0.00\",\"outstanding\":\"300.00\",\"status\":\"unpaid\"}],\"payments\":[{\"id\":\"P1\",\"date\":\"2026-11-15\",\"amount\":\"250.00\",\"leftover\":\"0.00\",\"allocations\":[{\"invoice\":\"F1\",\"amount\":\"100.00\"},{\"invoice\":\"F2\",\"amount\":\"150.00\"}],\"interest_measure\":\"Art. 1342-10 does not define a numeric measure of \\\"le plus d'intérêt d'acquitter\\\". No interest was stated on every invoice, so none was invented and the debts are treated as equal in interest.\"},{\"id\":\"P2\",\"date\":\"2026-11-20\",\"amount\":\"400.00\",\"leftover\":\"350.00\",\"allocations\":[{\"invoice\":\"F2\",\"amount\":\"50.00\"},{\"invoice\":null,\"unimputed\":\"350.00\",\"note\":\"Art. 1342-10 imputes first to debts that are due and does not state where a remainder goes. It is not imputed to debts that are not yet due.\"}],\"interest_measure\":\"Art. 1342-10 does not define a numeric measure of \\\"le plus d'intérêt d'acquitter\\\". No interest was stated on every invoice, so none was invented and the debts are treated as equal in interest.\"}],\"payment_total\":\"650.00\",\"applied_total\":\"300.00\",\"unapplied_total\":\"350.00\",\"open_total\":\"300.00\",\"count\":3,\"governing\":{\"text\":\"Code civil art. 1342-10\",\"url\":\"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000032035255\",\"quote\":\"A défaut d'indication par le débiteur, l'imputation a lieu comme suit : d'abord sur les dettes échues ; parmi celles-ci, sur les dettes que le débiteur avait le plus d'intérêt d'acquitter. A égalité d'intérêt, l'imputation se fait sur la plus ancienne ; toutes choses égales, elle se fait proportionnellement.\"},\"sha256\":\"29f078c6318c2c49f9df7f86b6574b3260a06a63da5b7006ef47b2ba8bbe8156\"}",
+   "source": "Art. 1342-10",
+   "source_kind": "response"
   },
   "ledger_summary": {
    "name": "ledger_summary",
@@ -1669,9 +1669,9 @@
    },
    "query": null,
    "status": 200,
-   "result": "{\"currency\":\"EUR\",\"unit_price\":\"89.90\",\"qty\":1,\"gross_total\":\"89.90\",\"final_total\":\"50.34\",\"saved\":\"39.56\",\"effective_discount_pct\":\"44.00\",\"naive_sum_pct\":\"50.00\",\"ledger\":[{\"step\":1,\"rule\":\"percent\",\"how\":\"×(1 - 30/100)\",\"running_total\":\"62.93\"},{\"step\":2,\"rule\":\"percent\",\"how\":\"×(1 - 20/100)\",\"running_total\":\"50.34\"}],\"formula\":\"chain = successive multiplicative factors; effective % computed on raw factors before any money rounding; final HALF_UP to 2 dp\",\"order_matters\":false,\"percent_lie_delta\":\"6.00\",\"sha256\":\"2b5cf1d084e852c2078dcc0aabc6aff3f37d9e98803a23339eeadcf61b83c6bc\"}",
-   "source": "not governed by ISO 4217",
-   "source_kind": "status"
+   "result": "{\"currency\":\"EUR\",\"unit_price\":\"89.90\",\"qty\":1,\"gross_total\":\"89.90\",\"final_total\":\"50.34\",\"saved\":\"39.56\",\"effective_discount_pct\":\"44.00\",\"naive_sum_pct\":\"50.00\",\"ledger\":[{\"step\":1,\"rule\":\"percent\",\"how\":\"×(1 - 30/100)\",\"running_total\":\"62.93\"},{\"step\":2,\"rule\":\"percent\",\"how\":\"×(1 - 20/100)\",\"running_total\":\"50.34\"}],\"formula\":\"chain = successive multiplicative factors; effective % computed on raw factors before any money rounding; final HALF_UP to 2 dp\",\"order_matters\":false,\"percent_lie_delta\":\"6.00\",\"prior_price\":{\"urls\":[\"https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32019L2161\",\"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044549592\"],\"arithmetic\":\"Article 6a and L112-1-1 do not state the factor applied to a percentage. The reduced price in this response is the caller's arithmetic. It is not the legal reference price.\",\"legal_reference_price\":null,\"legal_reference_price_status\":\"missing\",\"legal_note\":\"The legal reference price is missing. Directive 98/6/EC Article 6a(2), inserted by Directive (EU) 2019/2161: \\\"The prior price means the lowest price applied by the trader during a period of time not shorter than 30 days prior to the application of the price reduction.\\\" Code de la consommation art. L112-1-1: \\\"Ce prix antérieur correspond au prix le plus bas pratiqué par le professionnel à l'égard de tous les consommateurs au cours des trente derniers jours précédant l'application de la réduction de prix.\\\"\"},\"sha256\":\"38bd7659290eeb815af70c7fea740573106d081c13d152bec606d8511dc9fd28\"}",
+   "source": "Directive (EU) 2019/2161",
+   "source_kind": "response"
   },
   "table_sql_dump": {
    "name": "table_sql_dump",
@@ -1981,12 +1981,13 @@
    "body": {
     "principal": 1000,
     "annual_rate_pct": 12,
-    "months": 3
+    "months": 3,
+    "charges": []
    },
    "query": null,
    "status": 200,
-   "result": "{\"payment\":\"340.02\",\"total_paid\":\"1020.07\",\"total_interest\":\"20.07\",\"monthly_rate\":\"0.0100000000\",\"schedule\":[{\"month\":1,\"payment\":\"340.02\",\"interest\":\"10.00\",\"amortization\":\"330.02\",\"balance\":\"669.98\"},{\"month\":2,\"payment\":\"340.02\",\"interest\":\"6.70\",\"amortization\":\"333.32\",\"balance\":\"336.66\"},{\"month\":3,\"payment\":\"340.03\",\"interest\":\"3.37\",\"amortization\":\"336.66\",\"balance\":\"0.00\"}],\"final_balance\":\"0.00\",\"convention\":\"annuity, monthly compounding, last line absorbs rounding to hit balance 0.00 exactly\",\"sha256\":\"49c2b66d9d21464172de9af7bdef7d016f02bbac54d57509c62078b7a467fde1\"}",
-   "source": "not governed by DLMF 4.4",
+   "result": "{\"payment\":\"340.02\",\"total_paid\":\"1020.07\",\"total_interest\":\"20.07\",\"monthly_rate\":\"0.0100000000\",\"schedule\":[{\"month\":1,\"payment\":\"340.02\",\"interest\":\"10.00\",\"amortization\":\"330.02\",\"balance\":\"669.98\"},{\"month\":2,\"payment\":\"340.02\",\"interest\":\"6.70\",\"amortization\":\"333.32\",\"balance\":\"336.66\"},{\"month\":3,\"payment\":\"340.03\",\"interest\":\"3.37\",\"amortization\":\"336.66\",\"balance\":\"0.00\"}],\"final_balance\":\"0.00\",\"convention\":\"annuity, monthly compounding, last line absorbs rounding to hit balance 0.00 exactly\",\"formula_source\":\"The payment, the schedule, the totals and the monthly rate are the ordinary annuity P*i*(1+i)^n/((1+i)^n-1), i = nominal annual rate / 12, half-even to the cent, last line forced to balance 0.00. Annex III does not state this installment. DLMF 4.4 does not state it either. https://dlmf.nist.gov/4.4\",\"aprc\":{\"governing\":\"Directive (EU) 2023/2225 Article 30 and Annex III\",\"url\":\"https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32023L2225\",\"interval_basis\":\"12_equal_months\",\"charges_included\":true,\"charge_count\":0,\"silent\":\"The installments are this tool's constant annuity (amortize.py:132-134), not an Annex III formula.\",\"status\":\"solved\",\"X\":\"0.12684874561424243932228593289338025002762198092382\",\"apr_percent_solved\":\"12.6848745614242439322285932893\",\"apr_percent\":\"12.7\",\"rounding\":\"Annex III remark (d): at least one decimal place; the following digit >= 5 increases that place by one\",\"present_value_residual\":\"0.0000000000000000000000384571956089939\",\"flows\":{\"drawdowns\":[{\"amount\":\"1000\",\"t_years\":\"0\",\"side\":\"C_k\"}],\"repayments\":[{\"amount\":\"340.02\",\"t_years\":\"0.0833333333333333333333333333333\",\"side\":\"D_l\"},{\"amount\":\"340.02\",\"t_years\":\"0.166666666666666666666666666667\",\"side\":\"D_l\"},{\"amount\":\"340.03\",\"t_years\":\"0.25\",\"side\":\"D_l\"}],\"charges\":[]}},\"sha256\":\"cd806a866ddb32f308046b511dc25dedebffb2a87a2ad0f3d4823e124956bdc4\"}",
+   "source": "the annuity and compound-interest figures are not stated by DLMF 4.4; the aprc field is Directive (EU) 2023/2225 Annex III",
    "source_kind": "status"
   },
   "ics_validate": {
@@ -2229,7 +2230,7 @@
    "query": null,
    "status": 200,
    "result": "{\"findings\":[{\"kind\":\"visa\",\"at\":9,\"length\":19,\"preview\":\"4111…11\"}],\"count\":1,\"clean\":false,\"first_at\":9,\"sha256\":\"1bb7df9d725e1e8e6c5f99145ebf391884fa9ea2623d4e34eeab9c711aef0d02\"}",
-   "source": "not governed by ISO/IEC 7812-1",
+   "source": "the check at leakkit.py:38-58 matches US 2,950,048; Annex B’s clause text was not opened; the lengths 13, 14, 15, 16, 19 are the module’s choice. The other secret patterns in the same transform are not this standard.",
    "source_kind": "status"
   },
   "text_redact": {
@@ -2242,7 +2243,7 @@
    "query": null,
    "status": 200,
    "result": "{\"redacted\":\"write jane@acme.dev\",\"items\":0,\"kinds\":[],\"positions\":[],\"sha256\":\"a262aae7c9c4470b42ee319ea449e2394d1ef46bc8231de5f28dd4992e7ad9c0\"}",
-   "source": "not governed by ISO/IEC 7812-1",
+   "source": "the check at leakkit.py:38-58 matches US 2,950,048; Annex B’s clause text was not opened; the lengths 13, 14, 15, 16, 19 are the module’s choice. The other secret patterns in the same transform are not this standard.",
    "source_kind": "status"
   },
   "validate_country": {
@@ -2288,9 +2289,9 @@
    },
    "query": null,
    "status": 200,
-   "result": "{\"mode\":\"pair\",\"meters\":343556.5,\"km\":343.557,\"miles\":213.476,\"model\":\"sphere\",\"radius_m\":6371008.8,\"sha256\":\"7b03130358f841be7dd6f3defcd6b10c45ae1d3323169e3ce73d951211443150\"}",
-   "source": "not sourced",
-   "source_kind": "status"
+   "result": "{\"mode\":\"pair\",\"governing\":{\"text\":\"Bowditch, American Practical Navigator, 2019, Volume I, §1208\",\"formula\":\"cos D = (sin L1)(sin L2) + (cos L1)(cos L2)(cos DLo)\",\"sign\":\"If crossing the equator, make L2 negative\",\"nautical_mile\":\"D in degrees × 60, as 78.23° = 4,693.8 nm\",\"refraction\":\"§1208 does not mention refraction. None is applied.\"},\"model\":\"spherical cosine\",\"radius_m_not_in_section_1208\":6371008.8,\"nautical_miles\":\"185.380\",\"central_angle_deg\":\"3.089674\",\"statute_miles\":\"213.332\",\"meters\":343556.5,\"km\":343.557,\"units\":{\"nautical_miles\":\"Bowditch 2019 §1208 worked example: D in degrees × 60 = nautical miles (78.23° = 4,693.8 nm). This is the distance the section prints.\",\"statute_miles\":\"Not stated by §1208. Bowditch Volume II Table 9 (2024 edition of the same Pub. No. 9): \\\"1 nautical mile = 1.15077945 statute miles\\\".\",\"meters\":\"Not stated by §1208. The metre and km figures use the sphere radius 6371008.8 m, which this chapter does not give. They are not the Bowditch distance.\",\"km\":\"Same unstated radius as meters, divided by 1000. §1208 does not govern it.\"},\"sha256\":\"64b62a7473e93e89e5d49df30c84c7e1976b2f8cf6f9286ad480e7322de95c03\"}",
+   "source": "2019 §1208",
+   "source_kind": "response"
   },
   "geo_geohash": {
    "name": "geo_geohash",
@@ -2340,9 +2341,9 @@
    },
    "query": null,
    "status": 200,
-   "result": "{\"tool\":\"horizon_hidden_height\",\"mode\":\"hidden_height\",\"model\":{\"name\":\"geodesy-horizon-shadow-137\",\"version\":\"137-v1 — Vincenty (1975) inverse sur WGS84 (a=6378137, f=1/298.257223563) + modele horizon sphere R argument, refraction R_eff=R/(1-k), transcrit 2026-11-27 depuis les golds de campagne\",\"sha256\":\"db3376e9edbc0eb95d26074903d1a72726583c833167d8641b937119ecc2e603\",\"trig\":\"IEEE binary64 (~15 digits)\",\"R_m\":\"6371000\",\"k\":\"0\",\"R_eff_m\":\"6371000.000000\",\"refraction\":\"R_eff = R / (1 - k)\"},\"digits\":{\"mode\":\"HALF_UP\",\"value\":3,\"unit\":\"meters\"},\"applied_defaults\":[\"R_m\",\"k\"],\"inputs\":{\"observer_height_m\":\"1.8288\",\"distance_m\":\"32186.88\"},\"horizon\":{\"tangent_m\":\"4827.274\",\"arc_m\":\"4827.273\"},\"hidden_height_m\":\"58.747\",\"sha256\":\"7303119c18c05fa21d1b299253abe958c7c710887a34af6873100315757e8c8a\"}",
-   "source": "not governed by DLMF 4.14",
-   "source_kind": "status"
+   "result": "{\"tool\":\"horizon_hidden_height\",\"mode\":\"hidden_height\",\"governing\":{\"text\":\"Bowditch 2019 Vol. I §608, and Vol. II Explanation of Table 12 (NGA Pub. No. 9, 2024 edition): βo (0.8279) accounts for terrestrial refraction; ro = 3440.1 nautical miles.\",\"formula\":\"D = sqrt(2 * ro * hf / (6076.1 * βo))\",\"geographic_range\":\"§608: the sum of the observer's distance to the horizon and the light's distance to the horizon. Table 13 gives 14.3 nautical miles at 150 feet.\",\"not_k0\":\"A default of k = 0 is geometric and gives about 13.03 nautical miles at 150 feet, not Table 13's 14.3. It is not the default.\"},\"refraction\":{\"name\":\"beta_o\",\"value\":\"0.8279\",\"source\":\"Bowditch Vol. II, Table 12\"},\"digits\":{\"mode\":\"HALF_UP\",\"value\":3},\"applied_defaults\":[\"refraction=bowditch_beta_0.8279\"],\"result\":null,\"silent\":\"Bowditch 2019 §608 and the opened Table 12 explanation state the horizon distance and the geographic range. They do not state a curvature drop or a hidden height. No number is invented for this mode. Pass k and R_m to use the geometric model, which is not Table 13.\",\"sha256\":\"d9fea2e51b3052bf5879e9472a700ecbb1d5651406bef094db4e17309eb156b6\"}",
+   "source": "2019 §608",
+   "source_kind": "response"
   },
   "shadow_length_sun_elevation": {
    "name": "shadow_length_sun_elevation",
@@ -2371,9 +2372,9 @@
    },
    "query": null,
    "status": 200,
-   "result": "{\"tool\":\"astro_precess_equatorial\",\"inputs\":{\"ra_hours\":\"19.373611111\",\"dec_deg\":\"-27.050000000\",\"from_epoch\":\"1950\",\"to_epoch\":\"2000\"},\"rates\":{\"T_mid_centuries\":\"0.750000\",\"m_s_per_year\":\"3.073735\",\"n_arcsec_per_year\":\"20.040425\",\"n_ra_s_per_year\":\"1.3360283\"},\"delta\":{\"ra_s_of_time_per_year\":\"3.712306\",\"dec_arcsec_per_year\":\"7.052420\",\"ra_s_of_time\":\"185.615\",\"dec_arcsec\":\"352.621\"},\"span_years\":\"50.0000\",\"output_epoch\":\"2000\",\"output\":{\"ra_dms\":\"19:25:30.615\",\"dec_dms\":\"-26:57:07.379\",\"ra_hours\":\"19.425170833\",\"dec_deg\":\"-26.952049722\"},\"model\":{\"name\":\"iau1976-first-order-epoch-precession-145\",\"version\":\"145-v1 — termes seculaires du 1er ordre transcrits mot a mot du rapport Big Ear 30e anniversaire (Ehman, bigear.org/Wow30th) : m = 3.07234 + 0.00186*T (s RA/an), n = 20.0468 - 0.0085*T (\\\"/an), T en siecles tropiques depuis 1900, systeme IAU 1976 (Lieske 1977) ; nutation et aberration negliees COMME LA SOURCE\",\"reference\":\"IAU 1976 precession constants (Lieske et al. 1977; Explanatory Supplement) under the first-order secular form, printed in J. D. Ehman, 'The Wow! Signal', Big Ear 30th anniversary report, https://www.bigear.org/Wow30th/wow30th.htm\",\"formulas\":{\"delta_ra_per_year\":\"m + (n/15)*sin(RA)*tan(Dec) [s RA]\",\"delta_dec_per_year\":\"n*cos(RA) [arcsec]\",\"m\":\"3.07234 + 0.00186*T\",\"n\":\"20.0468 - 0.0085*T\"},\"neglected\":\"nutation, aberration, 2nd-order precession — named by the source, not hidden here\",\"trig\":\"IEEE binary64 (~15 digits), Decimal inputs\",\"sha256\":\"0a6b24e0e7114864369dc4798ccd611e17126dd777fa1033decff54dca4bed21\"},\"digits\":{\"mode\":\"HALF_UP\",\"value\":3,\"continuous_fields_dp\":9},\"applied_defaults\":[\"digits\"],\"sha256\":\"6a4023082f8644e1a4935a1dc532e40c918fc613bc83b8c73e6f5566d2467aa1\"}",
-   "source": "not governed by the Big Ear anniversary report",
-   "source_kind": "status"
+   "result": "{\"tool\":\"astro_precess_equatorial\",\"governing\":{\"text\":\"IAU 2006 Resolution B1\",\"url\":\"https://www.iers.org/fileadmin/SharedDocs/Publikationen/EN/IERS/resolutions/IAU/IAU2006_Resolution_B1.pdf\",\"paper\":\"Capitaine, Wallace & Chapront 2003, A&A 412, 567, eqs. 37, 38, 40 and 5\",\"paper_url\":\"https://syrte.obspm.fr/iau2006/aa03_412_P03.pdf\"},\"inputs\":{\"ra_hours\":\"19.373611111\",\"dec_deg\":\"-27.050000000\",\"from_epoch\":\"1950\",\"to_epoch\":\"2000\"},\"time\":{\"unit\":\"Julian century from J2000.0\",\"t_from\":\"-0.5\",\"t_to\":\"0\",\"silent\":\"Equations 37-40 do not define a Besselian epoch. The year number is the Julian epoch year, t = (year - 2000) / 100. No Besselian conversion is applied.\"},\"p03_arcsec\":{\"from\":{\"psi_A\":\"-2519.510354362590625\",\"omega_A\":\"84381.432658164134375\",\"epsilon_0\":\"84381.406\",\"P_A\":\"-2.051022149875000\",\"Q_A\":\"23.418199018912500\",\"zeta_A\":\"-1150.318608673271875\",\"z_A\":\"-1155.418237124425000\",\"theta_A\":\"-1002.198097459081250\"},\"to\":{\"psi_A\":\"0.0000000000\",\"omega_A\":\"84381.4060000000\",\"epsilon_0\":\"84381.406\",\"P_A\":\"0.0000000000\",\"Q_A\":\"0.0000000000\",\"zeta_A\":\"2.6505450000\",\"z_A\":\"-2.6505450000\",\"theta_A\":\"0.0000000000\"}},\"output_epoch\":\"2000\",\"output\":{\"ra_dms\":\"19:25:30.500\",\"dec_dms\":\"-26:57:00.985\",\"ra_hours\":\"19.425138889\",\"dec_deg\":\"-26.950273611\"},\"nutation\":\"Equations 37, 38 and 40 are precession. They do not state a nutation. None is applied.\",\"model\":{\"name\":\"iau2006-p03-equatorial-precession\",\"version\":\"IAU 2006 Resolution B1: from 1 January 2009 the precession component is the P03 theory of Capitaine, Wallace & Chapront 2003, A&A 412, 567, eq. 37 (precession of the equator) and eq. 38 (precession of the ecliptic). Equatorial coordinates use the equinox-based angles of eq. 40 and the rotation of eq. 5, P = R3(-z_A) R2(+theta_A) R3(-zeta_A), applied as two successive transformations through J2000, which is the procedure section 1 of that paper states.\",\"reference\":\"IAU 2006 Resolution B1, https://www.iers.org/fileadmin/SharedDocs/Publikationen/EN/IERS/resolutions/IAU/IAU2006_Resolution_B1.pdf ; Capitaine, Wallace & Chapront, A&A 412, 567-586 (2003), https://syrte.obspm.fr/iau2006/aa03_412_P03.pdf\",\"equations\":\"37 equator, 38 ecliptic, 40 zeta/z/theta, 5 rotation\",\"neglected\":\"nutation — not in eqs. 37-40\",\"trig\":\"IEEE binary64 rotation, Decimal polynomial coefficients\",\"sha256\":\"3075473c9c199bbd35c6323e28f511a2387379452f9a3c795892497ec651531a\"},\"digits\":{\"mode\":\"HALF_UP\",\"value\":3,\"continuous_fields_dp\":9},\"applied_defaults\":[\"digits\"],\"sha256\":\"d667fa39dbbda404a18314b9af65c7e88e31583c0504cbbcc36ace1562ff57b3\"}",
+   "source": "no source rule is cited by this transform",
+   "source_kind": "none"
   },
   "units_freq_wavelength": {
    "name": "units_freq_wavelength",
@@ -2845,9 +2846,9 @@
    },
    "query": null,
    "status": 200,
-   "result": "{\"allocation\":{\"invoices\":[{\"id\":\"F1\",\"due\":\"2026-01-15\",\"amount\":\"100.00\",\"paid_before\":\"0.00\",\"applied\":\"40.00\",\"outstanding\":\"60.00\",\"status\":\"partial\"}],\"payments\":[{\"id\":\"P1\",\"date\":\"2026-02-03\",\"amount\":\"40.00\",\"leftover\":\"0.00\",\"allocations\":[{\"invoice\":\"F1\",\"amount\":\"40.00\"}]}]},\"summary\":{\"months\":[{\"month\":\"2026-01\",\"count\":1,\"inflow\":\"100.00\",\"outflow\":\"0.00\",\"net\":\"100.00\",\"closing_balance\":\"100.00\"},{\"month\":\"2026-02\",\"count\":1,\"inflow\":\"0.00\",\"outflow\":\"40.00\",\"net\":\"-40.00\",\"closing_balance\":\"60.00\"}],\"months_emitted\":2,\"opening_balance\":\"0.00\"},\"verdict\":\"APPLIED\",\"note\":\"the run states what the ledger says after applying: allocation per invoice, month balance — the recipe invents no number the bricks did not emit\",\"sha256\":\"65f38c86d289ffcb8272b180cc7a57d9db0a2d29297b30f431fd7f64411f70e3\"}",
-   "source": "not governed by ISO 4217",
-   "source_kind": "status"
+   "result": "{\"allocation\":{\"invoices\":[{\"id\":\"F1\",\"due\":\"2026-01-15\",\"amount\":\"100.00\",\"paid_before\":\"0.00\",\"applied\":\"40.00\",\"outstanding\":\"60.00\",\"status\":\"partial\"}],\"payments\":[{\"id\":\"P1\",\"date\":\"2026-02-03\",\"amount\":\"40.00\",\"leftover\":\"0.00\",\"allocations\":[{\"invoice\":\"F1\",\"amount\":\"40.00\"}],\"interest_measure\":\"Art. 1342-10 does not define a numeric measure of \\\"le plus d'intérêt d'acquitter\\\". No interest was stated on every invoice, so none was invented and the debts are treated as equal in interest.\"}]},\"governing\":{\"text\":\"Code civil art. 1342-10\",\"url\":\"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000032035255\",\"quote\":\"A défaut d'indication par le débiteur, l'imputation a lieu comme suit : d'abord sur les dettes échues ; parmi celles-ci, sur les dettes que le débiteur avait le plus d'intérêt d'acquitter. A égalité d'intérêt, l'imputation se fait sur la plus ancienne ; toutes choses égales, elle se fait proportionnellement.\"},\"summary\":{\"months\":[{\"month\":\"2026-01\",\"count\":1,\"inflow\":\"100.00\",\"outflow\":\"0.00\",\"net\":\"100.00\",\"closing_balance\":\"100.00\"},{\"month\":\"2026-02\",\"count\":1,\"inflow\":\"0.00\",\"outflow\":\"40.00\",\"net\":\"-40.00\",\"closing_balance\":\"60.00\"}],\"months_emitted\":2,\"opening_balance\":\"0.00\"},\"verdict\":\"APPLIED\",\"note\":\"the run states what the ledger says after applying: allocation per invoice, month balance — the recipe invents no number the bricks did not emit\",\"sha256\":\"dc991c9946896272ef293596905061906a1d924c1144cbb28fc53a7d77923bf7\"}",
+   "source": "Art. 1342-10",
+   "source_kind": "response"
   },
   "recipe_contact_verify": {
    "name": "recipe_contact_verify",
@@ -3360,9 +3361,9 @@
    },
    "query": null,
    "status": 200,
-   "result": "{\"recipe\":\"soldes2\",\"trace\":[{\"step\":1,\"expr\":\"after_first = price × (1 − pct1) = 81.90 × (1 − 0.25)\",\"value\":\"61 17/40 (≈ 61.42)\"},{\"step\":2,\"expr\":\"final = after_first × (1 − pct2) = 61 17/40 (≈ 61.42) × (1 − 0.20)\",\"value\":\"49.14\"}],\"answer\":{\"final\":\"49.14\",\"effective_pct\":\"40\",\"naive_sum_pct\":\"45\",\"sum_understates_final_by\":\"5\"},\"target\":\"final\",\"see_also\":\"/api/v1/money/discount for N-step chains (order impact, buy2pay1)\",\"note\":\"two discounts, exact factors — the checkout will still add the percentages; it won't be exact\",\"sha256\":\"a62fbbd057337109488ffabe1d87b06716f9c7c3e9cc68b03ebf5eb83daec23d\"}",
-   "source": "not governed by ISO 4217",
-   "source_kind": "status"
+   "result": "{\"recipe\":\"soldes2\",\"trace\":[{\"step\":1,\"expr\":\"after_first = price × (1 − pct1) = 81.90 × (1 − 0.25)\",\"value\":\"61 17/40 (≈ 61.42)\"},{\"step\":2,\"expr\":\"final = after_first × (1 − pct2) = 61 17/40 (≈ 61.42) × (1 − 0.20)\",\"value\":\"49.14\"}],\"answer\":{\"final\":\"49.14\",\"effective_pct\":\"40\",\"naive_sum_pct\":\"45\",\"sum_understates_final_by\":\"5\"},\"target\":\"final\",\"see_also\":\"/api/v1/money/discount for N-step chains (order impact, buy2pay1)\",\"note\":\"two discounts, exact factors — the checkout will still add the percentages; it won't be exact\",\"prior_price\":{\"urls\":[\"https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32019L2161\",\"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044549592\"],\"arithmetic\":\"Article 6a and L112-1-1 do not state the factor applied to a percentage. The reduced price in this response is the caller's arithmetic. It is not the legal reference price.\",\"legal_reference_price\":null,\"legal_reference_price_status\":\"missing\",\"legal_note\":\"The legal reference price is missing. Directive 98/6/EC Article 6a(2), inserted by Directive (EU) 2019/2161: \\\"The prior price means the lowest price applied by the trader during a period of time not shorter than 30 days prior to the application of the price reduction.\\\" Code de la consommation art. L112-1-1: \\\"Ce prix antérieur correspond au prix le plus bas pratiqué par le professionnel à l'égard de tous les consommateurs au cours des trente derniers jours précédant l'application de la réduction de prix.\\\"\"},\"sha256\":\"2a8b1a9178366b622d123e25ad13a56d8f2c0d6361431dc570059ac4d6c727a9\"}",
+   "source": "Directive (EU) 2019/2161",
+   "source_kind": "response"
   },
   "recipe_clean_table": {
    "name": "recipe_clean_table",
@@ -3685,7 +3686,7 @@
    },
    "query": null,
    "status": 200,
-   "result": "{\"agree\":false,\"payloads\":2,\"compared_pointers\":3,\"divergences\":[{\"pointer\":\"/deal/vat\",\"kind\":\"value\",\"values\":[\"20%\",\"20.5%\"]}],\"first_divergence\":\"/deal/vat\",\"sha256\":\"316c6ca210dbc7e3ea2435de3933aea85936524496cb7c37b24c7b3d9af75201\"}",
+   "result": "{\"agree\":false,\"payloads\":2,\"compared_pointers\":3,\"divergences\":[{\"pointer\":\"/deal/vat\",\"kind\":\"value\",\"values\":[\"20%\",\"20.5%\"]}],\"first_divergence\":\"/deal/vat\",\"number_limit\":\"Numbers are compared after JSON decoding to binary64; two literals that decode to the same double are equal here.\",\"sha256\":\"f41446763925ffdcf820fca74e9822f243b92038c9e710dd90eaeace4b004756\"}",
    "source": "not governed by RFC 8259",
    "source_kind": "status"
   },
@@ -4273,9 +4274,9 @@
    },
    "query": null,
    "status": 200,
-   "result": "{\"offer\":\"bogo_free\",\"rule_second\":\"cheapest_discounted\",\"pairs\":[{\"a\":\"40.00\",\"b\":\"40.00\",\"pricier\":\"40.00\",\"cheaper\":\"40.00\",\"paid\":\"40.00\",\"expression\":\"40.00 + 40.00x(1 - 100/100) = 40.00\",\"same_price\":true}],\"extras\":[],\"totals\":{\"full\":\"80.00\",\"paid_before_coupon\":\"40.00\",\"paid\":\"40.00\",\"saved\":\"40.00\"},\"effective\":{\"percent\":\"50.0000\",\"exact_fraction\":{\"numerator\":50,\"denominator\":1},\"rounded\":\"HALF_UP 4dp\",\"bogo_step_only\":\"50.0000\"},\"bill\":{\"ad_says\":\"buy one, get one free\",\"bill_says\":\"50.0000% off the whole purchase\",\"note\":\"the cheaper item of each pair is FREE\"},\"sha256\":\"581386ec96989345aa6d7ad28855de882a95752df8f17b6e94d81166ce21c6e6\"}",
-   "source": "not governed by ISO 4217",
-   "source_kind": "status"
+   "result": "{\"offer\":\"bogo_free\",\"rule_second\":\"cheapest_discounted\",\"pairs\":[{\"a\":\"40.00\",\"b\":\"40.00\",\"pricier\":\"40.00\",\"cheaper\":\"40.00\",\"paid\":\"40.00\",\"expression\":\"40.00 + 40.00x(1 - 100/100) = 40.00\",\"same_price\":true}],\"extras\":[],\"totals\":{\"full\":\"80.00\",\"paid_before_coupon\":\"40.00\",\"paid\":\"40.00\",\"saved\":\"40.00\"},\"effective\":{\"percent\":\"50.0000\",\"exact_fraction\":{\"numerator\":50,\"denominator\":1},\"rounded\":\"HALF_UP 4dp\",\"bogo_step_only\":\"50.0000\"},\"bill\":{\"ad_says\":\"buy one, get one free\",\"bill_says\":\"50.0000% off the whole purchase\",\"note\":\"the cheaper item of each pair is FREE\"},\"prior_price\":{\"urls\":[\"https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32019L2161\",\"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044549592\"],\"arithmetic\":\"Article 6a and L112-1-1 do not state the factor applied to a percentage. The reduced price in this response is the caller's arithmetic. It is not the legal reference price.\",\"legal_reference_price\":null,\"legal_reference_price_status\":\"missing\",\"legal_note\":\"The legal reference price is missing. Directive 98/6/EC Article 6a(2), inserted by Directive (EU) 2019/2161: \\\"The prior price means the lowest price applied by the trader during a period of time not shorter than 30 days prior to the application of the price reduction.\\\" Code de la consommation art. L112-1-1: \\\"Ce prix antérieur correspond au prix le plus bas pratiqué par le professionnel à l'égard de tous les consommateurs au cours des trente derniers jours précédant l'application de la réduction de prix.\\\"\"},\"sha256\":\"575cd9658006147c3eea4cb61df52ca7e2adab9e8b6685a4d518c2e79e9eef85\"}",
+   "source": "Directive (EU) 2019/2161",
+   "source_kind": "response"
   },
   "agent_modelid": {
    "name": "agent_modelid",
@@ -4475,9 +4476,161 @@
    },
    "query": null,
    "status": 200,
-   "result": "{\"long_count\":\"13.0.0.0.0\",\"places\":[{\"place\":\"baktun\",\"digit\":13,\"value_days\":144000},{\"place\":\"katun\",\"digit\":0,\"value_days\":7200},{\"place\":\"tun\",\"digit\":0,\"value_days\":360},{\"place\":\"uinal\",\"digit\":0,\"value_days\":20},{\"place\":\"kin\",\"digit\":0,\"value_days\":1}],\"days\":1872000,\"correlation\":{\"name\":\"gmt-584283\",\"days\":584283,\"label\":\"Goodman-Martinez-Thompson (GMT)\"},\"jdn\":2456283,\"jdn_identity\":\"JDN = 584283 + 1872000 = 2456283\",\"gregorian\":\"2012-12-21\",\"julian\":\"2012-12-08\",\"weekday\":{\"name\":\"Friday\",\"iso\":5},\"scale\":\"proleptic-both-calendars (astronomical year numbering, year 0 = 1 BCE)\",\"bridge\":\"civil days come from the juliankit JDN bridge (bundle 135) — one implementation, one window, the 584283 epoch gold replayed on both doors\",\"correlation_table\":{\"name\":\"maya-long-count-correlations\",\"version\":\"v1 (2026-11-27) — the two correlations of the named table on the published Mesoamerican Long Count calendar page: GMT 584283 and Thompson/Lounsbury GMT+2 584285; place values 144000/7200/360/20/1 with the published base-18 uinal carry; civil faces replayed on the juliankit JDN bridge (bundle 135, where JDN 584283 is already gold)\",\"rule\":\"JDN = correlation_days + 144000*baktun + 7200*katun + 360*tun + 20*uinal + 1*kin; digits: kin 0..19, uinal 0..17 (18 uinal = 1 tun), tun 0..19, katun 0..19, baktun open up to the closed -9999..9999 civil window\",\"sha256\":\"696d7720bcde60adfc82d5755a32e24a4149e75ccc1a3840483183ba1647491f\"},\"flags\":[],\"applied_defaults\":[],\"sha256\":\"73c575630428d158d1ecaa0b30cf9df8456413c939662c7d59c2abe09163a7c4\"}",
-   "source": "not sourced",
-   "source_kind": "status"
+   "result": "{\"long_count\":\"13.0.0.0.0\",\"places\":[{\"place\":\"baktun\",\"digit\":13,\"value_days\":144000},{\"place\":\"katun\",\"digit\":0,\"value_days\":7200},{\"place\":\"tun\",\"digit\":0,\"value_days\":360},{\"place\":\"uinal\",\"digit\":0,\"value_days\":20},{\"place\":\"kin\",\"digit\":0,\"value_days\":1}],\"days\":1872000,\"correlation\":{\"name\":\"gmt-584283\",\"days\":584283,\"label\":\"Goodman-Martinez-Thompson (GMT)\"},\"jdn\":2456283,\"jdn_identity\":\"JDN = 584283 + 1872000 = 2456283\",\"gregorian\":\"2012-12-21\",\"julian\":\"2012-12-08\",\"weekday\":{\"name\":\"Friday\",\"iso\":5},\"scale\":\"proleptic-both-calendars (astronomical year numbering, year 0 = 1 BCE)\",\"bridge\":\"civil days come from the juliankit JDN bridge (bundle 135) — one implementation, one window, the 584283 epoch gold replayed on both doors\",\"correlation_table\":{\"name\":\"maya-long-count-correlations\",\"version\":\"v2 — Thompson 1950 Appendix II adopts 584,283 and withdraws 584,285 (\\\"my original Ahau equation of 584,285 must be reduced to 584,283\\\"); place values 144000/7200/360/20/1 with the published base-18 uinal carry; civil faces replayed on the juliankit JDN bridge (bundle 135, where JDN 584283 is already gold)\",\"rule\":\"JDN = correlation_days + 144000*baktun + 7200*katun + 360*tun + 20*uinal + 1*kin; digits: kin 0..19, uinal 0..17 (18 uinal = 1 tun), tun 0..19, katun 0..19, baktun open up to the closed -9999..9999 civil window\",\"sha256\":\"68d4a3b7a7a7525ab7e2993a0c59d08f2b061b6a38dd68bb35659519cb4a711b\"},\"flags\":[],\"applied_defaults\":[],\"sha256\":\"cee84d6ea1165836c8c225cfae262ff6f50d5718ea914d72a4beedf76b5d462c\"}",
+   "source": "no source rule is cited by this transform",
+   "source_kind": "none"
+  },
+  "money_amortize_eu": {
+   "name": "money_amortize_eu",
+   "method": "POST",
+   "path": "/api/v1/money/amortize-eu",
+   "body": {
+    "drawdowns": [
+     {
+      "amount": "1000",
+      "t_years": "0"
+     }
+    ],
+    "repayments": [
+     {
+      "amount": "560",
+      "t_years": "0.5"
+     },
+     {
+      "amount": "560",
+      "t_years": "1"
+     }
+    ],
+    "charges": [],
+    "interval_basis": "12_equal_months"
+   },
+   "query": null,
+   "status": 200,
+   "result": "{\"governing\":\"Directive (EU) 2023/2225 Article 30 and Annex III\",\"url\":\"https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32023L2225\",\"interval_basis\":\"12_equal_months\",\"charges_included\":true,\"charge_count\":0,\"silent\":\"The summation glyph of Annex III Part I did not survive text extraction. The equation used is the one the prose states: the present value of drawdowns C_k (1+X)^(-t_k) equals the present value of repayments and payments of charges D_l (1+X)^(-s_l). Remark (e): S, the present balance of flows, is zero. Remark (c) allows 365 days, 366 days, 52 weeks, or 12 equal months; the intervals in t_years are the caller's, under the named presumption. The annex does not state a formula that turns a nominal rate into an installment, so no installment is invented.\",\"status\":\"solved\",\"X\":\"0.16423964956181520771348060785940937804065414216396\",\"apr_percent_solved\":\"16.4239649561815207713480607859\",\"apr_percent\":\"16.4\",\"rounding\":\"Annex III remark (d): at least one decimal place; the following digit >= 5 increases that place by one\",\"present_value_residual\":\"0.0000000000000000000000278017828305126\",\"flows\":{\"drawdowns\":[{\"amount\":\"1000\",\"t_years\":\"0\",\"side\":\"C_k\"}],\"repayments\":[{\"amount\":\"560\",\"t_years\":\"0.5\",\"side\":\"D_l\"},{\"amount\":\"560\",\"t_years\":\"1\",\"side\":\"D_l\"}],\"charges\":[]},\"schedule_note\":\"Annex III does not state a formula that turns a nominal rate into an installment. No installment schedule is invented. The APRC above is the rate that equates the present value of the stated drawdowns to the present value of the stated repayments and payments of charges.\",\"sha256\":\"e249641eacb333dc86cb3d8ca000278247273079225b0903fa2e27e542a41f7c\"}",
+   "source": "Directive (EU) 2023/2225",
+   "source_kind": "response"
+  },
+  "money_amortize_us": {
+   "name": "money_amortize_us",
+   "method": "POST",
+   "path": "/api/v1/money/amortize-us",
+   "body": {
+    "amount_financed": "1000",
+    "unit_periods_per_year": 12,
+    "method": "actuarial",
+    "unit_period_rate": "0.01",
+    "payments": [
+     {
+      "amount": "88.85",
+      "unit_periods": "1"
+     },
+     {
+      "amount": "88.85",
+      "unit_periods": "2"
+     }
+    ]
+   },
+   "query": null,
+   "status": 200,
+   "result": "{\"governing\":\"12 CFR 1026 Appendix J\",\"url\":\"https://www.ecfr.gov/current/title-12/chapter-X/part-1026/appendix-Appendix%20J%20to%20Part%201026\",\"method\":\"actuarial\",\"unit_periods_per_year\":12,\"amount_financed\":\"1000\",\"silent\":\"The general equation in Appendix J (b)(8) is a figure and was not recovered as text. The balance follows (a)(2) or (a)(3), which (a)(2) says is consistent with that equation. (b)(1) reports the nominal annual percentage rate: the unit-period rate multiplied by the number of unit-periods in a year, not an effective annual rate. Appendix J does not state a rounding of the finance charge to the cent, so the charges below are exact and no cent is invented. A charge that Regulation Z keeps out of the amount financed must already be reflected in amount_financed; the appendix does not add a separate EU-style charge list inside (a)(2).\",\"status\":\"schedule\",\"unit_period_rate\":\"0.01\",\"annual_percentage_rate_percent\":\"12.00\",\"nominal\":\"(b)(1): unit-period rate × unit-periods in a year\",\"final_balance\":\"841.5115\",\"schedule\":[{\"unit_periods\":\"1\",\"fraction\":\"1\",\"finance_charge\":\"10.00\",\"payment\":\"88.85\",\"balance\":\"921.15\",\"postponed\":false},{\"unit_periods\":\"2\",\"fraction\":\"1\",\"finance_charge\":\"9.2115\",\"payment\":\"88.85\",\"balance\":\"841.5115\",\"postponed\":false}],\"sha256\":\"958d31d26e248e2f246e21cad779a164db6883e080ecebe4d1298e1998bc6a2a\"}",
+   "source": "no source rule is cited by this transform",
+   "source_kind": "none"
+  },
+  "money_interest_eu": {
+   "name": "money_interest_eu",
+   "method": "POST",
+   "path": "/api/v1/money/interest-eu",
+   "body": {
+    "drawdowns": [
+     {
+      "amount": "1000",
+      "t_years": "0"
+     }
+    ],
+    "repayments": [
+     {
+      "amount": "1120",
+      "t_years": "1"
+     }
+    ],
+    "charges": [
+     {
+      "amount": "10",
+      "t_years": "0"
+     }
+    ],
+    "interval_basis": "12_equal_months"
+   },
+   "query": null,
+   "status": 200,
+   "result": "{\"governing\":\"Directive (EU) 2023/2225 Article 30 and Annex III\",\"url\":\"https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32023L2225\",\"interval_basis\":\"12_equal_months\",\"charges_included\":true,\"charge_count\":1,\"silent\":\"The summation glyph of Annex III Part I did not survive text extraction. The equation used is the one the prose states: the present value of drawdowns C_k (1+X)^(-t_k) equals the present value of repayments and payments of charges D_l (1+X)^(-s_l). Remark (e): S, the present balance of flows, is zero. Remark (c) allows 365 days, 366 days, 52 weeks, or 12 equal months; the intervals in t_years are the caller's, under the named presumption. The annex does not state a formula that turns a nominal rate into an installment, so no installment is invented.\",\"status\":\"solved\",\"X\":\"0.13131313131313131313131326219506236547669027588590\",\"apr_percent_solved\":\"13.1313131313131313131313262195\",\"apr_percent\":\"13.1\",\"rounding\":\"Annex III remark (d): at least one decimal place; the following digit >= 5 increases that place by one\",\"present_value_residual\":\"0.0000000000000000000001145333755575035\",\"flows\":{\"drawdowns\":[{\"amount\":\"1000\",\"t_years\":\"0\",\"side\":\"C_k\"}],\"repayments\":[{\"amount\":\"1120\",\"t_years\":\"1\",\"side\":\"D_l\"}],\"charges\":[{\"amount\":\"10\",\"t_years\":\"0\",\"side\":\"D_l payment of charges\"}]},\"sha256\":\"7d2cb9988e0b88b0f178e196949182f752cb6915bd3686d2ae226df08f290102\"}",
+   "source": "Directive (EU) 2023/2225",
+   "source_kind": "response"
+  },
+  "money_interest_us": {
+   "name": "money_interest_us",
+   "method": "POST",
+   "path": "/api/v1/money/interest-us",
+   "body": {
+    "amount_financed": "1000",
+    "unit_periods_per_year": 12,
+    "method": "actuarial",
+    "payments": [
+     {
+      "amount": "88.848788678",
+      "unit_periods": "1"
+     },
+     {
+      "amount": "88.848788678",
+      "unit_periods": "2"
+     },
+     {
+      "amount": "88.848788678",
+      "unit_periods": "3"
+     },
+     {
+      "amount": "88.848788678",
+      "unit_periods": "4"
+     },
+     {
+      "amount": "88.848788678",
+      "unit_periods": "5"
+     },
+     {
+      "amount": "88.848788678",
+      "unit_periods": "6"
+     },
+     {
+      "amount": "88.848788678",
+      "unit_periods": "7"
+     },
+     {
+      "amount": "88.848788678",
+      "unit_periods": "8"
+     },
+     {
+      "amount": "88.848788678",
+      "unit_periods": "9"
+     },
+     {
+      "amount": "88.848788678",
+      "unit_periods": "10"
+     },
+     {
+      "amount": "88.848788678",
+      "unit_periods": "11"
+     },
+     {
+      "amount": "88.848788678",
+      "unit_periods": "12"
+     }
+    ]
+   },
+   "query": null,
+   "status": 200,
+   "result": "{\"governing\":\"12 CFR 1026 Appendix J\",\"url\":\"https://www.ecfr.gov/current/title-12/chapter-X/part-1026/appendix-Appendix%20J%20to%20Part%201026\",\"method\":\"actuarial\",\"unit_periods_per_year\":12,\"amount_financed\":\"1000\",\"silent\":\"The general equation in Appendix J (b)(8) is a figure and was not recovered as text. The balance follows (a)(2) or (a)(3), which (a)(2) says is consistent with that equation. (b)(1) reports the nominal annual percentage rate: the unit-period rate multiplied by the number of unit-periods in a year, not an effective annual rate. Appendix J does not state a rounding of the finance charge to the cent, so the charges below are exact and no cent is invented. A charge that Regulation Z keeps out of the amount financed must already be reflected in amount_financed; the appendix does not add a separate EU-style charge list inside (a)(2).\",\"status\":\"solved\",\"unit_period_rate\":\"0.0099999999993912982428954419642\",\"annual_percentage_rate_percent\":\"11.9999999992695578914745303570\",\"nominal\":\"(b)(1): unit-period rate × unit-periods in a year\",\"final_balance\":\"0.0000000000000000000005083860\",\"schedule\":[{\"unit_periods\":\"1\",\"fraction\":\"1\",\"finance_charge\":\"9.99999999939129824289544196420\",\"payment\":\"88.848788678\",\"balance\":\"921.15121132139129824289544196\",\"postponed\":false},{\"unit_periods\":\"2\",\"fraction\":\"1\",\"finance_charge\":\"9.21151211265320662153863148334\",\"payment\":\"88.848788678\",\"balance\":\"841.513934756044504864434073443\",\"postponed\":false},{\"unit_periods\":\"3\",\"fraction\":\"1\",\"finance_charge\":\"8.41513934704821403793036603383\",\"payment\":\"88.848788678\",\"balance\":\"761.080285425092718902364439477\",\"postponed\":false},{\"unit_periods\":\"4\",\"fraction\":\"1\",\"finance_charge\":\"7.61080285378765628198775190516\",\"payment\":\"88.848788678\",\"balance\":\"679.842299600880375184352191382\",\"postponed\":false},{\"unit_periods\":\"5\",\"fraction\":\"1\",\"finance_charge\":\"6.79842299559498254952246265520\",\"payment\":\"88.848788678\",\"balance\":\"597.791933918475357733874654037\",\"postponed\":false},{\"unit_periods\":\"6\",\"fraction\":\"1\",\"finance_charge\":\"5.97791933882087657677963874493\",\"payment\":\"88.848788678\",\"balance\":\"514.921064579296234310654292782\",\"postponed\":false},{\"unit_periods\":\"7\",\"fraction\":\"1\",\"finance_charge\":\"5.14921064547952898632697570907\",\"payment\":\"88.848788678\",\"balance\":\"431.221486546775763296981268491\",\"postponed\":false},{\"unit_periods\":\"8\",\"fraction\":\"1\",\"finance_charge\":\"4.31221486520527235640755074348\",\"payment\":\"88.848788678\",\"balance\":\"346.684912733981035653388819234\",\"postponed\":false},{\"unit_periods\":\"9\",\"fraction\":\"1\",\"finance_charge\":\"3.46684912712878264099107356882\",\"payment\":\"88.848788678\",\"balance\":\"261.302973183109818294379892803\",\"postponed\":false},{\"unit_periods\":\"10\",\"fraction\":\"1\",\"finance_charge\":\"2.61302973167204260403059477329\",\"payment\":\"88.848788678\",\"balance\":\"175.067214236781860898410487576\",\"postponed\":false},{\"unit_periods\":\"11\",\"fraction\":\"1\",\"finance_charge\":\"1.75067214226125488806677565895\",\"payment\":\"88.848788678\",\"balance\":\"87.969097701043115786477263235\",\"postponed\":false},{\"unit_periods\":\"12\",\"fraction\":\"1\",\"finance_charge\":\"0.879690976956884213523245150971\",\"payment\":\"88.848788678\",\"balance\":\"0.0000000000000000000005083860\",\"postponed\":false}],\"sha256\":\"a2eb302cc6efc52c289028b222e6d0f28e1d34dc50db86a288280b4292e5aeb3\"}",
+   "source": "no source rule is cited by this transform",
+   "source_kind": "none"
   }
  }
 }

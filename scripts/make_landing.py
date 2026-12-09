@@ -1798,9 +1798,9 @@ PURPOSES = {  # catalogue FR/PT — traduits 24-11 par trois enfants,
         "doc_text":
             "PDF en texte page par page : CMaps, Flate, verdicts honnêtes sur l'absence de couche texte",
         "money_amortize":
-            "tableau d'amortissement d'emprunt : versements en annuité, intérêts par mois, solde à 0.00",
+            "annuité, solde à 0.00, plus le TAEG de l'annexe III quand charges est une liste ; omettre charges ne calcule pas le TAEG et n'est pas un refus",
         "money_interest":
-            "intérêts composés + taux annuel effectif, formule incluse",
+            "intérêts composés et taux effectif, plus le TAEG de l'annexe III quand charges est une liste ; omettre charges ne calcule pas le TAEG et n'est pas un refus",
         "ics_validate":
             "lint VCALENDAR : les MUST de RFC 5545 en erreurs, les SHOULD en avertissements",
         "schedule_holidays":
@@ -2260,9 +2260,9 @@ PURPOSES = {  # catalogue FR/PT — traduits 24-11 par trois enfants,
         "doc_text":
             "PDF para texto página por página: CMaps, Flate, vereditos honestos sobre ausência de camada de texto",
         "money_amortize":
-            "tabela de amortização de empréstimo: parcelas em anuidade, juros por mês, saldo até 0.00",
+            "anuidade, saldo a 0.00, mais a TAEG do anexo III quando charges é uma lista; omitir charges não calcula a TAEG e não é uma recusa",
         "money_interest":
-            "juros compostos + taxa anual efetiva, fórmula inclusa",
+            "juros compostos e taxa efetiva, mais a TAEG do anexo III quando charges é uma lista; omitir charges não calcula a TAEG e não é uma recusa",
         "ics_validate":
             "lint de VCALENDAR: MUSTs da RFC 5545 como erros, SHOULDs como avisos",
         "schedule_holidays":

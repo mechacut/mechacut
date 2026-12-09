@@ -4,11 +4,15 @@ that believe they agree, believe they obeyed, or believe what they cited.
 Closed rules, pure functions, zero storage. Same payloads -> same verdict.
 
 /check/agreement : N payloads claim to describe the same deal. Do they?
-Recursive pointer walk over the union of keys, canonical equality:
-  - numbers (or numeric strings) compared as Decimal — "1255.00" == 1255
-  - strings exact (case-sensitive) — no fuzzy nonsense
-  - lists element-wise; same members different order is its own kind
-  - a key present on one side only is a divergence, never a shrug
+
+JSON Schema 2020-12 core §4.2.2
+(https://json-schema.org/draft/2020-12/json-schema-core#section-4.2.2):
+"Two JSON instances are said to be equal if and only if they are of
+the same type and have the same value according to the data model.
+[...] both are strings, and are the same codepoint-for-codepoint; or
+both are numbers, and have the same mathematical value".
+
+2.5 ≠ "2.5". 2.5 = 2.50 when both are numbers. "2.5" ≠ "2.50".
 """
 import re
 from decimal import Decimal, InvalidOperation
@@ -53,15 +57,46 @@ def _collect(payload, pointer, out, depth):
         out[pointer] = payload
 
 
+def _json_type(v):
+    if v is None:
+        return "null"
+    if isinstance(v, bool):
+        return "boolean"
+    if isinstance(v, (int, float)):
+        return "number"
+    if isinstance(v, str):
+        return "string"
+    if isinstance(v, list):
+        return "array"
+    if isinstance(v, dict):
+        return "object"
+    return type(v).__name__
+
+
+def _math(v):
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    return Decimal(v) if isinstance(v, int) else Decimal(repr(v))
+
+
 def _equal(a, b):
-    da, db = _dec(a), _dec(b)
+    # §4.2.2: same type, then same value. A numeric string is a string.
+    # Numbers are compared after JSON decoding to binary64; two literals
+    # that decode to the same double are equal here.
+    if _json_type(a) != _json_type(b):
+        return False
+    da, db = _math(a), _math(b)
     if da is not None and db is not None:
         return da == db
     if isinstance(a, list) and isinstance(b, list):
         if len(a) != len(b):
             return False
         return all(_equal(x, y) for x, y in zip(a, b))
-    return type(a) is type(b) and a == b
+    if isinstance(a, dict) and isinstance(b, dict):
+        if set(a) != set(b):
+            return False
+        return all(_equal(a[k], b[k]) for k in a)
+    return a == b
 
 
 def check_agreement(payloads):
@@ -97,12 +132,13 @@ def check_agreement(payloads):
                         and sorted(map(repr, base)) == \
                         sorted(map(repr, v)):
                     kind = kind or "order"
+                elif _json_type(base) != _json_type(v):
+                    # §4.2.2: a number and a string are not equal.
+                    kind = kind or "type"
                 else:
-                    da, db = _dec(base), _dec(v)
+                    da, db = _math(base), _math(v)
                     if da is not None and db is not None:
                         kind = kind or "numeric"
-                    elif isinstance(base, list) != isinstance(v, list):
-                        kind = kind or "type"
                     else:
                         kind = kind or "value"
         if kind:
@@ -114,4 +150,7 @@ def check_agreement(payloads):
             "compared_pointers": len(pointers),
             "divergences": divergences,
             "first_divergence": (divergences[0]["pointer"]
-                                 if divergences else None)}
+                                 if divergences else None),
+            "number_limit": ("Numbers are compared after JSON decoding "
+                             "to binary64; two literals that decode to "
+                             "the same double are equal here.")}

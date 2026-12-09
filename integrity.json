@@ -1741,7 +1741,7 @@
    },
    "name": "astro_precess_equatorial_wow_pin",
    "path": "/api/v1/astro/precess",
-   "sha256": "8427258d61c83ee7b9e074feb16a857d5f423085d9242588fb93c40485ce4eeb",
+   "sha256": "a6218b15b7845c75b680f9ff2b50feeaf8bbbc30d0da64c6a7362df7395fbbc6",
    "status": 200
   },
   {
@@ -1952,7 +1952,7 @@
    },
    "name": "check_agreement_deal",
    "path": "/api/v1/check/agreement",
-   "sha256": "45de47e308ce17c50dcb95b51a840ea76b4352917ade1a0b940fbc48f33889e7",
+   "sha256": "5799c0401d197011e27ceebabad92d67cee1050d593f486e94b697f89053384d",
    "status": 200
   },
   {
@@ -3080,7 +3080,7 @@
    },
    "name": "eval_compare_basic",
    "path": "/api/v1/eval/compare",
-   "sha256": "952edd7ec299a3dd936a695f6a8754fae9dfedd988f19aea25f9f7b51ceeb6f3",
+   "sha256": "9a35315fdfc882060721947db129bde0f18739123cccb5a5b38253cd1ebf5b73",
    "status": 200
   },
   {
@@ -3129,7 +3129,7 @@
    },
    "name": "fiche_soldes2",
    "path": "/api/v1/fiche/soldes2",
-   "sha256": "61e0d1c52ac06ffe24b6ac348f9036b242bd11a55d7e1d5fff085688fc8ecf2c",
+   "sha256": "98bf9d6f5cd91ff474ddd2efd367a5f048004c0650b6b3825a397e74b444927a",
    "status": 200
   },
   {
@@ -3579,7 +3579,7 @@
    },
    "name": "horizon_hidden_height_6ft_20mi_k0_pin",
    "path": "/api/v1/geo/horizon",
-   "sha256": "05d9e46ba4459fa550c7d506a2c188bfb2ec7b06acbacdf35f6be3daca72947a",
+   "sha256": "49f6ebb7623e14f2a4959757ae526617154a7dc9943aa6698a7a2f5a6133ccf7",
    "status": 200
   },
   {
@@ -4317,7 +4317,7 @@
    },
    "name": "ledger_apply_payments_basic",
    "path": "/api/v1/ledger/apply-payments",
-   "sha256": "9da546dc0206fc5a946c88534ff71ac64dc4fde980f4e066360b0b2a432a2947",
+   "sha256": "659f000dc6820ec94946a8cd8cea799f1075d4cfaf0184715bd5826f9d59dbb5",
    "status": 200
   },
   {
@@ -4539,7 +4539,7 @@
    },
    "name": "maya_long_count_gmt_pin",
    "path": "/api/v1/date/long-count",
-   "sha256": "591645d9fc10ea98e1b720663aa7b4b112f5516fccf3f9a45118e3732d6b0d7f",
+   "sha256": "7298d4fef26dd876325085ea12b0ce37290822a213fa23b57e2bd8ae15db2724",
    "status": 200
   },
   {
@@ -4608,7 +4608,7 @@
    },
    "name": "money_amortize_small",
    "path": "/api/v1/money/amortize",
-   "sha256": "dbca0e22c950aa6202e5cfc68489221e0f89aeb353874faffbeb1672fbc3df93",
+   "sha256": "f80cf811163fd77e8c22dac30b68039b3d0a07a187f5bf221a63f51b709132bc",
    "status": 200
   },
   {
@@ -4705,7 +4705,7 @@
    },
    "name": "money_bogo_equal_25",
    "path": "/api/v1/money/bogo",
-   "sha256": "90536dd328730009c39d7777d82d7c33841f2366f7a10b54d228f200f77995d3",
+   "sha256": "7c4d4b89d0bac620b6f70383d235a7836b641af56ed15991d3f778eece6d0109",
    "status": 200
   },
   {
@@ -4720,7 +4720,7 @@
    },
    "name": "money_bogo_free_50",
    "path": "/api/v1/money/bogo",
-   "sha256": "cf15a05139edbf7fcb007c0d509068f07a15d30f4dc1c15b2ec383458d0920ef",
+   "sha256": "2817f77f18af9fefe4f90de8fee19f151f25ae15a78fb00431e45e92c1b7da21",
    "status": 200
   },
   {
@@ -4739,7 +4739,7 @@
    },
    "name": "money_bogo_odd_remainder_50_3",
    "path": "/api/v1/money/bogo",
-   "sha256": "73c6d410342578989d4988d2de735090e881742a438b1a8a56def6cedaafec32",
+   "sha256": "eaab3331b4b844ecd4fc172ce1614f0227004f51f20376acd71d718b6fc0d7a0",
    "status": 200
   },
   {
@@ -4756,7 +4756,7 @@
    },
    "name": "money_bogo_stacked_475",
    "path": "/api/v1/money/bogo",
-   "sha256": "efabe10d4d6212c7ad12787b292f2646165f74bc4f4953b5c519698215dfda9f",
+   "sha256": "7c358ba09e042c0d6e08d1c35b53a3ebb2fbff70dde4b05e82a1f9ffeb1e942f",
    "status": 200
   },
   {
@@ -4772,7 +4772,7 @@
    },
    "name": "money_bogo_unequal_20_published",
    "path": "/api/v1/money/bogo",
-   "sha256": "156defcae4e3f6d365a6c484bc068745727159dffef3725295e7492152275901",
+   "sha256": "02fdddaf82f83fffb8e400de1ba06d9fdca6aa0607215da3eeda63d198fdcdc0",
    "status": 200
   },
   {
@@ -4927,7 +4927,7 @@
    },
    "name": "money_discount_double",
    "path": "/api/v1/money/discount",
-   "sha256": "f7ad97c791b65c74b38faf313ddd5348d96135a46b6b322bf58f73e2845e8f20",
+   "sha256": "a58f08cb23c2fb3edf10ccd8e664eddc042b431742cfa1951f53cc4a64e7f965",
    "status": 200
   },
   {
@@ -6261,7 +6261,7 @@
    },
    "name": "recipe_payment_run_pin",
    "path": "/api/v1/recipe/payment-run",
-   "sha256": "8bcc72e9e3ba7f4e335e2736ad492daea57bfb6c128a7f6fececd0d448f0e6c1",
+   "sha256": "67f88029dbd6883181b19937c5acaa5d4fa8ca1f064854f3692dbff581b5c2f7",
    "status": 200
   },
   {
