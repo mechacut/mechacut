@@ -23,6 +23,10 @@ import units
 import taxid
 import ethabi
 import standingskit as sk
+import micro
+import htmltext
+import context
+import checkers
 
 
 # ---------------------------------------------------------------- row 1
@@ -303,3 +307,117 @@ def test_postal_patterns_are_locally_authored():
     assert bad["valid"] is False and "expected" in bad
     with pytest.raises(Exception):
         units.validate_postal("1011", "XX")   # closed country subset
+
+
+# ================================================================ lot 3
+# rows 18-25: TSV 160, 162, 168, 169, 171, 175, 176, 177
+
+
+# ---------------------------------------------------------------- row 18
+def test_html_text_is_local_markup_normalizer():
+    """No law or standard states this operation; the citation is the
+    computation itself. WHATWG §3.2.7 keys every step on rendering/CSS, or
+    returns raw descendant text — neither branch applies to a layout-free
+    string tool; recorded FORMULA per rule 3."""
+    r = htmltext.html_text(
+        'a<div>b</div><script>var x=1;</script><svg>t</svg>&amp;amp;'
+        '<img src=x alt="pic">')
+    assert r["text"] == "a\nb\n&amp;[pic]"
+    j = htmltext.html_text('<a href="javascript:x()">clic</a>',
+                           keep_links=True)
+    assert j["text"] == "clic" and j["links_refused"] == 1
+
+
+# ---------------------------------------------------------------- row 19
+def test_regex_test_policy_steps_are_tool_own():
+    """No law or standard states this operation; the citation is the
+    computation itself. The re docs contain no security section (silence,
+    not prohibition — no code fix under rule 4) and define no $n template
+    syntax; matching itself is delegated to re verbatim."""
+    with pytest.raises(context.ContextError) as ei:
+        context.regex_test("(a+)+$", "aaaaaaaaaaaaaaaaaaaaab")
+    assert "syntactic guard" in str(ei.value)
+    r = context.regex_test(r"(\w+)\s(\w+)", "John Smith",
+                           mode="replace", template="$2, $1")
+    assert r["result"] == "Smith, John"           # the $n->\g<n> rewrite
+
+
+# ---------------------------------------------------------------- row 20
+def test_text_decode_repair_is_computation():
+    """No law or standard states this operation; the citation is the
+    computation itself. RFC 3629 §3 defines UTF-8 octets; it never speaks
+    of repairing latin-1/CP1252 misdecodings."""
+    r = micro.text_decode("CafÃ© enÃ§ais")
+    assert r["text"] == "Café ençais"
+    assert r["repaired"] is True and r["repairs"] == 2
+
+
+# ---------------------------------------------------------------- row 21
+def test_text_escape_dialects_per_own_texts():
+    """No law or standard states this operation for the whole tool; each
+    dialect follows its own text (RFC 8259 §7 json, HTML character
+    references, RFC 4180 csv, RFC 3986 §2.1 url). ECMA-262 Table 38 governs
+    ECMAScript string literals only — silent here (rule 5: citation
+    fixed, code kept)."""
+    e = micro.text_escape("a\"b<c>d'e", ["json", "html", "csv", "url"])
+    assert e["escaped"]["json"] == "a\\\"b<c>d'e"
+    assert e["escaped"]["html"] == "a&quot;b&lt;c&gt;d&#39;e"
+    assert e["escaped"]["csv"] == "\"a\"\"b<c>d'e\""
+    assert e["escaped"]["url"] == "a%22b%3Cc%3Ed%27e"
+
+
+# ---------------------------------------------------------------- row 22
+def test_mojibake_scan_ladder_is_computation():
+    """No law or standard states this operation; the citation is the
+    computation itself. Families latin1_accents + needles serã/estã with
+    word-end guards; verdict ladder BOTH/ENCODING/NEEDLES/CLEAN."""
+    r = micro.mojibake_scan("serÃ©e estÃ©")
+    assert r["verdict"] == "BOTH"
+    assert r["families"]["latin1_accents"] == 2
+    assert r["needle_hits"] == {"serã": 1, "estã": 1}
+    assert micro.mojibake_scan("propre")["verdict"] == "CLEAN"
+
+
+# ---------------------------------------------------------------- row 23
+def test_text_sanitize_follows_windows_text():
+    """MS naming-a-file: "Do not end a file or directory name with a space
+    or a period. ... However, it is acceptable to specify a period as the
+    first character of a name. For example, ".temp"." Reserved list per the
+    page includes COM¹ COM² COM³ LPT¹ LPT² LPT³ ("the 8-bit ISO/IEC 8859-1
+    superscript digits ... are ... reserved")."""
+    a = micro.text_sanitize(".temp")
+    assert a["safe"] == ".temp" and a["changed"] is False  # leading OK
+    b = micro.text_sanitize("file. ")
+    assert b["safe"] == "file" and "trailing" in b["warnings"][0]
+    c = micro.text_sanitize("COM\u00b9.txt")
+    assert c["safe"] == "_COM\u00b9.txt"
+    assert any("reserved" in w for w in c["warnings"])
+
+
+# ---------------------------------------------------------------- row 24
+def test_text_truncate_units_are_computation():
+    """No law or standard states this operation; the citation is the
+    computation itself. RFC 3629 §3 binds octet decoders; slicing a Python
+    str at code points cannot create invalid UTF-8. Sentence unit delegates
+    to split_sentences (UAX #29) — silent RFC per rule 3."""
+    r = context.text_truncate("Un deux trois quatre. Cinq six sept.",
+                              1, unit="sentences")
+    assert r["truncated"] is True
+    assert r["output"] == "Un deux trois quatre.\u2026"
+    assert r["removed_units"] == 1
+    w = context.text_truncate("aaa bbb ccc", 2, unit="words")
+    assert w["output"].startswith("aaa bbb")
+
+
+# ---------------------------------------------------------------- row 25
+def test_color_palette_conversion_is_css4():
+    """CSS Color 4 §7.1/§7.2 sample algorithms, verbatim §5.1:
+    "Implementations should honor the precision of the component as
+    authored or calculated wherever possible. If this is not possible, the
+    component should be rounded towards +∞." The scheme angles are a local
+    formula, named as such in the module."""
+    p = checkers.color_palette("#ff0000")
+    assert p["swatches"] == ["#ff0000", "#00ffff"]   # hue +180 (local)
+    assert len(p["shades"]) == 5
+    q = checkers.color_palette("#1e90ff", scheme="triad")
+    assert len(q["swatches"]) == 3
