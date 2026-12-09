@@ -86,14 +86,16 @@ def test_b11_format_accepte_le_ap60_car_le_contrat_le_dit():
     assert "leap" in json.dumps(d)  # et le cas est NOMMEE, pas muet
 
 
-def test_b11_date_parse_refuse_en_le_disant():
-    # date_parse produit des instants civils : :60 n'en est pas un.
-    # Refus legitime — mais le message doit NOMMER la seconde
-    # intercalaire, pas un « 0..59 » nu.
+def test_b11_date_parse_accepte_le_saut_insere():
+    # RFC 3339 §5.7: 2016-12-31T23:59:60Z is an inserted leap second.
+    # A :60 that is not that instant is refused, and the message names it.
     r = call("date/parse", {"text": "2016-12-31T23:59:60Z"})
-    assert r.status_code == 400
-    m = json.dumps(r.json()).lower()
-    assert "leap" in m and "posix" in m
+    assert r.status_code == 200, r.text
+    assert r.json()["leap_second"] is True
+    bad = call("date/parse", {"text": "2015-12-31T23:59:60Z"})
+    assert bad.status_code == 400
+    m = json.dumps(bad.json()).lower()
+    assert "leap" in m and "59" in m
 
 
 # ---------------- B12 : les zeros demandes sont rendus -------------------

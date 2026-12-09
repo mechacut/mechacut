@@ -16,8 +16,8 @@ LOI MAISON 27-11 (consignée au registre et au brief du lot) :
     §6, campagne Vault) ; cette porte ne la reproduit pas.
   - codes hors statute = NOMMÉS, un par un, avec leurs occurrences ;
     jamais fondus en un compteur flou. b7 nu (sans sous-clause) n'est
-    PAS dans l'ensemble de la loi maison, qui énumère (b)(7)(A)-(E) :
-    rendu comme token sous-spécifié, jamais replié en b7A..b7E.
+    PAS dans l'ensemble de la loi maison, qui énumère (b)(7)(A)-(F) :
+    rendu comme token sous-spécifié, jamais replié en b7A..b7F.
   - verdicts MATCH/MISMATCH/GAP seulement. Le mot vérité/fraude
     n'existe pas ici : un écart est un écart, livre tel quel.
 
@@ -53,7 +53,7 @@ import re
 
 REF_STATUTE = ("5 U.S.C. § 552(b) — Freedom of Information Act, "
                "exemptions (b)(1)-(b)(9), with (b)(7) subdivided "
-               "(A)-(E); the closed code set of this door is read "
+               "(A)-(F); the closed code set of this door is read "
                "from the statute, never from the sheet; DOJ FOIA "
                "reporting publishes sub-codes b6-1..b6-4")
 REF_SHEET_FORM = ("FBI/DOJ Deleted Page Information Sheet grammar "
@@ -83,7 +83,7 @@ REF_NO_TRUTH = ("arithmetique rendue, pas un jugement d'honnetete : "
 
 # L'ensemble ferme, lu dans le statute (loi maison 27-11).
 STATUTE_CODES = ("b1", "b2", "b3", "b4", "b5", "b6",
-                 "b7A", "b7B", "b7C", "b7D", "b7E", "b8", "b9")
+                 "b7A", "b7B", "b7C", "b7D", "b7E", "b7F", "b8", "b9")
 DOJ_SUBCODES = ("b6-1", "b6-2", "b6-3", "b6-4")
 _IN_SET = frozenset(STATUTE_CODES) | frozenset(DOJ_SUBCODES)
 
@@ -143,7 +143,7 @@ def _audit_sheet(declared_total, lines):
             seg = seg.strip().strip(",")
             if not seg:
                 continue
-            bm = re.search(r"(?<![A-Za-z0-9])(b\d(?:[A-E]|-[1-9])?)(.*)$",
+            bm = re.search(r"(?<![A-Za-z0-9])(b\d(?:[A-F]|-[1-9])?)(.*)$",
                            seg, re.IGNORECASE)
             if bm:
                 # leading OR noise-prefixed exemption token — an OCR

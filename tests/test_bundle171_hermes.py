@@ -372,13 +372,13 @@ def test_c_caip_checksum_et_solana():
     # Un melange de casse qui ne verifie PAS est une faute de frappe :
     # refuse, pas recase. Et solana = 32 OCTETS.
     r = client.post("/api/v1/caip/parse", json={
-        "value": "0x5AAeb6053F3E94C9b9A09f33669435E7Ef1BeAed@eip155:1"})
+        "value": "eip155:1:0x5AAeb6053F3E94C9b9A09f33669435E7Ef1BeAed"})
     assert r.status_code == 400
     assert client.post("/api/v1/caip/parse", json={
         "value": "2" * 32 + ":11111111111111111111111111111111"
     }).status_code in (200, 400)
     r = client.post("/api/v1/caip/parse", json={
-        "value": "solana:11111111111111111111111111111111@" + "2" * 32})
+        "value": "solana:mainnet-beta:" + "2" * 32})
     assert r.status_code == 400  # ~23 octets decodes, pas 32
 
 

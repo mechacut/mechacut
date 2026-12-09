@@ -206,9 +206,12 @@ def cron_parse(expr):
     parsed = {}
     for token, (name, lo, hi) in zip(fields, _FIELD_SPEC):
         parsed[name] = _parse_field(token, name, lo, hi)
-    dom_star = fields[2] == "*"
-    dow_star = fields[4] == "*"
-    return parsed, dom_star, dow_star
+    # crontab(5): a field is restricted when it does not contain "*".
+    # The flag decides OR versus AND. The field's own values still match:
+    # "*/2" contains "*" (not restricted) and is not every day.
+    dom_restricted = "*" not in fields[2]
+    dow_restricted = "*" not in fields[4]
+    return parsed, dom_restricted, dow_restricted
 
 
 def _dom_ok(dt, dom):
@@ -223,14 +226,14 @@ def _dom_ok(dt, dom):
 _30_DAY = {4, 6, 9, 11}
 
 
-def _never_reason(parsed, dom_star, dow_star):
+def _never_reason(parsed, dom_restricted, dow_restricted):
     """Calendar-impossible combinations, checked before any scan:
     the max possible day of the selected months only. Feb is 29 at best
     (leap), 30-day months cap at 30. dow can never make a date
     impossible — it ORs with dom when both are restricted (Vixie)."""
     month = parsed["month"]
     dom = parsed["dom"]
-    if dom_star or not dom:
+    if not dom_restricted or not dom:
         return None
     hi = {}
     for m in range(1, 13):
@@ -239,7 +242,7 @@ def _never_reason(parsed, dom_star, dow_star):
     if min(dom) > cap:
         return ("day(s) %s can never occur in month(s) %s (max possible "
                 "day is %d)" % (sorted(dom), sorted(month), cap))
-    if not dow_star and dom and min(dom) > 31:
+    if dow_restricted and dom and min(dom) > 31:
         return "day-of-month beyond 31"
     return None
 
@@ -247,9 +250,9 @@ def _never_reason(parsed, dom_star, dow_star):
 def cron_next(expr, at, count=5):
     if not isinstance(count, int) or not 1 <= count <= 100:
         raise TimeError("count must be 1-100")
-    parsed, dom_star, dow_star = cron_parse(expr)
+    parsed, dom_restricted, dow_restricted = cron_parse(expr)
     t0 = _parse_dt(at, "at")
-    reason = _never_reason(parsed, dom_star, dow_star)
+    reason = _never_reason(parsed, dom_restricted, dow_restricted)
     if reason:
         return {"expr": expr, "never": True, "reason": reason}
     runs = []
@@ -269,13 +272,13 @@ def cron_next(expr, at, count=5):
             return {"expr": expr, "runs": [_iso(x) for x in runs],
                     "exhausted": "no further run within %d days "
                                  "(leap-year-safe horizon)" % (366 * 8)}
-        day_match = cur.month in month and (
-            dom_star or _dom_ok(cur, dom)) and (
-            dow_star or ((cur.weekday() + 1) % 7) in dow)
-        if not dom_star and not dow_star:
-            # Vixie: both restricted => OR, not AND (documented footnote)
-            day_match = cur.month in month and (
-                _dom_ok(cur, dom) or ((cur.weekday() + 1) % 7) in dow)
+        dom_ok = _dom_ok(cur, dom)
+        dow_ok = ((cur.weekday() + 1) % 7) in dow
+        if dom_restricted and dow_restricted:
+            # Both day fields lack "*": either match is enough.
+            day_match = cur.month in month and (dom_ok or dow_ok)
+        else:
+            day_match = cur.month in month and dom_ok and dow_ok
         if not day_match:
             cur = (cur + timedelta(days=1)).replace(hour=0, minute=0)
             continue

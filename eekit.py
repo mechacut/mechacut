@@ -1,10 +1,10 @@
 """eekit — bundle 153 (registre Grok S3 Host, regu 61bbecc1...ea67).
 
-display_eei_eu : l'equation EEIlabel de 2019/2013 Annexe II.B, telle que
-debrouillee de l'image du JO — « +4 » HORS du tanh (la lecture litterale
-de l'image rate 11/14 fiches publiques, mesure Host 26-11 ; la lecture
-debrouillee en reproduit 10/10, prelevee 29-11 sur six fiches EPREL
-citees dans les tests) :
+display_eei_eu : l'equation EEIlabel de 2019/2013
+Annexe II.B, telle qu'imprimee dans le rectificatif
+JO L 50/18 (24.2.2020) ; l'impression originale
+L 315/12 portait « +4 » dans le tanh (erreur
+d'impression corrigee) :
 
     EEI = (P + 1) / ( 3 x ( 90 x tanh(0,025 + 0,0035 x (A - 11)) + 4 )
                       + 3 + corr_l )
@@ -127,8 +127,8 @@ def display_eei(area_dm2, power_w, kind, luminance_cdm2=None, abc=False,
            "corr_l": str(corr.quantize(Decimal("0.0001"))),
            "formula": FORMULA, "kind": k, "range": r,
            "abc": bool(abc), "verdict": None,
-           "source": "2019/2013 Annex II.B (the +4 outside the tanh — "
-                     "10/10 published EPREL classes reproduce)"}
+           "source": "2019/2013 Annex II.B as replaced by Corrigendum "
+                     "OJ L 50, 24.2.2020, p.18 (+4 outside the tanh)"}
     if declared is not None:
         out["declared"] = dcl
         out["verdict"] = "match" if dcl == cls else "drift"

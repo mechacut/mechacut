@@ -358,7 +358,7 @@ def test_f5_statute_named_b7e_inside():
     assert st["citation"] == "5 U.S.C. § 552(b)"
     assert st["statute_codes"] == ["b1", "b2", "b3", "b4", "b5", "b6",
                                    "b7A", "b7B", "b7C", "b7D", "b7E",
-                                   "b8", "b9"]
+                                   "b7F", "b8", "b9"]
     assert st["doj_published_subcodes"] == ["b6-1", "b6-2", "b6-3",
                                             "b6-4"]
     assert "b7E" in st["statute_codes"]

@@ -188,18 +188,21 @@ def classify_cell(raw, locale, as_of):
             else format(d.normalize(), "f")
         return "exponent_read_as_number", {"displayed": disp}
     if _RE_LONGINT.match(v):
-        q = Decimal(v)
-        # garde de 15 chiffres significatifs, arrondi du 16e (demi vers
-        # le haut — vector publié 4111111111111111 -> 4111111111111110)
-        exp = len(v) - 15
-        factor = Decimal(10) ** exp
-        rounded = (q / factor).quantize(Decimal("1"),
-                                        rounding=ROUND_HALF_UP) * factor
+        # Keep the first 15 digits and zero the rest. The opened Excel
+        # page stores 12345678901234567890 as 12345678901234500000 and
+        # displays that value as 1.23457E+19 (six significant digits).
+        kept = v[:15]
+        stored = int(kept + ("0" * (len(v) - 15)))
+        stored_s = str(stored)
+        exp = len(stored_s) - 1
+        mant = (Decimal(stored_s) / (Decimal(10) ** exp)).quantize(
+            Decimal("1.00000"), rounding=ROUND_HALF_UP)
+        if mant == 10:
+            mant = Decimal("1.00000")
+            exp += 1
         return "long_number_truncated", {
-            "displayed": "%sE+%d" % (str(rounded)[0] + "." +
-                                     str(rounded)[1:6].rstrip("0"),
-                                     len(v) - 1),
-            "stored_value": str(int(rounded)),
+            "displayed": "%sE+%d" % (format(mant, "f"), exp),
+            "stored_value": stored_s,
             "digits_kept": 15}
     if _RE_ZEROS.match(v):
         return "leading_zero_stripped", {"displayed": str(int(v))}

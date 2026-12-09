@@ -267,8 +267,14 @@ def env_interpolate(template, variables, strict=True):
         name = m.group(1) or m.group(3)
         default = m.group(2)
         if name in variables:
+            # POSIX ${parameter:-word}: unset or null (empty) substitutes
+            # word. A present empty string is null.
+            val = variables[name]
+            if default is not None and (val is None or str(val) == ""):
+                count[0] += 1
+                return default
             count[0] += 1
-            return str(variables[name])
+            return str(val)
         if default is not None:
             count[0] += 1
             return default

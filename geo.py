@@ -63,9 +63,10 @@ def _nm_units(nm, metres_sphere):
         "km": round(metres_sphere / 1000.0, 3),
         "units": {
             "nautical_miles": (
-                "Bowditch 2019 §1208 worked example: D in degrees × 60 "
-                "= nautical miles (78.23° = 4,693.8 nm). This is the "
-                "distance the section prints."),
+                "Bowditch 2019 §1208: D in degrees × 60 = nautical "
+                "miles. The figure follows that formula and may differ "
+                "from the printed figures by rounding, which the "
+                "section states."),
             "statute_miles": (
                 "Not stated by §1208. Bowditch Volume II Table 9 "
                 "(2024 edition of the same Pub. No. 9): \"1 nautical "

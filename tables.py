@@ -423,6 +423,58 @@ def _deep_sorted(x):
     return x
 
 
+# YAML 1.2.2 §10.3.2 core schema. PyYAML SafeLoader is the 1.1 schema,
+# which resolves yes/no/on/off as booleans. The core schema does not.
+_YAML12 = None
+
+
+def _yaml12_loader():
+    global _YAML12
+    if _YAML12 is not None:
+        return _YAML12
+
+    class _Core(yaml.SafeLoader):
+        pass
+
+    _Core.yaml_implicit_resolvers = {}
+    specs = (
+        ("tag:yaml.org,2002:null",
+         r"^(?:null|Null|NULL|~|)$",
+         ["n", "N", "~", ""]),
+        ("tag:yaml.org,2002:bool",
+         r"^(?:true|True|TRUE|false|False|FALSE)$",
+         ["t", "T", "f", "F"]),
+        ("tag:yaml.org,2002:int",
+         r"^(?:[-+]?[0-9]+|0o[0-7]+|0x[0-9a-fA-F]+)$",
+         list("-+0123456789")),
+        ("tag:yaml.org,2002:float",
+         r"^(?:[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?"
+         r"|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$",
+         list("-+0123456789.")),
+    )
+    for tag, rx, first in specs:
+        _Core.add_implicit_resolver(tag, re.compile(rx), first)
+
+    def _int(loader, node):
+        value = loader.construct_scalar(node)
+        sign = -1 if value[:1] == "-" else 1
+        if value[:1] in "+-":
+            value = value[1:]
+        if value[:2] in ("0o", "0O"):
+            return sign * int(value[2:], 8)
+        if value[:2] in ("0x", "0X"):
+            return sign * int(value[2:], 16)
+        return sign * int(value, 10)
+
+    _Core.add_constructor("tag:yaml.org,2002:int", _int)
+    _YAML12 = _Core
+    return _Core
+
+
+def _yaml12_load(text):
+    return yaml.load(text, Loader=_yaml12_loader())
+
+
 def format_parse(text, fmt):
     if fmt == "json":
         try:
@@ -431,7 +483,7 @@ def format_parse(text, fmt):
             raise TransformError("json: %s" % e)
     if fmt == "yaml":
         try:
-            return _jsonify(yaml.safe_load(text))
+            return _jsonify(_yaml12_load(text))
         except yaml.YAMLError as e:
             raise TransformError("yaml: %s" % e)
     if fmt == "toml":

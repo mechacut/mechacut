@@ -396,8 +396,12 @@ def json_patch(document, ops):
             else:
                 _insert(_parent(doc, toks, idx, kind), toks[-1], val, idx)
         else:  # test
+            # RFC 6902 §4.6: the operation MUST contain a "value" member.
+            # A missing member is not JSON null.
+            if "value" not in op:
+                raise PatchError(idx, "test requires 'value'")
             cur = _get(doc, toks, idx, "test")
-            if not _json_eq(cur, op.get("value")):
+            if not _json_eq(cur, op["value"]):
                 raise PatchError(idx, "test failed at %s" % (path or "/root"))
     return doc
 

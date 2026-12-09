@@ -84,9 +84,9 @@ def _unfilter(f, line, prev, bpp, rowlen):
 
 def decode(data):
     chunks = _chunks(data)
-    ihdr = next((p for t, p in chunks if t == "IHDR"), None)
-    if ihdr is None:
-        raise PngError("missing IHDR")
+    if not chunks or chunks[0][0] != "IHDR":
+        raise PngError("the first chunk must be IHDR")
+    ihdr = chunks[0][1]
     w, h, depth, ctype, comp, filt, inter = struct.unpack(
         ">IIBBBBB", ihdr[:13])
     if w < 1 or h < 1:

@@ -39,13 +39,22 @@ def _as_bytes(data):
     return data.encode("utf-8")
 
 
-def _b64_auto(text):
-    # C-enc (audit Cursor 04-12): le stripping-then-repad tolrait TOUT
-    # padding — « Zm9vYg= » (un = pour deux requis) et « aGVsbG8=== »
-    # passaient. RFC 4648 §3.2-3.3 : padding absent (0) OU canonique,
-    # jamais un compte intermediaire; les = ne sont que terminaux;
-    # pas d'espace interieur (le strip original en creait).
+_B64_STD = set(
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=")
+_B64_URL = set(
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_=")
+
+
+def _b64_decode(text, variant):
+    # RFC 4648 §3.3: reject characters outside the base alphabet of the
+    # requested variant. Padding is absent or canonical, and only trailing.
+    if variant == "base64url":
+        alphabet, alt, label = _B64_URL, b"-_", "base64url"
+    else:
+        alphabet, alt, label = _B64_STD, None, "base64"
     t = text.strip()
+    if any(ch not in alphabet for ch in t):
+        raise IdentityError("not valid %s" % label)
     if "=" in t.rstrip("="):
         raise IdentityError("base64 padding must be trailing")
     core = t.rstrip("=")
@@ -55,12 +64,10 @@ def _b64_auto(text):
         raise IdentityError("invalid base64 padding — expected %d, got %d"
                            % (need if core else 0, pad))
     t = core + "=" * need
-    for alt in (None, b"-_"):
-        try:
-            return base64.b64decode(t, altchars=alt, validate=True)
-        except (binascii.Error, ValueError):
-            continue
-    raise IdentityError("not valid base64 (standard or urlsafe)")
+    try:
+        return base64.b64decode(t, altchars=alt, validate=True)
+    except (binascii.Error, ValueError):
+        raise IdentityError("not valid %s" % label)
 
 
 def hash_digest(data, algo="sha256", input_kind="text"):
@@ -70,7 +77,7 @@ def hash_digest(data, algo="sha256", input_kind="text"):
     if input_kind == "text":
         raw = _as_bytes(data)
     elif input_kind == "base64":
-        raw = _b64_auto(data)
+        raw = _b64_decode(data, "base64")
     elif input_kind == "hex":
         try:
             raw = bytes.fromhex(data.strip())
@@ -113,7 +120,7 @@ def enc_convert(text, op="encode", variant="base64", padding=True):
             raise IdentityError("hex decodes to invalid UTF-8")
         return {"op": op, "variant": variant, "result": out,
                 "input_bytes": len(text), "output_bytes": len(raw)}
-    raw = _b64_auto(text.strip())
+    raw = _b64_decode(text.strip(), variant)
     try:
         out = raw.decode("utf-8")
     except UnicodeDecodeError:
@@ -140,8 +147,8 @@ def jwt_decode(token):
     if len(parts) != 3:
         raise IdentityError("not a JWS compact token (3 dot-separated parts)")
     try:
-        header = json.loads(_b64_auto(parts[0]))
-        payload = json.loads(_b64_auto(parts[1]))
+        header = json.loads(_b64_decode(parts[0], "base64url"))
+        payload = json.loads(_b64_decode(parts[1], "base64url"))
     except (IdentityError, ValueError):
         raise IdentityError("JWT segment is not valid base64url JSON")
     if not isinstance(header, dict) or not isinstance(payload, dict):
@@ -184,8 +191,13 @@ def id_uuid(op="v5", name=None, namespace="url", seed=None, at=None):
         if source is None:
             raise IdentityError("v4_seeded requires 'seed' (or name)")
         digest = hashlib.sha256(str(source).encode("utf-8")).digest()
-        u = _uuid.UUID(bytes=digest[:16], version=4)
-        return {"uuid": str(u), "urn": u.urn, "version": 4,
+        # RFC 9562 §5.5: a SHA-256 name-based UUID is in the UUIDv8
+        # space (§5.8), not version 4. Version nibble 8, variant 10.
+        b = bytearray(digest[:16])
+        b[6] = (8 << 4) | (b[6] & 0x0F)
+        b[8] = (0b10 << 6) | (b[8] & 0b00111111)
+        u = _uuid.UUID(bytes=bytes(b))
+        return {"uuid": str(u), "urn": u.urn, "version": u.version,
                 "seeded_from": str(source)}
     if op == "v7":
         if at is None:
@@ -315,10 +327,10 @@ def hmac_op(message, key, algo="sha256", key_kind="text",
     if algo not in HMAC_ALGOS:
         raise IdentityError("unknown algo: %r (closed: %s)"
                             % (algo, ", ".join(HMAC_ALGOS)))
-    kb = _b64_auto(key) if key_kind == "base64" else (
+    kb = _b64_decode(key, "base64") if key_kind == "base64" else (
         bytes.fromhex(key.strip()) if key_kind == "hex"
         else _as_bytes(key))
-    mb = _b64_auto(message) if message_kind == "base64" else (
+    mb = _b64_decode(message, "base64") if message_kind == "base64" else (
         bytes.fromhex(message.strip()) if message_kind == "hex"
         else _as_bytes(message))
     out = {"algo": "hmac-" + algo}
@@ -392,6 +404,10 @@ def ulid_op(mode="make", timestamp_ms=None, entropy=None, seed=None,
         if not isinstance(ulid, str) or len(ulid) != 26:
             raise IdentityError("ulid must be 26 chars")
         ts = _b32_decode(ulid[:10], "timestamp")
+        if not 0 <= ts < 2**48:
+            raise IdentityError(
+                "ULID timestamp must be in 0..2^48-1 "
+                "(a larger value is rejected)")
         ent = _b32_decode(ulid[10:], "entropy")
         return {"ulid": ulid.upper(), "timestamp_ms": ts,
                 "entropy_hex": format(ent, "020x")}

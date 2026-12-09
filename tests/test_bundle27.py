@@ -21,10 +21,11 @@ def test_parse_our_own_payment_chain():
 
 
 def test_eip55_published_vector_roundtrip():
-    d = caip(value="0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed@eip155:1")
+    # CAIP-10: chain_id + ":" + account_address.
+    d = caip(value="eip155:1:0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed")
     assert d["caip10"] == \
-        "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed@eip155:1"
-    low = caip(value="0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed@eip155:1")
+        "eip155:1:0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed"
+    low = caip(value="eip155:1:0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed")
     assert low["caip10"] == d["caip10"]      # casse normalisée par le spec
 
 
@@ -34,8 +35,9 @@ def test_format_mode():
 
 
 def test_bitcoin_genesis_published():
-    d = caip(value="bip122:000000000019d6689c085ae165831e93"
-                  "4ff763ae46a2a6c17b7a91ef126d1c89")
+    # CAIP-2 reference is at most 32 characters. The opened example is
+    # the 32-hex prefix of the Bitcoin genesis hash.
+    d = caip(value="bip122:000000000019d6689c085ae165831e93")
     assert d["chain"] == "Bitcoin"
 
 
@@ -47,7 +49,7 @@ def test_unknown_chain_is_edge_verdict_not_error():
 
 def test_solana_base58_rejects_0OIl():
     r = client.post("/api/v1/caip/parse", json={
-        "value": "0OIl" + "1" * 32 + "@solana:mainnet-beta"})
+        "value": "solana:mainnet-beta:" + "0OIl" + "1" * 32})
     assert r.status_code == 400
     assert "base58" in r.json()["errors"][0]["message"]
 

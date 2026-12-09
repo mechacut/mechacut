@@ -37,6 +37,7 @@ import re
 from datetime import datetime
 
 import micro
+import ttutckit
 import units
 from checkers import check_email, check_url
 from numfmt import CURRENCIES
@@ -71,21 +72,28 @@ def _ok_date(v):
     return None, None
 
 
+_DT_PARTS = re.compile(
+    r"^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})"
+    r"(?:\.(\d+))?([Zz]|[+-]\d{2}:\d{2})$")
+
+
 def _ok_datetime(v):
     if not ISO_DT.match(v or ""):
         return ("expected RFC 3339 date-time with Z or ±hh:mm offset "
                 "(a space instead of T is NOT RFC 3339)", None)
+    m = _DT_PARTS.match(v)
+    y, mo, d, hh, mm, ss, _frac, off = m.groups()
+    # RFC 3339 §5.8: 1990-12-31T15:59:60-08:00 is the leap second.
+    # §5.7: that instant is shifted by the zone offset, and at all
+    # other times the maximum value of time-second is 59.
+    if ss == "60":
+        if ttutckit.inserted_leap_utc_date(y, mo, d, hh, mm, off):
+            return None, "leap-second"
+        return "calendar/zone values out of range", None
     try:
         datetime.fromisoformat(v.replace("Z", "+00:00").replace(
             "z", "+00:00"))
     except ValueError:
-        # B11 (vague Grok 27-11, Host) : la vraie seconde intercalaire
-        # 23:59:60 etait refusee sous un « calendar/zone values out of
-        # range » nu — alors que la carte du contrat promet le leap
-        # second. RFC 3339 l'autorise (grammar) ; POSIX ne la rend pas
-        # (scale). Le FORMAT juge la grammar — le cas est NOMMEE.
-        if len(v) >= 19 and v[11:19] == "23:59:60":
-            return None, "leap-second"
         return "calendar/zone values out of range", None
     return None, None
 
@@ -202,8 +210,8 @@ def check_format(payload, formats):
         # serait inventer le calendrier — c'est la proposition
         # utc_tt_offset_named_table qui voudrait porter cette table).
         out["leap_second_paths"] = sorted(set(leap_paths))
-        out["leap_second_note"] = ("grammar-valid RFC 3339; POSIX/ISO "
-                                   "civil time cannot render this instant "
-                                   "— existence of the insertion is NOT "
-                                   "judged here, never certified")
+        out["leap_second_note"] = (
+            "RFC 3339 §5.7: second 60 only when the UTC instant is "
+            "23:59:60 on a day with an inserted leap second; §5.8 "
+            "1990-12-31T15:59:60-08:00 is that instant")
     return out

@@ -301,14 +301,16 @@ def _collect_deps(name, structs, found):
 
 
 def _encode_type(name, structs, emitted=None):
-    """EIP-712: the struct and all its transitive dependencies, sorted
-    alphabetically together, each as name(fields in declaration order)."""
+    """EIP-712 encodeType: the primary type, then the other referenced
+    struct names in alphabetical order. The opened example is
+    Transaction(...)Asset(...)Person(...)."""
     names = {name}
     _collect_deps(name, structs, names)
+    ordered = [name] + sorted(n for n in names if n != name)
     return "".join(
         "%s(%s)" % (n, ",".join("%s %s" % (f["type"], f["name"])
                                 for f in structs[n]))
-        for n in sorted(names))
+        for n in ordered)
 
 
 def _type_hash(name, structs):

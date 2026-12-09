@@ -36,6 +36,17 @@ def weighted_mean(values, weights):
                         "weights")
     vs = [_f(v, "values[%d]" % i) for i, v in enumerate(values)]
     ws = [_f(w, "weights[%d]" % i) for i, w in enumerate(weights)]
+    # DLMF §1.2(iv): nonnegative numbers, positive weights.
+    for i, v in enumerate(vs):
+        if v < 0:
+            raise MeanError(
+                "values must be nonnegative; values[%d] is %s" % (i, v),
+                "values")
+    for i, w in enumerate(ws):
+        if w <= 0:
+            raise MeanError(
+                "weights must be positive; weights[%d] is %s" % (i, w),
+                "weights")
     den = sum(ws)
     if den == 0:
         raise MeanError("weights sum to zero — a weighted mean of "
