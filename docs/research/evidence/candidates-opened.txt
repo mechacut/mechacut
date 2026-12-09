@@ -1,0 +1,63 @@
+Opened 2026-12-09. Verbatim sentences used in SOURCES_RESEARCH_2.md after the two controls.
+
+Académie française, 6 January 2014
+https://www.academie-francaise.fr/absence-de-liaisons-apres-les-adjectifs-numeraux-cardinaux
+vingt et cent qui, rappelons-le, prennent un s lorsqu’ils sont multipliés et non suivis d’un autre nombre (quatre-vingts ans mais quatre-vingt-deux ans ; deux cents livres mais trois cent quatre livres).
+
+BGB § 193
+https://www.gesetze-im-internet.de/bgb/__193.html
+Ist an einem bestimmten Tage oder innerhalb einer Frist eine Willenserklärung abzugeben oder eine Leistung zu bewirken und fällt der bestimmte Tag oder der letzte Tag der Frist auf einen Sonntag, einen am Erklärungs- oder Leistungsort staatlich anerkannten allgemeinen Feiertag oder einen Sonnabend, so tritt an die Stelle eines solchen Tages der nächste Werktag.
+
+Banking and Financial Dealings Act 1971 s.1(4)
+https://www.legislation.gov.uk/ukpga/1971/80/section/1
+his obligation to make the payment or to do the act shall be deemed to be complied with if he makes or does it on the next following day on which he is compellable to make or do it.
+
+Code civil art. 1342-10
+https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000032035255
+A égalité d'intérêt, l'imputation se fait sur la plus ancienne ; toutes choses égales, elle se fait proportionnellement.
+
+JSON Schema 2020-12 core §4.2.2
+https://json-schema.org/draft/2020-12/json-schema-core#section-4.2.2
+Two JSON instances are said to be equal if and only if they are of the same type and have the same value according to the data model.
+both are numbers, and have the same mathematical value
+
+JSON-RPC 2.0 §6
+https://www.jsonrpc.org/specification
+To send several Request objects at the same time, the Client MAY send an Array filled with Request objects.
+
+RFC 9535 §2.2
+https://www.rfc-editor.org/rfc/rfc9535
+The root identifier `$` represents the root node of the query argument and produces a nodelist consisting of that root node.
+
+RFC 3986 Appendix C
+https://www.rfc-editor.org/rfc/rfc3986#appendix-C
+URIs are often transmitted through formats that do not provide a clear context for their interpretation.
+These wrappers do not form part of the URI.
+
+RFC 9530 §2
+https://www.rfc-editor.org/rfc/rfc9530
+The Content-Digest HTTP field can be used in requests and responses to communicate digests that are calculated using a hashing algorithm applied to the actual message content (see Section 6.4 of [HTTP]).
+
+W3C SRI
+https://www.w3.org/TR/SRI/
+Ideally, authors would not only be able to pin the keys of a server, but also pin the content, ensuring that an exact representation of a resource, and only that representation, loads and executes.
+
+Code monétaire et financier art. L131-10
+https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006644483
+Le chèque dont le montant est écrit à la fois en toutes lettres et en chiffres ne vaut, en cas de différence, que pour la somme écrite en toutes lettres.
+
+Rectifications de l'orthographe 1990, rule 1
+https://www.academie-francaise.fr/sites/academie-francaise.fr/files/rectifications_1990.pdf
+Trait d’union : on lie par des traits d’union les numéraux formant un nombre complexe, inférieur ou supérieur à cent.
+
+W3C tabular data model
+https://www.w3.org/TR/tabular-data-model/
+rows — the list of rows in the table. A table MUST have one or more rows and the order of the rows within the list is significant and MUST be preserved by applications.
+
+W3C RIF-PRD
+https://www.w3.org/TR/rif-prd/
+This document specifies the production rule dialect of the W3C rule interchange format (RIF-PRD), a standard XML serialization format for production rule languages.
+
+EN 16931-1 BR-CO-15
+https://raw.githubusercontent.com/ConnectingEurope/eInvoicing-EN16931/master/ubl/schematron/abstract/EN16931-model.sch
+[BR-CO-15]-Invoice total amount with VAT (BT-112) = Invoice total amount without VAT (BT-109) + Invoice total VAT amount (BT-110).
