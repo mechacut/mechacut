@@ -1,0 +1,20 @@
+Retrieved 2026-12-09 from https://www.consumerfinance.gov/rules-policy/regulations/1026/j/
+12 CFR Part 1026 Appendix J — Annual Percentage Rate Computations for Closed-End Credit Transactions
+Consumer Financial Protection Bureau, "This version is the current regulation"
+Jurisdiction: United States (federal Truth in Lending / Regulation Z)
+
+(a) Introduction
+
+(1) Section 1026.22(a) of Regulation Z provides that the annual percentage rate for other than open-end credit transactions shall be determined in accordance with either the actuarial method or the United States Rule method. This appendix contains an explanation of the actuarial method as well as equations, instructions and examples of how this method applies to single advance and multiple advance transactions.
+
+(2) Under the actuarial method, at the end of each unit-period (or fractional unit-period) the unpaid balance of the amount financed is increased by the finance charge earned during that period and is decreased by the total payment (if any) made at the end of that period.
+
+(b)(1) General Rule
+
+The annual percentage rate shall be the nominal annual percentage rate determined by multiplying the unit-period rate by the number of unit-periods in a year.
+
+(b)(5)(ii) If the unit-period is a month, the number of full unit-periods between 2 dates shall be the number of months measured back from the later date. The remaining fraction of a unit-period shall be the number of days measured forward from the earlier date to the beginning of the first full unit-period, divided by 30. If the unit-period is a month, there are 12 unit-periods per year.
+
+(b)(8) The following equation sets forth the relationship among the terms of a transaction:
+
+The summation equation itself is set as a figure on the page and did not survive text extraction. The prose around it is quoted above. The same limit applies to the special forms in paragraph (c).

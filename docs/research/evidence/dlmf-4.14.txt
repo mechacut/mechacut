@@ -1,0 +1,18 @@
+Retrieved 2026-12-09 from https://dlmf.nist.gov/4.14
+NIST Digital Library of Mathematical Functions, §4.14 Definitions and Periodicity
+
+4.14.1  sin z = (e^{i z} − e^{−i z}) / (2 i)
+Defines: sin z : sine function
+Permalink: http://dlmf.nist.gov/4.14.E1
+
+4.14.2  cos z = (e^{i z} + e^{−i z}) / 2
+Defines: cos z : cosine function
+Permalink: http://dlmf.nist.gov/4.14.E2
+
+4.14.4  tan z = sin z / cos z
+Defines: tan z : tangent function
+Permalink: http://dlmf.nist.gov/4.14.E4
+
+The functions sin z and cos z are entire. In C the zeros of sin z are z = k π, k ∈ Z; the zeros of cos z are z = (k + 1/2) π, k ∈ Z.
+
+4.14.8  sin(z + 2 k π) = sin z
