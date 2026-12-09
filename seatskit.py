@@ -304,6 +304,25 @@ def _count_at(available, name, value):
     return sum(1 for q, n, _d in available if n == name and q == value)
 
 
+def _whole_ballots(votes, valid, blank):
+    """A voto and a bulletin are one ballot each. Called only from
+    allocate_es and allocate_be; allocate keeps using _frac as before."""
+    bad = []
+    for name, n in votes.items():
+        if n.denominator != 1:
+            bad.append("votes[%s]" % name)
+    if valid is not None and valid.denominator != 1:
+        bad.append("valid_votes")
+    if blank is not None and blank.denominator != 1:
+        bad.append("blank")
+    if bad:
+        raise SeatError(
+            "art. 163 counts «votos», art. 166 counts «bulletins "
+            "valables», and neither article defines a fraction of a "
+            "ballot, so no quotient is formed",
+            bad[0])
+
+
 def allocate_es(seats, votes, valid_votes=None, blank=None):
     """LOREG art. 163, word for word (BOE-A-1985-11672).
 
@@ -319,6 +338,7 @@ def allocate_es(seats, votes, valid_votes=None, blank=None):
     votes = _lists(votes)
     valid = _optional_number(valid_votes, "valid_votes")
     blancos = _optional_number(blank, "blank")
+    _whole_ballots(votes, valid, blancos)
     total = sum(votes.values())
     out = {k: 0 for k in votes}
     not_supplied = [
@@ -573,6 +593,7 @@ def allocate_be(seats, votes, valid_votes=None, candidates=None,
     seats = _seats(seats)
     votes = _lists(votes)
     valid = _optional_number(valid_votes, "valid_votes")
+    _whole_ballots(votes, valid, None)
     info = _contender_fracs(contenders, set(votes))
     out = {k: 0 for k in votes}
     not_supplied = [

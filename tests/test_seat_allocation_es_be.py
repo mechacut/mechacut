@@ -125,6 +125,20 @@ def test_seats_reject_bool_and_string():
             assert "seats" in r.text
 
 
+def test_fractional_ballot_is_refused():
+    # A voto and a bulletin are one ballot. 1.5 is not in art. 163
+    # or art. 166, so no quotient is formed.
+    for path in ("/api/v1/vote/seats-es", "/api/v1/vote/seats-be"):
+        r = client.post(path, json={
+            "seats": 1, "votes": {"A": "1.5", "B": "2"},
+            "valid_votes": 4})
+        assert r.status_code == 400, (path, r.text)
+        body = r.text
+        assert "votos" in body and "bulletins valables" in body
+        assert "fraction of a ballot" in body
+        assert "no quotient is formed" in body
+
+
 def test_es_missing_valid_votes_are_named():
     j = client.post("/api/v1/vote/seats-es", json={
         "seats": 2, "votes": {"A": 10, "B": 10}}).json()
