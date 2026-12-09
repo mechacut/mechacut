@@ -17666,13 +17666,13 @@ def index(request: Request):
     }
 
 
-@app.get("/catalogue", response_class=HTMLResponse)
+@app.get("/catalogue", response_class=HTMLResponse, include_in_schema=False)
 def catalogue_index():
     import catalogue_examples
     return HTMLResponse(catalogue_examples.render_index(routing.PACKS))
 
 
-@app.get("/catalogue/{pack}", response_class=HTMLResponse)
+@app.get("/catalogue/{pack}", response_class=HTMLResponse, include_in_schema=False)
 def catalogue_segment(pack: str):
     import catalogue_examples
     if pack not in routing.PACKS:
