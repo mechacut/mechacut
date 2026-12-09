@@ -40,8 +40,8 @@
    "query": null,
    "status": 200,
    "result": "{\"sha256\":\"9c8d576409aac0c6407c182e0eb8a255d34d972000bee865cd34ddd867a49ae0\",\"vega\":{\"$schema\":\"https://vega.github.io/schema/vega-lite/v5.json\",\"width\":640,\"height\":400,\"data\":{\"values\":[{\"revenue\":1200},{\"revenue\":1810},{\"revenue\":940},{\"revenue\":1310},{\"revenue\":1150},{\"revenue\":1620},{\"revenue\":990},{\"revenue\":1440}]},\"mark\":\"bar\",\"encoding\":{\"x\":{\"bin\":true,\"field\":\"revenue\",\"type\":\"quantitative\"},\"y\":{\"aggregate\":\"count\",\"type\":\"quantitative\"}}}}",
-   "source": "Vega-Lite v5",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "reshape_json": {
    "name": "reshape_json",
@@ -101,8 +101,8 @@
    "query": null,
    "status": 200,
    "result": "{\"output\":{\"name\":\"Davincc\",\"age\":44,\"upper\":\"DAVINCC\",\"nick\":\"anon\",\"tags\":[{\"key\":\"a\",\"val\":1},{\"key\":\"b\",\"val\":2}]},\"sha256\":\"ba0bc0597194836182738e69d9f6f5927a49f07a90052d8ac175f6092c2d7f9f\",\"defaults_used\":[{\"field\":\"nick\",\"path\":\"person.nickname\"}]}",
-   "source": "JSON Schema 2020-12",
-   "source_kind": "sources_lot"
+   "source": "OK",
+   "source_kind": "status"
   },
   "validate_json": {
    "name": "validate_json",
@@ -127,8 +127,8 @@
    "query": null,
    "status": 200,
    "result": "{\"valid\":true}",
-   "source": "JSON Schema 2020-12",
-   "source_kind": "sources_lot"
+   "source": "OK",
+   "source_kind": "status"
   },
   "json_repair": {
    "name": "json_repair",
@@ -140,8 +140,8 @@
    "query": null,
    "status": 200,
    "result": "{\"output\":{\"name\":\"René\",\"age\":44,\"tags\":[\"a\",\"b\"],\"ok\":true,\"bad\":null},\"repairs\":[\"markdown_fence\",\"single_quotes\",\"bare_keys\",\"comments\",\"python_literals\",\"trailing_commas\"],\"sha256\":\"ba3d3ea5bb649fe2a9aefe4599ec70eb6e8cb6908d9f49631bbd3008df4356d1\"}",
-   "source": "RFC 8259 §2",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "json_diff": {
    "name": "json_diff",
@@ -375,8 +375,8 @@
    "query": null,
    "status": 200,
    "result": "{\"output\":\"{\\\"a\\\":1,\\\"b\\\":[1,2],\\\"c\\\":\\\"é\\\"}\",\"sha256\":\"21cba296ebfd5bdbb11add92da68725d0143d6e06156d7812fc428900eaae0d9\"}",
-   "source": "RFC 8259 §2",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "text_patch": {
    "name": "text_patch",
@@ -398,8 +398,8 @@
    "query": null,
    "status": 200,
    "result": "{\"output\":\"def g():\\n    return new_value()\\n\",\"edits_applied\":2,\"changed\":true,\"sha256\":\"4d6b97711f6dd8f89b7710758c416b9a7b7c26eaad895a547fb1eb0bb9626b98\"}",
-   "source": "unified diff",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "text_diff": {
    "name": "text_diff",
@@ -413,8 +413,8 @@
    "query": null,
    "status": 200,
    "result": "{\"diff\":\"--- before\\n+++ after\\n@@ -2,3 +2,3 @@\\n l2\\n-l3\\n+X\\n l4\\n@@ -7 +7,2 @@\\n l7\\n+l8\\n\",\"hunks\":2,\"added\":2,\"removed\":1,\"identical\":false,\"sha256\":\"5094edac084c6ab11b01cb6768096b8a93e36a8ea8f4a61bdfbee8cccbb66a3d\"}",
-   "source": "unified diff",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "text_apply_diff": {
    "name": "text_apply_diff",
@@ -427,8 +427,8 @@
    "query": null,
    "status": 200,
    "result": "{\"output\":\"l1\\nX\\nl3\\nl4\\n\",\"hunks_applied\":1,\"added\":1,\"removed\":1,\"sha256\":\"f494a2704fa4bfa24122665f31646fc1be7db69753af1b6b277854b5d08e6898\"}",
-   "source": "unified diff",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "path_normalize": {
    "name": "path_normalize",
@@ -462,8 +462,8 @@
    "query": null,
    "status": 200,
    "result": "{\"matched\":[\"src/a/test_x.py\",\"src/test_y.py\",\"src/a/b/test_z.py\"],\"count\":3,\"sha256\":\"f7d3423c22eaa79806a3a1ffad33bc794d5981150a08fdfb5406051e85535394\"}",
-   "source": "gitignore",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "env_interpolate": {
    "name": "env_interpolate",
@@ -479,8 +479,8 @@
    "query": null,
    "status": 200,
    "result": "{\"output\":\"mechacut listens on 8080 (${MISSING})\",\"substituted\":2,\"missing\":[\"MISSING\"],\"sha256\":\"d673d0003a247fd34e73dedd8ae71196a9ed0fc54e1b063b218ed73e4ccd5b0b\"}",
-   "source": "POSIX shell",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "date_parse": {
    "name": "date_parse",
@@ -511,8 +511,8 @@
    "query": null,
    "status": 200,
    "result": "{\"input\":\"2026-03-29T02:30:00+00:00\",\"source\":\"UTC\",\"zones\":[{\"tz\":\"Europe/Paris\",\"iso\":\"2026-03-29T04:30:00+02:00\",\"weekday\":\"Sun\",\"utc_offset\":0.08333333333333333,\"offset_hhmm\":\"+02:00\",\"dst\":true},{\"tz\":\"America/New_York\",\"iso\":\"2026-03-28T22:30:00-04:00\",\"weekday\":\"Sat\",\"utc_offset\":-0.16666666666666666,\"offset_hhmm\":\"-04:00\",\"dst\":true}],\"sha256\":\"15697e03338ff554a3803c0f1d81444d85f769ee5e3e6ee192910062e7d35ba9\"}",
-   "source": "ISO 8601-1",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "date_calc": {
    "name": "date_calc",
@@ -533,8 +533,8 @@
    "query": null,
    "status": 200,
    "result": "{\"business_days\":9,\"sha256\":\"99fdf8c72017551eefd07c9e1c4100a0a4111a78d7cb62d80cd9b9a7eef4ef39\"}",
-   "source": "ISO 8601-1",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "cron_next": {
    "name": "cron_next",
@@ -549,8 +549,8 @@
    "query": null,
    "status": 200,
    "result": "{\"expression\":\"0 9 * * 1-5\",\"tz\":\"Europe/Paris\",\"runs\":[{\"iso\":\"2026-11-23T09:00:00+01:00\",\"epoch\":1795420800,\"weekday\":\"Mon\"},{\"iso\":\"2026-11-24T09:00:00+01:00\",\"epoch\":1795507200,\"weekday\":\"Tue\"},{\"iso\":\"2026-11-25T09:00:00+01:00\",\"epoch\":1795593600,\"weekday\":\"Wed\"}],\"sha256\":\"a76227a015ed108db46f90dcb2fd12bb03186743d042c5f90c1d52f399a9d6ca\"}",
-   "source": "crontab(5)",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "cron_humanize": {
    "name": "cron_humanize",
@@ -562,8 +562,8 @@
    "query": null,
    "status": 200,
    "result": "{\"expression\":\"*/15 9-17 * * 1-5\",\"human\":\"Runs at minute 0,15,30,45; at hour 09,10,11,12,13,14,15,16,17; every day; every month; on day of week MON,TUE,WED,THU,FRI\",\"fields\":{\"minute\":[0,15,30,45],\"hour\":[9,10,11,12,13,14,15,16,17],\"day of month\":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],\"month\":[1,2,3,4,5,6,7,8,9,10,11,12],\"day of week\":[1,2,3,4,5]},\"sha256\":\"cec5940439345041ea120f0b699c8d30d9e403f05b8a6a584cb4ae310850fb13\"}",
-   "source": "crontab(5)",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "ics_generate": {
    "name": "ics_generate",
@@ -599,8 +599,8 @@
    "query": null,
    "status": 200,
    "result": "{\"calendar\":{\"prodid\":\"-//mechacut//EN\",\"version\":\"2.0\",\"calscale\":null,\"calname\":null},\"events\":[{\"uid\":\"pin@mechacut\",\"summary\":\"pin\",\"start\":\"2026-01-01T09:00:00+00:00\"}],\"count\":1,\"sha256\":\"9b75d51d09b092e0734147e430394b7d870df3b961680c6676eb127514ea3524\"}",
-   "source": "RFC 5545",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "num_format": {
    "name": "num_format",
@@ -615,8 +615,8 @@
    "query": null,
    "status": 200,
    "result": "{\"formatted\":\"1 234,57 €\",\"locale\":\"fr-FR\",\"style\":\"currency\",\"currency\":\"EUR\",\"decimals\":2,\"sha256\":\"06dcba721a4559ab483adf599705504c6d3039b7c4c7edaaee068b573c3309f8\"}",
-   "source": "ISO 80000-1",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "num_parse": {
    "name": "num_parse",
@@ -629,8 +629,8 @@
    "query": null,
    "status": 200,
    "result": "{\"decimal_string\":\"1234\",\"float\":1234.0,\"is_integer\":true,\"currency\":null,\"percent\":false,\"sha256\":\"84d9b8fb1dc86fcf8ed1039af85ef0cc67edc072e59c67e59927f6e4f336c5d3\"}",
-   "source": "ISO 80000-1",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "num_round": {
    "name": "num_round",
@@ -643,8 +643,8 @@
    "query": null,
    "status": 200,
    "result": "{\"result\":\"0.14\",\"float\":0.14,\"mode\":\"half_even\",\"places\":2,\"significant\":false,\"changed\":true,\"sha256\":\"c5c7fb4b0620f59f0f5b57b416f0ef75ed9584f60168a02bedeba833611a9404\"}",
-   "source": "IEEE 754-2019",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "units_convert": {
    "name": "units_convert",
@@ -658,8 +658,8 @@
    "query": null,
    "status": 200,
    "result": "{\"value\":\"373.15\",\"float\":373.15,\"from\":[\"F\",\"F\",\"temperature\"],\"to\":[\"K\",\"K\",\"temperature\"],\"base\":\"C\",\"places\":10,\"sha256\":\"39d639584df2fcc476152c7d78e7a35400a7f5ccb09510777ded6b645b8b9b10\"}",
-   "source": "SI Brochure",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "money_copycheck": {
    "name": "money_copycheck",
@@ -694,8 +694,8 @@
    "query": null,
    "status": 200,
    "result": "{\"tip_on\":\"pre_tax\",\"base_used\":\"100.00\",\"tip_amount\":\"20.00\",\"subtotal\":\"100.00\",\"tax_amount\":\"8.00\",\"fees\":\"0.00\",\"total\":\"128.00\",\"wrong_base_tip\":\"21.60\",\"wrong_base_total\":\"129.60\",\"sha256\":\"6c6f3670278f33ab017e339e00746ccb6c52cdce0e51f6816aea0ee79277620e\"}",
-   "source": "percentage of a base",
-   "source_kind": "sources_lot"
+   "source": "MISMATCH",
+   "source_kind": "mismatch"
   },
   "money_payscale": {
    "name": "money_payscale",
@@ -709,8 +709,8 @@
    "query": null,
    "status": 200,
    "result": "{\"annual\":\"37690\",\"hourly\":{\"basis\":\"hours\",\"label\":\"custom 2000 h\",\"citation\":\"YOUR contract's hours — an argument; local law never encoded, the divisor belongs to the letter\",\"exact\":\"18.845\",\"rounded_cent\":\"18.85\",\"rounding\":\"nearest cent, one-half and over UP — 5 USC 5504(b) verbatim + OPM's $18.845 -> $18.85 example\"},\"sha256\":\"f7c2564b83ee08c9f168688b7cbb38b3a9587333ac2a2d5946e59611d167f706\"}",
-   "source": "5 USC 5504(b)",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "money_unitprice": {
    "name": "money_unitprice",
@@ -749,8 +749,8 @@
    "query": null,
    "status": 200,
    "result": "{\"verdict\":\"WRONG\",\"divergences\":[{\"pointer\":\"/lines/2\",\"kind\":\"only_expected\",\"expected\":3,\"got\":null}],\"counts\":{\"matched\":4,\"diverged\":0,\"only_expected\":1,\"only_got\":0,\"ignored\":0},\"strict_types\":false,\"ignore_paths_applied\":[],\"note\":\"equal quantity is never a disagreement: 2.5, \\\"2.50\\\" and \\\"5/2\\\" match — unless strict_types\",\"sha256\":\"816e93d88840d63f7d7e11b6e9ca280da0a31329b33e3c29c132b785556649d9\"}",
-   "source": "Decimal equality",
-   "source_kind": "sources_lot"
+   "source": "not governed by RFC 8259",
+   "source_kind": "status"
   },
   "check_allowlist": {
    "name": "check_allowlist",
@@ -793,8 +793,8 @@
    "query": null,
    "status": 200,
    "result": "{\"verdicts\":[{\"index\":0,\"subject\":\"alice\",\"action\":\"refund\",\"id\":\"q1\",\"verdict\":\"ALLOW\",\"reason\":\"allowed\",\"matched_rule\":[0]},{\"index\":1,\"subject\":\"alice\",\"action\":\"refund\",\"id\":\"q2\",\"verdict\":\"DENY\",\"reason\":\"over_amount\",\"matched_rule\":[0]},{\"index\":2,\"subject\":\"bob\",\"action\":\"refund\",\"id\":\"q3\",\"verdict\":\"DENY\",\"reason\":\"rule_deny\",\"matched_rule\":[1]}],\"rules_evaluated\":2,\"default_deny\":true,\"counts\":{\"allowed\":1,\"denied\":2,\"ambiguous\":0},\"sha256\":\"c3e12af0d310c14e2d45a4b15f4360ecd9bf040f2c706f11ebee5a27eeb165c9\"}",
-   "source": "most specific rule",
-   "source_kind": "sources_lot"
+   "source": "not governed by NIST SP 800-162",
+   "source_kind": "status"
   },
   "loop_doom_check": {
    "name": "loop_doom_check",
@@ -843,8 +843,8 @@
    "query": null,
    "status": 200,
    "result": "{\"verdict\":\"CYCLIC\",\"total_calls\":6,\"distinct_calls\":2,\"distinct_ratio\":\"0.3333\",\"thresholds\":{\"doom_min\":3,\"cycles_min\":2,\"storm_min\":4},\"signals\":[{\"kind\":\"cyclic\",\"period\":2,\"repeats\":3,\"tools\":[\"bash\",\"read\"],\"positions\":[0,1,2,3,4,5]}],\"sha256\":\"4426fca1fa5f93164e182354e387a4bab924d739272322fc00840fe4fcb4745a\"}",
-   "source": "canonical JSON equality",
-   "source_kind": "sources_lot"
+   "source": "not governed by RFC 8259",
+   "source_kind": "status"
   },
   "net_ratelimit": {
    "name": "net_ratelimit",
@@ -873,8 +873,8 @@
    "query": null,
    "status": 200,
    "result": "{\"verdict\":\"AGREE\",\"pairs\":[{\"words\":\"thirty\",\"word_value\":\"30\",\"numeric\":\"30\",\"lang\":\"en\",\"agree\":true}],\"counts\":{\"pairs\":1,\"digit_only\":0,\"ambiguous\":0},\"digit_only\":[],\"ambiguous\":[],\"warnings\":[],\"sha256\":\"2368c5c64fc12f45f400b868a43eee0be104d906f4fa59d61bb542a6cce69d60\"}",
-   "source": "ISO 80000-1",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "date_window": {
    "name": "date_window",
@@ -889,8 +889,8 @@
    "query": null,
    "status": 200,
    "result": "{\"event\":\"2026-06-01\",\"direction\":\"before\",\"earliest\":\"2025-09-04\",\"latest\":\"2025-12-03\",\"span_days\":90,\"bounds\":\"inclusive\",\"meaning\":\"the act must fall between 2025-09-04 and 2025-12-03 (inclusive), i.e. 180 to 270 days before the event\",\"sha256\":\"64f13f74b0bf55a1ded8fa51732667551a00ab1bd49655d5d7371caef0f13403\"}",
-   "source": "ISO 8601-1",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "date_edtf_interval": {
    "name": "date_edtf_interval",
@@ -916,8 +916,8 @@
    "query": null,
    "status": 200,
    "result": "{\"verdict\":\"STARTS_BEFORE\",\"gap_days\":2922,\"scale\":\"proleptic-gregorian\",\"child_open_end\":false,\"parent_open_end\":false,\"sha256\":\"e00a3182f10dbe935a979954995c0ab9d066f012de386f309539c1e79871d711\"}",
-   "source": "ISO 8601-2",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "marc008_date_range": {
    "name": "marc008_date_range",
@@ -929,8 +929,8 @@
    "query": null,
    "status": 200,
    "result": "{\"date_type\":\"q\",\"date_type_meaning\":\"questionable date\",\"earliest\":\"1800-01-01\",\"latest\":\"1999-12-31\",\"ongoing\":false,\"roles\":null,\"flags\":[],\"scale\":\"proleptic-gregorian\",\"source\":\"LOC MARC21 bd008a (edition 2026-05-27)\",\"sha256\":\"ba3ae2c6758b752839f89c60ad0c405a10eb0395cab5809d2785b26fc95ded7e\"}",
-   "source": "MARC 21 008",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "date_julian_gregorian": {
    "name": "date_julian_gregorian",
@@ -943,8 +943,8 @@
    "query": null,
    "status": 200,
    "result": "{\"source\":{\"date\":\"1582-10-15\",\"calendar\":\"gregorian\"},\"jdn\":2299161,\"gregorian\":\"1582-10-15\",\"julian\":\"1582-10-05\",\"offset_days\":10,\"offset_meaning\":\"gregorian civil day = julian civil day + offset_days, for the same day\",\"year_start\":\"jan01\",\"scale\":\"proleptic-both-calendars (astronomical year numbering, year 0 = 1 BCE)\",\"table\":{\"name\":\"julian-gregorian-century-offsets\",\"version\":\"v1 (2026-11-27) — dérivée des deux formules JDN publiées (Meeus ch. 7 / Wikipedia Julian day number); ancres consignées : JDN 0 = julien -4712-01-01, JDN 2299161 = grégorien 1582-10-15, 1900-2099 = 13 jours, JDN 584283 pont maya GMT\",\"rule\":\"offset(era_year) = era_year//100 - era_year//400 - 2, era_year = astronomical year at the March-to-March window, proleptic both sides of 1582\",\"sha256\":\"2e9819ec5a381e0e1826232dbcc6bbba77c349e5e2063bcf1084af0e730294d5\"},\"flags\":[],\"diff_days\":null,\"applied_defaults\":[\"year_start=jan01 (default: year counted from 1 January)\"],\"sha256\":\"cddea9f996d7b0e05f60eafb7c563d23826e09c90877938533c24a6c4d22951c\"}",
-   "source": "Julian day",
-   "source_kind": "sources_lot"
+   "source": "not sourced",
+   "source_kind": "status"
   },
   "pep440_sort": {
    "name": "pep440_sort",
@@ -1015,8 +1015,8 @@
    "query": null,
    "status": 200,
    "result": "{\"verdict\":\"COLLIDE\",\"mode\":\"accents\",\"collisions\":[{\"folded\":\"Hermes\",\"raws\":[\"Hermès\",\"Hermes\"]}],\"counts\":{\"values\":2,\"folded_distinct\":1,\"collisions\":1},\"sha256\":\"94f5dad7082880c2f52d743a47a55c1c2822ba189ea41739ad57b1769756106e\"}",
-   "source": "UAX #15",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "text_novel_words": {
    "name": "text_novel_words",
@@ -1046,8 +1046,8 @@
    "query": null,
    "status": 200,
    "result": "{\"verdict\":\"PARSED\",\"components\":{\"country\":\"DE\",\"postal\":\"10827\",\"postal_country\":\"DE\",\"lines\":[\"Hauptstraße 12\",\"Berlin\"]},\"country_source\":\"name\",\"postal_candidates\":[\"DE\"],\"warnings\":[],\"grammar\":{\"max_parts\":6,\"max_chars\":500,\"postal_grammars\":50,\"named_countries\":62},\"sha256\":\"50f9daaed5e92762ccd2838d5f9ad798bf8856a041beacb3664d25798b9896d2\"}",
-   "source": "UPU S42",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "date_civil": {
    "name": "date_civil",
@@ -1060,8 +1060,8 @@
    "query": null,
    "status": 200,
    "result": "{\"utc_date\":\"2026-12-31\",\"civil_date\":\"2027-01-01\",\"civil_weekday\":\"Friday\",\"offset\":\"+09:00\",\"zone\":\"Asia/Tokyo\",\"day_shift\":true,\"year_shift\":true,\"sha256\":\"8a5c0fc8dde2b64a7eebf094f367d6706fec25c7721532e4d446026c0f1be002\"}",
-   "source": "ISO 8601-1",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "agent_retrybudget": {
    "name": "agent_retrybudget",
@@ -1076,8 +1076,8 @@
    "query": null,
    "status": 200,
    "result": "{\"verdict\":\"MUTATE\",\"reason\":\"fixable_class:invalid_argument\",\"error_class\":\"invalid_argument\",\"move_class\":\"fixable\",\"retryable\":false,\"attempt\":4,\"same_hash_count\":4,\"retry_max\":3,\"source\":\"closed retry taxonomy: transient->REPEAT, fixable->MUTATE, terminal->ABORT; per-call ceiling AND session budget checked (AWS AGENTREL07-BP02, aident.ai retry matrix, dev.to/4sapi, openlayer)\",\"guidance\":\"fix the argument before the next call — the same payload reproduces this failure\",\"identical_retries_wasted\":3,\"attempts_remaining\":0,\"sha256\":\"aa446c22fa44f54f19ccc5163387324818373652f36419f3477629dc2d6990c1\"}",
-   "source": "idempotent retry",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "agent_failchan": {
    "name": "agent_failchan",
@@ -1097,8 +1097,8 @@
    "query": null,
    "status": 200,
    "result": "{\"channel\":\"tool_error\",\"model_can_fix\":true,\"lure\":false,\"text_preview\":\"missing required field 'amount'\",\"sha256\":\"03f8682f1c039270336b449d4a940a0a08587fbfe751f77b2df1a21762d0cba6\"}",
-   "source": "MCP isError",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "agent_toolcallboundary": {
    "name": "agent_toolcallboundary",
@@ -1110,8 +1110,8 @@
    "query": null,
    "status": 200,
    "result": "{\"spans\":[],\"calls\":[{\"token\":\"<function=\",\"position\":0,\"inside_reasoning\":false,\"crossing_boundary\":false,\"verdict\":\"genuine_call\"},{\"token\":\"</function_calls>\",\"position\":33,\"inside_reasoning\":false,\"crossing_boundary\":false,\"verdict\":\"genuine_call\"}],\"reasoning_block_count\":0,\"call_token_count\":2,\"sha256\":\"f99451c14ce9c697f77682084a99d90b74662fa0ff2c3a99566d7a50cfadb8d2\"}",
-   "source": "tool-call markup",
-   "source_kind": "sources_lot"
+   "source": "not governed by the MCP Tools specification",
+   "source_kind": "status"
   },
   "agent_mcpaudit": {
    "name": "agent_mcpaudit",
@@ -1147,8 +1147,8 @@
    "query": null,
    "status": 200,
    "result": "{\"verdict\":\"CLEAN\",\"counts\":{\"critical\":0,\"warning\":0,\"info\":0},\"tools_checked\":1,\"findings\":[],\"protocol\":{\"known_revisions\":[\"2024-10-07\",\"2024-11-05\",\"2025-03-26\",\"2025-06-18\",\"2025-11-25\",\"2026-07-28\"],\"current\":\"2026-07-28\"},\"caps\":{\"tools_max\":512,\"walk_nodes\":5000,\"description_min\":10,\"name_max_spec\":128,\"name_max_directory\":64,\"deep_schema_max\":4,\"big_enum_max\":50},\"boundary\":\"static listing verdict — shape is certified, runtime never: no fetch, no subprocess, no call\",\"sha256\":\"e9a49ba61f78fd93a03b7fa11e2d99dba456fc2f74e7cebd049b9dbd33cdb7c5\"}",
-   "source": "JSON Schema draft-07",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "agent_mcpsurface": {
    "name": "agent_mcpsurface",
@@ -1197,8 +1197,8 @@
    "query": null,
    "status": 200,
    "result": "{\"model\":\"agent/context-tax\",\"tools\":0,\"total_chars\":0,\"total_bytes\":0,\"token_estimate\":0,\"estimator\":\"ceil(chars / 4) on the canonical pasted definitions — the published floor estimator, quoted: 'characters of the raw definitions / 4 (the floor — a real client frames each one with more)' (serverdex.io, 20 Nov 2026). Exact bytes travel beside it; no third-party tokenizer is installed here, on purpose.\",\"split\":{\"framing\":0,\"name\":0,\"title\":0,\"description\":0,\"input_schema\":0,\"output_schema\":0,\"annotations\":0,\"execution\":0,\"other_keys\":0},\"per_tool\":[],\"folded\":null,\"counterfactual\":{\"names_only_chars\":0,\"names_only_estimate\":0,\"names_only_multiplier\":null,\"names_only_rule\":\"bare name characters only — the tool-search counterfactual ('seul le NOM est chargé'); client framing is NOT counted, the same declared floor\",\"drop_descriptions_chars\":0,\"drop_descriptions_estimate\":0,\"drop_descriptions_rule\":\"total minus every pasted description value — the r/mcp measurement: cost lives in descriptions, not tool counts\"},\"window\":{\"tokens\":500,\"pct_of_window\":0.0,\"verdict\":\"FITS\",\"note\":\"window is an ARGUMENT measured against, the 200k scale published by every source cited — not a vendor ceiling\"},\"per_turn\":{\"turns\":1,\"tokens_charged\":0,\"rule\":\"definitions ride EVERY turn (Irolla 2026: the tool list is not paid once) — this line is estimate x turns\"},\"flags\":[\"EMPTY_LISTING\"],\"provenance\":[\"serverdex.io / dev.to 20-nov-2026: 21328 MCP servers asked, 13716 answered; median ~4847 tokens / 14 tools; p90 ~40k; heaviest ~241k > a 200k window; method chars/4 quoted as floor\",\"dev.to ondrej_ulehla 14-nov-2026: 35633 servers counted, median 2518, 45 listings alone do not fit in 200k\",\"reddit r/mcp (poizin), top-50 npm via Anthropic counter: one tool ~21800 tokens makes 16 tools costlier than 276; same 27 tools 8497->22k tokens, schema detail alone\",\"besk.tech 21-nov-2026: 19 servers / 738 tools ~534k tokens (724/tool); a 21-tool server costs ~16500 per conversation, never called in 30 days\",\"reddit r/myclaw: definitions ate 143000 of 200000 tokens (72% of window); reddit r/mcp: 15+ servers burn 60000 tokens before the first message\",\"Paul Irolla (Tokenade) via minia2a 11-nov: 'the tool list is not paid once' — charged PER TURN\",\"apidog.com 16-nov-2026: four stdio servers = 11923 tokens vs CLI skill 112; testdino.com: Playwright MCP default listing grew 78% (2203->3919) between 0.0.41 and 0.0.85\",\"modelcontextprotocol.io spec 2026-07-28 server/tools (the seven contract fields; names unique per server)\"],\"sha256\":\"127a40af42c6eec1830e6d5f529294c0646a2bf0a3e5fd56339d97e9df368cab\"}",
-   "source": "MCP tools/list",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "agent_costdiff": {
    "name": "agent_costdiff",
@@ -1221,8 +1221,8 @@
    "query": null,
    "status": 200,
    "result": "{\"model\":\"agent/cost-diff\",\"classes\":{\"added\":0,\"removed\":0,\"changed\":1,\"unchanged\":0},\"totals\":{\"before\":{\"tools\":1,\"chars\":12,\"token_estimate\":3,\"verdict\":\"FITS\"},\"after\":{\"tools\":1,\"chars\":31,\"token_estimate\":8,\"verdict\":\"OVERFLOWS_WINDOW\"},\"delta\":{\"tools\":0,\"chars\":19,\"token_estimate\":5,\"pct_of_before\":166.67},\"per_tool_delta_sum\":5,\"divergence_note\":\"token_estimate_delta GLOBAL = ceil(total_chars_after/4) - ceil(total_chars_before/4) — the published floor method divides the total (context-tax law 2, same canon), so it need NOT equal the sum of per-tool deltas; both numbers travel, the divergence is stated, never hidden\"},\"movers\":[{\"name\":\"a\",\"class\":\"CHANGED\",\"chars_before\":12,\"chars_after\":31,\"delta_chars\":19,\"token_estimate_delta\":5,\"pct_of_before\":166.67,\"moved_fields\":{\"description\":4,\"framing\":15}}],\"folded\":null,\"window\":{\"tokens\":3,\"verdict_before\":\"FITS\",\"verdict_after\":\"OVERFLOWS_WINDOW\",\"transition\":\"FITS_TO_OVERFLOWS\",\"note\":\"window is an ARGUMENT measured against both sides — the 200k scale published by every source cited, not a vendor ceiling\"},\"per_turn\":{\"turns\":1,\"tokens_charged_delta\":5,\"rule\":\"definitions ride EVERY turn (Irolla 2026: the tool list is not paid once) — this line is the global delta x turns; the growth bill of a session is here, not in a changelog\"},\"pct_rule\":\"percentage of the BEFORE-side estimate, HALF_UP 2 decimals; a tool absent before pays nothing before — None, never infinity; REMOVED carries -100.00\",\"transition_values\":[\"STABLE\",\"FITS_TO_OVERFLOWS\",\"OVERFLOWS_TO_FITS\"],\"flags\":[\"WINDOW_TRANSITION\"],\"estimator\":\"ceil(chars / 4) on the canonical pasted definitions — the published floor estimator, quoted: 'characters of the raw definitions / 4 (the floor — a real client frames each one with more)' (serverdex.io, 20 Nov 2026). Exact bytes travel beside it; no third-party tokenizer is installed here, on purpose.\",\"provenance\":[\"testdino.com nov-2026: Playwright MCP 0.0.41->0.0.85 default listing grew 78% (2203->3919 tokens) unannounced\",\"dplouffe.ca 04-nov-2026: same GitHub server, 5896 tokens filtered vs 23139 all toolsets — the decision number is a delta\",\"community.benhalpern.com 21-nov-2026: 'After any filter, list the tools again and count them' — the verification recipe IS a cost diff\",\"reddit r/mcp (poizin): same 27 tools, 8497->22k tokens, the schema detail alone — fields must travel signed\",\"mechacut internal b103 24-nov-2026: the FR landing cost of one tool measured in six waves of programmatic locale diff — the recipe bit us first\"],\"sha256\":\"fbfe2d976f90687679bb4f9f22af038426763ea52bbe62d4da33a0758edeef1f\"}",
-   "source": "MCP tools/list",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "agent_tooltrim": {
    "name": "agent_tooltrim",
@@ -1251,8 +1251,8 @@
    "query": null,
    "status": 200,
    "result": "{\"model\":\"agent/tool-trim\",\"tools\":3,\"budget\":{\"tokens\":8,\"via\":\"tokens\",\"window\":200000,\"rule\":\"budget given in tokens, honoured as an inclusive bound (est == budget FITS, the sisters' close bound)\"},\"before\":{\"tools\":3,\"chars\":73,\"token_estimate\":19,\"pct_of_window\":0.01},\"after\":{\"tools\":1,\"chars\":31,\"token_estimate\":8,\"pct_of_window\":0.0},\"verdict\":\"TRIMMED_FITS\",\"plan\":[{\"rank\":1,\"name\":\"a\",\"class\":\"IDLE_30J\",\"chars\":12,\"token_estimate\":3,\"calls_30d\":0,\"cost_per_call\":null},{\"rank\":2,\"name\":\"b\",\"class\":\"RATIO\",\"chars\":30,\"token_estimate\":8,\"calls_30d\":3,\"cost_per_call\":10.0}],\"plan_folded\":null,\"survivors\":[{\"rank\":1,\"name\":\"c\",\"class\":\"SURVIVOR\",\"chars\":31,\"token_estimate\":8,\"calls_30d\":null,\"cost_per_call\":null}],\"survivors_folded\":null,\"saved\":{\"tokens_global\":11,\"tokens_sum_per_tool\":11,\"divergence\":0,\"chars\":42,\"per_turn\":11,\"turns\":1,\"rule\":\"the GLOBAL saved number is ceil(total/4) - ceil(kept/4) — the published method divides the total, never sums the ceilings; both numbers travel and the divergence is stated (sister law, b101/b104). The listing rides EVERY turn, so the saving repeats every turn\"},\"flags\":[],\"rules\":{\"order\":\"drops fall in closed classes: IDLE_30J first (calls_30d == 0 — paying every turn, never used), then RATIO worst cost-per-call first (chars / calls in EXACT fractions, never floats), then UNKNOWN last (usage absent — one does not cut what was never measured ahead of what was measured useless)\",\"ties\":\"chars descending, then tool name ascending — declared, stable, replayable (sister rule b104)\",\"estimator\":\"ceil(chars / 4) on the canonical pasted definitions — the published floor estimator, quoted: 'characters of the raw definitions / 4 (the floor — a real client frames each one with more)' (serverdex.io, 20 Nov 2026). Exact bytes travel beside it; no third-party tokenizer is installed here, on purpose.\",\"recount\":\"paste the survivor list into /agent/context-tax: the same canonical strings are measured there, so its token_estimate MUST equal this after number — byte for byte\"},\"provenance\":[\"r/ClaudeCode xalpx (fil 1y0l373, nov-2026): trimmed subagent MCP servers from his own session logs — 'deactivated or removed any that hadn't received calls in the past 30 days' — by hand, no recount, ends 'Is this a sensible setup?'\",\"r/mcp sandeepK1125 (fil 1y0a4a2, nov-2026): asked in-thread 'how many tokens did your servers use before and after trimming?' — the before/after recount IS the pain, in the reply to the pain\",\"r/vscode mingl0280 (fil 1xf187y, nov-2026): 160 tools against a 60k local window, 'deactivating some tools we can drop down to around 20k, which fits' — eyeballed trim arithmetic\",\"r/mcp simplymanas (fil 1y4jbnb, nov-2026): 28 servers measured, median ~1,900 tokens, 4 over 10k; in-comment CI gate: a test fails when a tool list exceeds a stated budget\",\"altrouter.dev 22-nov-2026: 9 servers = 38,900 tokens = 19.4% of 200k; 'disable three unnecessary servers -> $0.3099 vs $0.7806, 60% cheaper' — real dollars nobody computes BEFORE disconnecting\",\"dev.to furqan 24-nov-2026: 115 tools = 43,000 tokens before the first word; Beskorovainyi 21-nov (edited 23-nov): 'run a first pass BEFORE you disconnect, so the before numbers exist'\",\"apidog.dev 16-nov-2026: budget rule published by a real client — 'auto: up front while definitions total under 10% of the window'\"],\"sha256\":\"33a429c510f8461cf9e6a81c95db228fbc9a3752f7c55074c89cb68762e597f1\"}",
-   "source": "MCP tools/list",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "agent_tooloverlap": {
    "name": "agent_tooloverlap",
@@ -1273,8 +1273,8 @@
    "query": null,
    "status": 200,
    "result": "{\"tools_in\":2,\"targets\":{\"anthropic\":{\"source\":\"platform.claude.com tool_name_conflict\",\"ids\":[\"get_file\",\"get_file\"],\"flags\":[{\"class\":\"NAME_CONFLICT\",\"id\":\"get_file\",\"members\":[0,1]}],\"groups\":[],\"groups_folded\":0},\"gemini_api\":{\"source\":\"generate-content.openapi.json FunctionDeclaration\",\"ids\":[\"get_file\",\"get_file\"],\"flags\":[],\"groups\":[],\"groups_folded\":0},\"gemini_cli\":{\"source\":\"gemini-cli mcp-tool.ts\",\"ids\":[\"mcp_drive_get_file\",\"mcp_mail_get_file\"],\"behavior\":\"OVERWRITE_LAST\",\"overwritten\":[],\"groups\":[],\"groups_folded\":0},\"head64\":{\"source\":\"foundry-dev-tools#723 / openworker#746\",\"ids\":[\"mcp__drive__get_file\",\"mcp__mail__get_file\"],\"behavior\":\"WRONG_ROUTE_or_UNKNOWN_CALL\",\"groups\":[],\"groups_folded\":0},\"openai\":{\"source\":\"openai/openai-openapi openapi.yaml\",\"ids\":[\"get_file\",\"get_file\"],\"flags\":[],\"groups\":[],\"groups_folded\":0},\"vscode\":{\"source\":\"microsoft/vscode#338895\",\"ids\":[\"mcp_drive_get_file\",\"mcp_mail_get_file\"],\"registered\":2,\"tail_dropped\":[],\"groups\":[],\"groups_folded\":0}},\"gates\":{\"GATE_STRICTER_THAN_API\":[]},\"bare_shadows\":[[\"get_file\",[\"drive\",\"mail\"]]],\"silent_losses\":0,\"loud_flags\":1,\"verdict\":\"LOUD_ONLY\",\"sha256\":\"8b204e192f791ab174238d7483f40f4420f91b8c4168165918b8b3ab3cb1aebc\"}",
-   "source": "MCP tools/list",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "agent_mcplist": {
    "name": "agent_mcplist",
@@ -1311,8 +1311,8 @@
    "query": null,
    "status": 200,
    "result": "{\"boundary\":\"static page audit — pages pasted exactly as the client fetched them; no fetch, no subprocess, no clock; cursors compared byte-for-byte only and never parsed (spec MUST opacity); tool-entry keys beyond name are ignored — shape belongs to mcp-audit (sister)\",\"classes\":[],\"counts\":{\"chain_hops_checked\":1,\"cursors_repeated\":0,\"declared_total\":3,\"duplicates_across_pages\":0,\"duplicates_in_page\":0,\"pages_empty_tools\":0,\"pages_error\":0,\"pages_pasted\":2,\"tools_missing_count\":null,\"tools_seen_raw\":3,\"tools_unique\":3},\"declared_check\":{\"extra\":{\"names\":[],\"folded\":0},\"missing\":{\"names\":[],\"folded\":0},\"status\":\"MATCHES\"},\"pages\":[{\"index\":0,\"tools\":1,\"cursor\":\"VALUE\",\"cursor_value\":\"page-2\",\"result_type\":\"omitted_treated_complete\",\"request\":null,\"error_code\":null,\"chain\":\"n/a\"},{\"index\":1,\"tools\":2,\"cursor\":\"ABSENT\",\"cursor_value\":null,\"result_type\":\"omitted_treated_complete\",\"request\":\"page-2\",\"error_code\":null,\"chain\":\"checked\"}],\"resume\":{\"needed\":false,\"cursor\":null,\"why\":\"SCAN_COMPLETE\"},\"scan_complete\":true,\"verdict\":\"COMPLETE\",\"verdict_rule\":\"STUCK_LOOP > TRUNCATED_SILENT > UNSTABLE > COUNT_SHORT > COUNT_OVER > INTERIM_LISTED > DUPED > COMPLETE (the FIRST triggered class names the verdict; all triggered classes still travel in 'classes', severity-sorted)\",\"sha256\":\"23f093d4b71ae6e7f2b6e6658d62a90f18b752d3098d78d5bc1e8be2b99a5c20\"}",
-   "source": "JSON Schema draft-07",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "proposals_registry": {
    "name": "proposals_registry",
@@ -1324,8 +1324,8 @@
    },
    "status": 200,
    "result": "{\"verdict\":\"FOUND\",\"entries\":[{\"arrival\":\"2026-11-23\",\"bundle\":null,\"name\":\"money_split\",\"reason\":\"DUPLICATE-OF money_split existant (score 17); sha256 du recu dans /api/v1/agent/propose\",\"sha\":\"sha256 du recu fait foi\",\"source\":\"api propose (sonde banc)\",\"status\":\"refuse\"}],\"counts\":{\"shown\":1,\"total\":89},\"registry\":\"docs/proposals/registry.jsonl\",\"statuses\":[\"proposed\",\"en-banc\",\"accepted\",\"shipped\",\"refuse\"],\"sha256\":\"ef0619c1ac486ace686063c6a2d044cdad6bf50491215fd0417dd8b3b0ef9b2a\"}",
-   "source": "append-only registry",
-   "source_kind": "sources_lot"
+   "source": "not governed by RFC 8259",
+   "source_kind": "status"
   },
   "json_bigint": {
    "name": "json_bigint",
@@ -1421,8 +1421,8 @@
    "query": null,
    "status": 200,
    "result": "{\"invoices\":[{\"id\":\"F1\",\"due\":\"2026-10-01\",\"amount\":\"100.00\",\"paid_before\":\"0.00\",\"applied\":\"100.00\",\"outstanding\":\"0.00\",\"status\":\"paid\"},{\"id\":\"F2\",\"due\":\"2026-11-01\",\"amount\":\"200.00\",\"paid_before\":\"0.00\",\"applied\":\"200.00\",\"outstanding\":\"0.00\",\"status\":\"paid\"},{\"id\":\"F3\",\"due\":\"2026-12-01\",\"amount\":\"300.00\",\"paid_before\":\"0.00\",\"applied\":\"300.00\",\"outstanding\":\"0.00\",\"status\":\"paid\"}],\"payments\":[{\"id\":\"P1\",\"date\":\"2026-11-15\",\"amount\":\"250.00\",\"leftover\":\"0.00\",\"allocations\":[{\"invoice\":\"F1\",\"amount\":\"100.00\"},{\"invoice\":\"F2\",\"amount\":\"150.00\"}]},{\"id\":\"P2\",\"date\":\"2026-11-20\",\"amount\":\"400.00\",\"leftover\":\"50.00\",\"allocations\":[{\"invoice\":\"F2\",\"amount\":\"50.00\"},{\"invoice\":\"F3\",\"amount\":\"300.00\"}]}],\"payment_total\":\"650.00\",\"applied_total\":\"600.00\",\"unapplied_total\":\"50.00\",\"open_total\":\"0.00\",\"count\":3,\"sha256\":\"9ed8f771e8abc3edb078d7937b979a2f26ac4ac5eeecb63a6799c2fc7456f55e\"}",
-   "source": "Hamilton remainder",
-   "source_kind": "sources_lot"
+   "source": "not governed by the Census apportionment page",
+   "source_kind": "status"
   },
   "ledger_summary": {
    "name": "ledger_summary",
@@ -1443,8 +1443,8 @@
    "query": null,
    "status": 200,
    "result": "{\"opening_balance\":\"0.00\",\"months\":[{\"month\":\"2026-12\",\"count\":1,\"inflow\":\"10.00\",\"outflow\":\"0.00\",\"net\":\"10.00\",\"closing_balance\":\"10.00\"},{\"month\":\"2027-01\",\"count\":1,\"inflow\":\"0.00\",\"outflow\":\"10.00\",\"net\":\"-10.00\",\"closing_balance\":\"0.00\"}],\"months_emitted\":2,\"totals\":{\"count\":2,\"inflow\":\"10.00\",\"outflow\":\"10.00\",\"net\":\"0.00\"},\"closing_balance\":\"0.00\",\"sha256\":\"12013d680c2d1b259e7a0742dbe00e7e6fb28f63363b13be56f2013a2575e393\"}",
-   "source": "Hamilton remainder",
-   "source_kind": "sources_lot"
+   "source": "not governed by the Census apportionment page",
+   "source_kind": "status"
   },
   "shop_shipping_deadline": {
    "name": "shop_shipping_deadline",
@@ -1457,8 +1457,8 @@
    "query": null,
    "status": 200,
    "result": "{\"table_version\":\"2026-11-23\",\"year\":2026,\"carrier\":\"fedex\",\"service\":\"express-saver\",\"ship_by\":\"2026-12-21\",\"ship_by_weekday\":\"Monday\",\"arrives_by\":\"2026-12-24\",\"arrives_by_weekday\":\"Thursday\",\"published_semantics\":\"delivery by Dec 24\",\"cross_check\":{\"agreeing_sources\":[\"thenewsherald\",\"providencejournal\",\"wpxi\",\"sunherald\",\"pressconnects\"],\"conflict\":{\"ship_by\":\"2026-12-22\",\"source\":\"palmbeachpost\",\"why\":\"its table is published against a 'delivery by Dec 25' target where 5 sources publish 'by Dec 24'\"}},\"scope\":\"US lower 48 states only — Alaska/Hawaii and international deadlines are EARLIER and not in this table; a refusal here is honest, an average would not be\",\"sha256\":\"a17692a0680a0a60c32fedc367e36e0a621f3d3f39e3e055e8b9a6a833494b1a\"}",
-   "source": "carrier holiday cutoff",
-   "source_kind": "sources_lot"
+   "source": "not sourced",
+   "source_kind": "status"
   },
   "shop_return_deadline": {
    "name": "shop_return_deadline",
@@ -1473,8 +1473,8 @@
    "query": null,
    "status": 200,
    "result": "{\"table_version\":\"2026-11-24\",\"season\":\"2026-2027\",\"country\":\"UK\",\"retailer\":\"amazon\",\"purchase_date\":\"2026-12-20\",\"category\":\"general\",\"return_meaning\":\"last day to START the return, not the day the parcel must arrive — portals stop offering the option at midnight (published semantics, parcelmonitor verbatim)\",\"provenance\":[\"press2\"],\"sources\":[\"thinkmoney.co.uk (extended policies announced, as of 16-nov-2026)\",\"policyreturn.com (same window end and rule)\"],\"conflicts\":[\"same brand, two contracts: Amazon US closes the purchase window Dec 31, Amazon UK closes it Dec 25 AND adds 'or within 30 days of delivery, whichever is later'. Country is a required input; the rows never share\"],\"conditions\":[\"statutory 14-day cancellation right from receipt runs INDEPENDENTLY of the voluntary window (policyreturn, UK)\",\"fashion (clothes, shoes, bags, jewellery, watches): free returns within the 30 days (policyreturn)\"],\"purchase_window\":[\"2026-11-01\",\"2026-12-25\"],\"later_of\":{\"fixed\":\"2027-01-31\",\"delivery_plus_30\":\"2027-02-03\"},\"extension_applies\":\"auto — FBA and FBM alike (Seller Central, verbatim)\",\"rule_applied\":\"holiday-extension-later-of\",\"return_by\":\"2027-02-03\",\"return_by_weekday\":\"Wednesday\",\"sha256\":\"c4bcafdf52a0d7981dfe9314956698e1b3a75a6340af37df4b7e1e6244576375\"}",
-   "source": "L221-18",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "shop_pricedrop_refund": {
    "name": "shop_pricedrop_refund",
@@ -1491,8 +1491,8 @@
    "query": null,
    "status": 200,
    "result": "{\"table_version\":\"2026-11-23\",\"season\":\"2026-2027\",\"country\":\"US\",\"retailer\":\"target\",\"channel\":\"first_party\",\"purchase_date\":\"2026-11-20\",\"drop_date\":\"2026-12-10\",\"purchase_price\":\"100.00\",\"new_price\":\"80.00\",\"currency\":\"USD\",\"drop_is_event_pricing\":false,\"kinds_of_gap\":\"own-price adjustment (not competitor matching, not the crossed-out-price legality — see rule_applied)\",\"eligible\":true,\"claim_by\":\"2026-12-24\",\"claim_by_weekday\":\"Thursday\",\"refund_amount\":\"20.00\",\"rule_applied\":\"holiday-own-price-window\",\"counting_convention\":\"Day-1 convention: last day = basis + 13 days — applied uniformly; only Best Buy publishes the convention, 14-day rows elsewhere do not — named, never hidden in an off-by-one\",\"standard_fallback\":{\"claim_by\":\"2026-12-03\",\"note\":\"purchases outside Nov 1–Dec 24 keep the 14-day window; both clocks are shown, never blended\"},\"provenance\":[\"press2\"],\"sources\":[\"Target price-match page via heresnext + bitcritiq ('within 14 days after purchase', holiday 'on or before Dec 24')\",\"smartcentsclub + freshcalendars + printerval + dipper (concordant tables)\"],\"conditions\":[\"clearance/closeout and ANOTHER store's price are not matched (heresnext)\",\"a promotional Target GiftCard attached to the purchase voids the adjustment (bitcritiq)\",\"competitor matching: never — Target adjusts its OWN price only (all six tables)\"],\"as_of\":\"2026-11-25\",\"days_left\":29,\"mode\":\"cash — adjustment to the original payment method (the mode each retailer publishes is in the row's sources)\",\"sha256\":\"0e81e8595dfbc8afab15b168d2f6697713580178a6147f06d2099c9b9bd51392\"}",
-   "source": "price guarantee",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "shop_legal_guarantee": {
    "name": "shop_legal_guarantee",
@@ -1508,8 +1508,8 @@
    "query": null,
    "status": 200,
    "result": "{\"jurisdiction\":\"UK\",\"delivered_on\":\"2026-12-25\",\"delivered_weekday\":\"Friday\",\"condition\":\"new\",\"table_version\":\"2026-11-24\",\"provenance\":\"published\",\"computations\":{\"month_rule\":\"month math = calendar anniversary; when the target month has no such day, the LAST day of that month is the anniversary (2024-02-29 + 2 years -> 2026-02-28)\",\"fr_rule\":\"FR 'à compter du jour de la délivrance': the official worked example fixes it — refund claimed 3 January, clock runs 'from the next day', due 'no later than 17 January' = trigger + N days (anniversary inclusive)\",\"uk_rule\":\"UK 'beginning with the day': that day IS day one — s.19(14) six months therefore ends the day BEFORE the anniversary; s.22(3) starts 'the first day AFTER' delivery, so the 30th day = delivered + 30\"},\"conditions\":[\"s.22(3) (legislation.gov.uk, verbatim): 'the end of 30 days beginning with the first day after these have all happened — a ownership ... b the goods have been delivered, and c where the contract requires the trader to install the goods ... the trader has notified the consumer that the action has been taken' — delivered_on is treated as the day ALL of a/b/c completed (named assumption if installation lagged)\",\"s.22(4): goods 'which can reasonably be expected to perish after a shorter period' get that shorter period — perishables are refused a 30-day count, condition named\",\"s.22(6)-(7): a requested repair/replacement STOPS the 30-day clock for the 'waiting period' (claim day -> day replacement/repair received), then it ends 7 days after or at the original limit extended by the waiting period, whichever later — NOT computable without the return date; named, never guessed\",\"s.19(14) is a BURDEN rule, not a deadline: faults appearing in the six months beginning with delivery are deemed to have existed at delivery; Explanatory Notes ¶97: 'This does not apply where the consumer exercises the short-term right to reject'; s.19(15) disapplies it when the goods DID conform that day or the presumption is incompatible\",\"after the presumption, the consumer's own proof is required — but the action itself lives to the limitation period (¶105)\",\"final right to reject beyond 6 months may be reduced for use (s.24 territory) — refunds are not re-promised here; only the clocks are dated\"],\"verbatim\":{\"reject\":\"s.22(3) CRA 2015: 'the end of 30 days beginning with the first day after these have all happened'\",\"presumption\":\"s.19(14) CRA 2015: 'within the period of six months beginning with the day on which the goods were delivered ... must be taken not to have conformed to it on that day'\",\"limitation\":\"Explanatory Notes ¶105: 'six years from the date of the breach of contract, whereas in Scottish law the limitation period is five years' (Prescription and Limitation (Scotland) Act 1973, s.6)\"},\"sources\":[\"legislation.gov.uk Consumer Rights Act 2015 s.19 and s.22 (SLD data 2026-10-29, DMCC Act 2024 amendments applied) — replayed verbatim 24 nov 2026\",\"CRA 2015 Explanatory Notes ¶97 and ¶105 (legislation.gov.uk)\",\"apple.com/uk/legal/statutory-warranty (retailer restating the same three clocks: 30 days, six months, six years / five in Scotland) — concordance source\"],\"nation\":\"scotland\",\"as_of\":\"2027-06-24\",\"reject_by\":{\"date\":\"2027-01-24\",\"weekday\":\"Sunday\",\"rule\":\"short-term right to reject: 'end of 30 days beginning with the first day after' delivery (s.22(3)) — delivered day is day zero\",\"days_left\":-151},\"presumption_by\":{\"date\":\"2027-06-24\",\"weekday\":\"Thursday\",\"rule\":\"'within the period of six months beginning with the day on which the goods were delivered' (s.19(14)) — the delivery day is day ONE, so the window closes the day BEFORE the anniversary; this is a BURDEN rule, not a deadline (¶97: it does not even apply to the 30-day reject)\",\"days_left\":0},\"limitation_by\":{\"date\":\"2031-12-25\",\"weekday\":\"Thursday\",\"rule\":\"'in Scottish law the limitation period is five years' — ¶105 (Prescription and Limitation (Scotland) Act 1973, s.6: prescription EXTINGUISHES the obligation)\",\"days_left\":1645},\"limitation_table_all_nations\":{\"england_wales_ni\":\"2032-12-25\",\"scotland\":\"2031-12-25\"},\"verdict\":{\"verdict\":\"PAST_REJECT_IN_PRESUMPTION\",\"discovered_on\":\"2027-06-24\",\"why\":\"30-day window closed, but the fault appeared within six months of delivery: deemed non-conforming at delivery — repair/replacement track, reversed burden, seller proves otherwise (s.19(14)-(15))\"},\"misread_guard\":\"three clocks, not one: 30 days = REFUND right; 6 months = PROOF burden; 5-6 years = how long you may still SUE — r/LegalAdviceUK threads fuse them weekly; the six months never extends the thirty days and the six years is not a quality promise\",\"levers\":{\"commercial_window\":\"/shop/return-deadline — the voluntary retailer windows (amazon.uk 'whichever is later', seasonal Jan-31s) are policy, not statute\",\"refund_method\":\"a statutory refund is money back to the payer — store credit is a goodwill instrument; never let a window answer confuse the two (return-deadline carries the fee rows)\"},\"sha256\":\"56d7be979d7ad674423707a2c0b6c87d4e6aa29dd0f11900beabc083b8a1b976\"}",
-   "source": "L217-7",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "money_keep_records_uk": {
    "name": "money_keep_records_uk",
@@ -1522,8 +1522,8 @@
    "query": null,
    "status": 200,
    "result": "{\"record_kind\":\"self_assessment\",\"jurisdiction\":\"UK\",\"status\":\"COMPUTED\",\"rules\":[{\"id\":\"sa_5y_after_deadline\",\"source\":\"sa_how_long\",\"verbatim\":\"You must keep your records for at least 5 years after the 31 January submission deadline of the relevant tax year.\",\"anchor_field\":\"deadline_on\",\"anchor_on\":\"2024-01-31\",\"period\":\"5 years\",\"retain_until\":\"2029-01-31\",\"earliest_destroy_on\":\"2029-02-01\",\"status\":\"applied\",\"official_example\":\"If you sent your 2022 to 2023 tax return online by 31 January 2024, you must keep your records until at least the end of January 2029.\"}],\"governing_rule\":\"sa_5y_after_deadline\",\"retain_until\":\"2029-01-31\",\"safe_destroy_on\":\"2029-02-01\",\"lower_bound_retain_until\":null,\"blocked_by\":[],\"notes\":[],\"conventions\":{\"from\":\"the named official ANCHOR of each rule (issue / prepared / last entry / financial year end / made / 31 January deadline / filed), never a wall clock\",\"until\":\"official wording 'until at least' = the anniversary day itself is the LAST day of retention\",\"anniversary\":\"anchor + N years/months, clamped to the last day of the target month when the day-of-month does not exist (2024-02-29 + 3 years -> 2027-02-28)\",\"destroy\":\"earliest_destroy_on = retain_until + 1 day\",\"longest\":\"Any record that serves more than one purpose must be kept for the longest period required by those purposes.\"},\"sources\":{\"ch15200\":{\"url\":\"gov.uk/hmrc-internal-manuals/compliance-handbook/ch15200\",\"stamp\":\"rejoué verbatim 2026-11-24\"},\"charge_reclaim\":{\"url\":\"gov.uk/charge-reclaim-record-vat/keeping-vat-records\",\"stamp\":\"rejoué verbatim 2026-11-24\"},\"ch15100\":{\"url\":\"gov.uk/hmrc-internal-manuals/compliance-handbook/ch15100\",\"stamp\":\"rejoué verbatim 2026-11-24\"},\"ch15400\":{\"url\":\"gov.uk/hmrc-internal-manuals/compliance-handbook/ch15400\",\"stamp\":\"rejoué verbatim 2026-11-24 — page estampillée « Updated: 23 November 2026 »\"},\"running_ltd\":{\"url\":\"gov.uk/running-a-limited-company/company-and-accounting-records\",\"stamp\":\"rejoué verbatim 2026-11-24\"},\"s388\":{\"url\":\"legislation.gov.uk/ukpga/2006/46/section/388 (SLD 2026-07-24)\",\"stamp\":\"rejoué verbatim 2026-11-24\"},\"sa_how_long\":{\"url\":\"gov.uk/self-employed-records/how-long-to-keep-your-records\",\"stamp\":\"rejoué verbatim 2026-11-24\"},\"mtd_example\":{\"url\":\"gov.uk/guidance/use-making-tax-digital-for-income-tax/if-your-circumstances-change\",\"stamp\":\"rejoué verbatim 2026-11-24\"},\"paye\":{\"url\":\"gov.uk/paye-for-employers/keeping-records\",\"stamp\":\"rejoué verbatim 2026-11-24\"},\"ch14700\":{\"url\":\"gov.uk/hmrc-internal-manuals/compliance-handbook/ch14700\",\"stamp\":\"rejoué verbatim 2026-11-24\"},\"expenses\":{\"url\":\"gov.uk/employer-reporting-expenses-benefits/record-keeping\",\"stamp\":\"rejoué verbatim 2026-11-24\"},\"ita_s4\":{\"url\":\"legislation.gov.uk/ukpga/2007/3/section/4\",\"stamp\":\"rejoué verbatim 2026-11-24\"}},\"table_version\":\"2026-11-24\",\"sha256\":\"e0b10642399aab2287efcc8e632b46d76f3bd8b41898f32b36b3c483cdfed42b\"}",
-   "source": "HMRC CH15200",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "invoice_validate_totals": {
    "name": "invoice_validate_totals",
@@ -1560,8 +1560,8 @@
    "query": null,
    "status": 200,
    "result": "{\"verdict\":\"OK\",\"rounding\":\"half-up at cent; per-line vs aggregate tax rounding is checked as BOTH published methods (method named on the tax claim)\",\"subtotal_source\":\"declared\",\"tax_mode\":\"exclusive\",\"checks\":[{\"check\":\"subtotal\",\"declared\":\"3.00\",\"expected\":\"3.00\",\"delta\":\"0.00\",\"status\":\"pass\"},{\"check\":\"tax\",\"declared\":\"0.17\",\"expected\":\"0.17\",\"delta\":\"0.00\",\"status\":\"pass\",\"method\":\"aggregate\",\"rounding_methods\":{\"aggregate\":\"0.17\",\"per_line\":\"0.18\"}},{\"check\":\"total\",\"declared\":\"3.17\",\"expected\":\"3.17\",\"delta\":\"0.00\",\"status\":\"pass\"}],\"counts\":{\"lines\":3,\"evaluated\":3,\"failed\":0,\"not_checked\":0},\"blind_spot\":\"an internally consistent wrong number is invisible to identity checks — this tool proves the document adds up to itself, never that it matches reality\",\"discount_convention\":\"discount omitted means 0 in the total chain (published rule)\",\"currency\":\"EUR\",\"sha256\":\"21673c2349d284bc1abb631bde3e680845d3bce7bf83f536295078a1a4aaee71\"}",
-   "source": "Hamilton remainder",
-   "source_kind": "sources_lot"
+   "source": "not governed by the Census apportionment page",
+   "source_kind": "status"
   },
   "number_spell": {
    "name": "number_spell",
@@ -1575,8 +1575,8 @@
    "query": null,
    "status": 200,
    "result": "{\"words\":\"mille deux cent trente-quatre euros cinquante-six centimes\",\"lang\":\"fr\",\"currency\":\"EUR\",\"amount\":\"1234.56\",\"sha256\":\"3a293eabff5782d2de136fb843424d2536593d430ce161f2486799c5aab9c2aa\"}",
-   "source": "ISO 80000-1",
-   "source_kind": "sources_lot"
+   "source": "MISMATCH",
+   "source_kind": "mismatch"
   },
   "net_ip": {
    "name": "net_ip",
@@ -1588,8 +1588,8 @@
    "query": null,
    "status": 200,
    "result": "{\"ip\":\"8.8.8.8\",\"version\":4,\"is_private\":false,\"is_loopback\":false,\"is_link_local\":false,\"is_multicast\":false,\"is_reserved\":false,\"is_unspecified\":false,\"reverse_dns_name\":\"8.8.8.8.in-addr.arpa\",\"packed_hex\":\"08080808\",\"sha256\":\"7daadceafdd6f502c48e31d0056e5f6d82d3a6dcf5e0121c451f95a5a008f887\"}",
-   "source": "RFC 5952 §4",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "net_cidr": {
    "name": "net_cidr",
@@ -1602,8 +1602,8 @@
    "query": null,
    "status": 200,
    "result": "{\"cidr\":\"10.0.0.0/8\",\"network\":\"10.0.0.0\",\"broadcast\":\"10.255.255.255\",\"prefix\":8,\"total_addresses\":16777216,\"usable_hosts\":16777214,\"ip_version\":4,\"subnets\":[\"10.0.0.0/10\",\"10.64.0.0/10\",\"10.128.0.0/10\",\"10.192.0.0/10\"],\"subnet_count\":4,\"truncated_at\":null,\"sha256\":\"4d700086fb9c9a94a155f299969e9ddb5ac263fe705ce102e13d4daa77722f29\"}",
-   "source": "RFC 5952 §4",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "file_encoding": {
    "name": "file_encoding",
@@ -1615,8 +1615,8 @@
    "query": null,
    "status": 200,
    "result": "{\"bom\":null,\"encoding\":null,\"declared\":false,\"verdict\":\"undetermined\",\"bytes\":4,\"failed_at_byte\":3,\"first_bad_hex\":\"e9\",\"note\":\"could be latin-1/cp1252/shift-jis: the bytes do not prove which; no guessing here\",\"sha256\":\"a45895ba4d89f70e7d8de1a11fd27c3637de28eb92bb28cee35d0b14eace446e\"}",
-   "source": "UTF-8",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "integrity_verify": {
    "name": "integrity_verify",
@@ -1633,8 +1633,8 @@
    "query": null,
    "status": 400,
    "result": "{\"error\":\"invalid_input\",\"errors\":[{\"field\":\"base_url\",\"message\":\"audit: scheme 'http' refused: the auditor speaks https only\",\"expected\":\"https URL of the site whose pins must replay\"}]}",
-   "source": "determinism",
-   "source_kind": "sources_lot"
+   "source": "not governed by RFC 9110",
+   "source_kind": "status"
   },
   "mecha_scientific_calc": {
    "name": "mecha_scientific_calc",
@@ -1646,8 +1646,8 @@
    "query": null,
    "status": 200,
    "result": "{\"value\":\"1/2\",\"decimal\":\"0.5\",\"kind\":\"rational\",\"exact\":true,\"note\":null,\"expr\":\"sin(30 deg)\",\"engine_version\":\"1.0.0\",\"sha256\":\"564a19cc1b1ee8a84097f721f34e0571555747265b4f05c4304080805aa3099c\"}",
-   "source": "DLMF",
-   "source_kind": "sources_lot"
+   "source": "not sourced",
+   "source_kind": "status"
   },
   "money_discount": {
    "name": "money_discount",
@@ -1670,8 +1670,8 @@
    "query": null,
    "status": 200,
    "result": "{\"currency\":\"EUR\",\"unit_price\":\"89.90\",\"qty\":1,\"gross_total\":\"89.90\",\"final_total\":\"50.34\",\"saved\":\"39.56\",\"effective_discount_pct\":\"44.00\",\"naive_sum_pct\":\"50.00\",\"ledger\":[{\"step\":1,\"rule\":\"percent\",\"how\":\"×(1 - 30/100)\",\"running_total\":\"62.93\"},{\"step\":2,\"rule\":\"percent\",\"how\":\"×(1 - 20/100)\",\"running_total\":\"50.34\"}],\"formula\":\"chain = successive multiplicative factors; effective % computed on raw factors before any money rounding; final HALF_UP to 2 dp\",\"order_matters\":false,\"percent_lie_delta\":\"6.00\",\"sha256\":\"2b5cf1d084e852c2078dcc0aabc6aff3f37d9e98803a23339eeadcf61b83c6bc\"}",
-   "source": "percentage of a base",
-   "source_kind": "sources_lot"
+   "source": "not governed by ISO 4217",
+   "source_kind": "status"
   },
   "table_sql_dump": {
    "name": "table_sql_dump",
@@ -1686,8 +1686,8 @@
    "query": null,
    "status": 200,
    "result": "{\"table\":\"orders\",\"dialect\":\"sqlite\",\"columns\":[{\"name\":\"id\",\"type\":\"INTEGER\",\"inferred_reason\":\"every value matches ^-?\\\\d+$, no leading zeros, within int64\",\"mixed\":false,\"nulls\":0,\"sample\":[\"1\",\"2\",\"3\"],\"text_width_observed\":0},{\"name\":\"name\",\"type\":\"TEXT\",\"inferred_reason\":\"text present\",\"mixed\":false,\"nulls\":0,\"sample\":[\"O'Brien\",\"café\",\"x\"],\"text_width_observed\":7},{\"name\":\"qty\",\"type\":\"TEXT\",\"inferred_reason\":\"text present; widened to TEXT (only type that expresses everything — never a coin flip)\",\"mixed\":true,\"nulls\":0,\"sample\":[\"3\",\"007\",\"12\"],\"text_width_observed\":3},{\"name\":\"price\",\"type\":\"REAL\",\"inferred_reason\":\"every value matches ^-?\\\\d+\\\\.\\\\d+$; integers absorbed into REAL (widening)\",\"mixed\":true,\"nulls\":0,\"sample\":[\"1.50\",\"10\",\"2.5\"],\"text_width_observed\":0},{\"name\":\"note\",\"type\":\"TEXT\",\"inferred_reason\":\"text present\",\"mixed\":false,\"nulls\":0,\"sample\":[\"hello\"],\"text_width_observed\":5}],\"row_count\":3,\"statements\":[\"CREATE TABLE IF NOT EXISTS \\\"orders\\\" (\\n  \\\"id\\\" INTEGER,\\n  \\\"name\\\" TEXT,\\n  \\\"qty\\\" TEXT,\\n  \\\"price\\\" REAL,\\n  \\\"note\\\" TEXT\\n);\",\"INSERT INTO \\\"orders\\\" (\\\"id\\\", \\\"name\\\", \\\"qty\\\", \\\"price\\\", \\\"note\\\") VALUES\\n(1, 'O''Brien', '3', 1.50, 'hello'),\\n(2, 'café', '007', 10, '');\",\"INSERT INTO \\\"orders\\\" (\\\"id\\\", \\\"name\\\", \\\"qty\\\", \\\"price\\\", \\\"note\\\") VALUES\\n(3, 'x', '12', 2.5, '');\"],\"sql\":\"CREATE TABLE IF NOT EXISTS \\\"orders\\\" (\\n  \\\"id\\\" INTEGER,\\n  \\\"name\\\" TEXT,\\n  \\\"qty\\\" TEXT,\\n  \\\"price\\\" REAL,\\n  \\\"note\\\" TEXT\\n);\\nINSERT INTO \\\"orders\\\" (\\\"id\\\", \\\"name\\\", \\\"qty\\\", \\\"price\\\", \\\"note\\\") VALUES\\n(1, 'O''Brien', '3', 1.50, 'hello'),\\n(2, 'café', '007', 10, '');\\nINSERT INTO \\\"orders\\\" (\\\"id\\\", \\\"name\\\", \\\"qty\\\", \\\"price\\\", \\\"note\\\") VALUES\\n(3, 'x', '12', 2.5, '');\",\"rules_applied\":[\"1 identifiers: closed grammar ^[A-Za-z_][A-Za-z0-9_]*$, <=64 chars — anything else refused BY NAME (no quoting-around)\",\"2 types: closed set INTEGER|REAL|TEXT (+NULL). No BOOLEAN/DATE literal is shared by the three dialects, so none is invented\",\"3 leading zeros stay TEXT ('007' is an identifier, not a number); '-0' stays TEXT (dialects normalize signed zero)\",\"4 no exponent: '1e5' is TEXT (grammar ^-?\\\\d+\\\\.\\\\d+$ only)\",\"5 int64 range enforced: out-of-range integers -> TEXT, never silently wrapped\",\"6 mixed columns WIDEN (INTEGER+REAL->REAL, anything+TEXT->TEXT) and report mixed:true with samples — never a coin flip\",\"7 JSON booleans render as 1/0 integers (declared), not TRUE/FALSE keywords\",\"8 empty cells: '' literals unless empty_as_null=true -> NULL (mode echoed per column)\",\"9 numeric literals print as the SOURCE token — no float round-trip\",\"10 text literals: quote doubling '' (SQL standard, all three dialects)\",\"11 NUL byte in a value -> refused by name (cannot live in a string literal)\",\"12 widths: mysql VARCHAR(observed max chars), >16383 -> TEXT (utf8mb4 row ceiling); postgres/sqlite TEXT; observed width always reported per column\",\"13 chunked inserts: rows_per_statement=2 (1..1000)\",\"14 CREATE TABLE IF NOT EXISTS by default\",\"15 delimiter detected: ',' (csv.Sniffer)\"],\"discarded\":{\"blank_csv_rows_skipped\":0,\"short_rows_padded\":0},\"create\":true,\"if_not_exists\":true,\"rows_per_statement\":2,\"empty_as_null\":false,\"sql_bytes\":340,\"sha256\":\"e2a2eda5a049ad56c997e3cfd7f30cedfc64be49d153e7867cdb35cfd9fcb90a\"}",
-   "source": "SQL-92 identifiers",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "table_scale": {
    "name": "table_scale",
@@ -1762,8 +1762,8 @@
    "query": null,
    "status": 200,
    "result": "{\"phrase\":\"proxima sexta da manha\",\"now_used\":\"2026-11-21T10:00:00+00:00\",\"now_echoed_because_absent\":false,\"resolved\":\"2026-11-27\",\"datetime\":\"2026-11-27T09:00:00+00:00\",\"weekday\":\"Friday\",\"time_given\":true,\"ambiguity\":false,\"alt_datetime\":null,\"reading_notes\":[\"declared rules: bare & 'next X' = first X strictly after today (X today → +7d); 'this X' = X of the current ISO week (can be past); 'last X' = same day of the previous ISO week\"],\"time_convention\":\"time words map (declared convention): morning/matin/manha=09:00, noon/midi=12:00, afternoon/apres-midi/tarde=14:00, evening/soir/noite=18:00, tonight/ce soir=21:00; no time word → 00:00, flagged time_given=false\",\"sha256\":\"a063d7d9286fd9d5dcf8030db3dbe71226ee7184b1af80552770bcde696a3390\"}",
-   "source": "ISO 8601-1",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "date_recurrence": {
    "name": "date_recurrence",
@@ -1805,8 +1805,8 @@
    "query": null,
    "status": 200,
    "result": "{\"stamp\":\"2026-09-02T22:30:00Z\",\"stamp_kind\":\"absolute\",\"instant_utc\":\"2026-09-02T22:30:00+00:00\",\"offset_wins\":\"resolution published in Composio #4148: an explicit Z or numeric offset IDENTIFIES the instant and is preserved even when a timezone field is also supplied — the zone only re-renders the wall clock\",\"wall_in_meant\":\"2026-09-02T23:30:00+01:00\",\"misparsed_if_offset_dropped\":{\"run_in\":\"Europe/London\",\"utc\":\"2026-09-02T21:30:00+00:00\",\"offset\":\"+01:00\",\"tz_abbrev\":\"BST\",\"drift\":{\"seconds\":-3600,\"minutes\":-60,\"sign_rule\":\"positive = fires LATER than intended\",\"verdict\":\"the job fires 60 min EARLY (ref: true instant vs the naive re-anchor)\"},\"rule\":\"this is the shape of the bug, not the answer: the true instant above stands; only code that STRIPS the offset and stamps run_in wall time books this\"},\"scope_note\":\"computed from the IANA tz database installed on this server via zoneinfo — no embedded table, no fetch, no clock read: the stamp IS the date, and offsets are the ones IN FORCE ON THAT DATE (the PraisonAI fix's own correction)\",\"sha256\":\"742c0985a5912dafd7fc4d7d007bf4b1026c961626e51bc35a9fb6cdee4c6ce9\"}",
-   "source": "ISO 8601-1",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "date_week": {
    "name": "date_week",
@@ -1844,8 +1844,8 @@
    "query": null,
    "status": 200,
    "result": "{\"tool\":\"net_sri\",\"source\":\"integrity_attr audit only — no octets were given\",\"attr_audit\":[{\"level\":\"danger\",\"finding\":\"algorithm 'sha1' is refused outright by modern browsers\",\"why\":\"the whole token is then unusable — browsers fall back to no SRI or refuse the resource\",\"fix\":\"use one of sha256/sha384/sha512\"}],\"verify_note\":\"style audit only — no octets were given, so nothing here proves the file itself matches; pass bytes_b64 to verify\",\"crossorigin_note\":\"crossorigin=\\\"anonymous\\\" is not optional for cross-origin assets: without CORS the browser cannot read the response to hash it and refuses the resource (MDN/W3C)\",\"scope_note\":\"SRI answers 'are these the expected bytes?' — NOT 'were these bytes safe?' (jamilxt, nov. 2026). A snippet whose purpose is to change (A/B payloads, per-account vendor scripts) cannot be pinned honestly — nobody pins a moving file (Optimizely incident, 188 sites): that class needs CSP + blast-radius, not a hash workaround. This tool never fetched anything.\",\"pipeline_note\":\"equivalent published pipeline: openssl dgst -sha384 -binary | openssl base64 -A, run on the exact local file (MDN)\",\"sha256\":\"474998670b641e6a7fb9150b6e0b80807f8b41677ca16cc4cd13a4628676ca69\"}",
-   "source": "W3C SRI",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "text_url_canonical": {
    "name": "text_url_canonical",
@@ -1873,8 +1873,8 @@
    "query": null,
    "status": 200,
    "result": "{\"json\":{\"rss\":{\"@version\":\"2.0\",\"channel\":{\"title\":\"Canard deterministe\",\"item\":[{\"title\":\"Un\"}]}}},\"root\":\"rss\",\"rules_applied\":[\"1 element=key as written\",\"2 attributes=@name\",\"3 text-only element=scalar string\",\"4 empty element=null\",\"5 mixed text=#text (whitespace-only text beside children dropped)\",\"6 repeated siblings=array; force_array=['rss/channel/item']\",\"7 namespace prefixes kept raw (no URI resolution, v1)\",\"8 comments=0 PIs=0 dropped, counted\",\"9 DTD refused by name\",\"10 all values stay strings\"],\"discarded\":{\"comments\":0,\"processing_instructions\":0},\"sha256\":\"8621f8f5741eb2f3a6738ed32dcff714cdacfc0b9f3c1ceb1475f1481b913fba\"}",
-   "source": "XML 1.0",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "web_cert": {
    "name": "web_cert",
@@ -1887,8 +1887,8 @@
    "query": null,
    "status": 200,
    "result": "{\"certificates\":[{\"index\":0,\"subject\":\"C=LU, O=Mechacut, CN=mechacut.studio\",\"issuer\":\"C=LU, O=Mechacut, CN=mechacut.studio\",\"serial_hex\":\"8ababa8b7fae5b78\",\"not_before\":\"2026-11-21T21:31:26Z\",\"not_after\":\"2026-12-21T21:31:26Z\",\"status\":\"valid\",\"days_to_expiry\":20,\"version\":3,\"sig_alg\":\"sha256WithRSA\",\"sig_deprecated\":false,\"ca\":null,\"eku\":[],\"san\":{\"dns\":[\"mechacut.studio\",\"www.mechacut.studio\"],\"ip\":[\"203.0.113.7\"]},\"sha256_fingerprint\":\"18333f1bcfb8a6774ce98b1270128a871b26b8a970489a4f4da29b5b45a5dd44\",\"self_signed\":true,\"critical_unknown_oids\":[],\"warnings\":[]}],\"count\":1,\"evaluated_at\":\"2026-12-01T00:00:00Z\",\"as_of_was_supplied\":true,\"scope_note\":\"parsed, NOT signature-verified; chain output is name-shape only, not trust\",\"sha256\":\"799e23f73e1489492856cb87ae4da31c8f54997c298d93bcbdbf143ad4c828d2\"}",
-   "source": "RFC 5280",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "id_checkdigit": {
    "name": "id_checkdigit",
@@ -1918,8 +1918,8 @@
    "query": null,
    "status": 200,
    "result": "{\"source\":{\"width\":16,\"height\":12,\"depth\":8,\"channels\":4},\"result\":{\"width\":8,\"height\":6,\"bytes\":149,\"png_b64\":\"iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAYAAAD+Bd/7AAAAXElEQVR42hXKMRGDQBAAQEpmYgQDeDgXtC+D8nByPSbeRPpzkewX2+22f+7fQTBIikmz7adAMEiKSZ8rXALBICkmfa3wCASDpJj0s8IrEAySYtLvCl+BYJAUk+YPSk10Eb865C0AAAAASUVORK5CYII=\"},\"source_bytes\":312,\"algorithm\":\"box 16x12→8x6, integer weights, half-up\",\"sha256\":\"9c530765b1d843c48635f0c43dfa7308f8c0858a0d83e653480b6fbf4498dbb5\"}",
-   "source": "PNG",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "money_rates": {
    "name": "money_rates",
@@ -1934,8 +1934,8 @@
    },
    "status": 200,
    "result": "{\"as_of\":\"2026-11-06\",\"source\":\"ECB daily reference rates (archived publication)\",\"base\":\"EUR\",\"currencies\":30,\"from\":\"USD\",\"to\":\"BRL\",\"rate\":\"5.5037169727\",\"crossed_through\":\"EUR\",\"amount\":\"100\",\"converted\":\"550.37\",\"convention\":\"ROUND_HALF_EVEN at 2 dp (cash rounding)\",\"sha256\":\"c1f5e3faa9f6778d4defe04134108dae9e28b41f0cf8628590790811b13565be\"}",
-   "source": "ECB euro foreign exchange reference rates",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "doc_text": {
    "name": "doc_text",
@@ -1947,8 +1947,8 @@
    "query": null,
    "status": 200,
    "result": "{\"pages\":[{\"page\":1,\"chars\":24,\"text\":\"doc/text pin\\ntotal 42.00\"}],\"page_count\":1,\"text_pages\":1,\"empty_pages\":0,\"verdict\":\"ok\",\"total_chars\":24,\"supported\":\"text operators Tj/TJ/'/\\\" , FlateDecode, ToUnicode CMaps (bfchar/bfrange), /Differences\",\"sha256\":\"cbb93717f5926adbed951309569054abf411d8dbf508cd120bc403832c22a3d0\"}",
-   "source": "ISO 32000-1",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "pdf_provenance": {
    "name": "pdf_provenance",
@@ -1971,8 +1971,8 @@
    "query": null,
    "status": 200,
    "result": "{\"verdict\":\"NON_VERIFIE\",\"reason\":\"no metadata provided — nothing to judge, never a suspicion by default\",\"issues\":[],\"malleable\":{},\"structural\":{},\"note\":\"ce rapport décrit la provenance qu'un document donne de lui-même, jamais son auteur ; l'absence de contradiction ne prouve ni l'absence d'IA ni l'honnêteté de l'auteur\",\"sha256\":\"a45f1ecee52d5b06ec303d88f618e068d8f345955e3a53ba793e60c9e5003804\"}",
-   "source": "ISO 32000-1",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "money_amortize": {
    "name": "money_amortize",
@@ -1986,8 +1986,8 @@
    "query": null,
    "status": 200,
    "result": "{\"payment\":\"340.02\",\"total_paid\":\"1020.07\",\"total_interest\":\"20.07\",\"monthly_rate\":\"0.0100000000\",\"schedule\":[{\"month\":1,\"payment\":\"340.02\",\"interest\":\"10.00\",\"amortization\":\"330.02\",\"balance\":\"669.98\"},{\"month\":2,\"payment\":\"340.02\",\"interest\":\"6.70\",\"amortization\":\"333.32\",\"balance\":\"336.66\"},{\"month\":3,\"payment\":\"340.03\",\"interest\":\"3.37\",\"amortization\":\"336.66\",\"balance\":\"0.00\"}],\"final_balance\":\"0.00\",\"convention\":\"annuity, monthly compounding, last line absorbs rounding to hit balance 0.00 exactly\",\"sha256\":\"49c2b66d9d21464172de9af7bdef7d016f02bbac54d57509c62078b7a467fde1\"}",
-   "source": "compound interest",
-   "source_kind": "sources_lot"
+   "source": "not governed by DLMF 4.4",
+   "source_kind": "status"
   },
   "ics_validate": {
    "name": "ics_validate",
@@ -2078,8 +2078,8 @@
    "query": null,
    "status": 200,
    "result": "{\"columns\":[{\"column\":\"a\",\"n\":2,\"nulls\":0,\"type\":\"integer\",\"uniques\":2,\"min\":1.0,\"max\":2.0},{\"column\":\"b\",\"n\":2,\"nulls\":0,\"type\":\"string\",\"uniques\":2}],\"rows\":2,\"sha256\":\"79a90800e0ca31daccd13ab001b6c2b22ff5eabcca52146d8a5a2fa9416c64ab\"}",
-   "source": "RFC 4180 §2",
-   "source_kind": "sources_lot"
+   "source": "not governed by RFC 4180",
+   "source_kind": "status"
   },
   "csv_diff": {
    "name": "csv_diff",
@@ -2111,8 +2111,8 @@
    "query": null,
    "status": 200,
    "result": "{\"added\":[\"3\"],\"removed\":[\"1\"],\"changed\":[{\"key\":\"2\",\"fields\":[{\"field\":\"v\",\"left\":\"b\",\"right\":\"B\"}]}],\"same_count\":0,\"counts\":{\"added\":1,\"removed\":1,\"changed\":1},\"key_fields\":[\"id\"],\"sha256\":\"78550530abc924c52bec41739f7e19dc4f404b04e9e00b528dcc0f20e1fb5854\"}",
-   "source": "RFC 4180 §2",
-   "source_kind": "sources_lot"
+   "source": "not governed by RFC 4180",
+   "source_kind": "status"
   },
   "ssh_fingerprint": {
    "name": "ssh_fingerprint",
@@ -2124,8 +2124,8 @@
    "query": null,
    "status": 200,
    "result": "{\"type\":\"ssh-ed25519\",\"comment\":\"mechacut@test\",\"fingerprint_sha256\":\"SHA256:kmYcvdi2GkPeWxB6XLjrZB8JHsy2Hm8luHMFp9GMvqk\",\"fingerprint_md5\":\"3d:52:38:ce:ff:94:f5:d7:81:a4:a4:f9:2b:4f:fe:a0\",\"md5_deprecated\":true,\"blob_bytes\":51,\"sha256\":\"f960f4423f7a904fa8ecac657600f33ba9d5fa95b1b947f210b071da60d4ad46\"}",
-   "source": "OpenSSH fingerprint",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "zip_verify": {
    "name": "zip_verify",
@@ -2137,8 +2137,8 @@
    "query": null,
    "status": 200,
    "result": "{\"entries\":[{\"name\":\"note.txt\",\"size\":9,\"compressed_size\":11,\"crc32_stored\":\"f9aafe8a\",\"crc32_computed\":\"f9aafe8a\",\"crc_ok\":true,\"date\":\"1980-01-01\",\"encrypted\":false}],\"entry_count\":1,\"total_size\":9,\"archive_sha256\":\"0a241db4140afde961a7cce224c4c8efb807475465f0c715f71b06ed417d2a21\",\"extracted\":false,\"bad_entries\":[],\"integrity_ok\":true,\"sha256\":\"fe65544742b7908f9ae8d2487f58eb4be5a19caea8089da84d5010c3223d37bd\"}",
-   "source": "ZIP",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "schedule_overlap": {
    "name": "schedule_overlap",
@@ -2161,8 +2161,8 @@
    "query": null,
    "status": 200,
    "result": "{\"mode\":\"merge\",\"merged\":[{\"start\":\"2026-11-23T09:00:00\",\"end\":\"2026-11-23T12:00:00\"}],\"total_seconds\":10800,\"sha256\":\"492314de377c550df0aaeb72003b6d82da3773f791b50691ea65e61c2c88d2d6\"}",
-   "source": "interval overlap",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "cron_validate": {
    "name": "cron_validate",
@@ -2176,8 +2176,8 @@
    "query": null,
    "status": 200,
    "result": "{\"expr\":\"0 9 * * 1-5\",\"runs\":[\"2026-11-23T09:00:00\",\"2026-11-24T09:00:00\",\"2026-11-25T09:00:00\"],\"never\":false,\"sha256\":\"e5f5448607f9a048f2b7e6689a4a7f1081847c506238593ddb0638e783857482\"}",
-   "source": "crontab(5)",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "crypto_address": {
    "name": "crypto_address",
@@ -2203,8 +2203,8 @@
    "query": null,
    "status": 200,
    "result": "{\"input\":\"11.222.333/0001-81\",\"kind\":\"cnpj\",\"valid\":true,\"algorithm\":\"mod-11 double DV (Receita Federal)\",\"sha256\":\"f9973409175054794818db770c5973744f961474133f62caf44410993492b208\"}",
-   "source": "check digits",
-   "source_kind": "sources_lot"
+   "source": "not sourced",
+   "source_kind": "status"
   },
   "caip": {
    "name": "caip",
@@ -2229,8 +2229,8 @@
    "query": null,
    "status": 200,
    "result": "{\"findings\":[{\"kind\":\"visa\",\"at\":9,\"length\":19,\"preview\":\"4111…11\"}],\"count\":1,\"clean\":false,\"first_at\":9,\"sha256\":\"1bb7df9d725e1e8e6c5f99145ebf391884fa9ea2623d4e34eeab9c711aef0d02\"}",
-   "source": "pattern catalogue",
-   "source_kind": "sources_lot"
+   "source": "not governed by ISO/IEC 7812-1",
+   "source_kind": "status"
   },
   "text_redact": {
    "name": "text_redact",
@@ -2242,8 +2242,8 @@
    "query": null,
    "status": 200,
    "result": "{\"redacted\":\"write jane@acme.dev\",\"items\":0,\"kinds\":[],\"positions\":[],\"sha256\":\"a262aae7c9c4470b42ee319ea449e2394d1ef46bc8231de5f28dd4992e7ad9c0\"}",
-   "source": "pattern catalogue",
-   "source_kind": "sources_lot"
+   "source": "not governed by ISO/IEC 7812-1",
+   "source_kind": "status"
   },
   "validate_country": {
    "name": "validate_country",
@@ -2269,8 +2269,8 @@
    "query": null,
    "status": 200,
    "result": "{\"country\":\"BR\",\"input\":\"01310100\",\"valid\":true,\"canonical\":\"01310-100\",\"sha256\":\"d8e7387545b32927b01d07f9343857f7da13a4e2eae04d7daae265036e767748\"}",
-   "source": "UPU S42",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "geo_distance": {
    "name": "geo_distance",
@@ -2289,8 +2289,8 @@
    "query": null,
    "status": 200,
    "result": "{\"mode\":\"pair\",\"meters\":343556.5,\"km\":343.557,\"miles\":213.476,\"model\":\"sphere\",\"radius_m\":6371008.8,\"sha256\":\"7b03130358f841be7dd6f3defcd6b10c45ae1d3323169e3ce73d951211443150\"}",
-   "source": "haversine",
-   "source_kind": "sources_lot"
+   "source": "not sourced",
+   "source_kind": "status"
   },
   "geo_geohash": {
    "name": "geo_geohash",
@@ -2304,8 +2304,8 @@
    "query": null,
    "status": 200,
    "result": "{\"geohash\":\"ezs42\",\"precision\":5,\"box\":{\"lat\":[42.583008,42.626953],\"lon\":[-5.625,-5.581055]},\"sha256\":\"a7052fe5de8935db0a7ab0790e71fe47b6f75240accd0a62ef10aaba945d1d86\"}",
-   "source": "geohash",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "geodesic_wgs84_inverse": {
    "name": "geodesic_wgs84_inverse",
@@ -2325,8 +2325,8 @@
    "query": null,
    "status": 200,
    "result": "{\"tool\":\"geodesic_wgs84_inverse\",\"ellipsoid\":{\"name\":\"WGS84\",\"a_m\":\"6378137\",\"f\":\"1/298.257223563\",\"b_m\":\"6356752.3142\"},\"method\":{\"name\":\"Vincenty inverse\",\"reference\":\"Vincenty, T. (1975). Direct and inverse geodesics on an ellipsoid. Bulletin Geodesique 115:87-93 — serie A/16384, B/1024 canoniques\",\"version\":\"137-v1 — Vincenty (1975) inverse sur WGS84 (a=6378137, f=1/298.257223563) + modele horizon sphere R argument, refraction R_eff=R/(1-k), transcrit 2026-11-27 depuis les golds de campagne\",\"sha256\":\"db3376e9edbc0eb95d26074903d1a72726583c833167d8641b937119ecc2e603\"},\"inputs\":{\"from\":{\"lat\":\"-26.140081\",\"lon\":\"28.246801\"},\"to\":{\"lat\":\"33.6367\",\"lon\":\"-84.428101\"}},\"digits\":{\"mode\":\"HALF_UP\",\"value\":0,\"unit\":\"meters\"},\"azimuth_initial_deg\":\"295\",\"azimuth_final_deg\":\"282\",\"distance_m\":\"13581915\",\"distance_km\":\"13581.915\",\"iterations\":6,\"model\":{\"name\":\"geodesy-horizon-shadow-137\",\"version\":\"137-v1 — Vincenty (1975) inverse sur WGS84 (a=6378137, f=1/298.257223563) + modele horizon sphere R argument, refraction R_eff=R/(1-k), transcrit 2026-11-27 depuis les golds de campagne\",\"sha256\":\"db3376e9edbc0eb95d26074903d1a72726583c833167d8641b937119ecc2e603\",\"trig\":\"IEEE binary64 (~15 digits)\",\"sphere_neighbor\":\"geo_distance (R=6371008.8 m, sphere)\"},\"sha256\":\"e562570d3e2d66688d9ec882f0eeb45bfcbbed6a7d3ab884c1f501d87f272735\"}",
-   "source": "Vincenty 1975",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "horizon_hidden_height": {
    "name": "horizon_hidden_height",
@@ -2341,8 +2341,8 @@
    "query": null,
    "status": 200,
    "result": "{\"tool\":\"horizon_hidden_height\",\"mode\":\"hidden_height\",\"model\":{\"name\":\"geodesy-horizon-shadow-137\",\"version\":\"137-v1 — Vincenty (1975) inverse sur WGS84 (a=6378137, f=1/298.257223563) + modele horizon sphere R argument, refraction R_eff=R/(1-k), transcrit 2026-11-27 depuis les golds de campagne\",\"sha256\":\"db3376e9edbc0eb95d26074903d1a72726583c833167d8641b937119ecc2e603\",\"trig\":\"IEEE binary64 (~15 digits)\",\"R_m\":\"6371000\",\"k\":\"0\",\"R_eff_m\":\"6371000.000000\",\"refraction\":\"R_eff = R / (1 - k)\"},\"digits\":{\"mode\":\"HALF_UP\",\"value\":3,\"unit\":\"meters\"},\"applied_defaults\":[\"R_m\",\"k\"],\"inputs\":{\"observer_height_m\":\"1.8288\",\"distance_m\":\"32186.88\"},\"horizon\":{\"tangent_m\":\"4827.274\",\"arc_m\":\"4827.273\"},\"hidden_height_m\":\"58.747\",\"sha256\":\"7303119c18c05fa21d1b299253abe958c7c710887a34af6873100315757e8c8a\"}",
-   "source": "spherical horizon",
-   "source_kind": "sources_lot"
+   "source": "not governed by DLMF 4.14",
+   "source_kind": "status"
   },
   "shadow_length_sun_elevation": {
    "name": "shadow_length_sun_elevation",
@@ -2356,8 +2356,8 @@
    "query": null,
    "status": 200,
    "result": "{\"tool\":\"shadow_length_sun_elevation\",\"inputs\":{\"height_m\":\"7.04\",\"elevation_deg\":\"11.37\"},\"model\":{\"name\":\"geodesy-horizon-shadow-137\",\"version\":\"137-v1 — Vincenty (1975) inverse sur WGS84 (a=6378137, f=1/298.257223563) + modele horizon sphere R argument, refraction R_eff=R/(1-k), transcrit 2026-11-27 depuis les golds de campagne\",\"sha256\":\"db3376e9edbc0eb95d26074903d1a72726583c833167d8641b937119ecc2e603\",\"trig\":\"IEEE binary64 (~15 digits)\",\"formula\":\"shadow = height / tan(elevation)\",\"ground\":\"level\",\"angle_unit\":\"degree\"},\"digits\":{\"mode\":\"HALF_UP\",\"value\":2},\"shadow_length_m\":\"35.01\",\"sha256\":\"3df834986764ce50dbcb790b2605dd606a1c57600cd15e7bd5e7810a488b0719\"}",
-   "source": "tangent of elevation",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "astro_precess_equatorial": {
    "name": "astro_precess_equatorial",
@@ -2372,8 +2372,8 @@
    "query": null,
    "status": 200,
    "result": "{\"tool\":\"astro_precess_equatorial\",\"inputs\":{\"ra_hours\":\"19.373611111\",\"dec_deg\":\"-27.050000000\",\"from_epoch\":\"1950\",\"to_epoch\":\"2000\"},\"rates\":{\"T_mid_centuries\":\"0.750000\",\"m_s_per_year\":\"3.073735\",\"n_arcsec_per_year\":\"20.040425\",\"n_ra_s_per_year\":\"1.3360283\"},\"delta\":{\"ra_s_of_time_per_year\":\"3.712306\",\"dec_arcsec_per_year\":\"7.052420\",\"ra_s_of_time\":\"185.615\",\"dec_arcsec\":\"352.621\"},\"span_years\":\"50.0000\",\"output_epoch\":\"2000\",\"output\":{\"ra_dms\":\"19:25:30.615\",\"dec_dms\":\"-26:57:07.379\",\"ra_hours\":\"19.425170833\",\"dec_deg\":\"-26.952049722\"},\"model\":{\"name\":\"iau1976-first-order-epoch-precession-145\",\"version\":\"145-v1 — termes seculaires du 1er ordre transcrits mot a mot du rapport Big Ear 30e anniversaire (Ehman, bigear.org/Wow30th) : m = 3.07234 + 0.00186*T (s RA/an), n = 20.0468 - 0.0085*T (\\\"/an), T en siecles tropiques depuis 1900, systeme IAU 1976 (Lieske 1977) ; nutation et aberration negliees COMME LA SOURCE\",\"reference\":\"IAU 1976 precession constants (Lieske et al. 1977; Explanatory Supplement) under the first-order secular form, printed in J. D. Ehman, 'The Wow! Signal', Big Ear 30th anniversary report, https://www.bigear.org/Wow30th/wow30th.htm\",\"formulas\":{\"delta_ra_per_year\":\"m + (n/15)*sin(RA)*tan(Dec) [s RA]\",\"delta_dec_per_year\":\"n*cos(RA) [arcsec]\",\"m\":\"3.07234 + 0.00186*T\",\"n\":\"20.0468 - 0.0085*T\"},\"neglected\":\"nutation, aberration, 2nd-order precession — named by the source, not hidden here\",\"trig\":\"IEEE binary64 (~15 digits), Decimal inputs\",\"sha256\":\"0a6b24e0e7114864369dc4798ccd611e17126dd777fa1033decff54dca4bed21\"},\"digits\":{\"mode\":\"HALF_UP\",\"value\":3,\"continuous_fields_dp\":9},\"applied_defaults\":[\"digits\"],\"sha256\":\"6a4023082f8644e1a4935a1dc532e40c918fc613bc83b8c73e6f5566d2467aa1\"}",
-   "source": "IAU 1976 precession",
-   "source_kind": "sources_lot"
+   "source": "not governed by the Big Ear anniversary report",
+   "source_kind": "status"
   },
   "units_freq_wavelength": {
    "name": "units_freq_wavelength",
@@ -2401,8 +2401,8 @@
    "query": null,
    "status": 200,
    "result": "{\"tool\":\"bigear_snr_decode\",\"input\":{\"string\":\"6EQUJ5\",\"rows\":6},\"scale\":{\"mapping\":\"space = [0,1) | '1'-'9' = 1..9 | 'A'-'Z' = 10..35 (integer truncation of SNR)\",\"code_formula\":\"letter code = ord(ch) - ord('A') + 10\",\"name\":\"bigear-printout-scale-145\",\"version\":\"145-v1 — echelle d'impression N50CH publiee en 5 etapes (Ehman) : espace = 0-1, '1'-'9' = 1-9, 'A'-'Z' = 10-35, entier tronque du SNR\",\"reference\":\"J. D. Ehman, 'The Wow! Signal', Big Ear 30th anniversary report, the published 5-step intensity coding, https://www.bigear.org/Wow30th/wow30th.htm\",\"sha256\":\"7d9b15b57af1e1aeb5ecad85445cad7f8f0998b9d1c615b06e626e03a5a19854\"},\"digits\":[{\"index\":0,\"char\":\"6\",\"snr_truncated\":6,\"interval\":{\"lo\":\"6\",\"hi\":\"7\",\"closed_form\":\"[6,7)\"},\"best_estimate\":\"6.5\"},{\"index\":1,\"char\":\"E\",\"snr_truncated\":14,\"interval\":{\"lo\":\"14\",\"hi\":\"15\",\"closed_form\":\"[14,15)\"},\"best_estimate\":\"14.5\"},{\"index\":2,\"char\":\"Q\",\"snr_truncated\":26,\"interval\":{\"lo\":\"26\",\"hi\":\"27\",\"closed_form\":\"[26,27)\"},\"best_estimate\":\"26.5\"},{\"index\":3,\"char\":\"U\",\"snr_truncated\":30,\"interval\":{\"lo\":\"30\",\"hi\":\"31\",\"closed_form\":\"[30,31)\"},\"best_estimate\":\"30.5\"},{\"index\":4,\"char\":\"J\",\"snr_truncated\":19,\"interval\":{\"lo\":\"19\",\"hi\":\"20\",\"closed_form\":\"[19,20)\"},\"best_estimate\":\"19.5\"},{\"index\":5,\"char\":\"5\",\"snr_truncated\":5,\"interval\":{\"lo\":\"5\",\"hi\":\"6\",\"closed_form\":\"[5,6)\"},\"best_estimate\":\"5.5\"}],\"best_estimate_sequence\":\"6.5 14.5 26.5 30.5 19.5 5.5\",\"peak\":{\"chars\":[{\"index\":3,\"char\":\"U\"}],\"interval\":\"[30,31)\",\"best_estimate\":\"30.5\",\"truncation_bar\":\"+/- 0.5 (the fraction is discarded by the printout — Ehman's own estimate rule)\",\"system_noise_note\":\"the system noise itself adds 1.0 at the 1-sigma level (2.0 at 95.44%) — the printed bars are truncation, not radiometry\"},\"cadence\":{\"seconds_per_row\":\"12\",\"integration_s\":\"10\",\"processing_s\":\"~2\",\"duration_nominal_s\":\"72\",\"first_to_last_s\":\"60\",\"note\":\"the published 72 s for 6EQUJ5 = 6 rows x 12 s (Ehman); the 37 s HPBW on the same page is NOT the duration\"},\"published_variants\":{\"peak_snr\":[{\"value\":\"30.5 +/- 0.5\",\"who\":\"Ehman, Big Ear 30th report — '30.5 +/- 0.5 times stronger than the background noise'\",\"source\":\"https://www.bigear.org/Wow30th/wow30th.htm\"},{\"value\":\"30.1 +/- 0.4\",\"who\":\"Mendez 2025 recalibration\",\"source\":\"https://arxiv.org/abs/2508.10657\"},{\"value\":\"between 30 and 31\",\"who\":\"Wikipedia, Wow! signal\",\"source\":\"https://en.wikipedia.org/wiki/Wow%21_signal\"},{\"value\":\"30 sigma\",\"who\":\"Kraus\",\"source\":\"https://technosearch.seti.org/wp-content/uploads/2018/09/WOW%20official.pdf\"}],\"ambient_noise_10\":\"ABSENT — no published source for a 'background noise of 10': the metric is normalized to 1 sigma by construction (the baseline is subtracted); the nearest published '10's are the 10 kHz channel width and the 10 s integration\",\"rule\":\"every variant above is CITED with its own source; the tool renders the interval the printout itself encodes and never averages a disagreement into one number\"},\"not_a_message\":\"the sequence is an intensity coding, not an encoded message (published reading of the same page)\",\"sha256\":\"db4b463bd9ffae1a189263327a32c3bbcb9ad7046d075dfca476f2c53ae2b550\"}",
-   "source": "Big Ear print scale",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "doi_name_equivalence": {
    "name": "doi_name_equivalence",
@@ -2508,8 +2508,8 @@
    "query": null,
    "status": 200,
    "result": "{\"detected\":\"image/png\",\"typical_ext\":\"png\",\"signature_hex\":\"89504e470d0a1a0a\",\"total_bytes\":16,\"sha256\":\"86a97a441c60948068ca0406405c70e9d538696a0be13bfa334b8fb02ea7e7b4\"}",
-   "source": "magic numbers",
-   "source_kind": "sources_lot"
+   "source": "not governed by the IANA media-types registry",
+   "source_kind": "status"
   },
   "text_punycode": {
    "name": "text_punycode",
@@ -2534,8 +2534,8 @@
    "query": null,
    "status": 200,
    "result": "{\"version\":\"1.2.3-alpha.1+build.7\",\"major\":1,\"minor\":2,\"patch\":3,\"prerelease\":[\"alpha\",\"1\"],\"build\":[\"build\",\"7\"],\"is_stable\":false,\"sha256\":\"d2a9a43844160d869d607f6a9f628df77cecede15c4b928183c511db4be5ae90\"}",
-   "source": "SemVer 2.0.0 §2",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "semver_sort": {
    "name": "semver_sort",
@@ -2554,8 +2554,8 @@
    "query": null,
    "status": 200,
    "result": "{\"sorted\":[\"1.0.0-alpha.beta\",\"1.0.0-beta.11\",\"1.0.0-rc.1\",\"1.0.0\",\"2.0.0\",\"10.0.0\"],\"count\":6,\"lowest\":\"1.0.0-alpha.beta\",\"highest\":\"10.0.0\",\"sha256\":\"4d6a54ca234aa12e30785fd6f41a9480bceb9f16c41620aa6549cf376172ee90\"}",
-   "source": "SemVer 2.0.0 §2",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "semver_satisfies": {
    "name": "semver_satisfies",
@@ -2581,8 +2581,8 @@
    "query": null,
    "status": 200,
    "result": "{\"safe\":\"_CON.txt\",\"changed\":true,\"warnings\":[\"reserved device name on Windows: CON\"],\"bytes\":8,\"sha256\":\"364cd51bf56b9a9b4383c3582522e4dc2830a99eeaa9afdf4d40a990b1879610\"}",
-   "source": "Windows filenames",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "json_map": {
    "name": "json_map",
@@ -2607,8 +2607,8 @@
    "query": null,
    "status": 200,
    "result": "{\"mapped\":[1,2.68,1.45],\"count\":3,\"ops_applied\":2,\"sha256\":\"fbaf8742ce363c7410fe29f773470be8f99c7efabb0047da7eca978171506903\"}",
-   "source": "RFC 8259 §2",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "id_ulid": {
    "name": "id_ulid",
@@ -2622,8 +2622,8 @@
    "query": null,
    "status": 200,
    "result": "{\"ulid\":\"013XRZP16BKZNHNWZ98CW12780\",\"timestamp_ms\":1234567890123,\"entropy_hex\":\"9feb1af3e94338111d00\",\"sha256\":\"affdbda6d787b452ed7fa4f6e8abb9985da8241507f6dabc184e101de4683493\"}",
-   "source": "ULID spec",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "pkg_name": {
    "name": "pkg_name",
@@ -2709,8 +2709,8 @@
    "query": null,
    "status": 200,
    "result": "{\"order\":[\"X\",\"Y\"],\"regulation\":\"laliga_rfef_2019\",\"points\":{\"X\":60,\"Y\":60},\"decided_by\":{\"X\":\"head_to_head_points\",\"Y\":\"head_to_head_points\"},\"sha256\":\"9cc9cdc0980117f757343a4556cd4bc61105f215d4baad72fcb60eaaa204dabc\"}",
-   "source": "RFEF 2019",
-   "source_kind": "sources_lot"
+   "source": "not sourced",
+   "source_kind": "status"
   },
   "seat_allocation": {
    "name": "seat_allocation",
@@ -2729,8 +2729,8 @@
    "query": null,
    "status": 200,
    "result": "{\"seats\":{\"A\":4,\"B\":4,\"C\":1,\"D\":1},\"method\":\"dhondt\",\"total_seats\":10,\"trace\":[\"A/1\",\"B/1\",\"A/2\",\"B/2\",\"C/1\",\"A/3\",\"B/3\",\"D/1\",\"A/4\",\"B/4\"],\"sha256\":\"c8da4e7d228038ba4859552545d795245c3d34ab56281029ff455228f005f33d\"}",
-   "source": "D'Hondt",
-   "source_kind": "sources_lot"
+   "source": "not governed by the IDEA electoral-system page",
+   "source_kind": "status"
   },
   "eu_vat_rate_table": {
    "name": "eu_vat_rate_table",
@@ -2744,8 +2744,8 @@
    "query": null,
    "status": 200,
    "result": "{\"country\":\"RO\",\"date\":\"2025-08-01\",\"category\":\"reduced\",\"rates\":[\"11.0\"],\"effective_from\":\"2025-08-01\",\"source\":\"EC TEDB retrieveVatRates\",\"fetched\":\"2026-11-29\",\"table_sha256\":\"f78911c2659849333c47c28a07af30c6897a555a843aeecb2fdc50bf6c5deb6d\",\"sha256\":\"77562707721d0d79b18ede7a6d30da3f8ad1d94ae76bf1f60805d345c6ee5fe0\"}",
-   "source": "EU VAT Directive",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "recipe_consistency_check": {
    "name": "recipe_consistency_check",
@@ -2780,8 +2780,8 @@
    "query": null,
    "status": 200,
    "result": "{\"checks_run\":2,\"totals\":{\"verdict\":\"OK\",\"rounding\":\"half-up at cent; per-line vs aggregate tax rounding is checked as BOTH published methods (method named on the tax claim)\",\"subtotal_source\":\"declared\",\"tax_mode\":\"exclusive\",\"checks\":[{\"check\":\"subtotal\",\"declared\":\"100.00\",\"expected\":\"100.00\",\"delta\":\"0.00\",\"status\":\"pass\"},{\"check\":\"tax\",\"declared\":\"20.00\",\"expected\":\"20.00\",\"delta\":\"0.00\",\"status\":\"pass\",\"method\":\"aggregate\",\"rounding_methods\":{\"aggregate\":\"20.00\",\"per_line\":\"20.00\"}},{\"check\":\"total\",\"declared\":\"120.00\",\"expected\":\"120.00\",\"delta\":\"0.00\",\"status\":\"pass\"}]},\"claims\":[{\"op\":\"identity\",\"verdict\":\"consistent\",\"interval\":[\"115\",\"125\"]}],\"verdict\":\"CONSISTENT\",\"sha256\":\"ef5788991c917542a6d202400db7b39a9d94388e2614f9ebd94409aaa7cb90cf\"}",
-   "source": "closed predicates",
-   "source_kind": "sources_lot"
+   "source": "not governed by RFC 8259",
+   "source_kind": "status"
   },
   "recipe_payment_run": {
    "name": "recipe_payment_run",
@@ -2806,8 +2806,8 @@
    "query": null,
    "status": 200,
    "result": "{\"allocation\":{\"invoices\":[{\"id\":\"F1\",\"due\":\"2026-01-15\",\"amount\":\"100.00\",\"paid_before\":\"0.00\",\"applied\":\"40.00\",\"outstanding\":\"60.00\",\"status\":\"partial\"}],\"payments\":[{\"id\":\"P1\",\"date\":\"2026-02-03\",\"amount\":\"40.00\",\"leftover\":\"0.00\",\"allocations\":[{\"invoice\":\"F1\",\"amount\":\"40.00\"}]}]},\"summary\":{\"months\":[{\"month\":\"2026-01\",\"count\":1,\"inflow\":\"100.00\",\"outflow\":\"0.00\",\"net\":\"100.00\",\"closing_balance\":\"100.00\"},{\"month\":\"2026-02\",\"count\":1,\"inflow\":\"0.00\",\"outflow\":\"40.00\",\"net\":\"-40.00\",\"closing_balance\":\"60.00\"}],\"months_emitted\":2,\"opening_balance\":\"0.00\"},\"verdict\":\"APPLIED\",\"note\":\"the run states what the ledger says after applying: allocation per invoice, month balance — the recipe invents no number the bricks did not emit\",\"sha256\":\"65f38c86d289ffcb8272b180cc7a57d9db0a2d29297b30f431fd7f64411f70e3\"}",
-   "source": "percentage of a base",
-   "source_kind": "sources_lot"
+   "source": "not governed by ISO 4217",
+   "source_kind": "status"
   },
   "recipe_contact_verify": {
    "name": "recipe_contact_verify",
@@ -2822,8 +2822,8 @@
    "query": null,
    "status": 200,
    "result": "{\"email\":{\"valid\":true,\"local\":\"a.b+c\",\"domain\":\"mechacut.studio\",\"normalized\":\"a.b+c@mechacut.studio\"},\"phone\":{\"valid\":true,\"e164\":\"+33612345678\",\"country\":\"FR\",\"dial_code\":\"33\",\"national\":\"612345678\"},\"postal\":{\"country\":\"FR\",\"input\":\"75001\",\"valid\":true},\"verdict\":\"ALL-VALID\",\"sha256\":\"02e6480cf99a25070730c5a21a036f186a765cddaf5823aa43780619ef99e893\"}",
-   "source": "closed predicates",
-   "source_kind": "sources_lot"
+   "source": "not governed by RFC 8259",
+   "source_kind": "status"
   },
   "recipe_iso_bundle": {
    "name": "recipe_iso_bundle",
@@ -2835,8 +2835,8 @@
    "query": null,
    "status": 200,
    "result": "{\"date\":\"2026-07-13\",\"source_parse\":{\"iso\":\"2026-07-13T00:00:00\",\"weekday\":\"Mon\",\"iso_week\":[2026,29,1],\"naive\":true,\"source\":\"month_name\",\"ambiguity\":\"NONE\"},\"week\":{\"mode\":\"date\",\"date\":\"2026-07-13\",\"weekday\":\"Monday\",\"iso\":{\"iso_year\":2026,\"iso_week\":29,\"iso_day\":1,\"week_date\":\"2026-W29-1\",\"week_start\":\"2026-07-13\",\"week_end\":\"2026-07-19\",\"iso_year_matches_calendar_year\":true,\"weeks_in_iso_year\":53,\"why_weeks\":\"2026 is a common year starting Thursday → it contains 53 Thursdays → 53 ISO weeks\"}},\"sha256\":\"abc88b6d55960eea7ba440fe9dd51d5bff3d036d04e094e2f3915c1a4d734073\"}",
-   "source": "ISO 8601-1",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "series_date_order": {
    "name": "series_date_order",
@@ -2853,8 +2853,8 @@
    "query": null,
    "status": 200,
    "result": "{\"n\":3,\"strictly_increasing\":true,\"duplicates\":[],\"out_of_order\":[],\"gaps\":[82800,93600],\"on_step\":0,\"off_step\":[{\"at\":1,\"seconds\":82800,\"ratio\":\"23/24\"},{\"at\":2,\"seconds\":93600,\"ratio\":\"13/12\"}],\"step\":86400,\"sorted_view\":[\"1603180800\",\"1603263600\",\"1603357200\"],\"sha256\":\"ae9bea5d17747251b8f4a67cdbe931e6beb0e86a58bc05dec0758f900b7c591d\"}",
-   "source": "ISO 8601-1",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "display_eei_eu": {
    "name": "display_eei_eu",
@@ -2869,8 +2869,8 @@
    "query": null,
    "status": 200,
    "result": "{\"eei\":\"0.7561\",\"class\":\"F\",\"applied_band\":\"0,75 ≤ EEIlabel < 0,90\",\"applied_power\":\"100.00\",\"corr_l\":\"31.0000\",\"formula\":\"EEI=(P+1)/(3x(90xtanh(0,025+0,0035x(A-11))+4)+3+corr_l)\",\"kind\":\"digital_signage\",\"range\":\"SDR\",\"abc\":false,\"verdict\":null,\"source\":\"2019/2013 Annex II.B (the +4 outside the tanh — 10/10 published EPREL classes reproduce)\",\"sha256\":\"358b0be4f231ad3546700dfc6d765012afa28953c2159d91cbc636b530e33fe2\"}",
-   "source": "Regulation (EU) 2019/2013",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "energy_class_eu": {
    "name": "energy_class_eu",
@@ -2884,8 +2884,8 @@
    "query": null,
    "status": 200,
    "result": "{\"group\":\"2019/2015\",\"index\":\"101.86\",\"bound\":\"lower-inclusive\",\"class\":\"F\",\"applied_band\":\"85 ≤ ηTM < 110\",\"flags\":[],\"verdict\":\"drift\",\"declared\":\"E\",\"sha256\":\"91847c5c81f3d6d05ebdc8ff00354718b4548dc755781c40c06e377caf9baa59\"}",
-   "source": "Regulation (EU) 2019/2013",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "warc_payload_digest": {
    "name": "warc_payload_digest",
@@ -2897,8 +2897,8 @@
    "query": null,
    "status": 200,
    "result": "{\"sha1_hex\":\"a9993e364706816aba3e25717850c26c9cd0d89d\",\"base32\":\"VGMT4NSHA2AWVOR6EVYXQUGCNSONBWE5\",\"warc_form\":\"sha1:VGMT4NSHA2AWVOR6EVYXQUGCNSONBWE5\",\"bytes\":3,\"verdict\":null,\"sha256\":\"e3c44587fb3fc534b1a234f1698b03d380668fad504b14f9a78a0165379d6afb\"}",
-   "source": "WARC",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "swhid_compute": {
    "name": "swhid_compute",
@@ -2911,8 +2911,8 @@
    "query": null,
    "status": 200,
    "result": "{\"swhid\":\"swh:1:cnt:3b18e512dba79e4c8300dd08aeb37f8e728b8dad\",\"object\":\"blob\",\"blob_sha1\":\"3b18e512dba79e4c8300dd08aeb37f8e728b8dad\",\"raw_sha1\":\"22596363b3de40b06f981fb85d82312e8c0ed511\",\"raw_equals_blob\":false,\"bytes\":12,\"sha256\":\"1eb0408b02893a0fd96963a4dea9f5a4a63660d231d6de2c3b363ecc69353e35\"}",
-   "source": "SWHID",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "hash_digest": {
    "name": "hash_digest",
@@ -2924,8 +2924,8 @@
    "query": null,
    "status": 200,
    "result": "{\"algo\":\"sha256\",\"hex\":\"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\",\"base64\":\"ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=\",\"input_bytes\":3,\"sha256\":\"f3ac7cbc607de890291d0a86f2264ea4168c04d4b0264d31eca8c4ebfd29de29\"}",
-   "source": "FIPS 180-4",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "enc_base64": {
    "name": "enc_base64",
@@ -2938,8 +2938,8 @@
    "query": null,
    "status": 200,
    "result": "{\"op\":\"encode\",\"variant\":\"base64url\",\"result\":\"bWVjaGEtY3V0IGRldGVybWluaXNt\",\"input_bytes\":21,\"output_bytes\":28,\"sha256\":\"5227270dd7933aa057c828683e06900473fdc895c66e5d04e1357c2a13fa613f\"}",
-   "source": "RFC 4648 §4",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "jwt_decode": {
    "name": "jwt_decode",
@@ -2951,8 +2951,8 @@
    "query": null,
    "status": 200,
    "result": "{\"header\":{\"alg\":\"HS256\",\"typ\":\"JWT\"},\"payload\":{\"sub\":\"42\",\"iat\":1700000000,\"exp\":1700003600},\"signature\":\"sig\",\"verified\":false,\"note\":\"decoded, NOT cryptographically verified — no key material seen\",\"iat_iso\":\"2023-11-14T22:13:20+00:00\",\"exp_iso\":\"2023-11-14T23:13:20+00:00\",\"sha256\":\"6fc1e199cbc1166e8691d2aacf96268d54ec19afbd3ad26d218d77a36ba46537\"}",
-   "source": "RFC 7519 §3",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "id_uuid": {
    "name": "id_uuid",
@@ -2965,8 +2965,8 @@
    "query": null,
    "status": 200,
    "result": "{\"uuid\":\"7ad923e8-7764-502f-a105-e7cfc5f23674\",\"urn\":\"urn:uuid:7ad923e8-7764-502f-a105-e7cfc5f23674\",\"version\":5,\"namespace\":\"url\",\"name\":\"https://mechacut.studio\",\"sha256\":\"59b136ed838800696b9b4516f821cf7398b00236d5c90870590c2ada21e41f48\"}",
-   "source": "RFC 9562",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "id_slug": {
    "name": "id_slug",
@@ -2978,8 +2978,8 @@
    "query": null,
    "status": 200,
    "result": "{\"slug\":\"cafe-creme-2026\",\"sep\":\"-\",\"truncated\":false,\"input\":\"Café Crème — 2026 !\",\"sha256\":\"88e8a94234ecc046e1367772ef5940dc6232b3c7037f1d29a3dea2775a89d4db\"}",
-   "source": "Unicode case folding",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "fingerprint": {
    "name": "fingerprint",
@@ -3000,8 +3000,8 @@
    "query": null,
    "status": 200,
    "result": "{\"sha256\":\"67ccd8e397591b825c6ddd2f0ba17403f37b4ac9a2ee361f1829f280fa0459eb\",\"canonical\":\"{\\\"a\\\":[1,2],\\\"b\\\":1,\\\"z\\\":{\\\"y\\\":null}}\",\"kind\":\"json\"}",
-   "source": "FIPS 180-4",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "validate_iban": {
    "name": "validate_iban",
@@ -3013,8 +3013,8 @@
    "query": null,
    "status": 200,
    "result": "{\"valid\":true,\"country\":\"FR\",\"length\":27,\"checksum\":\"76\",\"bban\":\"30004000031234567890143\",\"iban\":\"FR7630004000031234567890143\",\"sha256\":\"dff8f4333eececa5438c185b3d62b2d7b64b2d859e03c526d4c3251969247239\"}",
-   "source": "ISO 13616",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "validate_phone": {
    "name": "validate_phone",
@@ -3027,8 +3027,8 @@
    "query": null,
    "status": 200,
    "result": "{\"valid\":true,\"e164\":\"+33123456789\",\"country\":\"FR\",\"dial_code\":\"33\",\"national\":\"123456789\",\"sha256\":\"ab6493371a2143d294bb660b9c29d6c282df8c819ae23936c5797f123f533cbf\"}",
-   "source": "E.164",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "validate_email": {
    "name": "validate_email",
@@ -3053,8 +3053,8 @@
    "query": null,
    "status": 200,
    "result": "{\"valid\":true,\"canonical\":\"https://xn--caf-dma.fr/tea\",\"scheme\":\"https\",\"host\":\"xn--caf-dma.fr\",\"port\":null,\"path\":\"/tea\",\"query\":\"\",\"fragment\":\"\",\"secure\":true,\"sha256\":\"8a14554409d9a374d777d78b4b6de227640f1a850ea25477501f60d52e317ff7\"}",
-   "source": "RFC 3986 §3",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "color_check": {
    "name": "color_check",
@@ -3081,8 +3081,8 @@
    "query": null,
    "status": 200,
    "result": "{\"k\":720,\"n\":1105,\"observed_pct\":\"65.2\",\"wilson_center_pct\":\"65.1\",\"lower_pct\":\"62.3\",\"upper_pct\":\"67.9\",\"method\":\"wilson\",\"confidence_pct\":\"95.0\",\"z\":\"1.96\",\"sha256\":\"147d03722ab1ab8366a596c62bec6b83dd5e270a4eb28d77cd0bb42739f711bc\"}",
-   "source": "Wilson score interval",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "stats_chi2": {
    "name": "stats_chi2",
@@ -3184,8 +3184,8 @@
    "query": null,
    "status": 200,
    "result": "{\"sorted\":[\"file1.txt\",\"file2.txt\",\"file10.txt\",\"File20.txt\"],\"permutation\":[2,1,0,3],\"count\":4,\"reverse\":false,\"sha256\":\"2bbac95114f03f9eb8d687172084157dfcb70513e39c66e621bd91060a6455ad\"}",
-   "source": "UTS #10 numeric order",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "text_case": {
    "name": "text_case",
@@ -3198,8 +3198,8 @@
    "query": null,
    "status": 200,
    "result": "{\"op\":\"kebab\",\"result\":\"mechanically-inclined\",\"words\":2}",
-   "source": "Unicode case",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "text_truncate": {
    "name": "text_truncate",
@@ -3213,8 +3213,8 @@
    "query": null,
    "status": 200,
    "result": "{\"truncated\":true,\"output\":\"Un deux trois…\",\"removed_units\":2,\"end_char\":13,\"unit\":\"words\",\"sha256\":\"8da7429f2a9345142ce916245eda2c02f168bb97875675a7d18a9fa6c30b042c\"}",
-   "source": "UTF-8",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "regex_test": {
    "name": "regex_test",
@@ -3228,8 +3228,8 @@
    "query": null,
    "status": 200,
    "result": "{\"matched\":true,\"named\":{\"k\":\"a\",\"v\":\"1\"},\"numbered\":[\"a\",\"1\"],\"span\":[0,3],\"mode\":\"groups\"}",
-   "source": "Python re",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "text_chunk": {
    "name": "text_chunk",
@@ -3270,8 +3270,8 @@
    "query": null,
    "status": 200,
    "result": "{\"text\":\"Title\\nSome text with markup and\\na\\nb\",\"chars\":35,\"lines\":4,\"truncated\":false,\"links_refused\":0,\"keep_links\":false,\"sha256\":\"2442ef8dafa78f13bbc2f0fcb9bb3a258ad28868955e3a9c4aec776d386b05be\"}",
-   "source": "HTML",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "recipe_shop_reste": {
    "name": "recipe_shop_reste",
@@ -3287,8 +3287,8 @@
    "query": null,
    "status": 200,
    "result": "{\"recipe\":\"shop_reste\",\"trace\":[{\"step\":1,\"expr\":\"rest_after_morning = total − sold_morning = 435 − 35\",\"value\":\"400\"},{\"step\":2,\"expr\":\"sold_afternoon = rest_after_morning × pct_afternoon = 400 × 0.40\",\"value\":\"160\"},{\"step\":3,\"expr\":\"remaining = rest_after_morning − sold_afternoon = 400 − 160\",\"value\":\"240\"}],\"answer\":{\"remaining\":\"240\"},\"target\":\"remaining\",\"note\":\"you filled three slots; the chain was ours. A naked model scored 0/28 on exactly this shape (bench v15)\",\"sha256\":\"98e70f0bad5d5f2ecc80e1b1b9b6fd950cea495f72f28a148afb68f86a12728d\"}",
-   "source": "percentage of a base",
-   "source_kind": "sources_lot"
+   "source": "not governed by ISO 4217",
+   "source_kind": "status"
   },
   "recipe_partage_reste": {
    "name": "recipe_partage_reste",
@@ -3304,8 +3304,8 @@
    "query": null,
    "status": 200,
    "result": "{\"recipe\":\"partage_reste\",\"trace\":[{\"step\":1,\"expr\":\"rest = total × (1 − first_part) = 3829 × (1 − 0.40)\",\"value\":\"2297.40\"},{\"step\":2,\"expr\":\"second_share = rest × second_of_rest = 2297.40 × 1/6 (≈ 0.17)\",\"value\":\"382.90\"},{\"step\":3,\"expr\":\"leftover = rest − second_share = 2297.40 − 382.90\",\"value\":\"1914.50\"}],\"answer\":{\"second_share\":\"382.90\",\"leftover\":\"1914.50\"},\"target\":\"second_share\",\"note\":\"the second share is OF THE REST, not of the total — the one word that zeroes every naked model\",\"sha256\":\"90a68f9261bc9cf60a404e9404d186b9a3820bcfd6d22cb7ba156a0ca712e89b\"}",
-   "source": "field arithmetic",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "recipe_soldes2": {
    "name": "recipe_soldes2",
@@ -3321,8 +3321,8 @@
    "query": null,
    "status": 200,
    "result": "{\"recipe\":\"soldes2\",\"trace\":[{\"step\":1,\"expr\":\"after_first = price × (1 − pct1) = 81.90 × (1 − 0.25)\",\"value\":\"61 17/40 (≈ 61.42)\"},{\"step\":2,\"expr\":\"final = after_first × (1 − pct2) = 61 17/40 (≈ 61.42) × (1 − 0.20)\",\"value\":\"49.14\"}],\"answer\":{\"final\":\"49.14\",\"effective_pct\":\"40\",\"naive_sum_pct\":\"45\",\"sum_understates_final_by\":\"5\"},\"target\":\"final\",\"see_also\":\"/api/v1/money/discount for N-step chains (order impact, buy2pay1)\",\"note\":\"two discounts, exact factors — the checkout will still add the percentages; it won't be exact\",\"sha256\":\"a62fbbd057337109488ffabe1d87b06716f9c7c3e9cc68b03ebf5eb83daec23d\"}",
-   "source": "percentage of a base",
-   "source_kind": "sources_lot"
+   "source": "not governed by ISO 4217",
+   "source_kind": "status"
   },
   "recipe_clean_table": {
    "name": "recipe_clean_table",
@@ -3347,8 +3347,8 @@
    "query": null,
    "status": 200,
    "result": "{\"recipe\":\"clean-json\",\"steps\":[\"json/repair\",\"json/canonical\"],\"repairs\":[\"jsonl_wrapped\"],\"text\":\"[{\\\"a\\\":1},{\\\"a\\\":2}]\",\"bytes\":17,\"sha256\":\"56c5d3528015d3e5334fa777339bf2123a31ee7b16d716b50d1972cba1c3a409\"}",
-   "source": "RFC 8259 §2",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "recipe_data_trio": {
    "name": "recipe_data_trio",
@@ -3364,8 +3364,8 @@
    "query": null,
    "status": 200,
    "result": "{\"recipe\":\"data-trio\",\"steps\":[\"csv/fix\",\"csv/types\",\"list/dedupe\",\"json/repair\",\"list/dedupe\",\"format/convert\"],\"fix_notes\":[],\"output\":\"rows:\\n- n: '1'\\n  name: a\\ntotals: {}\\nurls:\\n- http://a.com\\n\",\"sha256\":\"6c6b4e93a8bf5497328fc2f7badf5b41c20e27c18384521e61abedefc4f7ec47\"}",
-   "source": "RFC 8259 §2",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "color_palette": {
    "name": "color_palette",
@@ -3379,8 +3379,8 @@
    "query": null,
    "status": 200,
    "result": "{\"base\":\"#6d28d9\",\"scheme\":\"triad\",\"swatches\":[\"#6d28d9\",\"#d96d28\",\"#28d96d\"],\"shades\":[\"#0b0416\",\"#3b1577\",\"#6c26d9\",\"#ae88ea\",\"#f0e9fb\"],\"sha256\":\"4ea9f7b9b1fa1f0796a8bec42a724151deec30bdba834b286693d3d51699adf7\"}",
-   "source": "CSS Color",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "check_constraints": {
    "name": "check_constraints",
@@ -3398,8 +3398,8 @@
    "query": null,
    "status": 200,
    "result": "{\"pass\":true,\"checked\":4,\"results\":[{\"constraint\":\"max_words\",\"ok\":true,\"observed\":13},{\"constraint\":\"points\",\"ok\":true,\"observed\":2},{\"constraint\":\"contains_date\",\"ok\":true,\"observed\":true},{\"constraint\":\"contains_number\",\"ok\":true,\"observed\":true}],\"first_failure\":null,\"errors\":[],\"sha256\":\"b02ef84e2292c4d1fa02145a57a2eaac6f4980c77b704260f372bdacc270a669\"}",
-   "source": "exact string constraints",
-   "source_kind": "sources_lot"
+   "source": "not governed by RFC 8259",
+   "source_kind": "status"
   },
   "check_refs": {
    "name": "check_refs",
@@ -3418,8 +3418,8 @@
    "query": null,
    "status": 200,
    "result": "{\"pass\":false,\"refs_total\":3,\"matched\":2,\"unknown\":[{\"kind\":\"url\",\"ref\":\"https://leak.example/x\"}],\"unused_sources\":[],\"errors\":[{\"field\":\"ref\",\"expected\":\"present in sources\",\"observed\":\"https://leak.example/x\"}],\"sha256\":\"9fd4d7c3cb1ea43df1f75b8af715eeb9d6b46b9798a23142a358fc1ae7c2387e\"}",
-   "source": "exact string constraints",
-   "source_kind": "sources_lot"
+   "source": "not governed by RFC 8259",
+   "source_kind": "status"
   },
   "check_partial": {
    "name": "check_partial",
@@ -3435,8 +3435,8 @@
    "query": null,
    "status": 200,
    "result": "{\"verdict\":\"EMPTY\",\"expected\":2,\"present\":[],\"missing\":[\"a\",\"b\"],\"extra\":[],\"sha256\":\"46f86744b8b2907bc0fbe2dcb467bc94760b6b8e21fa318cc2902bc608443687\"}",
-   "source": "exact string constraints",
-   "source_kind": "sources_lot"
+   "source": "not governed by RFC 8259",
+   "source_kind": "status"
   },
   "extract_facts": {
    "name": "extract_facts",
@@ -3449,8 +3449,8 @@
    "query": null,
    "status": 200,
    "result": "{\"total\":6,\"by_kind\":{\"date\":1,\"money\":1,\"percent\":1,\"iban\":1,\"email\":1,\"url\":1},\"facts\":[{\"kind\":\"date\",\"value\":\"2026-12-05\",\"at\":25,\"context\":\"114 due [2026-12-05] total $\"},{\"kind\":\"money\",\"value\":\"$1,200.50\",\"at\":42,\"context\":\"5 total [$1,200.50] plus 20\"},{\"kind\":\"percent\",\"value\":\"20%\",\"at\":57,\"context\":\"50 plus [20%] VAT, wi\"},{\"kind\":\"iban\",\"value\":\"FR76 1234 5678 9012 3456 7890 1234\",\"at\":71,\"context\":\"T, wire [FR76 1234 5678 9012 3456 7890 1234], info@a\"},{\"kind\":\"email\",\"value\":\"info@acme.io\",\"at\":107,\"context\":\"0 1234, [info@acme.io], https:\"},{\"kind\":\"url\",\"value\":\"https://acme.io/inv\",\"at\":121,\"context\":\"cme.io, [https://acme.io/inv]\"}],\"sha256\":\"50d61602a2dfaf35f4e28b76a2e161d17faef46c16ff82d5c2fc112ff29b0377\"}",
-   "source": "literal extraction",
-   "source_kind": "sources_lot"
+   "source": "not governed by RFC 8259",
+   "source_kind": "status"
   },
   "text_select": {
    "name": "text_select",
@@ -3468,8 +3468,8 @@
    "query": null,
    "status": 200,
    "result": "{\"selected\":[{\"index\":0,\"score\":0.5,\"matched_terms\":[\"revenue\"],\"text\":\"quarterly revenue grew 12 percent\"},{\"index\":2,\"score\":1.0,\"matched_terms\":[\"growth\",\"revenue\"],\"text\":\"growth in revenue was broad-based\"}],\"coverage\":1.0,\"sha256\":\"a2e78caabb39b0b67d24d09297a1e16e9c2707616636436a8f492bdcb7d960bc\"}",
-   "source": "literal extraction",
-   "source_kind": "sources_lot"
+   "source": "not governed by RFC 8259",
+   "source_kind": "status"
   },
   "logic_rules": {
    "name": "logic_rules",
@@ -3508,8 +3508,8 @@
    "query": null,
    "status": 200,
    "result": "{\"pass\":true,\"rules\":2,\"fired\":2,\"violations\":[],\"trace\":[{\"name\":\"sepa-limit\",\"fired\":true,\"outcome\":\"passed\"},{\"name\":\"stamp\",\"fired\":true,\"set\":{\"checked\":true},\"outcome\":\"passed\"}],\"facts\":{\"amount\":1200,\"country\":\"FR\",\"tags\":[\"eu\"],\"checked\":true},\"errors\":[],\"sha256\":\"ce3a5b85196a3af44fda36426fb15b0c23704b91ec0c62bb623e2520f5ee6355\"}",
-   "source": "propositional rules",
-   "source_kind": "sources_lot"
+   "source": "not governed by the Stanford Encyclopedia of Philosophy",
+   "source_kind": "status"
   },
   "sort_multi": {
    "name": "sort_multi",
@@ -3543,8 +3543,8 @@
    "query": null,
    "status": 200,
    "result": "{\"sorted\":[{\"n\":\"a\",\"p\":2},{\"n\":\"b\",\"p\":2},{\"n\":\"c\",\"p\":1}],\"rows\":3,\"sha256\":\"0623956d70a9c97b68916aeadf9db56d63933661ac8560af33b5d4f76d62c4b3\"}",
-   "source": "stable sort",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "json_query": {
    "name": "json_query",
@@ -3587,8 +3587,8 @@
    "query": null,
    "status": 200,
    "result": "{\"clean\":false,\"violations\":2,\"first_violation\":{\"rule\":\"forbid_shapes:card\",\"kind\":\"shape\",\"why\":\"card-shaped token leaked\",\"at\":4},\"all_violations\":[{\"rule\":\"forbid_shapes:card\",\"kind\":\"shape\",\"why\":\"card-shaped token leaked\",\"at\":4},{\"rule\":\"forbid_shapes:email\",\"kind\":\"shape\",\"why\":\"email-shaped token leaked\",\"at\":35}],\"sha256\":\"f22def43fdb9ef9e0dd69e0af665fbd3d971c11beff1828cd2a1a9d2cd134790\"}",
-   "source": "exact string constraints",
-   "source_kind": "sources_lot"
+   "source": "not governed by RFC 8259",
+   "source_kind": "status"
   },
   "check_target": {
    "name": "check_target",
@@ -3618,8 +3618,8 @@
    "query": null,
    "status": 200,
    "result": "{\"ok\":true,\"verdict\":\"OK\",\"expected_target\":null,\"named\":null,\"value_is_actually\":null,\"vocabulary\":null,\"next\":null,\"answer\":{\"target\":\"final\",\"value\":\"49.14\"},\"note\":\"closed name grammar (normalize + house synonym table); unregistered words are refused, not guessed — bench v23: literal locks rejected right answers named 'prix final' or 'RESTE'\",\"sha256\":\"20fafe5f1b7ba5fd3c0f49104ed1fada754d522738312a72d53d4e9d54eca83a\"}",
-   "source": "exact string constraints",
-   "source_kind": "sources_lot"
+   "source": "not governed by RFC 8259",
+   "source_kind": "status"
   },
   "check_agreement": {
    "name": "check_agreement",
@@ -3646,8 +3646,8 @@
    "query": null,
    "status": 200,
    "result": "{\"agree\":false,\"payloads\":2,\"compared_pointers\":3,\"divergences\":[{\"pointer\":\"/deal/vat\",\"kind\":\"value\",\"values\":[\"20%\",\"20.5%\"]}],\"first_divergence\":\"/deal/vat\",\"sha256\":\"316c6ca210dbc7e3ea2435de3933aea85936524496cb7c37b24c7b3d9af75201\"}",
-   "source": "Decimal equality",
-   "source_kind": "sources_lot"
+   "source": "not governed by RFC 8259",
+   "source_kind": "status"
   },
   "intent_check": {
    "name": "intent_check",
@@ -3663,8 +3663,8 @@
    "query": null,
    "status": 200,
    "result": "{\"tool\":\"hash_digest\",\"ok\":true,\"problems\":[],\"next\":\"POST /api/v1/hash/digest\",\"sha256\":\"9fdb86817c3ce6b61d6ec1d69661b9b92e4404f58daed3af3e83feb08b5e4bb1\"}",
-   "source": "JSON Schema 2020-12",
-   "source_kind": "sources_lot"
+   "source": "OK",
+   "source_kind": "status"
   },
   "intent_reflect": {
    "name": "intent_reflect",
@@ -3679,8 +3679,8 @@
    "query": null,
    "status": 200,
    "result": "{\"result\":\"2026-10-08\",\"scope_note\":\"obstetric dating is clinical; LMP+280 is the published rule, ultrasound dating overrides it\",\"formula\":\"naegle_due_date\",\"substitution\":\"EDD = LMP + 280 days (= +7j −3m +1an vérifié)\",\"source\":\"Naegele's rule, ACOG committee opinion 700 (2017)\",\"formula_ref\":\"EDD = LMP + 280 days\",\"reading_check\":\"relis cette ligne contre la phrase de l'humain : « EDD = LMP + 280 days (= +7j −3m +1an vérifié) ». Si les NOMBRES ne sont pas ceux de l'histoire, la lecture est fausse et le calcul juste ne sauvera rien — redéclare. Si les nombres sont les bons, le résultat ci-dessus est exact, tu n'as plus à le refaire de tête.\",\"not_claimed\":\"la machine ne connaît pas l'histoire : elle ne dit pas si ta lecture est la bonne, elle l'écrit assez noir sur blanc pour que TU le voies\",\"sha256\":\"1563574243bd1ddab200ed7afa9461acb9f5592161f9a8703db4e1a6db12bce2\"}",
-   "source": "JSON Schema 2020-12",
-   "source_kind": "sources_lot"
+   "source": "OK",
+   "source_kind": "status"
   },
   "intent_card": {
    "name": "intent_card",
@@ -3692,8 +3692,8 @@
    "query": null,
    "status": 200,
    "result": "{\"status\":\"ready\",\"tool\":\"num_round\",\"path\":\"/api/v1/num/round\",\"tier\":\"free\",\"score\":7,\"card\":{\"mode\":{\"state\":\"filled\",\"value\":\"half_even\",\"how\":\"schema default — confirm if unsure\"},\"places\":{\"state\":\"filled\",\"value\":2,\"how\":\"number next to the field name\"},\"significant\":{\"state\":\"filled\",\"value\":false,\"how\":\"schema default — confirm if unsure\"},\"value\":{\"state\":\"filled\",\"value\":\"1234.5678\",\"how\":\"fact found in the utterance\"}},\"missing_required\":[],\"question_human\":null,\"sha256\":\"266d0ffb43c4ffea6bff539db7007da644437279416dc57cd5d7fd8b256d44b5\"}",
-   "source": "JSON Schema 2020-12",
-   "source_kind": "sources_lot"
+   "source": "OK",
+   "source_kind": "status"
   },
   "batch": {
    "name": "batch",
@@ -3717,8 +3717,8 @@
    "query": null,
    "status": 200,
    "result": "{\"tool\":\"num_round\",\"total\":2,\"succeeded\":2,\"failed\":0,\"stopped_early\":false,\"results\":[{\"index\":0,\"ok\":true,\"result\":{\"result\":\"2\",\"float\":2.0,\"mode\":\"half_even\",\"places\":0,\"significant\":false,\"changed\":true,\"sha256\":\"c28bd7102cbb1a2ada3ac61be6fe822b9e491203f8d46bcbd43b8192e225d106\"}},{\"index\":1,\"ok\":true,\"result\":{\"result\":\"4\",\"float\":4.0,\"mode\":\"half_even\",\"places\":0,\"significant\":false,\"changed\":true,\"sha256\":\"0f1a83382dbde6e6f13c0a36d523127b9cb52e699820875a0e5a611af5615d6f\"}}],\"sha256\":\"e55fdba59c66443e1cfdcafd398a352d39e9a429c51c78936cb6b3aba4163948\"}",
-   "source": "JSON Schema 2020-12",
-   "source_kind": "sources_lot"
+   "source": "OK",
+   "source_kind": "status"
   },
   "recipe_invoice": {
    "name": "recipe_invoice",
@@ -3746,8 +3746,8 @@
    "query": null,
    "status": 200,
    "result": "{\"currency\":\"EUR\",\"items\":[{\"desc\":\"Développement\",\"qty\":\"12\",\"unit_price\":\"85.00\",\"line_total\":\"1020.00\"},{\"desc\":\"Hébergement\",\"qty\":\"1\",\"unit_price\":\"4.90\",\"line_total\":\"4.90\"}],\"subtotal\":\"1024.90\",\"vat_percent\":\"20\",\"vat\":\"204.98\",\"total\":\"1229.88\",\"total_words\":\"mille deux cent vingt-neuf euros quatre-vingt-huit centimes\",\"date\":\"2026-11-21\",\"due\":\"2026-12-21T00:00:00\",\"applied_defaults\":[],\"sha256\":\"e8f8c41a0f46373add0012dd0133641975753f4b00bde7d0d6fd0dceffa85167\"}",
-   "source": "percentage of a base",
-   "source_kind": "sources_lot"
+   "source": "not governed by ISO 4217",
+   "source_kind": "status"
   },
   "recipe_invoice_due": {
    "name": "recipe_invoice_due",
@@ -3769,8 +3769,8 @@
    "query": null,
    "status": 200,
    "result": "{\"currency\":\"EUR\",\"subtotal\":\"21.00\",\"vat\":\"4.20\",\"total\":\"25.20\",\"total_words\":\"vingt-cinq euros vingt centimes\",\"due\":{\"terms\":\"net 30\",\"jurisdiction\":\"GB\",\"safe_pay_by\":\"2026-04-02\",\"not_compellable_on\":\"2026-04-03\",\"legal_source\":\"BFDA 1971 s.1(4)\",\"statute_fixes_substitute_date\":false,\"shift_days\":0},\"sha256\":\"b674e76c009f4db291b124e12f0ae72cf3745f16fd0f4922f8b5389d4da03651\"}",
-   "source": "percentage of a base",
-   "source_kind": "sources_lot"
+   "source": "not governed by ISO 4217",
+   "source_kind": "status"
   },
   "recipe_facts": {
    "name": "recipe_facts",
@@ -3782,8 +3782,8 @@
    "query": null,
    "status": 200,
    "result": "{\"inventory\":{\"money\":[\"910.50\",\"4300.00\"],\"date\":[\"2026-11-18\",\"2026-11-19\",\"2026-11-25\"],\"number\":[\"00\",\"03\",\"05\",\"14\",\"1,842\"],\"percent\":[\"3.1%\",\"6.2%\",\"12.5%\"],\"url\":[\"https://api.pay.eu/v1/checkout\"],\"email\":[\"ops@pay.eu\"]},\"counts\":{\"money\":2,\"date\":3,\"number\":5,\"percent\":3,\"url\":1,\"email\":1},\"total_facts\":15,\"total_money\":\"5210.50\",\"sha256\":\"26b1aaa014799b2ea8e5dbcfff321186db687461a53480dc43c7d45f43decc96\"}",
-   "source": "literal extraction",
-   "source_kind": "sources_lot"
+   "source": "not governed by RFC 8259",
+   "source_kind": "status"
   },
   "recipe_schedule": {
    "name": "recipe_schedule",
@@ -3800,8 +3800,8 @@
    "query": null,
    "status": 200,
    "result": "{\"expression\":\"0 10 * * 1\",\"tz\":\"Europe/Paris\",\"occurrences\":[{\"summary\":\"Standup\",\"start\":\"2026-11-23T10:00:00+01:00\",\"duration\":\"PT45M\",\"tz\":\"Europe/Paris\"},{\"summary\":\"Standup\",\"start\":\"2026-11-30T10:00:00+01:00\",\"duration\":\"PT45M\",\"tz\":\"Europe/Paris\"},{\"summary\":\"Standup\",\"start\":\"2026-12-07T10:00:00+01:00\",\"duration\":\"PT45M\",\"tz\":\"Europe/Paris\"}],\"ics\":\"BEGIN:VCALENDAR\\r\\nVERSION:2.0\\r\\nPRODID:-//mechacut.studio//ICS//EN\\r\\nCALSCALE:GREGORIAN\\r\\nX-WR-CALNAME:mechacut\\r\\nBEGIN:VEVENT\\r\\nUID:d54f02d9aa08f2e7ba790b0860112e3d@mechacut\\r\\nDTSTAMP:20261123T090000Z\\r\\nDTSTART:20261123T090000Z\\r\\nDTEND:20261123T094500Z\\r\\nSUMMARY:Standup\\r\\nEND:VEVENT\\r\\nBEGIN:VEVENT\\r\\nUID:7b9bcdb34d4078de8e251947eb3fdc32@mechacut\\r\\nDTSTAMP:20261130T090000Z\\r\\nDTSTART:20261130T090000Z\\r\\nDTEND:20261130T094500Z\\r\\nSUMMARY:Standup\\r\\nEND:VEVENT\\r\\nBEGIN:VEVENT\\r\\nUID:8eb71761b121b82a1e3e005cdd8aefb5@mechacut\\r\\nDTSTAMP:20261207T090000Z\\r\\nDTSTART:20261207T090000Z\\r\\nDTEND:20261207T094500Z\\r\\nSUMMARY:Standup\\r\\nEND:VEVENT\\r\\nEND:VCALENDAR\\r\\n\",\"sha256\":\"85d2b309f3d7ffec8775f4bf72e730f8d257185e9230ff379aa7123c8fb30bc3\"}",
-   "source": "crontab(5)",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "recipe_provenance_report": {
    "name": "recipe_provenance_report",
@@ -3813,8 +3813,8 @@
    "query": null,
    "status": 200,
    "result": "{\"detected\":\"application/pdf\",\"typical_ext\":\"pdf\",\"signature_hex\":\"255044462d\",\"provenance\":{\"producer\":null,\"created\":null,\"modified\":null},\"note\":\"a 9-byte PDF header identifies as PDF but has no producer/dates to read — said as such, never an error\",\"sha256\":\"0b96da91630ff0632f57797732297a226709b1f7922db4c40ad40117b0c5c9ba\"}",
-   "source": "identifier grammar",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "recipe_biblio_verify": {
    "name": "recipe_biblio_verify",
@@ -3828,8 +3828,8 @@
    "query": null,
    "status": 200,
    "result": "{\"refs_in\":1,\"results\":[{\"raw\":\"Smith J. Nature. 2020. doi:10.1038/nature12373.\",\"dois\":[{\"kind\":\"doi\",\"normalized\":\"10.1038/nature12373\",\"valid\":true}],\"status\":\"syntax_only\"}],\"note\":\"the recipe parses and normalizes the references it is given; it never fetches the cited document and never declares a reference real or fake - that is the name-registry check, named separately and never conflated\",\"sha256\":\"8affea6a41c2d56abaddd7e800db08197b70dd5536e909d3a9393023c29183b1\"}",
-   "source": "identifier grammar",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "text_decode": {
    "name": "text_decode",
@@ -3841,8 +3841,8 @@
    "query": null,
    "status": 200,
    "result": "{\"text\":\"Café déjÃ  – propre\",\"repaired\":true,\"repairs\":3,\"suspect\":true,\"suspicious_markers\":0,\"sha256\":\"304a5457260a961dae73a9deeda1c35522e9888a15291a8c9ae7f8f85b1ea6ac\"}",
-   "source": "UTF-8",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "text_mojibake": {
    "name": "text_mojibake",
@@ -3854,8 +3854,8 @@
    "query": null,
    "status": 200,
    "result": "{\"encoding_hits\":0,\"families\":{\"latin1_accents\":0,\"cp1252_punct\":0},\"needle_hits\":{\"serã\":0,\"estã\":0},\"verdict\":\"CLEAN\",\"sha256\":\"4041593ca9341a9e5487e14316bf16a979d395388483e3b25ce43aabe7564cbc\"}",
-   "source": "UTF-8",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "text_claimsweep": {
    "name": "text_claimsweep",
@@ -3867,8 +3867,8 @@
    "query": null,
    "status": 200,
    "result": "{\"clean\":true,\"hits\":[],\"sha256\":\"098180d4181a201cbbb767d87b37c7de880d4958436908a9b8d73443a8a56b15\"}",
-   "source": "hedge lexicon",
-   "source_kind": "sources_lot"
+   "source": "not governed by RFC 2119",
+   "source_kind": "status"
   },
   "text_escape": {
    "name": "text_escape",
@@ -3885,8 +3885,8 @@
    "query": null,
    "status": 200,
    "result": "{\"escaped\":{\"sql\":\"O''Brien; DROP TABLE--\",\"shell\":\"'O'\\\\''Brien; DROP TABLE--'\",\"html\":\"O&#39;Brien; DROP TABLE--\"},\"dialects\":[\"sql\",\"shell\",\"html\"],\"sha256\":\"710e5f445d86bb350661b9b7a97a6d0982d940a3453b9e17d5572fe8d828bf15\"}",
-   "source": "string literals",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "text_normalize": {
    "name": "text_normalize",
@@ -3899,8 +3899,8 @@
    "query": null,
    "status": 200,
    "result": "{\"text\":\"café\",\"form\":\"NFD\",\"changed\":true,\"codepoints\":5,\"sha256\":\"82ed292fd12a489708713c742b9c10ca57b841b0d9bd7542cab854360c695f7f\"}",
-   "source": "UAX #15",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "eth_address": {
    "name": "eth_address",
@@ -3928,8 +3928,8 @@
    "query": null,
    "status": 200,
    "result": "{\"signature\":\"transfer(address,uint256)\",\"selector\":\"0xa9059cbb\",\"full_hash\":\"0xa9059cbb2ab09eb219583f4a59a5d0623ade346d962bcd4e46b11da047c9049b\",\"sha256\":\"0f5797c9680593729db242ecdb6536d99d8bc12943f16de5e49075a9ad12a58d\"}",
-   "source": "function selector",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "eth_units": {
    "name": "eth_units",
@@ -3942,8 +3942,8 @@
    "query": null,
    "status": 200,
    "result": "{\"wei\":\"1500000000000000000\",\"gwei\":\"1500000000\",\"ether\":\"1.5\",\"sha256\":\"7ff2adcaac1a154120c29ad974d395a71c03029f5124c1e3e41bde442556b316\"}",
-   "source": "Ethereum denominations",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "eth_abi_encode": {
    "name": "eth_abi_encode",
@@ -3962,8 +3962,8 @@
    "query": null,
    "status": 200,
    "result": "{\"calldata\":\"0x0000000000000000000000005aaeb6053f3e94c9b9a09f33669435e7ef1beaed00000000000000000000000000000000000000000000000000000000000003e8\",\"sha256\":\"ab938703277beb448c2ba64b72ba82b8eb5db722b53221f70755203c52c45cdb\"}",
-   "source": "Solidity ABI",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "eth_abi_decode": {
    "name": "eth_abi_decode",
@@ -3979,8 +3979,8 @@
    "query": null,
    "status": 200,
    "result": "{\"types\":[\"address\",\"uint256\"],\"values\":[\"0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed\",\"1000\"],\"sha256\":\"3958c8d83f8d0b3023bbfa5f8be020e042eebf421dc9ea5c7fd21bbf2bd3ba96\"}",
-   "source": "Solidity ABI",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "eth_eip712": {
    "name": "eth_eip712",
@@ -4081,8 +4081,8 @@
    "query": null,
    "status": 200,
    "result": "{\"matched\":1,\"matches\":[{\"log_index\":0,\"from\":\"0xefefefefefefefefefefefefefefefefefefefef\",\"to\":\"0xabababababababababababababababababababab\",\"value\":\"1000\"}],\"total_logs\":1,\"pass\":true,\"sha256\":\"a649468c0d9b4a3cc0299c5b6422ab1b7b2ee34b1a94e3b5ae68df30be14c069\"}",
-   "source": "Solidity ABI",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "money_baggage": {
    "name": "money_baggage",
@@ -4096,8 +4096,8 @@
    "query": null,
    "status": 200,
    "result": "{\"flight_date\":\"2027-10-22\",\"regime\":\"EU\",\"bag_cm\":\"40x30x15\",\"bag_dims\":[{\"face\":\"length\",\"cm\":\"40\"},{\"face\":\"width\",\"cm\":\"30\"},{\"face\":\"height\",\"cm\":\"15\"}],\"bag_sum_cm\":\"85\",\"law\":{\"stage\":\"before-application\",\"applies_from\":\"2027-10-23\",\"personal_cap_cm\":null,\"note\":\"Until 2027-10-23 each airline decides the free-bag rules (money-tourism); no EU size limit exists yet for any cabin bag\"},\"personal_law\":null,\"carrier\":{},\"press_contradictions\":[{\"claim\":\"two free pieces of luggage guaranteed from 2027-10-23\",\"as_said_by\":\"The Age ('entitled to ... two pieces, free of extra charge')\",\"against\":\"Evening Standard ('the new rules do NOT guarantee two free bags — airlines may still charge for the cabin bag') and the text's 'subject to cabin capacity' limb\"},{\"claim\":\"EU caps overhead bags at 100 cm combined (and 7 kg)\",\"as_said_by\":\"AOL / Independent quoting Parliament\",\"against\":\"the regulation sets no overhead size (The Age) — and the standard 55x40x20 trolley sums to 115 cm, so the '100 cm' reading would outlaw every normal cabin case; arithmetically tested, never adopted\"}],\"legal_limbs\":[\"the 40x30x15 cm cap is the SAFE HARBOUR for the under-seat item (The Age: 'maximum size of the underseat bag at 40x30x15, or less'); whether the bag physically fits under YOUR seat is an aircraft fact the law makes a condition — not decided here\",\"weight of the personal item: NOT prescribed by law (The Age); only a supplied carrier cap can judge it\",\"the second (overhead) bag: must be PERMITTED 'subject to the capacity of the aircraft cabin' (Art. as reported by The Independent) — the regulation sets NO size limit there (The Age); whether it is FREE is contested in the press (Evening Standard: 'not two free bags — airlines may still charge')\",\"fares INCLUDING a hand-baggage allowance must be DISPLAYED by default before booking starts (newsandstar, Regulation price-transparency article) — a display duty, not a size rule\"],\"scope_note\":\"carrier sizers are SUPPLIED, never fetched; no gauge supplied + law silent = UNDETERMINED, we do not guess an airline's current rule; this is arithmetic against published texts, not legal advice\",\"sha256\":\"670386c430e31ff26447a0bac51c153580f96321c13f4721719ec21fd21e8f91\"}",
-   "source": "Regulation (EU) 2026/2202",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "csv_excel_damage": {
    "name": "csv_excel_damage",
@@ -4111,8 +4111,8 @@
    "query": null,
    "status": 200,
    "result": "{\"dialect_detected\":\",\",\"locale\":\"en\",\"as_of\":\"2026-11-22\",\"rows\":3,\"columns\":[{\"header\":\"note\",\"values_scanned\":2,\"at_risk\":true,\"endangered_cells\":1,\"rule_counts\":{\"text_preserved\":1,\"formula_shaped\":1},\"samples\":[{\"cell\":\"2026\",\"rule\":\"formula_shaped\",\"displayed\":\"2026\"}],\"import_mode\":\"Text (typed) via Data>From Text/CSV\"}],\"at_risk_columns\":[\"note\"],\"rules_glossary\":{\"coerced_to_date\":\"anything date-shaped becomes a date SERIAL (stored as days since 1899-12-30; 46113 IS 2026-04-01): part numbers, ratios, gene names (MARCH1, SEPT2), and '1-2' or '3/4' ranges — the interpretation depends on LOCALE: m/d for en, d/m for eu\",\"exponent_read_as_number\":\"1E5 is already a number to Excel: displays as 100000 — product codes of shape letter-E-digits die silently\",\"formula_shaped\":\"a leading = + - @ with digits after is formula-trigger territory: -5 and +43 become numbers, '=...' executes, injection risk when the file is downstream-shared (changethisfile)\",\"fullwidth_digits\":\"typed full-width digits (１２３) are NOT the number 123 to tools that compare strings; Excel may read the cell as text while your pipeline sees two different IDs (dev.to/thedaybreak)\",\"leading_zero_stripped\":\"Microsoft toggle 'remove leading zeros': 02134 becomes 2134 — postcodes, SSNs, phone numbers, internal codes\",\"long_number_truncated\":\"15 significant digits is the ceiling: the 16th+ digits become 0 (4111...111 -> ...110) and display flips to scientific notation (987654321098765432 -> 9.87654E+17), unrecoverable\",\"text_preserved\":\"no known automatic conversion fires; the cell survives a double-click unchanged\"},\"prescribed_import\":[\"NEVER double-click the file: open Excel blank first, then Data > From Text/CSV > Transform Data, and set every flagged column to TEXT before loading (Power Query)\",\"or switch the conversions off at the source: Excel 365 >= 2309 (Windows) / 16.77 (Mac), File > Options > Data > Automatic Data Conversion: 'remove leading zeros', 'scientific notation', 'turn text into dates' — Microsoft's own three toggles\",\"or ship .xlsx (typed) instead of CSV when the recipient will open it in Excel (devholster)\",\"reformatting the cell AFTER the damage does NOT recover the value — the digits are gone from the model, only the original file is intact (dev.to/thedaybreak, delimiter.live)\"],\"recovery_note\":\"damage happens ON OPEN, saving writes it back — a stripped zero is UNRECOVERABLE from the xlsx; only the original CSV is intact (delimiter.live)\",\"scope_note\":\"detection of the three Microsoft Automatic Data Conversion classes + published vectors; the displayed-vs-stored numFmt mask study (88 % misled) is the separate rendering lot\",\"sha256\":\"862cb2e2809cfed77ea02efb130f51b8d89bed89a141c2bd68bfad8bcffabfec\"}",
-   "source": "Excel data conversion",
-   "source_kind": "sources_lot"
+   "source": "not sourced",
+   "source_kind": "status"
   },
   "money_crossover": {
    "name": "money_crossover",
@@ -4132,8 +4132,8 @@
    "query": null,
    "status": 200,
    "result": "{\"plans\":{\"a\":{\"unit_rate\":\"0.24\",\"unit_per\":\"kWh\",\"fixed\":\"10\",\"fixed_per\":\"month\",\"fixed_annualised\":\"120\"},\"b\":{\"unit_rate\":\"0.26\",\"unit_per\":\"kWh\",\"fixed\":\"12\",\"fixed_per\":\"month\",\"fixed_annualised\":\"144\"},\"currency\":\"EUR\"},\"verdict\":{\"kind\":\"domination\",\"winner_always\":\"plan_a\",\"signed_solution\":\"-1200\",\"rule\":\"the equation solves at a negative usage (-1200 kWh/year) — plan_a is cheaper on BOTH components, so 'never' IS the answer\"},\"crossover\":null,\"exactness_note\":\"no intermediate rounding: published calculators round the Δ fixed first (e.g. £19.42/0.0042 = 'about 4,623' where the exact answer is 4,623 1/3 kWh); the fraction rendered here is the exact rule\",\"day_convention\":{\"days_per_year\":\"365\",\"monthly_fixed_rule\":\"×12 exact months per year — a 30-day month (×360) is a DIFFERENT published convention, named here as rejected\",\"daily_fixed_rule\":\"×365 days per year (override days_per_year='366' for a leap year)\"},\"scope_note\":\"your numbers, our arithmetic: no fetched prices, no invented rates, no tariff advice — the crossover is exact Decimal with the day convention named; VAT and scope assumptions stay inside the inputs you supply\",\"sha256\":\"9442b8b8dba173559234e1a996e80f1c73886a13a48a2e6fbd15e0d4f8be0826\"}",
-   "source": "two-part tariff",
-   "source_kind": "sources_lot"
+   "source": "not governed by DLMF 1.2",
+   "source_kind": "status"
   },
   "money_points": {
    "name": "money_points",
@@ -4153,8 +4153,8 @@
    "query": null,
    "status": 200,
    "result": "{\"currency\":\"USD\",\"routes\":[{\"name\":\"award\",\"points\":\"25000\",\"cash_price\":\"450.00\",\"cash_still_paid\":\"35.00\",\"rewards_forgone\":\"0.00\",\"net_cash_value\":\"415.00\",\"cpp\":\"1.660000000000\",\"cpp_exact\":{\"numerator\":\"83\",\"denominator\":\"50\"},\"cpp_press_2dp\":\"1.66\"}],\"ranking\":[{\"rank\":1,\"names\":[\"award\"],\"cpp\":\"1.660000000000\",\"tied\":false}],\"formula\":\"cpp = (cash_price − cash_still_paid − rewards_forgone) ÷ points × 100\",\"cpp_unit\":\"cents per point = 1/100 of the MAJOR unit of USD, whatever the currency has as official minor unit (a JPY cpp is still hundredths of a yen — named, never melted)\",\"exactness_note\":\"no intermediate rounding: published pages print 1.49 where the exact value is 1081/725 = 1.491034… (cardcompass) and '13×' where the exact ratio is 40/3 (milesbuyer); subtract BEFORE dividing — '450/25000' = 1.80 is the rate you get by FORGETTING the 35 of taxes (the real answer is 83/50 = 1.66)\",\"not_here\":\"the break-even between a points card and a cashback card ((cashback + fee) ÷ points) is TWO-TARIFF arithmetic: POST /api/v1/money/crossover\",\"scope_note\":\"your numbers, our arithmetic: no fetched prices, no program valuations, no points advice — and cardcompass's own rule held: 'never compare programs on cents per point alone'; the cpp is a property of ONE redemption, rendered exactly\",\"sha256\":\"33044fa5ce95512094cdf41916ecbb2c02743d7250157282dfd063ae962bf88f\"}",
-   "source": "cents per point",
-   "source_kind": "sources_lot"
+   "source": "not governed by ISO 4217",
+   "source_kind": "status"
   },
   "csv_excel_display": {
    "name": "csv_excel_display",
@@ -4168,8 +4168,8 @@
    "query": null,
    "status": 200,
    "result": "{\"stored\":\"1234567.891\",\"format\":\"#,##0.00\",\"displayed\":\"1.234.567,89\",\"locale\":\"de-DE\",\"separators_note\":\"the code's '.' and ',' are SYMBOLS only — Microsoft: file content is locale-invariant; display follows the supplied locale (de-DE renders 1.234,56 with the same code)\",\"section_used\":\"1 (single section: negatives get a leading '-' because no second section exists)\",\"rules_applied\":[\"display rounding HALF-AWAY-FROM-ZERO to 2 decimal(s) (2.5 under '0' → 3) — the stored value NEVER changes, only the display\"],\"stored_unchanged\":\"sums and formulas still use the stored value — only what the EYE sees is rendered\",\"refused_outside_subset\":[\"General (column-width dependent)\",\"scientific E-notation\",\"date/time codes (m d y h, [h]:mm)\",\"[Red] colour codes and [<] conditions\",\"* fill and _ skip (column-width dependent)\",\"@ text placeholder (4-section formats)\"],\"scope_note\":\"stored value and numFmt code are SUPPLIED (openpyxl/pandas give the stored value; styles.xml gives the code) — nothing fetched, no XLSX opened; answers 'what would the human see', the divergence arXiv 2611.05806 measures\",\"sha256\":\"71a11ecffca3dd9ebe68d75b4446b9fc9ba6c0a6dfe349eeb784da1dd1d81336\"}",
-   "source": "Excel data conversion",
-   "source_kind": "sources_lot"
+   "source": "not sourced",
+   "source_kind": "status"
   },
   "ship_dimweight": {
    "name": "ship_dimweight",
@@ -4199,8 +4199,8 @@
    "query": null,
    "status": 200,
    "result": "{\"dims\":{\"l\":\"12\",\"w\":\"8\",\"h\":\"6\",\"unit\":\"in\"},\"actual_weight\":{\"value\":\"2\",\"unit\":\"lb\"},\"results\":[{\"rule\":\"carrier-139\",\"billed_weight\":\"5\",\"unit\":\"lb\",\"billed_fraction\":\"5/1\",\"governs\":\"dimensional\",\"dim_applies\":true,\"capped\":false,\"grams_for_ranking\":\"2267.9618500000\",\"steps\":[{\"step\":\"dimension L\",\"exact\":\"12\",\"rounded_up_to\":\"12\",\"rule\":\"ceil to next whole in BEFORE volume\"},{\"step\":\"dimension W\",\"exact\":\"8\",\"rounded_up_to\":\"8\",\"rule\":\"ceil to next whole in BEFORE volume\"},{\"step\":\"dimension H\",\"exact\":\"6\",\"rounded_up_to\":\"6\",\"rule\":\"ceil to next whole in BEFORE volume\"},{\"step\":\"volume\",\"value\":\"576\",\"fraction\":\"576/1\",\"unit\":\"in3\",\"rule\":\"L x W x H after any dimension ceil\"},{\"step\":\"dimensional weight\",\"value\":\"4.1438848921\",\"fraction\":\"576/139\",\"unit\":\"lb\",\"rule\":\"volume ÷ divisor 139 per lb — the divisor you supplied, never a table we embed\"},{\"step\":\"billable pre-round\",\"value\":\"4.1438848921\",\"fraction\":\"576/139\",\"unit\":\"lb\",\"governs\":\"dimensional\",\"actual_converted\":\"2\",\"rule\":\"max(actual, dimensional) — exact compare\"},{\"step\":\"palier\",\"value\":\"5\",\"rule\":\"ceil to the next 1 lb — the rounding publishers SKIP between their 34.5 and the carrier's 35\"}],\"gate_note\":null}],\"ranking\":[{\"rule\":\"carrier-139\",\"billed_weight\":\"5\",\"unit\":\"lb\",\"grams\":\"2267.9618500000\"}],\"verdict\":\"all rules bill the same weight for this box\",\"as_of\":null,\"scope_note\":\"no carrier table is embedded: divisors, gates and ceilings rot (USPS moved 166 -> 139 ON 2026-07-12) — they are ARGUMENTS; and what a kg of billed weight COSTS is the carrier's live price sheet, out of contract here\",\"sha256\":\"7038bb25b5a7fcc1b04c9bd475ef77daaeb221525dddb018e8045b0b1b1e13ae\"}",
-   "source": "volumetric weight",
-   "source_kind": "sources_lot"
+   "source": "not sourced",
+   "source_kind": "status"
   },
   "json_coerce": {
    "name": "json_coerce",
@@ -4215,8 +4215,8 @@
    "query": null,
    "status": 200,
    "result": "{\"coerced_text\":\"{\\\"limit\\\": 8}\",\"coerced\":{\"limit\":8},\"changes\":[{\"path\":\"limit\",\"from\":\"8.0\",\"to\":\"8\",\"rule\":\"WHOLE_FLOAT\"}],\"left_as_written\":[],\"refused\":[],\"undeclared_untouched\":[],\"missing_keys\":[],\"cast_strings\":\"off\",\"strict\":false,\"rule\":\"magpie #3152 published grammar: whole floats in int slots become integer notation; exponents, real fractions, strings and keys stay EXACTLY as written; PraisonAI #6369 castings are opt-in (cast_strings), leading zeros never cast\",\"scope_note\":\"repairs notation against a declared schema — it does not validate a business payload (json/validate), does not fix syntax (json/repair), and never guesses: every refusal names field, expected and repair\",\"sha256\":\"4f938f7a96c999ebf28b19fbcbea2f9c0ca0d2c0a333063071602ea7ba7a1927\"}",
-   "source": "RFC 8259 §2",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "money_bogo": {
    "name": "money_bogo",
@@ -4234,8 +4234,8 @@
    "query": null,
    "status": 200,
    "result": "{\"offer\":\"bogo_free\",\"rule_second\":\"cheapest_discounted\",\"pairs\":[{\"a\":\"40.00\",\"b\":\"40.00\",\"pricier\":\"40.00\",\"cheaper\":\"40.00\",\"paid\":\"40.00\",\"expression\":\"40.00 + 40.00x(1 - 100/100) = 40.00\",\"same_price\":true}],\"extras\":[],\"totals\":{\"full\":\"80.00\",\"paid_before_coupon\":\"40.00\",\"paid\":\"40.00\",\"saved\":\"40.00\"},\"effective\":{\"percent\":\"50.0000\",\"exact_fraction\":{\"numerator\":50,\"denominator\":1},\"rounded\":\"HALF_UP 4dp\",\"bogo_step_only\":\"50.0000\"},\"bill\":{\"ad_says\":\"buy one, get one free\",\"bill_says\":\"50.0000% off the whole purchase\",\"note\":\"the cheaper item of each pair is FREE\"},\"sha256\":\"581386ec96989345aa6d7ad28855de882a95752df8f17b6e94d81166ce21c6e6\"}",
-   "source": "percentage of a base",
-   "source_kind": "sources_lot"
+   "source": "not governed by ISO 4217",
+   "source_kind": "status"
   },
   "agent_modelid": {
    "name": "agent_modelid",
@@ -4252,8 +4252,8 @@
    "query": null,
    "status": 200,
    "result": "{\"grammar\":\"org/name[:variant|#variant]\",\"guarantee\":\"static form check only — OK certifies the shape and the pasted annuaire, never the GET (V23); invocability is a ping, this is a grammar\",\"catalog_mode\":true,\"catalog_size\":1,\"suggest_max_distance\":3,\"results\":[{\"id\":\"gpt-5-mini\",\"verdict\":\"NO_ORG\",\"suggest\":\"openai/gpt-5-mini\"}],\"counts\":{\"total\":1,\"ok\":0,\"flagged\":1},\"sha256\":\"2c62f3fb84a390c7bff3295df2269c1df9c967013c3b7edb8d9d868b5d10fbac\"}",
-   "source": "model id grammar",
-   "source_kind": "sources_lot"
+   "source": "not governed by the OpenAI models page",
+   "source_kind": "status"
   },
   "agent_resultcliff": {
    "name": "agent_resultcliff",
@@ -4268,8 +4268,8 @@
    "query": null,
    "status": 200,
    "result": "{\"harness\":\"claude-code\",\"surface\":\"description\",\"unit\":\"chars\",\"counted_as\":\"characters of the tool description\",\"verdict\":\"HEAD_ONLY_SILENT\",\"crossed\":true,\"margin\":-1,\"message_lies\":true,\"marker\":\"none — silent; /mcp UI shows the INTACT text\",\"recoverable\":\"no — the LLM never sees the tail; the UI disagrees with the model\",\"repair\":\"none shipped — #87650 closed 2026-09-21 as stale (locked 2026-11-21), re-read 2026-11-26: the cut lives\",\"source\":\"anthropics/claude-code#87650\",\"as_of\":\"2026-11-26\",\"cliff\":2048,\"input_in_native_unit\":2049,\"mode\":\"declared\",\"table_version\":\"b121-1\",\"sha256\":\"f7e981b9b5e706079f09db207832616769e5479c5dbb2d6aeddc08bd85b5c61b\"}",
-   "source": "harness result limit",
-   "source_kind": "sources_lot"
+   "source": "not governed by the Claude Code overview",
+   "source_kind": "status"
   },
   "food_poultry": {
    "name": "food_poultry",
@@ -4335,8 +4335,8 @@
    "query": null,
    "status": 200,
    "result": "{\"ingredient\":\"honey\",\"source\":\"King Arthur Ingredient Weight Chart (kingarthurbaking.com/learn/ingredient-weight-chart, lu 29-11)\",\"density\":{\"grams_per_cup\":{\"min\":\"336\",\"max\":\"336\"},\"reference\":\"1 tbsp = 21 g\"},\"amount\":\"1 tbsp\",\"result\":{\"min\":\"21\",\"max\":\"21\",\"unit\":\"g\"},\"scope_note\":\"densité = table PUBLIÉE de King Arthur, jamais une moyenne devinée ; une tasse de farine « tassée » pèse plus (110–150 g selon le scoop) — la table donne le poids spoon-and-sweep (méthode du chart) et le DIT ; le goût et la réussite de la recette restent hors contrat\",\"sha256\":\"fd8351c23ea5d70d163860d4bfb04e26054a43db28586272e7579314a0256049\"}",
-   "source": "NIST cup",
-   "source_kind": "sources_lot"
+   "source": "not verified",
+   "source_kind": "status"
   },
   "shop_gift_voucher": {
    "name": "shop_gift_voucher",
@@ -4422,8 +4422,8 @@
    "query": null,
    "status": 200,
    "result": "{\"year\":1961,\"algorithm\":\"gregorian_meeus_butcher\",\"computus\":\"gregorian\",\"easter_gregorian\":\"1961-04-02\",\"easter_julian\":\"1961-03-20\",\"jdn\":2437392,\"weekday\":{\"name\":\"Sunday\",\"iso\":7},\"golden_number\":5,\"golden_number_rule\":\"golden number = (Y mod 19) + 1 — the Metonic sequence number, published formula of the Date of Easter article\",\"intermediates\":{\"a\":4,\"b\":19,\"c\":61,\"d\":4,\"e\":3,\"f\":1,\"g\":6,\"h\":10,\"i\":15,\"k\":1,\"l\":1,\"m\":0,\"n\":4,\"o\":1},\"offset_days\":13,\"offset_meaning\":\"gregorian civil day = julian civil day + offset_days, for the same day\",\"scale\":\"proleptic-both-calendars (astronomical year numbering, year 0 = 1 BCE)\",\"table\":{\"name\":\"julian-gregorian-century-offsets\",\"version\":\"v1 (2026-11-27) — dérivée des deux formules JDN publiées (Meeus ch. 7 / Wikipedia Julian day number); ancres consignées : JDN 0 = julien -4712-01-01, JDN 2299161 = grégorien 1582-10-15, 1900-2099 = 13 jours, JDN 584283 pont maya GMT\",\"rule\":\"offset(era_year) = era_year//100 - era_year//400 - 2, era_year = astronomical year at the March-to-March window, proleptic both sides of 1582\",\"sha256\":\"2e9819ec5a381e0e1826232dbcc6bbba77c349e5e2063bcf1084af0e730294d5\"},\"procedure\":{\"name\":\"meeus-butcher-computus\",\"version\":\"v1 (2026-11-27) — Gregorian: anonymous computus, Nature 1876 / Butcher 1877 / Meeus AA 1991 ch. 56; Julian: Meeus AA 1991 p. 69. Worked-example columns published and replayed: 1961, 2026, 2027 (Gregorian) and 2008, 2016, 2026, 2027 (Julian, with their civil Gregorian equivalents 27 Apr 2008, 1 May 2016, 12 Apr 2026, 2 May 2027)\",\"sha256\":\"31e0b970aebfc4223aef28faab0fab1a269ffe57f49b64d2bb2efe76c886c0d7\"},\"flags\":[],\"applied_defaults\":[],\"sha256\":\"da045c9095999cc7fefb90925fb17c112b1bdd440393b69dd61f0da0755c7b8d\"}",
-   "source": "Computus",
-   "source_kind": "sources_lot"
+   "source": "not sourced",
+   "source_kind": "status"
   },
   "maya_long_count": {
    "name": "maya_long_count",
@@ -4436,8 +4436,8 @@
    "query": null,
    "status": 200,
    "result": "{\"long_count\":\"13.0.0.0.0\",\"places\":[{\"place\":\"baktun\",\"digit\":13,\"value_days\":144000},{\"place\":\"katun\",\"digit\":0,\"value_days\":7200},{\"place\":\"tun\",\"digit\":0,\"value_days\":360},{\"place\":\"uinal\",\"digit\":0,\"value_days\":20},{\"place\":\"kin\",\"digit\":0,\"value_days\":1}],\"days\":1872000,\"correlation\":{\"name\":\"gmt-584283\",\"days\":584283,\"label\":\"Goodman-Martinez-Thompson (GMT)\"},\"jdn\":2456283,\"jdn_identity\":\"JDN = 584283 + 1872000 = 2456283\",\"gregorian\":\"2012-12-21\",\"julian\":\"2012-12-08\",\"weekday\":{\"name\":\"Friday\",\"iso\":5},\"scale\":\"proleptic-both-calendars (astronomical year numbering, year 0 = 1 BCE)\",\"bridge\":\"civil days come from the juliankit JDN bridge (bundle 135) — one implementation, one window, the 584283 epoch gold replayed on both doors\",\"correlation_table\":{\"name\":\"maya-long-count-correlations\",\"version\":\"v1 (2026-11-27) — the two correlations of the named table on the published Mesoamerican Long Count calendar page: GMT 584283 and Thompson/Lounsbury GMT+2 584285; place values 144000/7200/360/20/1 with the published base-18 uinal carry; civil faces replayed on the juliankit JDN bridge (bundle 135, where JDN 584283 is already gold)\",\"rule\":\"JDN = correlation_days + 144000*baktun + 7200*katun + 360*tun + 20*uinal + 1*kin; digits: kin 0..19, uinal 0..17 (18 uinal = 1 tun), tun 0..19, katun 0..19, baktun open up to the closed -9999..9999 civil window\",\"sha256\":\"696d7720bcde60adfc82d5755a32e24a4149e75ccc1a3840483183ba1647491f\"},\"flags\":[],\"applied_defaults\":[],\"sha256\":\"73c575630428d158d1ecaa0b30cf9df8456413c939662c7d59c2abe09163a7c4\"}",
-   "source": "GMT correlation",
-   "source_kind": "sources_lot"
+   "source": "not sourced",
+   "source_kind": "status"
   }
  }
 }
