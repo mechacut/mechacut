@@ -187,6 +187,26 @@ def test_recipe_clean_json_pipeline():
     assert "3.2.1" in r.text
 
 
+def test_recipe_clean_json_pretty_is_refused_and_unpublished():
+    # RFC 8785 §3.2.1: "Whitespace between JSON tokens MUST NOT be emitted."
+    r = client.post("/api/v1/recipe/clean-json",
+                    json={"text": '{"a": 1}', "style": "pretty"})
+    assert r.status_code == 400
+    err = r.json()["errors"][0]
+    assert err["message"] == (
+        "style=pretty is not canonical JSON: RFC 8785 §3.2.1 forbids "
+        "whitespace between tokens")
+    listed = client.post("/mcp", json={
+        "jsonrpc": "2.0", "id": 1, "method": "tools/list"}).json()
+    tool = next(t for t in listed["result"]["tools"]
+                if t["name"] == "recipe_clean_json")
+    assert tool["inputSchema"]["properties"]["style"]["enum"] == ["minified"]
+    spec = client.get("/openapi.json").json()
+    style = spec["components"]["schemas"]["RecipeCleanJsonRequest"][
+        "properties"]["style"]
+    assert style["enum"] == ["minified"]
+
+
 def test_recipes_registry():
     r = client.get("/api/v1/recipes")
     b = r.json()

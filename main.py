@@ -9654,7 +9654,12 @@ class RecipeCleanTableRequest(BaseModel):
 
 class RecipeCleanJsonRequest(BaseModel):
     text: str
-    style: Literal["minified", "pretty"] = "minified"
+    # RFC 8785 §3.2.1: "Whitespace between JSON tokens MUST NOT be emitted."
+    # The published schema lists minified only. pretty still validates so the
+    # handler can refuse it.
+    style: Literal["minified", "pretty"] = Field(
+        default="minified",
+        json_schema_extra={"enum": ["minified"]})
 
 
 class RecipeDataTrioRequest(BaseModel):
