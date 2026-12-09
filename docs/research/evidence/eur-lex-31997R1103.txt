@@ -1,0 +1,17 @@
+Retrieved 2026-12-09 from https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31997R1103
+Council Regulation (EC) No 1103/97 of 17 June 1997 on certain provisions relating to the introduction of the euro
+Official Journal L 162, 19/06/1997 P. 0001 - 0003
+
+Article 4
+
+1. The conversion rates shall be adopted as one euro expressed in terms of each of the national currencies of the participating Member States. They shall be adopted with six significant figures.
+
+2. The conversion rates shall not be rounded or truncated when making conversions.
+
+3. The conversion rates shall be used for conversions either way between the euro unit and the national currency units. Inverse rates derived from the conversion rates shall not be used.
+
+4. Monetary amounts to be converted from one national currency unit into another shall first be converted into a monetary amount expressed in the euro unit, which amount may be rounded to not less than three decimals and shall then be converted into the other national currency unit. No alternative method of calculation may be used unless it produces the same results.
+
+Article 5
+
+Monetary amounts to be paid or accounted for when a rounding takes place after a conversion into the euro unit pursuant to Article 4 shall be rounded up or down to the nearest cent. Monetary amounts to be paid or accounted for which are converted into a national currency unit shall be rounded up or down to the nearest sub-unit or in the absence of a sub-unit to the nearest unit, or according to national law or practice to a multiple or fraction of the sub-unit or unit of the national currency unit. If the application of the conversion rate gives a result which is exactly half-way, the sum shall be rounded up.

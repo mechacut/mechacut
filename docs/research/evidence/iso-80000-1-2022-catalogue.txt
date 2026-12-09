@@ -1,0 +1,16 @@
+Retrieved 2026-12-09 from https://www.iso.org/standard/76921.html
+Catalogue page only. The standard text was not downloaded.
+
+ISO 80000-1:2022 - Quantities and units — Part 1: General
+Reference number ISO 80000-1:2022
+Edition 2, 2022-12
+Published (Edition 2, 2022)
+Publication date: 2022-12
+Number of pages: 22
+Technical Committee: ISO/TC 12
+
+Abstract (catalogue, not the normative clauses):
+
+This document gives general information and definitions concerning quantities, systems of quantities, units, quantity and unit symbols, and coherent unit systems, especially the International System of Quantities (ISQ).
+
+paywalled, not verified: the normative clauses, including any definition of the percent, were not opened.
