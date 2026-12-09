@@ -10,7 +10,10 @@ recopiés du module :
       Dec. 21 ») ; palmbeachpost publie Dec 22 → conflit nommé.
   fedex 2day           -> 2026-12-22 « Tuesday » (3 sources) ; pbp 23.
   fedex overnight      -> 2026-12-23 « Wednesday » ; pbp 24.
-  fedex ground-economy -> 2026-12-15 « Tuesday » (pressconnects).
+  fedex ground-economy -> RETIRÉ du lot chantier-2 (row 6) : la grille
+      officielle FedEx 2026 ne liste pas Ground Economy — le service est
+      désormais un refus nommé (no_date), la date presse 12-15 n'a
+      plus de texte officiel.
   fedex sameday        -> 2026-12-24 « Thursday » (unanime ×4).
   usps ground-advantage-> 2026-12-17 « Thursday » (sunherald, verbatim).
   usps priority        -> 2026-12-18 ; priority-express -> 2026-12-19.
@@ -160,7 +163,6 @@ def test_scope_honest_on_every_answer():
 # ---------- ORACLE : jour publié en dur par la presse ----------
 
 PUBLISHED_WEEKDAYS = [
-    ("fedex", "ground-economy", None, "2026-12-15", "Tuesday"),
     ("usps", "ground-advantage", None, "2026-12-17", "Thursday"),
     ("ups", "3-day-select", None, "2026-12-21", "Monday"),
     ("ups", "2nd-day-air", None, "2026-12-22", "Tuesday"),

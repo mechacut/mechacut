@@ -115,9 +115,6 @@ YEARS = {
         "fedex": {
             "phrasing": "delivery by Dec 24",
             "services": {
-                "ground-economy": _ROW(
-                    "2026-12-15", ["palmbeachpost", "sunherald",
-                                   "wpxi", "pressconnects"]),
                 "express-saver": _ROW(
                     "2026-12-21", _MAJ,
                     ("2026-12-22", "palmbeachpost",
@@ -148,7 +145,16 @@ YEARS = {
                 5: "2026-12-17", 4: "2026-12-18", 3: "2026-12-21",
                 2: "2026-12-22", 1: "2026-12-23",
             },
-            "no_date": {},
+            "no_date": {
+                "ground-economy": (
+                    "FedEx's official 2026 shipping-deadlines schedule "
+                    "does not list FedEx Ground Economy — its U.S. "
+                    "domestic grid covers SameDay, the Overnight "
+                    "family, 2Day, Express Saver, Ground and Home "
+                    "Delivery only, so no official ship-by date is "
+                    "published for it (press tables claiming "
+                    "2026-12-15 are not the carrier's own text)."),
+            },
         },
     },
 }

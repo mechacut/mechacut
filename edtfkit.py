@@ -272,13 +272,22 @@ def marc008_range(field):
                            "set (bd008a, edition 2026-05-27)" % code,
                            "field008")
 
-    def _clean(dd):
+    def _clean(dd, month_ok=False):
         # Le blank des vrais enregistrements MARC est stocké en ESPACES
         # (4 espaces = fill vide) ; on l'accepte comme l'équivalent de
         # « #### ». Un fill d'espaces MÊLÉ à d'autres caractères est illégal
-        # (LOC bd008a) et refusé nommé.
+        # (LOC bd008a : « a combination of fills and any other character in
+        # either of these positions should never occur ») et refusé nommé.
+        # Exception documentée pour Date 2 : « If the day is unknown, uu is
+        # used; if the detail on the item indicates only the month, blanks
+        # are used. » — le mois seul se stocke MM + DEUX ESPACES (LOC imprime
+        # le blank « # », d'où l'exemple 008/11-14 « 05## ») : 'MM  ' devient
+        # 'MM##'.
         if dd in ("####", "||||", "    "):
             return "####"
+        if (month_ok and len(dd) == 4 and dd[:2].isdigit()
+                and dd[2:] == "  "):
+            return dd[:2] + "##"
         if " " in dd:
             raise DateKitError("a space fill must occupy all four positions "
                                "when used — a mix of spaces and other "
@@ -290,7 +299,7 @@ def marc008_range(field):
         return dd
 
     d1 = _clean(d1)
-    d2 = _clean(d2)
+    d2 = _clean(d2, month_ok=True)
     flags = []
     ongoing = code in ("c", "u")
     e = l = None
