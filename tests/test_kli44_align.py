@@ -228,8 +228,8 @@ def test_png_ihdr_must_be_first():
 
 
 def test_excel_hash_integer_omits_the_leading_zero():
-    # Number-format codes: only "#" left of the decimal, value below 1,
-    # begins with the decimal point.
+    # Number-format codes: only "#" left of the decimal, a value less
+    # than 1 begins with the decimal point.
     assert displaykit.run_display(
         {"value": "0.631", "format": "#.#"})["displayed"] == ".6"
     assert displaykit.run_display(
@@ -240,6 +240,25 @@ def test_excel_hash_integer_omits_the_leading_zero():
         {"value": "0.631", "format": "0.#"})["displayed"] == "0.6"
     assert displaykit.run_display(
         {"value": "1234.59", "format": "####.#"})["displayed"] == "1234.6"
+    # 0.04 rounds to 0.0; the fractional # drops that zero, so the
+    # display is the decimal point with no leading zero.
+    assert displaykit.run_display(
+        {"value": "0.04", "format": "#.#"})["displayed"] == "."
+    assert displaykit.run_display(
+        {"value": "0", "format": "#.#"})["displayed"] == "."
+    assert not displaykit.run_display(
+        {"value": "0.04", "format": "#.#"})["displayed"].startswith("0")
+
+
+def test_leap_second_tz_and_cron_are_400():
+    # 1990-12-31T23:59:60Z is a real leap second. POSIX rendering is
+    # not settled, so these callers refuse it instead of crashing.
+    tz = client.post("/api/v1/date/tz", json={
+        "datetime": "1990-12-31T23:59:60Z", "targets": ["UTC"]})
+    assert tz.status_code == 400, tz.text
+    cron = client.post("/api/v1/cron/next", json={
+        "expression": "0 0 * * *", "after": "1990-12-31T23:59:60Z"})
+    assert cron.status_code == 400, cron.text
 
 
 def test_sha256_name_uuid_is_version_8():

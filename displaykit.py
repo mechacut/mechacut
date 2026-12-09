@@ -307,12 +307,11 @@ def _render_one(value, sec, dec_sep, group_ch):
     fpd = (fpd + "0" * places)[:places]
     # Microsoft number-format codes: if the integer pattern is only "#",
     # a decimal pattern exists, and the rounded integer digits are 0,
-    # a number below 1 begins with the decimal point. A value that
-    # rounds to zero, and a pattern with no decimal point, are outside
-    # that sentence.
+    # a number below 1 begins with the decimal point. A pattern with no
+    # decimal point is outside that sentence.
     int_marks = int_p.replace(",", "")
     only_hash = bool(int_marks) and set(int_marks) == {"#"}
-    if only_hash and places and ipd == "0" and q != 0:
+    if only_hash and places and ipd == "0":
         body = ""
     else:
         body = _render_int(int_p, ipd, group_ch)

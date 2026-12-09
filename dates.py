@@ -254,6 +254,11 @@ def tz_convert(value, source="UTC", targets=("UTC",), date_at=None):
         targets = [targets]
     base = value.strip()
     r = parse_date(base)
+    if r.get("leap_second"):
+        raise DateError(
+            "RFC 3339 leap second accepted; POSIX rendering of second "
+            "60 is not settled by the text, so this operation does not "
+            "convert it")
     dt = datetime.fromisoformat(r["iso"])
     if re.match(r"^\d{4}-\d{2}-\d{2}$", base):
         hh, mm = (date_at or "00:00").split(":")
@@ -730,6 +735,11 @@ def cron_next(expression, count=1, after=None, tz="UTC"):
         base = datetime.now(z)
     else:
         r = parse_date(after)
+        if r.get("leap_second"):
+            raise DateError(
+                "RFC 3339 leap second accepted; POSIX rendering of second "
+                "60 is not settled by the text, so this operation does not "
+                "convert it")
         base = datetime.fromisoformat(r["iso"])
         base = base.astimezone(z) if base.tzinfo else base.replace(tzinfo=z)
     cur = base.replace(second=0, microsecond=0) + timedelta(minutes=1)
