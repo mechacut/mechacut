@@ -10401,7 +10401,7 @@ MCP_TOOLS = [
             "required": ["input"],
             "properties": {
                 "input": {"description": "any JSON"},
-                "style": {"type": "string", "enum": ["minified", "pretty"],
+                "style": {"type": "string", "enum": ["minified"],
                           "default": "minified"},
             },
         },

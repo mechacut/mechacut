@@ -1898,7 +1898,7 @@ PURPOSES = {  # catalogue FR/PT — traduits 24-11 par trois enfants,
         "text_chunk":
             "chunks RAG au budget de tokens exact",
         "md_render":
-            "markdown → HTML fermé et sûr",
+            "markdown → HTML à sous-ensemble fermé (le HTML brut passe tel quel)",
         "html_text":
             "HTML → texte lisible canonique",
         "recipe_shop_reste":
@@ -2360,7 +2360,7 @@ PURPOSES = {  # catalogue FR/PT — traduits 24-11 par trois enfants,
         "text_chunk":
             "chunks RAG com orçamento de tokens exato",
         "md_render":
-            "markdown → HTML fechado e seguro",
+            "markdown → HTML de subconjunto fechado (o HTML bruto passa sem escape)",
         "html_text":
             "HTML → texto legível canônico",
         "recipe_shop_reste":

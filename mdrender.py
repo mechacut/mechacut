@@ -154,6 +154,9 @@ def _inline_text(line):
             if m.group(3) else "", m.group(1)), out)
     # CommonMark 0.30 §6.1: "First, line endings are converted to spaces."
     out = re.sub(r"`([^`]+)`", lambda m: "<code>%s</code>" % keep(m.group(1).replace("\n", " ")), out)
+    # CommonMark 0.30 §6.5: an autolink is "the scheme, a colon, and zero or more characters
+    # other than ASCII control characters, space, <, and >" inside <>; its text is literal.
+    out = re.sub(r"&lt;[A-Za-z][A-Za-z0-9+.-]{1,31}:(?:(?!&gt;)[^\s\x00-\x1f<>])*&gt;", lambda m: keep(m.group(0)), out)
     out = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", out)
     out = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", out)
     # CommonMark 0.30 §6.2: "A delimiter run is either a sequence of one or
@@ -168,8 +171,23 @@ def _inline_text(line):
         r"(?<![^\W_])(?<![^\W_]_)(?<![^\W_]__)(?<![^\W_]___)"
         r"_(?![\s_])([^_<]*?[^\s_<])_"
         r"(?![^\W_])(?!_[^\W_])(?!__[^\W_])(?!___[^\W_])",
-        r"<em>\1</em>", out)
+        _em_if_flanking(out), out)
     return re.sub(re.escape(tok) + r"(\d+)" + re.escape(tok), lambda m: stash[int(m.group(1))], out)
+
+
+def _em_if_flanking(text):
+    """CommonMark 0.30 §6.2: a single _ opens only if the character before it is whitespace or
+    punctuation (or the line edge), and closes only if the character after it is. A symbol such as
+    the cent sign is neither, so `¢_a_¢` stays literal."""
+    def edge(ch):
+        return _is_unicode_space(ch) or _is_unicode_punct(ch)
+
+    def f(m):
+        i, j = m.start(), m.end()
+        before = text[i - 1] if i else None
+        after = text[j] if j < len(text) else None
+        return "<em>%s</em>" % m.group(1) if edge(before) and edge(after) else m.group(0)
+    return f
 
 
 _FENCE = "```"

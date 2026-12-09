@@ -180,7 +180,7 @@ def _md_inner(html):
 
 
 def test_md_render_strong_underscores_are_linear():
-    # K16: a cubic scan of "__a__ " made 30 KB take minutes. One pass is under a second.
+    # A cubic scan of "__a__ " made 30 KB take minutes. One pass is under a second.
     body = "__a__ " * 5000
     assert len(body) == 30000
     t0 = time.perf_counter()
@@ -189,6 +189,27 @@ def test_md_render_strong_underscores_are_linear():
     assert r.status_code == 200
     assert elapsed < 1.0
     assert "<strong>a</strong>" in r.json()["html"]
+
+
+def test_md_render_autolink_underscores_stay_literal():
+    # CommonMark 0.30 §6.5: the text of an autolink is literal.
+    r = client.post("/api/v1/md/render",
+                    json={"markdown": "<http://e.com/_x_/__y__>"})
+    assert r.status_code == 200
+    html = r.json()["html"]
+    assert "&lt;http://e.com/_x_/__y__&gt;" in html
+    assert "<em>" not in html and "<strong>" not in html
+
+
+def test_md_render_symbol_does_not_flank_underscore():
+    # CommonMark 0.30 §6.2: a symbol is not punctuation, so ¢ and € do not
+    # open or close a single underscore.
+    for md in ("¢_a_¢", "€_a_€"):
+        r = client.post("/api/v1/md/render", json={"markdown": md})
+        assert r.status_code == 200
+        html = r.json()["html"]
+        assert md in html
+        assert "<em>" not in html
 
 
 def test_md_render_url_underscores_stay_literal():
