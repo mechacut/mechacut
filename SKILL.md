@@ -107,7 +107,7 @@ add/remove/replace/move/copy/test; a failed op returns 400 `patch_failed`
 naming `patch[i]` — the input document is never mutated in place.
 
 ### json_canonical — POST /api/v1/json/canonical
-`{"input": <json>, "style": "minified"|"pretty"}` → `{"text", "bytes", "sha256"}`.
+`{"input": <json>, "style": "minified"}` → `{"text", "bytes", "sha256"}`. `style: "pretty"` is refused (400, RFC 8785 §3.2.1).
 Keys sorted at every depth: the stable bytes for your caches and fingerprints.
 
 ### csv_fix — POST /api/v1/csv/fix
@@ -365,9 +365,10 @@ the flagship that funds the free 45: RAG pipelines chunk all day.
 `{"markdown", "heading_ids": false}` → `<div class="markdown">…`.
 CLOSED SUBSET, not CommonMark: headings, bold/italic/code, links/images
 (javascript:/data: refused), lists, tables, fences with language class,
-blockquotes, hr. Raw HTML is escaped before anything else, so injection
-is structurally impossible, and the same markdown renders the same bytes
-forever. Free under 32 KB, x402 above.
+blockquotes, hr. HTML blocks (CommonMark 0.30 §4.6) and raw inline HTML
+tags (§6.6) pass through unescaped, so the output is not safe to embed
+without a sanitizer; the same markdown renders the same bytes forever.
+Free under 32 KB, x402 above.
 
 ### html_text — POST /api/v1/html/text  ($0.001)
 `{"html", "keep_links": false, "max_bytes": 1048576}` → canonical text:

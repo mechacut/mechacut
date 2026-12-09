@@ -194,6 +194,7 @@ def compress_gzip(payload_b64, mode="compress", level=9):
         # between Python versions — set it explicitly so the header is a
         # documented, deterministic contract, not a compiler accident.
         arc[8] = 4 if lv == 1 else (2 if lv == 9 else 0)
+        arc[9] = 255  # RFC 1952 §2.3.1 OS = 255 (unknown); CPython 3.12 leaves zlib's 3 when mtime=0
         arc = bytes(arc)
         return {"mode": "compress",
                 "gzip_b64": _b64.b64encode(arc).decode(),

@@ -1147,36 +1147,449 @@ def window(event, direction, min_days, max_days):
 
 
 # --------------------------------------------------------------------------
-# date_deemed — bundle 86. Une date de réception RÉPUTÉE dépend du mode
-# d'envoi ; sans mode connu, on ne donne PAS de date. Table fermée, nommée,
-# dépassable par argument explicite (l'argument est dit comme argument).
+# date_deemed — CPR 6.26.
+# "A document, other than a claim form, served within the United Kingdom in accordance with these Rules or any relevant practice direction is deemed to be served on the day shown in the following table –"
+# CPR 6.2(a): "‘bank holiday’ means a bank holiday under the Banking and Financial Dealings Act 1971 in the part of the United Kingdom where service is to take place;"
+# CPR 6.2(b): "‘business day’ means any day except Saturday, Sunday, a bank holiday, Good Friday or Christmas Day;"
+# Row 1: "The second day after it was posted, left with, delivered to or collected by the relevant service provider provided that day is a business day; or if not, the next business day after that day."
+# Days appointed by proclamation under s.1(2) and s.1(3) are the opened
+# gov.uk list (2021-2029). A year that list does not name is refused:
+# Schedule 1 alone does not include those proclamations, and no proclamation
+# for that year was opened.
+# deemed_days remains an explicit override: CPR 6.26 does not mention one,
+# so an argument still wins and is named "argument".
 # --------------------------------------------------------------------------
-_DEEMED_TABLE = {"email": 0, "courier": 1, "registered": 2,
-                 "standard_mail": 5}
+_CPR_METHODS = ("first_class_post", "document_exchange", "leaving",
+                "fax", "email", "personal")
+_CPR_CUTOFF = {"leaving", "fax", "email", "personal"}
+_CPR_PARTS = ("england-and-wales", "scotland", "northern-ireland")
 
 
-def deemed(sent, method, deemed_days=None):
+def _last_monday(year, month):
+    d = date(year, month, calendar.monthrange(year, month)[1])
+    return d - timedelta(days=d.weekday())
+
+
+def _first_monday(year, month):
+    d = date(year, month, 1)
+    return d + timedelta(days=(0 - d.weekday()) % 7)
+
+
+_GOVUK_BANK_HOLIDAYS = {
+    'england-and-wales': frozenset((
+        date(2021, 1, 1),
+        date(2021, 4, 2),
+        date(2021, 4, 5),
+        date(2021, 5, 3),
+        date(2021, 5, 31),
+        date(2021, 8, 30),
+        date(2021, 12, 27),
+        date(2021, 12, 28),
+        date(2022, 1, 3),
+        date(2022, 4, 15),
+        date(2022, 4, 18),
+        date(2022, 5, 2),
+        date(2022, 6, 2),
+        date(2022, 6, 3),
+        date(2022, 8, 29),
+        date(2022, 9, 19),
+        date(2022, 12, 26),
+        date(2022, 12, 27),
+        date(2023, 1, 2),
+        date(2023, 4, 7),
+        date(2023, 4, 10),
+        date(2023, 5, 1),
+        date(2023, 5, 8),
+        date(2023, 5, 29),
+        date(2023, 8, 28),
+        date(2023, 12, 25),
+        date(2023, 12, 26),
+        date(2024, 1, 1),
+        date(2024, 3, 29),
+        date(2024, 4, 1),
+        date(2024, 5, 6),
+        date(2024, 5, 27),
+        date(2024, 8, 26),
+        date(2024, 12, 25),
+        date(2024, 12, 26),
+        date(2025, 1, 1),
+        date(2025, 4, 18),
+        date(2025, 4, 21),
+        date(2025, 5, 5),
+        date(2025, 5, 26),
+        date(2025, 8, 25),
+        date(2025, 12, 25),
+        date(2025, 12, 26),
+        date(2026, 1, 1),
+        date(2026, 4, 3),
+        date(2026, 4, 6),
+        date(2026, 5, 4),
+        date(2026, 5, 25),
+        date(2026, 8, 31),
+        date(2026, 12, 25),
+        date(2026, 12, 28),
+        date(2027, 1, 1),
+        date(2027, 3, 26),
+        date(2027, 3, 29),
+        date(2027, 5, 3),
+        date(2027, 5, 31),
+        date(2027, 8, 30),
+        date(2027, 12, 27),
+        date(2027, 12, 28),
+        date(2028, 1, 3),
+        date(2028, 4, 14),
+        date(2028, 4, 17),
+        date(2028, 5, 1),
+        date(2028, 5, 29),
+        date(2028, 8, 28),
+        date(2028, 12, 25),
+        date(2028, 12, 26),
+        date(2029, 1, 1),
+        date(2029, 3, 30),
+        date(2029, 4, 2),
+        date(2029, 5, 7),
+        date(2029, 5, 28),
+        date(2029, 8, 27),
+        date(2029, 12, 25),
+        date(2029, 12, 26),
+    )),
+    'scotland': frozenset((
+        date(2021, 1, 1),
+        date(2021, 1, 4),
+        date(2021, 4, 2),
+        date(2021, 5, 3),
+        date(2021, 5, 31),
+        date(2021, 8, 2),
+        date(2021, 11, 30),
+        date(2021, 12, 27),
+        date(2021, 12, 28),
+        date(2022, 1, 3),
+        date(2022, 1, 4),
+        date(2022, 4, 15),
+        date(2022, 5, 2),
+        date(2022, 6, 2),
+        date(2022, 6, 3),
+        date(2022, 8, 1),
+        date(2022, 9, 19),
+        date(2022, 11, 30),
+        date(2022, 12, 26),
+        date(2022, 12, 27),
+        date(2023, 1, 2),
+        date(2023, 1, 3),
+        date(2023, 4, 7),
+        date(2023, 5, 1),
+        date(2023, 5, 8),
+        date(2023, 5, 29),
+        date(2023, 8, 7),
+        date(2023, 11, 30),
+        date(2023, 12, 25),
+        date(2023, 12, 26),
+        date(2024, 1, 1),
+        date(2024, 1, 2),
+        date(2024, 3, 29),
+        date(2024, 5, 6),
+        date(2024, 5, 27),
+        date(2024, 8, 5),
+        date(2024, 12, 2),
+        date(2024, 12, 25),
+        date(2024, 12, 26),
+        date(2025, 1, 1),
+        date(2025, 1, 2),
+        date(2025, 4, 18),
+        date(2025, 5, 5),
+        date(2025, 5, 26),
+        date(2025, 8, 4),
+        date(2025, 12, 1),
+        date(2025, 12, 25),
+        date(2025, 12, 26),
+        date(2026, 1, 1),
+        date(2026, 1, 2),
+        date(2026, 4, 3),
+        date(2026, 5, 4),
+        date(2026, 5, 25),
+        date(2026, 6, 15),
+        date(2026, 8, 3),
+        date(2026, 11, 30),
+        date(2026, 12, 25),
+        date(2026, 12, 28),
+        date(2027, 1, 1),
+        date(2027, 1, 4),
+        date(2027, 3, 26),
+        date(2027, 5, 3),
+        date(2027, 5, 31),
+        date(2027, 8, 2),
+        date(2027, 11, 30),
+        date(2027, 12, 27),
+        date(2027, 12, 28),
+        date(2028, 1, 3),
+        date(2028, 1, 4),
+        date(2028, 4, 14),
+        date(2028, 5, 1),
+        date(2028, 5, 29),
+        date(2028, 8, 7),
+        date(2028, 11, 30),
+        date(2028, 12, 25),
+        date(2028, 12, 26),
+        date(2029, 1, 1),
+        date(2029, 1, 2),
+        date(2029, 3, 30),
+        date(2029, 5, 7),
+        date(2029, 5, 28),
+        date(2029, 8, 6),
+        date(2029, 11, 30),
+        date(2029, 12, 25),
+        date(2029, 12, 26),
+    )),
+    'northern-ireland': frozenset((
+        date(2021, 1, 1),
+        date(2021, 3, 17),
+        date(2021, 4, 2),
+        date(2021, 4, 5),
+        date(2021, 5, 3),
+        date(2021, 5, 31),
+        date(2021, 7, 12),
+        date(2021, 8, 30),
+        date(2021, 12, 27),
+        date(2021, 12, 28),
+        date(2022, 1, 3),
+        date(2022, 3, 17),
+        date(2022, 4, 15),
+        date(2022, 4, 18),
+        date(2022, 5, 2),
+        date(2022, 6, 2),
+        date(2022, 6, 3),
+        date(2022, 7, 12),
+        date(2022, 8, 29),
+        date(2022, 9, 19),
+        date(2022, 12, 26),
+        date(2022, 12, 27),
+        date(2023, 1, 2),
+        date(2023, 3, 17),
+        date(2023, 4, 7),
+        date(2023, 4, 10),
+        date(2023, 5, 1),
+        date(2023, 5, 8),
+        date(2023, 5, 29),
+        date(2023, 7, 12),
+        date(2023, 8, 28),
+        date(2023, 12, 25),
+        date(2023, 12, 26),
+        date(2024, 1, 1),
+        date(2024, 3, 18),
+        date(2024, 3, 29),
+        date(2024, 4, 1),
+        date(2024, 5, 6),
+        date(2024, 5, 27),
+        date(2024, 7, 12),
+        date(2024, 8, 26),
+        date(2024, 12, 25),
+        date(2024, 12, 26),
+        date(2025, 1, 1),
+        date(2025, 3, 17),
+        date(2025, 4, 18),
+        date(2025, 4, 21),
+        date(2025, 5, 5),
+        date(2025, 5, 26),
+        date(2025, 7, 14),
+        date(2025, 8, 25),
+        date(2025, 12, 25),
+        date(2025, 12, 26),
+        date(2026, 1, 1),
+        date(2026, 3, 17),
+        date(2026, 4, 3),
+        date(2026, 4, 6),
+        date(2026, 5, 4),
+        date(2026, 5, 25),
+        date(2026, 7, 13),
+        date(2026, 8, 31),
+        date(2026, 12, 25),
+        date(2026, 12, 28),
+        date(2027, 1, 1),
+        date(2027, 3, 17),
+        date(2027, 3, 26),
+        date(2027, 3, 29),
+        date(2027, 5, 3),
+        date(2027, 5, 31),
+        date(2027, 7, 12),
+        date(2027, 8, 30),
+        date(2027, 12, 27),
+        date(2027, 12, 28),
+        date(2028, 1, 3),
+        date(2028, 3, 17),
+        date(2028, 4, 14),
+        date(2028, 4, 17),
+        date(2028, 5, 1),
+        date(2028, 5, 29),
+        date(2028, 7, 12),
+        date(2028, 8, 28),
+        date(2028, 12, 25),
+        date(2028, 12, 26),
+        date(2029, 1, 1),
+        date(2029, 3, 19),
+        date(2029, 3, 30),
+        date(2029, 4, 2),
+        date(2029, 5, 7),
+        date(2029, 5, 28),
+        date(2029, 7, 12),
+        date(2029, 8, 27),
+        date(2029, 12, 25),
+        date(2029, 12, 26),
+    )),
+}
+
+
+def _bank_holidays(year, part):
+    """CPR 6.2(a): a bank holiday under the Banking and Financial Dealings Act 1971.
+
+    s.1(2): "the day appointed by the proclamation shall, in that year, be a bank holiday under this Act instead of the day specified in Schedule 1."
+    s.1(3): "Her Majesty may from time to time by proclamation appoint a special day to be, either throughout the United Kingdom or in any place or locality in the United Kingdom, a bank holiday under this Act."
+    The opened list of those days is https://www.gov.uk/bank-holidays.json (fetched 2026-12-09, sha256 d699abfad684b428392302cd9f3fd32f3550ff11ede9e6870954e5ea9046dd2c), years 2021 through 2029. A year that list does not name is refused; no proclamation for that year was opened.
+    """
+    listed = {d for d in _GOVUK_BANK_HOLIDAYS[part] if d.year == year}
+    if listed:
+        return listed
+    raise DateError("bank_holidays_unknown: CPR 6.2(a) takes every bank holiday under the 1971 Act, including days appointed by proclamation; the opened gov.uk list covers 2021-2029 only")
+    import holidays as _hol
+    easter = _hol.easter(year)
+    if part == "england-and-wales":
+        # Sch. 1 para. 1
+        days = {easter + timedelta(days=1),
+                _last_monday(year, 5),
+                _last_monday(year, 8)}
+        dec25 = date(year, 12, 25)
+        dec26 = date(year, 12, 26)
+        if dec26.weekday() != 6:
+            days.add(dec26)
+        if dec25.weekday() == 6 or dec26.weekday() == 6:
+            days.add(date(year, 12, 27))
+        return days
+    if part == "scotland":
+        # Sch. 1 para. 2, including the St Andrew's Day amendment (2007).
+        days = set()
+        ny = date(year, 1, 1)
+        days.add(date(year, 1, 3) if ny.weekday() == 6 else ny)
+        jan2 = date(year, 1, 2)
+        days.add(date(year, 1, 3) if jan2.weekday() == 6 else jan2)
+        days.add(easter - timedelta(days=2))
+        days.add(_first_monday(year, 5))
+        days.add(_first_monday(year, 8))
+        andrew = date(year, 11, 30)
+        if andrew.weekday() >= 5:
+            andrew = andrew + timedelta(days=(7 - andrew.weekday()))
+        days.add(andrew)
+        xmas = date(year, 12, 25)
+        days.add(date(year, 12, 26) if xmas.weekday() == 6 else xmas)
+        return days
+    # Sch. 1 para. 3, Northern Ireland
+    days = {easter + timedelta(days=1),
+            _last_monday(year, 5),
+            _last_monday(year, 8)}
+    mar17 = date(year, 3, 17)
+    days.add(date(year, 3, 18) if mar17.weekday() == 6 else mar17)
+    dec25 = date(year, 12, 25)
+    dec26 = date(year, 12, 26)
+    if dec26.weekday() != 6:
+        days.add(dec26)
+    if dec25.weekday() == 6 or dec26.weekday() == 6:
+        days.add(date(year, 12, 27))
+    return days
+
+
+def _is_business_day(d, part):
+    # CPR 6.2(b)
+    if d.weekday() >= 5:
+        return False
+    if d.month == 12 and d.day == 25:
+        return False
+    import holidays as _hol
+    if d == _hol.easter(d.year) - timedelta(days=2):
+        return False
+    return d not in _bank_holidays(d.year, part)
+
+
+def _next_business_day(d, part):
+    d = d + timedelta(days=1)
+    while not _is_business_day(d, part):
+        d += timedelta(days=1)
+    return d
+
+
+def _parse_sent_time(sent_time):
+    """Minutes from midnight. 4.30p.m. is 16:30. Absent stays absent."""
+    if sent_time is None:
+        return None
+    if not isinstance(sent_time, str):
+        raise DateError("sent_time must be HH:MM (24-hour)")
+    m = re.match(r"^(\d{1,2}):(\d{2})$", sent_time.strip())
+    if not m:
+        raise DateError("sent_time must be HH:MM (24-hour); "
+                        "4.30p.m. is 16:30")
+    hh, mm = int(m.group(1)), int(m.group(2))
+    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+        raise DateError("sent_time out of range: %s" % sent_time)
+    return hh * 60 + mm
+
+
+def _cpr_deemed(d, method, part, minutes):
+    if part not in _CPR_PARTS:
+        raise DateError(
+            "part_required: CPR 6.2(a) takes the bank holiday of the "
+            "part of the United Kingdom where service takes place — "
+            "part is england-and-wales, scotland or northern-ireland")
+    if method in _CPR_CUTOFF:
+        if minutes is None:
+            raise DateError(
+                "sent_time_required: CPR 6.26 rows 3 to 6 turn on "
+                "whether service was before 4.30p.m.; the time is not "
+                "invented")
+        # "before 4.30p.m." — 16:30 itself is the other case.
+        if _is_business_day(d, part) and minutes < 16 * 60 + 30:
+            return d
+        return _next_business_day(d, part)
+    # Rows 1 and 2: the second day after, if that day is a business day,
+    # otherwise the next business day after that day.
+    second = d + timedelta(days=2)
+    if _is_business_day(second, part):
+        return second
+    return _next_business_day(second, part)
+
+
+def deemed(sent, method, deemed_days=None, part=None, sent_time=None):
+    # CPR 6.26: "A document, other than a claim form, served within the United Kingdom in accordance with these Rules or any relevant practice direction is deemed to be served on the day shown in the following table –"
+    # "If the e-mail or other electronic transmission is sent on a business day before 4.30p.m., on that day; or in any other case, on the next business day after the day on which it was sent."
     if not isinstance(method, str) or not method.strip():
         raise DateError("method_required: no deemed receipt date is given "
                         "until the mode of sending is known — accepted: "
-                        "email | courier | registered | standard_mail")
-    if method not in _DEEMED_TABLE:
-        raise DateError("unknown method: %r (closed table: email, courier, "
-                        "registered, standard_mail)" % method)
+                        + " | ".join(_CPR_METHODS))
+    if method not in _CPR_METHODS:
+        raise DateError("unknown method: %r (CPR 6.26: %s)"
+                        % (method, ", ".join(_CPR_METHODS)))
     d = _strict_day(sent, "sent")
-    table = _DEEMED_TABLE[method]
+    minutes = _parse_sent_time(sent_time)
     if deemed_days is None:
-        days, source = table, "table"
+        receipt = _cpr_deemed(d, method, part, minutes)
+        days = (receipt - d).days
+        table = days
+        source = "table"
     else:
         if isinstance(deemed_days, bool) or not isinstance(deemed_days, int):
             raise DateError("deemed_days must be an integer")
         if not 0 <= deemed_days <= 90:
             raise DateError("deemed_days outside 0..90 (named ceiling): %d"
                             % deemed_days)
-        days, source = deemed_days, "argument"
+        days = deemed_days
+        source = "argument"
+        receipt = d + timedelta(days=days)
+        # The override is not in CPR 6.26. table_days is the rule's own
+        # day when part (and the time, for a cutoff row) were given, and
+        # null when they were not — the missing time is not invented.
+        if part is None or (method in _CPR_CUTOFF and minutes is None):
+            table = None
+        else:
+            table = (_cpr_deemed(d, method, part, minutes) - d).days
     return {"sent": d.isoformat(), "method": method, "days": days,
             "table_days": table, "source": source,
-            "deemed_receipt": (d + timedelta(days=days)).isoformat()}
+            "deemed_receipt": receipt.isoformat()}
 
 
 # --------------------------------------------------------------------------

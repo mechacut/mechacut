@@ -5,8 +5,8 @@ A quote is a sentence re-found word for word. Status `not verified` means the se
 
 | status | count |
 |---|---|
-| verified | 12 |
-| MISMATCH | 12 |
+| verified | 24 |
+| MISMATCH | 0 |
 | not verified | 120 |
 | not sourced | 3 |
 | not governed | 55 |
@@ -31,30 +31,30 @@ Verified. Core §7: `Assertions validate that an instance satisfies constraints,
 
 ## intent_check
 
-MISMATCH against JSON Schema Validation 2020-12 §6.1.1. `places="abc"` and `email=42` return `ok:true`. Draft 2020-12 rejects both.
+Verified against JSON Schema Validation 2020-12 §6.1.1. `places="abc"` and `email=42` are rejected. A value of the declared type is unchanged.
 
 | transform | segment | match | quote |
 |---|---|---|---|
 | `batch` | core | not governed by JSON Schema 2020-12 abstract | JSON Schema asserts what a JSON document must look like, ways to extract information from it, and how to interact with it. |
 | `chart_from_data` | core | not verified | The simplest form of specification is a specification of a single view , which describes a view that uses a single mark type to visualize the data. |
 | `intent_card` | core | not governed by JSON Schema 2020-12 abstract | JSON Schema asserts what a JSON document must look like, ways to extract information from it, and how to interact with it. |
-| `intent_check` | core | MISMATCH | If the value of "type" is a string, then an instance validates successfully if its type matches the type represented by the value of the string. |
+| `intent_check` | core | verified | If the value of "type" is a string, then an instance validates successfully if its type matches the type represented by the value of the string. |
 | `intent_reflect` | core | not governed by JSON Schema 2020-12 abstract | JSON Schema asserts what a JSON document must look like, ways to extract information from it, and how to interact with it. |
 | `reshape_json` | core | not governed by JSON Schema 2020-12 abstract | JSON Schema asserts what a JSON document must look like, ways to extract information from it, and how to interact with it. |
 | `validate_json` | core | verified | Assertions validate that an instance satisfies constraints, producing a boolean result. \| If the value of "type" is a string, then an instance validates successfully if its type matches the type represented by the value of the string. |
 | `csv_diff` | repair | not governed by RFC 4180 | Each record is located on a separate line, delimited by a line break (CRLF). |
 | `csv_excel_damage` | repair | not verified | Remove leading zeros and convert to a number Disable this option to store numerical data with leading zeros as text and retain the leading zeros instead of converting it to a number and losing the leading zeros. \| Keep first 15 digits of long numbers and display in scientific notation Disable this option to store numerical data with 16 or more digits as text and retain all digits instead of only keeping the first 15 digits and converting it to a number that might be displayed in scientific notation. |
 | `csv_excel_display` | repair | not verified | Remove leading zeros and convert to a number Disable this option to store numerical data with leading zeros as text and retain the leading zeros instead of converting it to a number and losing the leading zeros. \| Keep first 15 digits of long numbers and display in scientific notation Disable this option to store numerical data with 16 or more digits as text and retain all digits instead of only keeping the first 15 digits and converting it to a number that might be displayed in scientific notation. |
-| `csv_fix` | repair | MISMATCH | Each record is located on a separate line, delimited by a line break (CRLF). |
+| `csv_fix` | repair | verified | Each record is located on a separate line, delimited by a line break (CRLF). |
 | `csv_join` | repair | verified | Each record is located on a separate line, delimited by a line break (CRLF). |
 | `csv_money_columns` | repair | verified | Each record is located on a separate line, delimited by a line break (CRLF). |
 | `csv_types` | repair | verified | Each record is located on a separate line, delimited by a line break (CRLF). |
 | `format_convert` | repair | not verified | A JSON text is a serialized value. \| Its primary focus was making YAML a strict superset of JSON. \| TOML is designed to map unambiguously to a hash table. |
-| `json_canonical` | repair | MISMATCH | ECMAScript builds on the IEEE 754 [IEEE754] double-precision standard for representing JSON number data. Such data MUST be serialized according to Section 7.1.12.1 of [ECMA-262], including the "Note 2" enhancement. |
+| `json_canonical` | repair | verified | ECMAScript builds on the IEEE 754 [IEEE754] double-precision standard for representing JSON number data. Such data MUST be serialized according to Section 7.1.12.1 of [ECMA-262], including the "Note 2" enhancement. |
 | `json_coerce` | repair | not verified | A JSON text is a serialized value. |
 | `json_map` | repair | not verified | A JSON text is a serialized value. |
 | `json_repair` | repair | not verified | A JSON text is a serialized value. |
-| `list_dedupe` | repair | MISMATCH | When a URI uses components of the generic syntax, the component syntax equivalence rules always apply; namely, that the scheme and host are case-insensitive and therefore should be normalized to lowercase. \| The local-part of a mailbox MUST BE treated as case sensitive. |
+| `list_dedupe` | repair | verified | When a URI uses components of the generic syntax, the component syntax equivalence rules always apply; namely, that the scheme and host are case-insensitive and therefore should be normalized to lowercase. \| The local-part of a mailbox MUST BE treated as case sensitive. |
 | `recipe_clean_json` | repair | not verified | A JSON text is a serialized value. |
 | `recipe_clean_table` | repair | verified | Each record is located on a separate line, delimited by a line break (CRLF). |
 | `recipe_data_trio` | repair | not verified | A JSON text is a serialized value. \| The generic URI syntax consists of a hierarchical sequence of components referred to as the scheme, authority, path, query, and fragment. \| Each record is located on a separate line, delimited by a line break (CRLF). |
@@ -79,7 +79,7 @@ MISMATCH against JSON Schema Validation 2020-12 §6.1.1. `places="abc"` and `ema
 | `cron_next` | dates | not verified | Commands are executed by cron(8) when the 'minute', 'hour', and 'month of the year' fields match the current time, and at least one of the two 'day' fields ('day of month', or 'day of week') match the current time (see "Note" below). \| If both fields are restricted (i.e., do not contain the "*" character), the command will be run when either field matches the current time. |
 | `date_calc` | dates | not verified | This document defines a date and time format for use in Internet protocols that is a profile of the ISO 8601 standard for representation of dates and times using the Gregorian calendar. \| Assuming that the time zones of the dates and times are the same (e.g., all in UTC), expressed using the same string (e.g., all "Z" or all "+00:00"), and all times have the same number of fractional second digits, then the date and time strings may be sorted as strings (e.g., using the strcmp() function in C) and a time-ordered sequence will result. |
 | `date_civil` | dates | not verified | This document defines a date and time format for use in Internet protocols that is a profile of the ISO 8601 standard for representation of dates and times using the Gregorian calendar. \| Assuming that the time zones of the dates and times are the same (e.g., all in UTC), expressed using the same string (e.g., all "Z" or all "+00:00"), and all times have the same number of fractional second digits, then the date and time strings may be sorted as strings (e.g., using the strcmp() function in C) and a time-ordered sequence will result. |
-| `date_deemed` | dates | MISMATCH | A document, other than a claim form, served within the United Kingdom in accordance with these Rules or any relevant practice direction is deemed to be served on the day shown in the following table \| If the e-mail or other electronic transmission is sent on a business day before 4.30p.m., on that day; or in any other case, on the next business day after the day on which it was sent. |
+| `date_deemed` | dates | verified | A document, other than a claim form, served within the United Kingdom in accordance with these Rules or any relevant practice direction is deemed to be served on the day shown in the following table \| If the e-mail or other electronic transmission is sent on a business day before 4.30p.m., on that day; or in any other case, on the next business day after the day on which it was sent. |
 | `date_interval_within` | dates | not verified | Levels 1 and 2 specify features described ISO 8601-2. \| Time Interval EDTF Level 0 adopts representations of a time interval where both the start and end are dates: |
 | `date_julian_gregorian` | dates | not verified | Julian dates (abbreviated JD) are simply a continuous count of days and fractions since noon Universal Time on January 1, 4713 BC (on the Julian calendar). \| Specifically, for dates on or before 4 October 1582, the Julian calendar is used; |
 | `date_relative` | dates | not verified | This document defines a date and time format for use in Internet protocols that is a profile of the ISO 8601 standard for representation of dates and times using the Gregorian calendar. \| Assuming that the time zones of the dates and times are the same (e.g., all in UTC), expressed using the same string (e.g., all "Z" or all "+00:00"), and all times have the same number of fractional second digits, then the date and time strings may be sorted as strings (e.g., using the strcmp() function in C) and a time-ordered sequence will result. |
@@ -173,7 +173,7 @@ MISMATCH against JSON Schema Validation 2020-12 §6.1.1. `places="abc"` and `ema
 | `check_redlines` | checks | not governed by RFC 8259 |  |
 | `check_refs` | checks | not governed by RFC 8259 |  |
 | `check_target` | checks | not governed by RFC 8259 |  |
-| `color_check` | checks | MISMATCH | (L1 + 0.05) / (L2 + 0.05), where L1 is the relative luminance of the lighter of the colors, and L2 is the relative luminance of the darker of the colors. \| L = 0.2126 * R + 0.7152 * G + 0.0722 * B \| has a contrast ratio of at least 4.5:1, except for the following: |
+| `color_check` | checks | verified | (L1 + 0.05) / (L2 + 0.05), where L1 is the relative luminance of the lighter of the colors, and L2 is the relative luminance of the darker of the colors. \| L = 0.2126 * R + 0.7152 * G + 0.0722 * B \| has a contrast ratio of at least 4.5:1, except for the following: |
 | `cvss_base_score` | checks | verified | Roundup returns the smallest number, specified to 1 decimal place, that is equal to or higher than its input. |
 | `display_eei_eu` | checks | not verified | The energy efficiency class shall be based on the energy efficiency index calculated in accordance with Annex II. \| The EEIlabel of an electronic display shall be determined in accordance with part B of this Annex. |
 | `energy_class_eu` | checks | not verified | The energy efficiency class shall be based on the energy efficiency index calculated in accordance with Annex II. \| The EEIlabel of an electronic display shall be determined in accordance with part B of this Annex. |
@@ -188,25 +188,25 @@ MISMATCH against JSON Schema Validation 2020-12 §6.1.1. `places="abc"` and `ema
 | `secret_scan` | checks | not governed by ISO/IEC 7812-1 |  |
 | `standings_tiebreak_named` | checks | not verified | c) Por el resultado de los partidos jugados entre ellos. |
 | `text_redact` | checks | not governed by ISO/IEC 7812-1 |  |
-| `validate_email` | checks | MISMATCH | The maximum total length of a user name or other local-part is 64 octets. |
+| `validate_email` | checks | verified | The maximum total length of a user name or other local-part is 64 octets. |
 | `validate_iban` | checks | not verified |  |
 | `validate_phone` | checks | not verified | ITU-T recommends that the maximum number of digits for the international geographic, global services, Network and groups of countries applications should be 15 (excluding the international prefix). |
 | `validate_postal` | checks | not verified |  |
 | `validate_url` | checks | not verified | The generic URI syntax consists of a hierarchical sequence of components referred to as the scheme, authority, path, query, and fragment. |
 | `html_text` | text | not verified |  |
-| `md_render` | text | MISMATCH | An HTML block is a group of lines that is treated as raw HTML (and will not be escaped in HTML output). |
+| `md_render` | text | verified | An HTML block is a group of lines that is treated as raw HTML (and will not be escaped in HTML output). |
 | `regex_test` | text | not verified | This module provides regular expression matching operations similar to those found in Perl. |
 | `sort_natural` | text | verified, valid for numeric-run order only. | A customization may be desired to allow sorting numbers in numeric order. If strings including numbers are merely sorted alphabetically, the string “A-10” comes before the string “A-2”, which is often not desired. |
 | `text_case` | text | not verified | Mapping from characters to their case-folded forms. |
-| `text_chunk` | text | MISMATCH | This annex describes guidelines for determining default segmentation boundaries between certain significant text elements: grapheme clusters (“user-perceived characters”), words, and sentences. |
+| `text_chunk` | text | verified | This annex describes guidelines for determining default segmentation boundaries between certain significant text elements: grapheme clusters (“user-perceived characters”), words, and sentences. |
 | `text_claimsweep` | text | not governed by RFC 2119 |  |
-| `text_count` | text | MISMATCH | This annex describes guidelines for determining default segmentation boundaries between certain significant text elements: grapheme clusters (“user-perceived characters”), words, and sentences. |
+| `text_count` | text | verified | This annex describes guidelines for determining default segmentation boundaries between certain significant text elements: grapheme clusters (“user-perceived characters”), words, and sentences. |
 | `text_decode` | text | not verified | In UTF-8, characters from the U+0000..U+10FFFF range (the UTF-16 accessible range) are encoded using sequences of 1 to 4 octets. \| Byte order mark (BOM) The UCS character U+FEFF "ZERO WIDTH NO-BREAK SPACE" is also known informally as "BYTE ORDER MARK" (abbreviated "BOM"). |
 | `text_escape` | text | not verified | SingleEscapeCharacter is the String value consisting of the code unit whose numeric value is determined by the SingleEscapeCharacter according to Table 38. |
 | `text_fold_report` | text | not verified | Normalization Form C uses canonical composite characters where possible, and maintains the distinction between characters that are compatibility equivalents. |
 | `text_mojibake` | text | not verified | In UTF-8, characters from the U+0000..U+10FFFF range (the UTF-16 accessible range) are encoded using sequences of 1 to 4 octets. \| Byte order mark (BOM) The UCS character U+FEFF "ZERO WIDTH NO-BREAK SPACE" is also known informally as "BYTE ORDER MARK" (abbreviated "BOM"). |
 | `text_normalize` | text | not verified | Normalization Form C uses canonical composite characters where possible, and maintains the distinction between characters that are compatibility equivalents. |
-| `text_novel_words` | text | MISMATCH | This annex describes guidelines for determining default segmentation boundaries between certain significant text elements: grapheme clusters (“user-perceived characters”), words, and sentences. |
+| `text_novel_words` | text | verified | This annex describes guidelines for determining default segmentation boundaries between certain significant text elements: grapheme clusters (“user-perceived characters”), words, and sentences. |
 | `text_punycode` | text | verified | It uniquely and reversibly transforms a Unicode string into an ASCII string. |
 | `text_sanitize` | text | not verified | Do not end a file or directory name with a space or a period. \| Do not use the following reserved names for the name of a file: |
 | `text_truncate` | text | not verified | Implementations of the decoding algorithm above MUST protect against decoding invalid sequences. |
@@ -226,7 +226,7 @@ MISMATCH against JSON Schema Validation 2020-12 §6.1.1. `places="abc"` and `ema
 | `recipe_facts` | extract | not governed by RFC 8259 |  |
 | `recipe_provenance_report` | extract | not verified |  |
 | `text_select` | extract | not governed by RFC 8259 |  |
-| `json_query` | logic | MISMATCH | JSONPath defines a string syntax for selecting and extracting JSON (RFC 8259) values from within a given JSON value. \| The descendant segment consists of a double dot .. followed by a child segment (using bracket notation). |
+| `json_query` | logic | verified | JSONPath defines a string syntax for selecting and extracting JSON (RFC 8259) values from within a given JSON value. \| The descendant segment consists of a double dot .. followed by a child segment (using bracket notation). |
 | `logic_rules` | logic | not governed by the Stanford Encyclopedia of Philosophy |  |
 | `seat_allocation` | logic | not governed by the IDEA electoral-system page |  |
 | `sort_multi` | logic | not verified | Collation order is not a stable sort. |
@@ -238,7 +238,9 @@ MISMATCH against JSON Schema Validation 2020-12 §6.1.1. `places="abc"` and `ema
 | `web_cert` | web | not verified | CAs MUST force the serialNumber to be a non-negative integer. \| Both notBefore and notAfter may be encoded as UTCTime or GeneralizedTime. |
 | `zip_verify` | web | not verified | local file header signature 4 bytes (0x04034b50) |
 
-## MISMATCH detail
+## Corrected (were MISMATCH)
+
+The twelve handlers below now follow the cited rule. The tests are in `tests/test_sources_mismatch.py`. The table records the defect that was corrected.
 
 | transform | file:line | expected | actual |
 |---|---|---|---|

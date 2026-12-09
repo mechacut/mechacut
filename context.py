@@ -7,6 +7,8 @@ count and the chunker can never disagree about where a sentence ends.
 import re
 import unicodedata
 
+import uax29
+
 
 class ContextError(Exception):
     pass
@@ -14,28 +16,16 @@ class ContextError(Exception):
 
 # ------------------------------------------------------------- sentences
 
-_SENT_SPLIT = re.compile(r"""
-    (?<=[.!?…])            # terminal punctuation
-    (?=\s)                 # followed by whitespace
-    |                    # OR
-    \n{2,}                 # blank line = hard break
-""", re.VERBOSE)
-
-
 def split_sentences(text):
-    """Deterministic sentence spans: [(start, end)] over the original
-    text, separators (whitespace) attached to neither side's content."""
-    spans = []
-    pos = 0
-    for part in _SENT_SPLIT.split(text):
-        if part is None:
-            continue
-        stripped = part.strip()
-        if stripped:
-            start = text.find(stripped, pos)
-            spans.append((start, start + len(stripped)))
-            pos = start + len(stripped)
-    return spans
+    """Sentence content spans over the original text.
+
+    UAX #29 §5.1.1 sentence boundaries, including SB8 (an ATerm such as
+    the full stop in "e.g. this" does not break when a lowercase letter
+    follows). Trailing spaces that SB9–SB11 keep on the sentence are
+    stripped from the content span, which is what a count and a chunk
+    both use.
+    """
+    return uax29.sentence_content_spans(text)
 
 
 _SENTENCES_CACHED = split_sentences  # chunker alias
@@ -48,7 +38,8 @@ def _paragraphs(text):
 def text_count(text):
     if not isinstance(text, str):
         raise ContextError("text must be a string")
-    words = re.findall(r"\w+", text, re.UNICODE)
+    # UAX #29 §4: words "that contain only whitespace, punctuation, and similar characters" are ignored. A counted word contains a letter or a number.
+    words = uax29.word_spans(text)
     lines = text.splitlines()
     return {"chars": len(text),
             "chars_nospace": len(re.sub(r"\s", "", text)),

@@ -1,5 +1,7 @@
 """Bundle 7.1 — text tools: boundary-exact, permutation-exact."""
 
+import time
+
 from fastapi.testclient import TestClient
 
 import main
@@ -158,6 +160,101 @@ def test_md_render_closed_subset():
     assert "<blockquote><p>cite</p></blockquote>" in h
 
 
+def test_md_render_double_underscore_is_strong():
+    # CommonMark 0.30 §6.2: a delimiter run is a sequence of one or more
+    # _ characters that is not preceded or followed by another _. The two
+    # underscores of __foo__ are one run, so the render is strong.
+    r = client.post("/api/v1/md/render", json={"markdown": "__foo__"})
+    assert r.status_code == 200
+    html = r.json()["html"]
+    assert "<strong>foo</strong>" in html
+    assert "<em>" not in html
+    single = client.post("/api/v1/md/render", json={"markdown": "_foo_"})
+    assert "<em>foo</em>" in single.json()["html"]
+
+
+def _md_inner(html):
+    prefix = '<div class="markdown">'
+    assert html.startswith(prefix) and html.endswith("</div>")
+    return html[len(prefix):-len("</div>")]
+
+
+def test_md_render_strong_underscores_are_linear():
+    # A cubic scan of "__a__ " made 30 KB take minutes. One pass is under a second.
+    body = "__a__ " * 5000
+    assert len(body) == 30000
+    t0 = time.perf_counter()
+    r = client.post("/api/v1/md/render", json={"markdown": body})
+    elapsed = time.perf_counter() - t0
+    assert r.status_code == 200
+    assert elapsed < 1.0
+    assert "<strong>a</strong>" in r.json()["html"]
+
+
+def test_md_render_autolink_underscores_stay_literal():
+    # CommonMark 0.30 §6.5: the text of an autolink is literal.
+    r = client.post("/api/v1/md/render",
+                    json={"markdown": "<http://e.com/_x_/__y__>"})
+    assert r.status_code == 200
+    html = r.json()["html"]
+    assert "&lt;http://e.com/_x_/__y__&gt;" in html
+    assert "<em>" not in html and "<strong>" not in html
+
+
+def test_md_render_autolink_neighbours_and_unterminated_are_linear():
+    # CommonMark 0.30 §6.2: the > of an autolink is punctuation, so a _ beside it still flanks.
+    r = client.post("/api/v1/md/render", json={"markdown": "<http://e.com>_b_"})
+    assert "&lt;http://e.com&gt;<em>b</em>" in r.json()["html"]
+    # An unterminated "<ab:" run must not rescan the rest of the text for each "<".
+    t0 = time.perf_counter()
+    r = client.post("/api/v1/md/render", json={"markdown": "<ab:" * 7500})
+    assert r.status_code == 200
+    assert time.perf_counter() - t0 < 1.0
+
+
+def test_md_render_symbol_does_not_flank_underscore():
+    # CommonMark 0.30 §6.2: a symbol is not punctuation, so ¢ and € do not
+    # open or close a single underscore.
+    for md in ("¢_a_¢", "€_a_€"):
+        r = client.post("/api/v1/md/render", json={"markdown": md})
+        assert r.status_code == 200
+        html = r.json()["html"]
+        assert md in html
+        assert "<em>" not in html
+
+
+def test_md_render_url_underscores_stay_literal():
+    # Emphasis must not rewrite a link destination.
+    r = client.post("/api/v1/md/render",
+                    json={"markdown": "[a](http://e.com/_x_)"})
+    assert r.status_code == 200
+    assert 'href="http://e.com/_x_"' in r.json()["html"]
+    assert "<em>" not in r.json()["html"]
+
+
+def test_md_render_link_text_strong_after_ascii_punct():
+    # '[' is ASCII punctuation, so __a__ inside a link opens strong.
+    r = client.post("/api/v1/md/render", json={"markdown": "[__a__](u)"})
+    assert r.status_code == 200
+    html = r.json()["html"]
+    assert '<a href="u"><strong>a</strong></a>' in html
+
+
+def test_md_render_commonmark_examples_453_454_456_458():
+    # A single _ beside a longer run is still that run's emphasis.
+    # CommonMark 0.30 examples 453, 454, 456 and 458.
+    cases = {
+        "__foo_\n": "<p>_<em>foo</em></p>",
+        "_foo__\n": "<p><em>foo</em>_</p>",
+        "____foo_\n": "<p>___<em>foo</em></p>",
+        "_foo____\n": "<p><em>foo</em>___</p>",
+    }
+    for md, want in cases.items():
+        r = client.post("/api/v1/md/render", json={"markdown": md})
+        assert r.status_code == 200
+        assert _md_inner(r.json()["html"]).rstrip("\n") == want
+
+
 def test_md_render_escapes_and_refuses():
     # a URL containing parentheses is outside the closed link syntax ->
     # it stays text (no refusal needed); without them, javascript: fires
@@ -171,7 +268,8 @@ def test_md_render_escapes_and_refuses():
     r = client.post("/api/v1/md/render",
                     json={"markdown": "<b>safe</b> & <i>"})
     h = r.json()["html"]
-    assert "&lt;b&gt;safe&lt;/b&gt;" in h
+    # CommonMark 0.30 §6.6: a raw HTML tag is not escaped. "&" still is.
+    assert "<b>safe</b>" in h and "&amp;" in h
     # unclosed fence closes at EOF, documented leniency
     r = client.post("/api/v1/md/render", json={"markdown": "```\ncode"})
     assert "<pre><code>code</code></pre>" in r.json()["html"]

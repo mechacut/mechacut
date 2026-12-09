@@ -180,6 +180,41 @@ def build_card(utterance, schemas, route_fn, top_tools=3):
             "question_human": question}
 
 
+def _json_type_ok(val, spec):
+    """JSON Schema Validation 2020-12 §6.1.1: "If the value of \"type\" is a string, then an instance validates successfully if its type matches the type represented by the value of the string." """
+    declared = spec.get("type")
+    if declared is None:
+        return True
+    names = declared if isinstance(declared, list) else [declared]
+    if not names or any(not isinstance(n, str) for n in names):
+        return True
+
+    def one(name):
+        if name == "null":
+            return val is None
+        if name == "boolean":
+            return isinstance(val, bool)
+        if name == "object":
+            return isinstance(val, dict)
+        if name == "array":
+            return isinstance(val, list)
+        if name == "string":
+            return isinstance(val, str)
+        if name == "number":
+            return isinstance(val, (int, float)) and not isinstance(val, bool)
+        if name == "integer":
+            if isinstance(val, bool) or not isinstance(val, (int, float)):
+                return False
+            if isinstance(val, float):
+                return val.is_integer()
+            return True
+        # Not one of the six primitive types or "integer". The schema
+        # keyword is then outside §6.1.1; the value is not refused here.
+        return True
+
+    return any(one(n) for n in names)
+
+
 def _allows_null(spec):
     """P7 (7434549612): null is only legal if the schema says so — an
     explicit \"null\" type (or a type list containing \"null\") or
@@ -232,6 +267,18 @@ def check_filled(tool, args, schemas):
                              "message": "null is not allowed by this "
                                         "field's type",
                              "expected": spec.get("type") or "non-null value"})
+            continue
+        # JSON Schema Validation 2020-12 §6.1.1: a value validates against
+        # "type" only when its JSON type is the one named. "integer" is a
+        # number with a zero fractional part. A boolean is not a number.
+        if not _json_type_ok(val, spec):
+            declared = spec.get("type")
+            problems.append({
+                "field": fname,
+                "message": "value is not of the declared type",
+                "expected": (declared if isinstance(declared, str)
+                             else ",".join(str(x) for x in declared)),
+            })
             continue
         enum = spec.get("enum")
         if enum and val not in enum:

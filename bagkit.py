@@ -206,7 +206,10 @@ def run_baggage(args):
                                 "limit for the overhead bag (The Age)"}
         personal_law = {"within_legal_safe_harbour": ok,
                         "per_dimension": per,
-                        "verdict": ("FREE under the seat by law"
+                        # Regulation (EU) 2026/2202, Art. 1(16), inserting
+                        # Art. 11a(1) of Reg. (EC) No 261/2004: a personal
+                        # item is carried "into the cabin and at no extra cost".
+                        "verdict": ("FREE into the cabin at no extra cost"
                                     if ok else
                                     "EXCEEDS the 40x30x15 safe "
                                     "harbour — whether it still fits "

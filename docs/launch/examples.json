@@ -245,8 +245,8 @@
     "style": "pretty"
    },
    "query": null,
-   "status": 200,
-   "result": "{\"text\":\"{\\n  \\\"a\\\": {\\n    \\\"c\\\": \\\"é\\\",\\n    \\\"d\\\": [\\n      3,\\n      2\\n    ]\\n  },\\n  \\\"b\\\": 1\\n}\",\"bytes\":75,\"sha256\":\"ba41cbde382a760f4e6a2c5c499d004c61fc0ecc1d6cdd9e69756b6ecdd9bc9e\"}",
+   "status": 400,
+   "result": "{\"error\":\"invalid_input\",\"errors\":[{\"field\":\"style\",\"message\":\"style=pretty is not canonical JSON: RFC 8785 §3.2.1 forbids whitespace between tokens\",\"expected\":\"RFC 8785 canonical JSON: no whitespace, numbers by ECMAScript NumberToString\"}]}",
    "source": "RFC 8785 §3.2.2.3",
    "source_kind": "sources_lot"
   },
@@ -259,7 +259,7 @@
    },
    "query": null,
    "status": 200,
-   "result": "{\"output\":\"name,name_2,age\\nBob,X,42\\nAnn,,\\n\",\"notes\":[\"bom_removed\",\"crlf_normalized\",\"delimiter_detected:;\",\"duplicate_headers_renamed\",\"short_rows_padded:1\"],\"sha256\":\"e0393daa6b2f7a2fcb9325dde72c335a3ec3ab3153cefec3d126d1d9b10ed726\"}",
+   "result": "{\"output\":\"name,name_2,age\\r\\nBob,X,42\\r\\nAnn,,\\r\\n\",\"notes\":[\"bom_removed\",\"crlf_normalized\",\"delimiter_detected:;\",\"duplicate_headers_renamed\",\"short_rows_padded:1\"],\"sha256\":\"337d6112cc2266cf177ac936c7025fdff0a48d8c1a6c3786980094e8b7a461f7\"}",
    "source": "RFC 4180 §2",
    "source_kind": "sources_lot"
   },
@@ -359,7 +359,7 @@
    },
    "query": null,
    "status": 200,
-   "result": "{\"output\":[\"https://A.com/x/\",\"http://B.com:80/\",\"https://a.com/x?b=2&a=1\"],\"removed\":2,\"sha256\":\"5b359676cc2759811fa46ab85962f562ec026dff9fcbfb6863668ae565baa0f9\"}",
+   "result": "{\"output\":[\"https://A.com/x/\",\"https://a.com/x\",\"http://B.com:80/\",\"https://a.com/x#frag\",\"https://a.com/x?b=2&a=1\"],\"removed\":0,\"sha256\":\"1462336e92e1127ab22fdbb6211c1ea944337a476e6a330f364cc2a462210cf9\"}",
    "source": "RFC 3986 §6.2.2.1",
    "source_kind": "sources_lot"
   },
@@ -972,8 +972,8 @@
     "method": "registered"
    },
    "query": null,
-   "status": 200,
-   "result": "{\"sent\":\"2026-11-20\",\"method\":\"registered\",\"days\":2,\"table_days\":2,\"source\":\"table\",\"deemed_receipt\":\"2026-11-22\",\"sha256\":\"3e5cd7839e9509e0cb95fc6d279a79aa72b2eac02189698502e1674e18ce3ec8\"}",
+   "status": 400,
+   "result": "{\"error\":\"invalid_input\",\"errors\":[{\"field\":\"sent/method/deemed_days\",\"message\":\"unknown method: 'registered' (CPR 6.26: first_class_post, document_exchange, leaving, fax, email, personal)\",\"expected\":\"sent ISO YYYY-MM-DD; method one of the CPR 6.26 rows (first_class_post, document_exchange, leaving, fax, email, personal); part of the UK when the table is used; sent_time HH:MM before the 4.30p.m. rows; deemed_days 0..90 optional\"}]}",
    "source": "CPR 6.26",
    "source_kind": "sources_lot"
   },

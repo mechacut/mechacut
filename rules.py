@@ -10,6 +10,7 @@ decide what it means.
 
 Same request -> same bytes. No LLM, no network, no state.
 """
+import json
 import re
 
 __all__ = ["RulesError", "logic_rules", "sort_multi", "json_query"]
@@ -283,37 +284,89 @@ def sort_multi(rows, by):
 
 
 # -------------------------------------------------------------- json/query
-_Q = re.compile(r"^\$(?:\.[a-zA-Z_][a-zA-Z0-9_]*"
-                r"|\.\*|\[(?:\d+|\*)\])*$")
+# Child segments, plus the descendant segment of RFC 9535 §2.5.2.
+# `..` alone is not a segment (the same section). Filters and slices
+# are not this section; a path that uses them still fails the grammar,
+# so those responses stay the refusal they were.
+_CHILD = (r"\.[a-zA-Z_][a-zA-Z0-9_]*|\.\*|\[(?:\d+|\*)\]")
+_Q = re.compile(r"^\$(?:"
+                r"\.\.(?:[a-zA-Z_][a-zA-Z0-9_]*|\*|\[(?:\d+|\*)\])"
+                r"|" + _CHILD + r")*$")
+_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 def json_query(data, path):
+    # RFC 9535 §2.5.2: "The descendant segment consists of a double dot .. followed by a child segment (using bracket notation)."
+    # RFC 9535 §2.3.2.2: "A wildcard selector selects the nodes of all children of an object or array."
     if not isinstance(path, str) or not _Q.match(path):
         raise RulesError("path must match $ .key .* [n] [*] grammar, "
                          "e.g. $.users[0].email, $.items[*].price or "
-                         "$.items.*.price — .* is the dot form of [*], "
-                         "and $..descend is refused by name")
+                         "$.items.*.price — .* is the dot form of [*]; "
+                         "RFC 9535 §2.5.2 descendant is ..key, ..* or "
+                         "..[n], and filters and slices are not in this "
+                         "grammar")
     results = []
     tokens = _tokenize(path)
+
+    def child_path(built, key):
+        if isinstance(key, int):
+            return "%s[%d]" % (built, key)
+        if _IDENT.match(key):
+            return "%s.%s" % (built, key) if built != "$" else "$.%s" % key
+        return "%s[%s]" % (built, json.dumps(key, ensure_ascii=False))
+
+    def apply_child(node, sel, rest, built):
+        """One child selector. RFC 9535 §2.3.2.2: `*` selects all children of an object or array."""
+        if sel in ("*", "[*]"):
+            if isinstance(node, list):
+                for i, v in enumerate(node):
+                    step(v, rest, child_path(built, i))
+            elif isinstance(node, dict):
+                for k, v in node.items():
+                    step(v, rest, child_path(built, k))
+        elif isinstance(sel, str) and sel.startswith("["):
+            i = int(sel[1:-1])
+            if isinstance(node, list) and i < len(node):
+                step(node[i], rest, child_path(built, i))
+        else:
+            if isinstance(node, dict) and sel in node:
+                step(node[sel], rest, child_path(built, sel))
+
+    def apply_desc_sel(node, sel, rest, built):
+        # RFC 9535 §2.5.2: the child segment is applied to the node and
+        # to every descendant. `..*` is shorthand for `..[*]` and selects
+        # every child, object members included (Table 16).
+        if sel in ("*", "[*]"):
+            if isinstance(node, list):
+                for i, v in enumerate(node):
+                    step(v, rest, child_path(built, i))
+            elif isinstance(node, dict):
+                for k, v in node.items():
+                    step(v, rest, child_path(built, k))
+        else:
+            apply_child(node, sel, rest, built)
+
+    def descend(node, sel, rest, built):
+        # Visit the node before its descendants. Object children follow
+        # key order: §2.5.2 does not stipulate that order, and a stable
+        # order is what keeps the response the same bytes every time.
+        apply_desc_sel(node, sel, rest, built)
+        if isinstance(node, dict):
+            for k, v in node.items():
+                descend(v, sel, rest, child_path(built, k))
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                descend(v, sel, rest, child_path(built, i))
 
     def step(node, toks, built):
         if not toks:
             results.append({"path": built, "value": node})
             return
-        tok, rest = toks[0], toks[1:]
-        if tok in ("*", "[*]"):
-            if isinstance(node, list):
-                for i, v in enumerate(node):
-                    step(v, rest, "%s[%d]" % (built, i))
-        elif tok.startswith("["):
-            i = int(tok[1:-1])
-            if isinstance(node, list) and i < len(node):
-                step(node[i], rest, "%s[%d]" % (built, i))
+        kind, sel, rest = toks[0][0], toks[0][1], toks[1:]
+        if kind == "descend":
+            descend(node, sel, rest, built)
         else:
-            if isinstance(node, dict) and tok in node:
-                step(node[tok], rest,
-                     "%s.%s" % (built, tok) if built != "$"
-                     else "$.%s" % tok)
+            apply_child(node, sel, rest, built)
 
     step(data, tokens, "$")
     return {"matches": len(results), "results": results,
@@ -324,17 +377,32 @@ def _tokenize(path):
     toks = []
     i = 1
     while i < len(path):
-        c = path[i]
-        if c == ".":
+        if path.startswith("..", i):
+            j = i + 2
+            if j < len(path) and path[j] == "[":
+                k = path.index("]", j)
+                sel = path[j:k + 1]
+                i = k + 1
+            elif j < len(path) and path[j] == "*":
+                sel = "*"
+                i = j + 1
+            else:
+                k = j
+                while k < len(path) and path[k] not in ".[":
+                    k += 1
+                sel = path[j:k]
+                i = k
+            toks.append(("descend", sel))
+        elif path[i] == ".":
             j = i + 1
             while j < len(path) and path[j] not in ".[":
                 j += 1
-            toks.append(path[i + 1:j])
+            toks.append(("child", path[i + 1:j]))
             i = j
-        elif c == "[":
+        elif path[i] == "[":
             j = path.index("]", i)
-            toks.append(path[i:j + 1])
+            toks.append(("child", path[i:j + 1]))
             i = j + 1
         else:
-            raise RulesError("bad path char %r" % c)
+            raise RulesError("bad path char %r" % path[i])
     return toks

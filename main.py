@@ -1003,7 +1003,12 @@ def api_json_patch(req: JsonPatchRequest):
 
 class CanonicalRequest(BaseModel):
     input: Any
-    style: Literal["minified", "pretty"] = "minified"
+    # RFC 8785 §3.2.1: "Whitespace between JSON tokens MUST NOT be emitted."
+    # The published schema lists minified only. pretty still validates so the
+    # handler can refuse it.
+    style: Literal["minified", "pretty"] = Field(
+        default="minified",
+        json_schema_extra={"enum": ["minified"]})
 
 
 def run_json_canonical(args: dict):
@@ -1011,7 +1016,14 @@ def run_json_canonical(args: dict):
         req = CanonicalRequest(**args)
     except Exception as e:
         return None, bad_request(_pyd_errors(e))
-    text = repair.json_canonical(req.input, req.style)
+    try:
+        text = repair.json_canonical(req.input, req.style)
+    except repair.RepairError as e:
+        return None, bad_request(
+            [{"field": "style" if "whitespace" in str(e) else "input",
+              "message": str(e),
+              "expected": "RFC 8785 canonical JSON: no whitespace, "
+                          "numbers by ECMAScript NumberToString"}])
     return {"text": text, "bytes": len(text.encode("utf-8")),
             "sha256": _sha_text(text)}, None
 
@@ -2103,6 +2115,10 @@ class DateDeemedRequest(BaseModel):
     method: str = ""    # le refus method_required vient du module, en
                         # table nommée — pas d'un 422 pydantic muet
     deemed_days: Optional[int] = None
+    # CPR 6.2(a): the part of the UK where service takes place.
+    # CPR 6.26 rows 3–6: the time, because 4.30p.m. is in the rule.
+    part: Optional[str] = None
+    sent_time: Optional[str] = None
 
 
 def run_date_deemed(args: dict):
@@ -2111,13 +2127,16 @@ def run_date_deemed(args: dict):
     except Exception as e:
         return None, bad_request(_pyd_errors(e))
     try:
-        out = dates.deemed(req.sent, req.method, req.deemed_days)
+        out = dates.deemed(req.sent, req.method, req.deemed_days,
+                           req.part, req.sent_time)
     except dates.DateError as e:
         return None, bad_request(
             [{"field": "sent/method/deemed_days", "message": str(e),
-              "expected": "sent ISO YYYY-MM-DD; method email|courier|"
-                          "registered|standard_mail; deemed_days 0..90 "
-                          "optional"}])
+              "expected": "sent ISO YYYY-MM-DD; method one of the CPR "
+                          "6.26 rows (first_class_post, document_exchange, "
+                          "leaving, fax, email, personal); part of the UK "
+                          "when the table is used; sent_time HH:MM before "
+                          "the 4.30p.m. rows; deemed_days 0..90 optional"}])
     out["sha256"] = canon(out)
     return out, None
 
@@ -8508,13 +8527,12 @@ RECIPE_SPECS = [
      "inputSchema": {"type": "object", "required": ["csv"],
                      "properties": {"csv": {"type": "string"}}}},
     {"name": "recipe_clean_json",
-     "description": "One call: broken JSON -> repair -> canonical text. "
-                    "Free.",
+     "description": "One call: broken JSON -> repair -> canonical text "
+                    "(RFC 8785). style=pretty is refused (§3.2.1). Free.",
      "inputSchema": {"type": "object", "required": ["text"],
                      "properties": {"text": {"type": "string"},
                                     "style": {"type": "string",
-                                              "enum": ["minified",
-                                                       "pretty"],
+                                              "enum": ["minified"],
                                               "default": "minified"}}}},
     {"name": "recipe_invoice",
      "description": "One call: line items + VAT -> exact subtotal/vat/total "
@@ -9641,7 +9659,12 @@ class RecipeCleanTableRequest(BaseModel):
 
 class RecipeCleanJsonRequest(BaseModel):
     text: str
-    style: Literal["minified", "pretty"] = "minified"
+    # RFC 8785 §3.2.1: "Whitespace between JSON tokens MUST NOT be emitted."
+    # The published schema lists minified only. pretty still validates so the
+    # handler can refuse it.
+    style: Literal["minified", "pretty"] = Field(
+        default="minified",
+        json_schema_extra={"enum": ["minified"]})
 
 
 class RecipeDataTrioRequest(BaseModel):
@@ -10377,15 +10400,17 @@ MCP_TOOLS = [
     {
         "name": "json_canonical",
         "description": (
-            "Canonical JSON bytes: keys sorted, minified or pretty, exact "
-            "sha256 of the emitted text. Free."
+            "Canonical JSON bytes, RFC 8785: keys sorted, no whitespace "
+            "between tokens, numbers by ECMAScript NumberToString. "
+            "style=pretty is refused (§3.2.1). Exact sha256 of the "
+            "emitted text. Free."
         ),
         "inputSchema": {
             "type": "object",
             "required": ["input"],
             "properties": {
                 "input": {"description": "any JSON"},
-                "style": {"type": "string", "enum": ["minified", "pretty"],
+                "style": {"type": "string", "enum": ["minified"],
                           "default": "minified"},
             },
         },
@@ -10393,7 +10418,7 @@ MCP_TOOLS = [
     {
         "name": "csv_fix",
         "description": (
-            "Dirty CSV -> clean comma-CSV with \\n endings: BOM stripped, line "
+            "Dirty CSV -> clean comma-CSV with CRLF record endings (RFC 4180 §2): BOM stripped, line "
             "endings unified, delimiter detected, blank rows removed, headers "
             "normalized (empty named, duplicates suffixed), short/long rows "
             "padded/truncated. Returns notes. Free under 32 KB, x402 above."
@@ -13212,10 +13237,12 @@ MCP_TOOLS = [
     {
         "name": "md_render",
         "description": (
-            "Closed-subset Markdown -> HTML, escape-first (raw HTML never "
-            "survives), javascript:/data: urls refused, tables, fences "
-            "with language class, optional NFKD heading ids. Not "
-            "CommonMark — it is the contract stated here, byte-stable. "
+            "Closed-subset Markdown -> HTML. HTML blocks (CommonMark 0.30 "
+            "§4.6) and raw inline HTML tags (§6.6) pass through unescaped: "
+            "the output is not safe to embed without a sanitizer. "
+            "javascript:/data: urls in Markdown links are refused, tables, "
+            "fences with language class, optional NFKD heading ids. "
+            "Not full CommonMark — the contract stated here, byte-stable. "
             "Free under 32 KB, x402 above."
         ),
         "inputSchema": {
@@ -15819,14 +15846,15 @@ MCP_TOOLS = [
     {
         "name": "date_deemed",
         "description": (
-            "A deemed receipt date depends on HOW it was sent. Closed "
-            "table: email +0, courier +1, registered +2, standard_mail +5 "
-            "(calendar days; the table is returned in the answer, named). "
-            "No method, no date: method_required is a refusal, not a "
-            "default — 'the deadline is unknown' is the honest answer "
-            "until the mode of dispatch is known. deemed_days 0..90 "
-            "overrides the table and the answer says 'argument' so the "
-            "provenance is never blurred. Strict ISO sent. Free."
+            "A deemed receipt date under CPR 6.26. The six rows: "
+            "first_class_post and document_exchange are the second day "
+            "after, or the next business day if that day is not one; "
+            "leaving, fax, email and personal are that day when sent on "
+            "a business day before 4.30p.m., otherwise the next business "
+            "day. Business days follow CPR 6.2 (the 1971 Act bank holiday "
+            "of the part of the UK named in part). No method, no date. "
+            "deemed_days 0..90 overrides and the answer says 'argument'. "
+            "Strict ISO sent. Free."
         ),
         "inputSchema": {
             "type": "object",
@@ -15834,8 +15862,12 @@ MCP_TOOLS = [
             "properties": {
                 "sent": {"type": "string"},
                 "method": {"type": "string",
-                           "enum": ["email", "courier", "registered",
-                                    "standard_mail"]},
+                           "enum": ["first_class_post", "document_exchange",
+                                    "leaving", "fax", "email", "personal"]},
+                "part": {"type": "string",
+                         "enum": ["england-and-wales", "scotland",
+                                  "northern-ireland"]},
+                "sent_time": {"type": "string"},
                 "deemed_days": {"type": "integer"},
             },
         },
@@ -17734,7 +17766,7 @@ def index(request: Request):
             "/api/v1/text/truncate": "POST text + max -> boundary-exact truncation",
             "/api/v1/regex/test": "POST pattern + text -> match/spans/groups/replace",
             "/api/v1/text/chunk": "POST text + budget -> exact token chunks (tiktoken)",
-            "/api/v1/md/render": "POST markdown -> safe closed-subset HTML (free < 32 KB)",
+            "/api/v1/md/render": "POST markdown -> closed-subset HTML, raw HTML passes through (free < 32 KB)",
             "/api/v1/html/text": "POST html -> canonical readable text ($0.001)",
             "/api/v1/color/palette": "POST color + scheme -> palette + ramps (free)",
             "/api/v1/check/constraints": "POST text + closed constraints -> per-rule verdicts (free)",
