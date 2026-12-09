@@ -101,7 +101,7 @@
    "query": null,
    "status": 200,
    "result": "{\"output\":{\"name\":\"Davincc\",\"age\":44,\"upper\":\"DAVINCC\",\"nick\":\"anon\",\"tags\":[{\"key\":\"a\",\"val\":1},{\"key\":\"b\",\"val\":2}]},\"sha256\":\"ba0bc0597194836182738e69d9f6f5927a49f07a90052d8ac175f6092c2d7f9f\",\"defaults_used\":[{\"field\":\"nick\",\"path\":\"person.nickname\"}]}",
-   "source": "OK",
+   "source": "not governed by JSON Schema 2020-12 abstract",
    "source_kind": "status"
   },
   "validate_json": {
@@ -127,8 +127,8 @@
    "query": null,
    "status": 200,
    "result": "{\"valid\":true}",
-   "source": "OK",
-   "source_kind": "status"
+   "source": "JSON Schema 2020-12",
+   "source_kind": "sources_lot"
   },
   "json_repair": {
    "name": "json_repair",
@@ -360,7 +360,7 @@
    "query": null,
    "status": 200,
    "result": "{\"output\":[\"https://A.com/x/\",\"http://B.com:80/\",\"https://a.com/x?b=2&a=1\"],\"removed\":2,\"sha256\":\"5b359676cc2759811fa46ab85962f562ec026dff9fcbfb6863668ae565baa0f9\"}",
-   "source": "RFC 3986 §6.2.2",
+   "source": "RFC 3986 §6.2.2.1",
    "source_kind": "sources_lot"
   },
   "format_convert": {
@@ -694,8 +694,8 @@
    "query": null,
    "status": 200,
    "result": "{\"tip_on\":\"pre_tax\",\"base_used\":\"100.00\",\"tip_amount\":\"20.00\",\"subtotal\":\"100.00\",\"tax_amount\":\"8.00\",\"fees\":\"0.00\",\"total\":\"128.00\",\"wrong_base_tip\":\"21.60\",\"wrong_base_total\":\"129.60\",\"sha256\":\"6c6f3670278f33ab017e339e00746ccb6c52cdce0e51f6816aea0ee79277620e\"}",
-   "source": "MISMATCH",
-   "source_kind": "mismatch"
+   "source": "not governed by ISO 4217",
+   "source_kind": "status"
   },
   "money_payscale": {
    "name": "money_payscale",
@@ -943,7 +943,7 @@
    "query": null,
    "status": 200,
    "result": "{\"source\":{\"date\":\"1582-10-15\",\"calendar\":\"gregorian\"},\"jdn\":2299161,\"gregorian\":\"1582-10-15\",\"julian\":\"1582-10-05\",\"offset_days\":10,\"offset_meaning\":\"gregorian civil day = julian civil day + offset_days, for the same day\",\"year_start\":\"jan01\",\"scale\":\"proleptic-both-calendars (astronomical year numbering, year 0 = 1 BCE)\",\"table\":{\"name\":\"julian-gregorian-century-offsets\",\"version\":\"v1 (2026-11-27) — dérivée des deux formules JDN publiées (Meeus ch. 7 / Wikipedia Julian day number); ancres consignées : JDN 0 = julien -4712-01-01, JDN 2299161 = grégorien 1582-10-15, 1900-2099 = 13 jours, JDN 584283 pont maya GMT\",\"rule\":\"offset(era_year) = era_year//100 - era_year//400 - 2, era_year = astronomical year at the March-to-March window, proleptic both sides of 1582\",\"sha256\":\"2e9819ec5a381e0e1826232dbcc6bbba77c349e5e2063bcf1084af0e730294d5\"},\"flags\":[],\"diff_days\":null,\"applied_defaults\":[\"year_start=jan01 (default: year counted from 1 January)\"],\"sha256\":\"cddea9f996d7b0e05f60eafb7c563d23826e09c90877938533c24a6c4d22951c\"}",
-   "source": "not sourced",
+   "source": "not verified",
    "source_kind": "status"
   },
   "pep440_sort": {
@@ -1457,7 +1457,7 @@
    "query": null,
    "status": 200,
    "result": "{\"table_version\":\"2026-11-23\",\"year\":2026,\"carrier\":\"fedex\",\"service\":\"express-saver\",\"ship_by\":\"2026-12-21\",\"ship_by_weekday\":\"Monday\",\"arrives_by\":\"2026-12-24\",\"arrives_by_weekday\":\"Thursday\",\"published_semantics\":\"delivery by Dec 24\",\"cross_check\":{\"agreeing_sources\":[\"thenewsherald\",\"providencejournal\",\"wpxi\",\"sunherald\",\"pressconnects\"],\"conflict\":{\"ship_by\":\"2026-12-22\",\"source\":\"palmbeachpost\",\"why\":\"its table is published against a 'delivery by Dec 25' target where 5 sources publish 'by Dec 24'\"}},\"scope\":\"US lower 48 states only — Alaska/Hawaii and international deadlines are EARLIER and not in this table; a refusal here is honest, an average would not be\",\"sha256\":\"a17692a0680a0a60c32fedc367e36e0a621f3d3f39e3e055e8b9a6a833494b1a\"}",
-   "source": "not sourced",
+   "source": "not verified",
    "source_kind": "status"
   },
   "shop_return_deadline": {
@@ -1575,8 +1575,8 @@
    "query": null,
    "status": 200,
    "result": "{\"words\":\"mille deux cent trente-quatre euros cinquante-six centimes\",\"lang\":\"fr\",\"currency\":\"EUR\",\"amount\":\"1234.56\",\"sha256\":\"3a293eabff5782d2de136fb843424d2536593d430ce161f2486799c5aab9c2aa\"}",
-   "source": "MISMATCH",
-   "source_kind": "mismatch"
+   "source": "not governed by ISO 80000-1",
+   "source_kind": "status"
   },
   "net_ip": {
    "name": "net_ip",
@@ -2203,7 +2203,7 @@
    "query": null,
    "status": 200,
    "result": "{\"input\":\"11.222.333/0001-81\",\"kind\":\"cnpj\",\"valid\":true,\"algorithm\":\"mod-11 double DV (Receita Federal)\",\"sha256\":\"f9973409175054794818db770c5973744f961474133f62caf44410993492b208\"}",
-   "source": "not sourced",
+   "source": "not verified",
    "source_kind": "status"
   },
   "caip": {
@@ -2709,7 +2709,7 @@
    "query": null,
    "status": 200,
    "result": "{\"order\":[\"X\",\"Y\"],\"regulation\":\"laliga_rfef_2019\",\"points\":{\"X\":60,\"Y\":60},\"decided_by\":{\"X\":\"head_to_head_points\",\"Y\":\"head_to_head_points\"},\"sha256\":\"9cc9cdc0980117f757343a4556cd4bc61105f215d4baad72fcb60eaaa204dabc\"}",
-   "source": "not sourced",
+   "source": "not verified",
    "source_kind": "status"
   },
   "seat_allocation": {
@@ -3184,8 +3184,8 @@
    "query": null,
    "status": 200,
    "result": "{\"sorted\":[\"file1.txt\",\"file2.txt\",\"file10.txt\",\"File20.txt\"],\"permutation\":[2,1,0,3],\"count\":4,\"reverse\":false,\"sha256\":\"2bbac95114f03f9eb8d687172084157dfcb70513e39c66e621bd91060a6455ad\"}",
-   "source": "not verified",
-   "source_kind": "status"
+   "source": "UTS #10 numeric order",
+   "source_kind": "sources_lot"
   },
   "text_case": {
    "name": "text_case",
@@ -3663,8 +3663,8 @@
    "query": null,
    "status": 200,
    "result": "{\"tool\":\"hash_digest\",\"ok\":true,\"problems\":[],\"next\":\"POST /api/v1/hash/digest\",\"sha256\":\"9fdb86817c3ce6b61d6ec1d69661b9b92e4404f58daed3af3e83feb08b5e4bb1\"}",
-   "source": "OK",
-   "source_kind": "status"
+   "source": "JSON Schema Validation 2020-12 §6.1.1",
+   "source_kind": "sources_lot"
   },
   "intent_reflect": {
    "name": "intent_reflect",
@@ -3679,7 +3679,7 @@
    "query": null,
    "status": 200,
    "result": "{\"result\":\"2026-10-08\",\"scope_note\":\"obstetric dating is clinical; LMP+280 is the published rule, ultrasound dating overrides it\",\"formula\":\"naegle_due_date\",\"substitution\":\"EDD = LMP + 280 days (= +7j −3m +1an vérifié)\",\"source\":\"Naegele's rule, ACOG committee opinion 700 (2017)\",\"formula_ref\":\"EDD = LMP + 280 days\",\"reading_check\":\"relis cette ligne contre la phrase de l'humain : « EDD = LMP + 280 days (= +7j −3m +1an vérifié) ». Si les NOMBRES ne sont pas ceux de l'histoire, la lecture est fausse et le calcul juste ne sauvera rien — redéclare. Si les nombres sont les bons, le résultat ci-dessus est exact, tu n'as plus à le refaire de tête.\",\"not_claimed\":\"la machine ne connaît pas l'histoire : elle ne dit pas si ta lecture est la bonne, elle l'écrit assez noir sur blanc pour que TU le voies\",\"sha256\":\"1563574243bd1ddab200ed7afa9461acb9f5592161f9a8703db4e1a6db12bce2\"}",
-   "source": "OK",
+   "source": "not governed by JSON Schema 2020-12 abstract",
    "source_kind": "status"
   },
   "intent_card": {
@@ -3692,7 +3692,7 @@
    "query": null,
    "status": 200,
    "result": "{\"status\":\"ready\",\"tool\":\"num_round\",\"path\":\"/api/v1/num/round\",\"tier\":\"free\",\"score\":7,\"card\":{\"mode\":{\"state\":\"filled\",\"value\":\"half_even\",\"how\":\"schema default — confirm if unsure\"},\"places\":{\"state\":\"filled\",\"value\":2,\"how\":\"number next to the field name\"},\"significant\":{\"state\":\"filled\",\"value\":false,\"how\":\"schema default — confirm if unsure\"},\"value\":{\"state\":\"filled\",\"value\":\"1234.5678\",\"how\":\"fact found in the utterance\"}},\"missing_required\":[],\"question_human\":null,\"sha256\":\"266d0ffb43c4ffea6bff539db7007da644437279416dc57cd5d7fd8b256d44b5\"}",
-   "source": "OK",
+   "source": "not governed by JSON Schema 2020-12 abstract",
    "source_kind": "status"
   },
   "batch": {
@@ -3717,7 +3717,7 @@
    "query": null,
    "status": 200,
    "result": "{\"tool\":\"num_round\",\"total\":2,\"succeeded\":2,\"failed\":0,\"stopped_early\":false,\"results\":[{\"index\":0,\"ok\":true,\"result\":{\"result\":\"2\",\"float\":2.0,\"mode\":\"half_even\",\"places\":0,\"significant\":false,\"changed\":true,\"sha256\":\"c28bd7102cbb1a2ada3ac61be6fe822b9e491203f8d46bcbd43b8192e225d106\"}},{\"index\":1,\"ok\":true,\"result\":{\"result\":\"4\",\"float\":4.0,\"mode\":\"half_even\",\"places\":0,\"significant\":false,\"changed\":true,\"sha256\":\"0f1a83382dbde6e6f13c0a36d523127b9cb52e699820875a0e5a611af5615d6f\"}}],\"sha256\":\"e55fdba59c66443e1cfdcafd398a352d39e9a429c51c78936cb6b3aba4163948\"}",
-   "source": "OK",
+   "source": "not governed by JSON Schema 2020-12 abstract",
    "source_kind": "status"
   },
   "recipe_invoice": {
@@ -4096,8 +4096,8 @@
    "query": null,
    "status": 200,
    "result": "{\"flight_date\":\"2027-10-22\",\"regime\":\"EU\",\"bag_cm\":\"40x30x15\",\"bag_dims\":[{\"face\":\"length\",\"cm\":\"40\"},{\"face\":\"width\",\"cm\":\"30\"},{\"face\":\"height\",\"cm\":\"15\"}],\"bag_sum_cm\":\"85\",\"law\":{\"stage\":\"before-application\",\"applies_from\":\"2027-10-23\",\"personal_cap_cm\":null,\"note\":\"Until 2027-10-23 each airline decides the free-bag rules (money-tourism); no EU size limit exists yet for any cabin bag\"},\"personal_law\":null,\"carrier\":{},\"press_contradictions\":[{\"claim\":\"two free pieces of luggage guaranteed from 2027-10-23\",\"as_said_by\":\"The Age ('entitled to ... two pieces, free of extra charge')\",\"against\":\"Evening Standard ('the new rules do NOT guarantee two free bags — airlines may still charge for the cabin bag') and the text's 'subject to cabin capacity' limb\"},{\"claim\":\"EU caps overhead bags at 100 cm combined (and 7 kg)\",\"as_said_by\":\"AOL / Independent quoting Parliament\",\"against\":\"the regulation sets no overhead size (The Age) — and the standard 55x40x20 trolley sums to 115 cm, so the '100 cm' reading would outlaw every normal cabin case; arithmetically tested, never adopted\"}],\"legal_limbs\":[\"the 40x30x15 cm cap is the SAFE HARBOUR for the under-seat item (The Age: 'maximum size of the underseat bag at 40x30x15, or less'); whether the bag physically fits under YOUR seat is an aircraft fact the law makes a condition — not decided here\",\"weight of the personal item: NOT prescribed by law (The Age); only a supplied carrier cap can judge it\",\"the second (overhead) bag: must be PERMITTED 'subject to the capacity of the aircraft cabin' (Art. as reported by The Independent) — the regulation sets NO size limit there (The Age); whether it is FREE is contested in the press (Evening Standard: 'not two free bags — airlines may still charge')\",\"fares INCLUDING a hand-baggage allowance must be DISPLAYED by default before booking starts (newsandstar, Regulation price-transparency article) — a display duty, not a size rule\"],\"scope_note\":\"carrier sizers are SUPPLIED, never fetched; no gauge supplied + law silent = UNDETERMINED, we do not guess an airline's current rule; this is arithmetic against published texts, not legal advice\",\"sha256\":\"670386c430e31ff26447a0bac51c153580f96321c13f4721719ec21fd21e8f91\"}",
-   "source": "not verified",
-   "source_kind": "status"
+   "source": "Regulation (EU) 2026/2202",
+   "source_kind": "sources_lot"
   },
   "csv_excel_damage": {
    "name": "csv_excel_damage",
@@ -4111,7 +4111,7 @@
    "query": null,
    "status": 200,
    "result": "{\"dialect_detected\":\",\",\"locale\":\"en\",\"as_of\":\"2026-11-22\",\"rows\":3,\"columns\":[{\"header\":\"note\",\"values_scanned\":2,\"at_risk\":true,\"endangered_cells\":1,\"rule_counts\":{\"text_preserved\":1,\"formula_shaped\":1},\"samples\":[{\"cell\":\"2026\",\"rule\":\"formula_shaped\",\"displayed\":\"2026\"}],\"import_mode\":\"Text (typed) via Data>From Text/CSV\"}],\"at_risk_columns\":[\"note\"],\"rules_glossary\":{\"coerced_to_date\":\"anything date-shaped becomes a date SERIAL (stored as days since 1899-12-30; 46113 IS 2026-04-01): part numbers, ratios, gene names (MARCH1, SEPT2), and '1-2' or '3/4' ranges — the interpretation depends on LOCALE: m/d for en, d/m for eu\",\"exponent_read_as_number\":\"1E5 is already a number to Excel: displays as 100000 — product codes of shape letter-E-digits die silently\",\"formula_shaped\":\"a leading = + - @ with digits after is formula-trigger territory: -5 and +43 become numbers, '=...' executes, injection risk when the file is downstream-shared (changethisfile)\",\"fullwidth_digits\":\"typed full-width digits (１２３) are NOT the number 123 to tools that compare strings; Excel may read the cell as text while your pipeline sees two different IDs (dev.to/thedaybreak)\",\"leading_zero_stripped\":\"Microsoft toggle 'remove leading zeros': 02134 becomes 2134 — postcodes, SSNs, phone numbers, internal codes\",\"long_number_truncated\":\"15 significant digits is the ceiling: the 16th+ digits become 0 (4111...111 -> ...110) and display flips to scientific notation (987654321098765432 -> 9.87654E+17), unrecoverable\",\"text_preserved\":\"no known automatic conversion fires; the cell survives a double-click unchanged\"},\"prescribed_import\":[\"NEVER double-click the file: open Excel blank first, then Data > From Text/CSV > Transform Data, and set every flagged column to TEXT before loading (Power Query)\",\"or switch the conversions off at the source: Excel 365 >= 2309 (Windows) / 16.77 (Mac), File > Options > Data > Automatic Data Conversion: 'remove leading zeros', 'scientific notation', 'turn text into dates' — Microsoft's own three toggles\",\"or ship .xlsx (typed) instead of CSV when the recipient will open it in Excel (devholster)\",\"reformatting the cell AFTER the damage does NOT recover the value — the digits are gone from the model, only the original file is intact (dev.to/thedaybreak, delimiter.live)\"],\"recovery_note\":\"damage happens ON OPEN, saving writes it back — a stripped zero is UNRECOVERABLE from the xlsx; only the original CSV is intact (delimiter.live)\",\"scope_note\":\"detection of the three Microsoft Automatic Data Conversion classes + published vectors; the displayed-vs-stored numFmt mask study (88 % misled) is the separate rendering lot\",\"sha256\":\"862cb2e2809cfed77ea02efb130f51b8d89bed89a141c2bd68bfad8bcffabfec\"}",
-   "source": "not sourced",
+   "source": "not verified",
    "source_kind": "status"
   },
   "money_crossover": {
@@ -4168,7 +4168,7 @@
    "query": null,
    "status": 200,
    "result": "{\"stored\":\"1234567.891\",\"format\":\"#,##0.00\",\"displayed\":\"1.234.567,89\",\"locale\":\"de-DE\",\"separators_note\":\"the code's '.' and ',' are SYMBOLS only — Microsoft: file content is locale-invariant; display follows the supplied locale (de-DE renders 1.234,56 with the same code)\",\"section_used\":\"1 (single section: negatives get a leading '-' because no second section exists)\",\"rules_applied\":[\"display rounding HALF-AWAY-FROM-ZERO to 2 decimal(s) (2.5 under '0' → 3) — the stored value NEVER changes, only the display\"],\"stored_unchanged\":\"sums and formulas still use the stored value — only what the EYE sees is rendered\",\"refused_outside_subset\":[\"General (column-width dependent)\",\"scientific E-notation\",\"date/time codes (m d y h, [h]:mm)\",\"[Red] colour codes and [<] conditions\",\"* fill and _ skip (column-width dependent)\",\"@ text placeholder (4-section formats)\"],\"scope_note\":\"stored value and numFmt code are SUPPLIED (openpyxl/pandas give the stored value; styles.xml gives the code) — nothing fetched, no XLSX opened; answers 'what would the human see', the divergence arXiv 2611.05806 measures\",\"sha256\":\"71a11ecffca3dd9ebe68d75b4446b9fc9ba6c0a6dfe349eeb784da1dd1d81336\"}",
-   "source": "not sourced",
+   "source": "not verified",
    "source_kind": "status"
   },
   "ship_dimweight": {
@@ -4199,7 +4199,7 @@
    "query": null,
    "status": 200,
    "result": "{\"dims\":{\"l\":\"12\",\"w\":\"8\",\"h\":\"6\",\"unit\":\"in\"},\"actual_weight\":{\"value\":\"2\",\"unit\":\"lb\"},\"results\":[{\"rule\":\"carrier-139\",\"billed_weight\":\"5\",\"unit\":\"lb\",\"billed_fraction\":\"5/1\",\"governs\":\"dimensional\",\"dim_applies\":true,\"capped\":false,\"grams_for_ranking\":\"2267.9618500000\",\"steps\":[{\"step\":\"dimension L\",\"exact\":\"12\",\"rounded_up_to\":\"12\",\"rule\":\"ceil to next whole in BEFORE volume\"},{\"step\":\"dimension W\",\"exact\":\"8\",\"rounded_up_to\":\"8\",\"rule\":\"ceil to next whole in BEFORE volume\"},{\"step\":\"dimension H\",\"exact\":\"6\",\"rounded_up_to\":\"6\",\"rule\":\"ceil to next whole in BEFORE volume\"},{\"step\":\"volume\",\"value\":\"576\",\"fraction\":\"576/1\",\"unit\":\"in3\",\"rule\":\"L x W x H after any dimension ceil\"},{\"step\":\"dimensional weight\",\"value\":\"4.1438848921\",\"fraction\":\"576/139\",\"unit\":\"lb\",\"rule\":\"volume ÷ divisor 139 per lb — the divisor you supplied, never a table we embed\"},{\"step\":\"billable pre-round\",\"value\":\"4.1438848921\",\"fraction\":\"576/139\",\"unit\":\"lb\",\"governs\":\"dimensional\",\"actual_converted\":\"2\",\"rule\":\"max(actual, dimensional) — exact compare\"},{\"step\":\"palier\",\"value\":\"5\",\"rule\":\"ceil to the next 1 lb — the rounding publishers SKIP between their 34.5 and the carrier's 35\"}],\"gate_note\":null}],\"ranking\":[{\"rule\":\"carrier-139\",\"billed_weight\":\"5\",\"unit\":\"lb\",\"grams\":\"2267.9618500000\"}],\"verdict\":\"all rules bill the same weight for this box\",\"as_of\":null,\"scope_note\":\"no carrier table is embedded: divisors, gates and ceilings rot (USPS moved 166 -> 139 ON 2026-07-12) — they are ARGUMENTS; and what a kg of billed weight COSTS is the carrier's live price sheet, out of contract here\",\"sha256\":\"7038bb25b5a7fcc1b04c9bd475ef77daaeb221525dddb018e8045b0b1b1e13ae\"}",
-   "source": "not sourced",
+   "source": "not verified",
    "source_kind": "status"
   },
   "json_coerce": {
@@ -4422,7 +4422,7 @@
    "query": null,
    "status": 200,
    "result": "{\"year\":1961,\"algorithm\":\"gregorian_meeus_butcher\",\"computus\":\"gregorian\",\"easter_gregorian\":\"1961-04-02\",\"easter_julian\":\"1961-03-20\",\"jdn\":2437392,\"weekday\":{\"name\":\"Sunday\",\"iso\":7},\"golden_number\":5,\"golden_number_rule\":\"golden number = (Y mod 19) + 1 — the Metonic sequence number, published formula of the Date of Easter article\",\"intermediates\":{\"a\":4,\"b\":19,\"c\":61,\"d\":4,\"e\":3,\"f\":1,\"g\":6,\"h\":10,\"i\":15,\"k\":1,\"l\":1,\"m\":0,\"n\":4,\"o\":1},\"offset_days\":13,\"offset_meaning\":\"gregorian civil day = julian civil day + offset_days, for the same day\",\"scale\":\"proleptic-both-calendars (astronomical year numbering, year 0 = 1 BCE)\",\"table\":{\"name\":\"julian-gregorian-century-offsets\",\"version\":\"v1 (2026-11-27) — dérivée des deux formules JDN publiées (Meeus ch. 7 / Wikipedia Julian day number); ancres consignées : JDN 0 = julien -4712-01-01, JDN 2299161 = grégorien 1582-10-15, 1900-2099 = 13 jours, JDN 584283 pont maya GMT\",\"rule\":\"offset(era_year) = era_year//100 - era_year//400 - 2, era_year = astronomical year at the March-to-March window, proleptic both sides of 1582\",\"sha256\":\"2e9819ec5a381e0e1826232dbcc6bbba77c349e5e2063bcf1084af0e730294d5\"},\"procedure\":{\"name\":\"meeus-butcher-computus\",\"version\":\"v1 (2026-11-27) — Gregorian: anonymous computus, Nature 1876 / Butcher 1877 / Meeus AA 1991 ch. 56; Julian: Meeus AA 1991 p. 69. Worked-example columns published and replayed: 1961, 2026, 2027 (Gregorian) and 2008, 2016, 2026, 2027 (Julian, with their civil Gregorian equivalents 27 Apr 2008, 1 May 2016, 12 Apr 2026, 2 May 2027)\",\"sha256\":\"31e0b970aebfc4223aef28faab0fab1a269ffe57f49b64d2bb2efe76c886c0d7\"},\"flags\":[],\"applied_defaults\":[],\"sha256\":\"da045c9095999cc7fefb90925fb17c112b1bdd440393b69dd61f0da0755c7b8d\"}",
-   "source": "not sourced",
+   "source": "not verified",
    "source_kind": "status"
   },
   "maya_long_count": {
