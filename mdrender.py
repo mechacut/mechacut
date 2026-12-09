@@ -45,6 +45,92 @@ def _inline(line):
     return "".join(out)
 
 
+def _is_unicode_space(ch):
+    """Line edges count as whitespace. CommonMark 0.30 §6.2."""
+    if ch is None:
+        return True
+    if ch in " \t\n\x0b\x0c\r":
+        return True
+    return unicodedata.category(ch).startswith("Z")
+
+
+def _is_unicode_punct(ch):
+    return ch is not None and unicodedata.category(ch).startswith("P")
+
+
+def _left_flanking(before, after):
+    # not followed by whitespace, and either not followed by punctuation
+    # or preceded by whitespace or punctuation.
+    if _is_unicode_space(after):
+        return False
+    if not _is_unicode_punct(after):
+        return True
+    return _is_unicode_space(before) or _is_unicode_punct(before)
+
+
+def _right_flanking(before, after):
+    if _is_unicode_space(before):
+        return False
+    if not _is_unicode_punct(before):
+        return True
+    return _is_unicode_space(after) or _is_unicode_punct(after)
+
+
+def _can_open_strong(before, after):
+    # Rule 6: a double __ opens strong emphasis when it is left-flanking
+    # and either not right-flanking, or right-flanking and preceded by punctuation.
+    left, right = _left_flanking(before, after), _right_flanking(before, after)
+    if not left:
+        return False
+    return (not right) or _is_unicode_punct(before)
+
+
+def _can_close_strong(before, after):
+    # Rule 8: a double __ closes strong emphasis when it is right-flanking
+    # and either not left-flanking, or left-flanking and followed by punctuation.
+    left, right = _left_flanking(before, after), _right_flanking(before, after)
+    if not right:
+        return False
+    return (not left) or _is_unicode_punct(after)
+
+
+def _strong_underscores(text):
+    """A run of exactly two underscores is one delimiter run, not two emphases."""
+    while True:
+        runs = []
+        i, n = 0, len(text)
+        while i < n:
+            if text[i] != "_":
+                i += 1
+                continue
+            j = i + 1
+            while j < n and text[j] == "_":
+                j += 1
+            if j - i == 2:
+                runs.append((i, j))
+            i = j
+        best = None
+        for oi, (a, b) in enumerate(runs):
+            before = text[a - 1] if a else None
+            after = text[b] if b < n else None
+            if not _can_open_strong(before, after):
+                continue
+            for c, d in runs[oi + 1:]:
+                content = text[b:c]
+                if not content or _is_unicode_space(content[0]) or _is_unicode_space(content[-1]):
+                    continue
+                before2 = text[c - 1] if c else None
+                after2 = text[d] if d < n else None
+                if not _can_close_strong(before2, after2):
+                    continue
+                if best is None or (c - b) < best[0]:
+                    best = (c - b, a, d, content)
+        if best is None:
+            return text
+        _, a, d, content = best
+        text = text[:a] + "<strong>" + content + "</strong>" + text[d:]
+
+
 def _inline_text(line):
     out = _html.escape(line, quote=False)
     # images before links (link syntax is a subset of image syntax)
@@ -62,8 +148,19 @@ def _inline_text(line):
     out = re.sub(r"`([^`]+)`", lambda m: "<code>%s</code>" % m.group(1).replace("\n", " "), out)
     out = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", out)
     out = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", out)
-    # CommonMark 0.30 §6.2: an underscore run inside a word or next to whitespace neither opens nor closes.
-    out = re.sub(r"(?<![^\W_])(?<![^\W_]_)(?<![^\W_]__)(?<![^\W_]___)_(?![\s_])([^_]*?[^\s_])_(?![^\W_])(?!_[^\W_])(?!__[^\W_])(?!___[^\W_])", r"<em>\1</em>", out)
+    # CommonMark 0.30 §6.2: "A delimiter run is either a sequence of one or
+    # more * characters that is not preceded or followed by a non-backslash-escaped
+    # * character, or a sequence of one or more _ characters that is not preceded
+    # or followed by a non-backslash-escaped _ character."
+    # A run of two _ that can open and close strong emphasis, whose content does
+    # not begin or end with whitespace, is <strong>. A run of one _ keeps the
+    # emphasis rule below, and a _ beside another _ is not its own run.
+    out = _strong_underscores(out)
+    out = re.sub(
+        r"(?<!_)(?<![^\W_])(?<![^\W_]_)(?<![^\W_]__)(?<![^\W_]___)"
+        r"_(?![\s_])([^_<]*?[^\s_<])_(?!_)"
+        r"(?![^\W_])(?!_[^\W_])(?!__[^\W_])(?!___[^\W_])",
+        r"<em>\1</em>", out)
     return out
 
 

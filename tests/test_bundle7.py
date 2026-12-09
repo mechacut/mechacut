@@ -158,6 +158,19 @@ def test_md_render_closed_subset():
     assert "<blockquote><p>cite</p></blockquote>" in h
 
 
+def test_md_render_double_underscore_is_strong():
+    # CommonMark 0.30 §6.2: a delimiter run is a sequence of one or more
+    # _ characters that is not preceded or followed by another _. The two
+    # underscores of __foo__ are one run, so the render is strong.
+    r = client.post("/api/v1/md/render", json={"markdown": "__foo__"})
+    assert r.status_code == 200
+    html = r.json()["html"]
+    assert "<strong>foo</strong>" in html
+    assert "<em>" not in html
+    single = client.post("/api/v1/md/render", json={"markdown": "_foo_"})
+    assert "<em>foo</em>" in single.json()["html"]
+
+
 def test_md_render_escapes_and_refuses():
     # a URL containing parentheses is outside the closed link syntax ->
     # it stays text (no refusal needed); without them, javascript: fires
