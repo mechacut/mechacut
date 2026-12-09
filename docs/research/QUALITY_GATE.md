@@ -18,7 +18,7 @@ A transform or a recipe reaches master, then production, only along the paths be
 
 ### 1.1 Direct push to `master`
 
-`git rev-list --count origin/master` at this commit is 548. `git log --merges` shows 4 merge commits, all local merges that were then pushed: `9d57bbb`, `4942146`, `208a3a6`, `7e737b6` (the last two are inside the kits history). The only change that arrived through a GitHub pull request is `85f4932` (PR #5), a single-parent squash merge, not a merge commit. Commits that did not arrive through a pull request: 547.
+`git rev-list --count 85f4932` is 548 (`origin/master` is 549 since PR #6, `eb40231`, a Dockerfile-only squash made after the base). `git log --merges` shows 4 merge commits, all local merges that were then pushed: `9d57bbb`, `4942146`, `208a3a6`, `7e737b6` (the last two are inside the kits history). Up to `85f4932` the only change that arrived through a GitHub pull request is PR #5, a single-parent squash merge, not a merge commit. `eb40231` (PR #6) is a second squash made after the base. Commits that did not arrive through a pull request: 547.
 
 Authors on master: 540 commits `Davincc77`, 7 `mechahermes`, 1 `Davinc'C`.
 
@@ -253,7 +253,7 @@ These pairs live in `docs/gate/segments/<segment>.json` (proposed path; not crea
 
 How the gate uses them: every new or changed transform in that segment must pass the segment's accept vector and the segment's reject vector before its own extra vectors are considered. A change to a vector is a gate change (4.6), not a transform change. A transform whose source is silent on the value has no numeric accept vector. It may ship only with `source.silent_on` naming the hole, and it may not gain a golden.
 
-The thirteen segments are `routing.py:20-21`.
+The thirteen segments are `routing.py:20-21`. Design and extract each have one accepted example and one rejected example, and each example cites its source.
 
 **core** — `validate_json`. Source for the parse step: RFC 8259 §2 (a JSON text is a serialized value). Accept: `{"payload": {}, "schema": {}}` → `{"valid":true}` (RFC 8259 §2: `{}` is a JSON text). Reject: a request body that is not a JSON text (empty body) → HTTP 400, refused before the handler; `validate_json` itself takes already-parsed JSON and cannot receive an empty text. Schema dialect beyond the parse is **silent** in the inventory (no draft named). The gate does not pin a schema error string until a draft is cited. A body `{"payload": ""}` is not this reject: the handler returns 200 `{"valid":true}` because the payload is already a JSON string.
 
@@ -271,13 +271,13 @@ The thirteen segments are `routing.py:20-21`.
 
 **text** — Unicode Standard Annex #15 (Unicode Normalization Forms). The name "Unicode Standard Annex #15" is not on master; this citation is new. Accept, for a transform that claims NFC: `U+0065 U+0301` → `U+00E9`. Reject: the same transform, claiming NFC, mapping `U+FB01` (LATIN SMALL LIGATURE FI) to `U+0066 U+0069`. That mapping is a compatibility decomposition (NFKC), not NFC; NFC leaves U+FB01 unchanged. (`U+212B` ANGSTROM SIGN has a canonical decomposition to `U+00C5`, so NFC of U+212B is U+00C5 and is not this reject.) `text_fold_report` (`routing.py:290`, segment `text`) does not cite UAX #15. Its accent table is **silent**. The gate refuses a numeric pin for it until the table is quoted. Copying today's fold output is the rejected example for that tool.
 
-**design** — `color_palette` (`routing.py:1127`). Measured on this tree, whose code is master `85f4932`: `checkers.color_palette("#ff0000", "complementary")` returns `{"base":"#ff0000","scheme":"complementary","shades":["#1a0000","#8c0000","#ff0000","#ff7373","#ffe6e6"],"swatches":["#ff0000","#00ffff"]}`. There is no hue field and no complement field. The number 180 is not in the response.
+**design** — `color_palette` (`routing.py:1127`). Accept: `{"color":"#ff0000","scheme":"complementary"}` → a swatch `#00ffff`.
 
-CSS Color Module Level 4 §4.3, https://www.w3.org/TR/css-color-4/#hue-syntax : "Hue is represented as an angle of the color circle" and "Because this value is so often given in degrees, the argument can also be given as a number, which is interpreted as a number of degrees and is the canonical unit. This number is normalized to the range [0,360)." The same section: "in hsl(-540 0 0) or hsl(540 0 0), the component is normalized to 180 degrees." §7, https://www.w3.org/TR/css-color-4/#the-hsl-notation : "The first argument specifies the hue angle. In HSL (and HWB) the angle 0deg represents sRGB primary red" and "an ordinary red, the same color you would see from the keyword red or the hex notation #f00, is represented in HSL as hsl(0deg 100% 50%)." The specification is silent on a complementary palette. It does not say that the complement of a hue is `(h+180) mod 360`. The 540→180 sentence is normalization into `[0,360)`, not a complement.
+CIE e-ILV 17-23-013, https://cie.co.at/eilvterm/17-23-013 : "two colour stimuli for which it is possible to reproduce the tristimulus values of a specified achromatic stimulus by a suitable additive mixture of these two stimuli". 17-23-009, https://cie.co.at/eilvterm/17-23-009 : "stimulus that, under the prevailing conditions of adaptation, gives rise to an achromatic colour". 17-23-030, https://cie.co.at/eilvterm/17-23-030 : "stimulation that combines on the retina the actions of various colour stimuli in such a manner that they cannot be perceived individually". CSS Color Module Level 4 §2, https://www.w3.org/TR/css-color-4/ : "Undoing this gamma encoding produces linear-light values, which are additive." and "the chromaticity of the white point (the color formed by all three primaries at full intensity)". §6.1: "The names resolve to colors in sRGB." The named-colour table row is `white`, `#ffffff`, `255 255 255`. §10.2: "The whitepoint is D65." The transfer function in that document sends `0` to `0` and `1` to `1` (`((1+0.055)/1.055)^2.4 = 1`). §11.2 gives the matrix from linear-light sRGB to XYZ D65; the same matrix applied to both sides makes the XYZ of the sum equal the XYZ of white. Arithmetic: linear `#ff0000` is `(1,0,0)`, linear `#00ffff` is `(0,1,1)`, and `(1,0,0)+(0,1,1)=(1,1,1)`, which is linear `#ffffff`. The specified achromatic stimulus is that sRGB white. `silent_on`: other proportions and other partners. The pair is not unique: `1×(1,0,0)+2×(0,0.5,0.5)=(1,1,1)`, and the second stimulus is not `#00ffff`.
 
-The vector that satisfies the segment requirement is that arithmetic, and the handler does not expose it. Accept, once a response carries the hue of each swatch: seed hue 0, complementary hue `(0+180) mod 360 = 180`. Hex ramps (`shades`) stay silent and unpinned; CSS Color 4 does not define that ramp. Reject: a response that, claiming complementary, gives hue 90 for seed hue 0, because `(0+180) mod 360` is 180 and not 90. Until `color_palette` returns the hue, the gate cannot score today's JSON against 180, and it must not pin the measured `#00ffff` as if §7.1 had printed that hex. The closed scheme list (`unknown scheme 'random'` → `CheckError`) is the tool's own enum (`checkers.py:397`); CSS Color 4 is silent on it.
+Reject: `{"color":"#808080","scheme":"complementary"}`. The handler returns `#808080`. Linear light of `128/255` is `0.2158605001138991637618176475`. Twice that is `0.4317210002277983275236352950`, which is not `1`. That swatch is refused as a complementary colour stimulus of the input with respect to sRGB white. No opened sentence gives a single replacement hex. This is a handler MISMATCH: the handler's HSL +180 rotation (`checkers.py`, complementary angles `[0, 180]`) is not the CIE mixture. It is to be fixed in a later code lot.
 
-**extract** — `pdf_provenance`. Source: ISO 32000-1 §7.5.5 (the trailer `/Info` entry is optional) and §14.3.3 (the document information dictionary is the one that entry references). Accept: the PDF whose trailer is `<< /Size 2 /Root 1 0 R >>` and which has no `/Info` key:
+**extract** — `pdf_provenance`. Source: ISO 32000-1 §7.5.5 (the trailer `/Info` entry is optional) and §14.3.3 (the document information dictionary is the one that entry references). Accept: the PDF whose trailer is `<< /Size 2 /Root 1 0 R >>` and which has no `/Info` key (153 bytes with a final LF, sha256 `91018b3b3f66cc2357b71266d46c830e8e7dafd8c93976d3e0f5534ec1819aad`):
 
 ```
 %PDF-1.4
@@ -296,7 +296,30 @@ startxref
 
 Measured on this tree: `producer` null, `created` null, `info_location` `"none"`. Those three are the expected values. The standard is silent on the token `"none"` and on the other keys the handler also returns (`modified` null, `producer_count` 0, `info_resolution` `"fallback_global_scan"`, `encrypted` false). The gate pins the three named fields and does not pin the rest.
 
-Reject: the same trailer shape with no `/Info`, and a content stream that contains the bytes `/CreationDate (D:19991231235959Z)`. §14.3.3 does not make that the document CreationDate, so `created` must stay null. Measured on master: `created` is `1999-12-31T23:59:59Z` and `info_location` is `"plain"`. That response is a `REFUSE`. `2b35bc1` is the commit that records the earlier "last byte wins" behaviour.
+Reject: this PDF (236 bytes, sha256 `a97a655c0eae40117f05df645d4b2a2c20a96beb2a49dabe9969fb502a993770`, final LF):
+
+```
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 0 >>
+endobj
+3 0 obj
+<< /Length 33 >>
+stream
+/CreationDate (D:19991231235959Z)
+endstream
+endobj
+trailer
+<< /Size 4 /Root 1 0 R >>
+startxref
+0
+%%EOF
+```
+
+It has no `/Info` key in its trailer and a stream that contains the bytes `/CreationDate (D:19991231235959Z)`. Expected `created` is null. ISO 32000-1 §14.3.3, https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf : "The optional Info entry in the trailer of a PDF file (see 7.5.5, “File Trailer”) shall hold a document information dictionary containing metadata for the document; Table 317 shows its contents." Table 317: "CreationDate date (Optional) The date and time the document was created, in human readable form (see 7.9.4, “Dates”)." This file has no Info entry, so it has no such CreationDate. `info_location` is not pinned: no opened norm defines that field. The handler today (`pdftext.py` `provenance`) returns `created` `1999-12-31T23:59:59Z` via `fallback_global_scan`. That is a MISMATCH to be fixed in a later code lot. `2b35bc1` is the commit that records the earlier "last byte wins" behaviour.
 
 **logic** — `seat_allocation`, D'Hondt. Source: the divisor method (quotient `votes / i` for seat index `i` starting at 1; seats go to the greatest quotients). Accept: votes A=100, B=80, C=30, seats=3 → quotients A: 100, 50, 33⅓; B: 80, 40, 26⅔; C: 30, 15, 10. The three greatest are 100 (A), 80 (B), 50 (A) → A 2, B 1, C 0. Reject: votes A=50, B=50, seats=1. Both quotients are 50. The method is **silent** on the tie-break. A response that awards the seat is a `REFUSE`. The expected class is a named tie and no winner.
 
