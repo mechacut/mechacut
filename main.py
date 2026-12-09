@@ -8522,13 +8522,12 @@ RECIPE_SPECS = [
      "inputSchema": {"type": "object", "required": ["csv"],
                      "properties": {"csv": {"type": "string"}}}},
     {"name": "recipe_clean_json",
-     "description": "One call: broken JSON -> repair -> canonical text. "
-                    "Free.",
+     "description": "One call: broken JSON -> repair -> canonical text "
+                    "(RFC 8785). style=pretty is refused (§3.2.1). Free.",
      "inputSchema": {"type": "object", "required": ["text"],
                      "properties": {"text": {"type": "string"},
                                     "style": {"type": "string",
-                                              "enum": ["minified",
-                                                       "pretty"],
+                                              "enum": ["minified"],
                                               "default": "minified"}}}},
     {"name": "recipe_invoice",
      "description": "One call: line items + VAT -> exact subtotal/vat/total "

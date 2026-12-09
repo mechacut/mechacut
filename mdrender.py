@@ -154,9 +154,9 @@ def _inline_text(line):
             if m.group(3) else "", m.group(1)), out)
     # CommonMark 0.30 §6.1: "First, line endings are converted to spaces."
     out = re.sub(r"`([^`]+)`", lambda m: "<code>%s</code>" % keep(m.group(1).replace("\n", " ")), out)
-    # CommonMark 0.30 §6.5: an autolink is "the scheme, a colon, and zero or more characters
-    # other than ASCII control characters, space, <, and >" inside <>; its text is literal.
-    out = re.sub(r"&lt;[A-Za-z][A-Za-z0-9+.-]{1,31}:(?:(?!&gt;)[^\s\x00-\x1f<>])*&gt;", lambda m: keep(m.group(0)), out)
+    # CommonMark 0.30 §6.5: an autolink is a scheme, a colon, and zero or more characters other
+    # than ASCII control characters, space, < and >, inside <>; its text is literal.
+    out = re.sub(r"&lt;[A-Za-z][A-Za-z0-9+.-]{1,31}:(?:(?!&[lg]t;)[^\s\x00-\x1f<>])*&gt;", lambda m: "&lt;" + keep(m.group(0)[4:-4]) + "&gt;", out)
     out = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", out)
     out = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", out)
     # CommonMark 0.30 §6.2: "A delimiter run is either a sequence of one or

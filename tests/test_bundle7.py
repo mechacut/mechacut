@@ -201,6 +201,17 @@ def test_md_render_autolink_underscores_stay_literal():
     assert "<em>" not in html and "<strong>" not in html
 
 
+def test_md_render_autolink_neighbours_and_unterminated_are_linear():
+    # CommonMark 0.30 §6.2: the > of an autolink is punctuation, so a _ beside it still flanks.
+    r = client.post("/api/v1/md/render", json={"markdown": "<http://e.com>_b_"})
+    assert "&lt;http://e.com&gt;<em>b</em>" in r.json()["html"]
+    # An unterminated "<ab:" run must not rescan the rest of the text for each "<".
+    t0 = time.perf_counter()
+    r = client.post("/api/v1/md/render", json={"markdown": "<ab:" * 7500})
+    assert r.status_code == 200
+    assert time.perf_counter() - t0 < 1.0
+
+
 def test_md_render_symbol_does_not_flank_underscore():
     # CommonMark 0.30 §6.2: a symbol is not punctuation, so ¢ and € do not
     # open or close a single underscore.
@@ -213,7 +224,7 @@ def test_md_render_symbol_does_not_flank_underscore():
 
 
 def test_md_render_url_underscores_stay_literal():
-    # K14: emphasis must not rewrite a link destination.
+    # Emphasis must not rewrite a link destination.
     r = client.post("/api/v1/md/render",
                     json={"markdown": "[a](http://e.com/_x_)"})
     assert r.status_code == 200
@@ -222,7 +233,7 @@ def test_md_render_url_underscores_stay_literal():
 
 
 def test_md_render_link_text_strong_after_ascii_punct():
-    # K15: '[' is ASCII punctuation, so __a__ inside a link opens strong.
+    # '[' is ASCII punctuation, so __a__ inside a link opens strong.
     r = client.post("/api/v1/md/render", json={"markdown": "[__a__](u)"})
     assert r.status_code == 200
     html = r.json()["html"]
@@ -230,7 +241,7 @@ def test_md_render_link_text_strong_after_ascii_punct():
 
 
 def test_md_render_commonmark_examples_453_454_456_458():
-    # K13: a single _ beside a longer run is still that run's emphasis.
+    # A single _ beside a longer run is still that run's emphasis.
     # CommonMark 0.30 examples 453, 454, 456 and 458.
     cases = {
         "__foo_\n": "<p>_<em>foo</em></p>",
