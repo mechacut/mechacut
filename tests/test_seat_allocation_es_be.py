@@ -125,6 +125,31 @@ def test_seats_reject_bool_and_string():
             assert "seats" in r.text
 
 
+def test_bool_and_float_are_not_ballot_counts():
+    # JSON true and JSON 2.0 are not ballot counts. StrictInt refuses
+    # both; a string of digits still passes the type gate.
+    for path in ("/api/v1/vote/seats-es", "/api/v1/vote/seats-be"):
+        for bad in (True, 2.0):
+            r = client.post(path, json={
+                "seats": 1, "votes": {"A": bad, "B": 2},
+                "valid_votes": 4})
+            assert r.status_code == 400, (path, bad, r.text)
+
+
+def test_fractional_suffrages_nominatifs_are_refused():
+    # "1.5" must not beat "1" for the art. 168 seat.
+    for raw in ("1.5", "3/2"):
+        r = client.post("/api/v1/vote/seats-be", json={
+            "seats": 1, "votes": {"A": 100, "B": 100},
+            "valid_votes": 200,
+            "contenders": {
+                "A": {"suffrages_nominatifs": raw},
+                "B": {"suffrages_nominatifs": 1}}})
+        assert r.status_code == 400, (raw, r.text)
+        assert "suffrages nominatifs" in r.text
+        assert "no comparison is made" in r.text
+
+
 def test_fractional_ballot_is_refused():
     # A voto and a bulletin are one ballot. 1.5 is not in art. 163
     # or art. 166, so no quotient is formed.

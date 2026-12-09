@@ -466,11 +466,9 @@ def allocate_es(seats, votes, valid_votes=None, blank=None):
             tie_lists = sorted(leaders)
             unresolved = remaining
             res["note"] = (
-                "Art. 163.1.d states the sorteo for two candidatures. "
-                "%d candidatures coincide here with equal total votes. "
-                "The article does not state the draw among more than "
-                "two, so no seat is attributed to them."
-                % len(leaders))
+                "The remaining seat is unresolved because art. 163.1.c "
+                "does not state a tie-break among more than two equal "
+                "lists.")
             break
         a, b = leaders
         while (_count_at(available, a, best)
@@ -525,6 +523,12 @@ def _contender_fracs(contenders, names):
             item["suffrages_nominatifs"] = _frac(
                 raw["suffrages_nominatifs"],
                 "contenders[%s].suffrages_nominatifs" % name)
+            if item["suffrages_nominatifs"].denominator != 1:
+                raise SeatError(
+                    "art. 168 compares «suffrages nominatifs», and the "
+                    "article defines no fraction of a ballot, so no "
+                    "comparison is made",
+                    "contenders[%s].suffrages_nominatifs" % name)
         if raw.get("age") is not None:
             item["age"] = _frac(raw["age"], "contenders[%s].age" % name)
             if item["age"] < 0:

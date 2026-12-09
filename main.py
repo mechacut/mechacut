@@ -6269,9 +6269,9 @@ def run_seat_allocation(args: dict):
 class SeatEsRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     seats: StrictInt
-    votes: Dict[str, Union[int, str]]
-    valid_votes: Optional[Union[int, str]] = None
-    blank: Optional[Union[int, str]] = None
+    votes: Dict[str, Union[StrictInt, str]]
+    valid_votes: Optional[Union[StrictInt, str]] = None
+    blank: Optional[Union[StrictInt, str]] = None
 
 
 def run_seat_allocation_es(args: dict):
@@ -6291,15 +6291,15 @@ def run_seat_allocation_es(args: dict):
 
 class SeatBeContender(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    suffrages_nominatifs: Optional[Union[int, str]] = None
-    age: Optional[Union[int, str]] = None
+    suffrages_nominatifs: Optional[Union[StrictInt, str]] = None
+    age: Optional[Union[StrictInt, str]] = None
 
 
 class SeatBeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     seats: StrictInt
-    votes: Dict[str, Union[int, str]]
-    valid_votes: Optional[Union[int, str]] = None
+    votes: Dict[str, Union[StrictInt, str]]
+    valid_votes: Optional[Union[StrictInt, str]] = None
     candidates: Optional[Dict[str, int]] = None
     contenders: Optional[Dict[str, SeatBeContender]] = None
 
