@@ -700,16 +700,34 @@ def allocate_be(seats, votes, valid_votes=None, candidates=None,
             break
         best = max(q for q, _n, _d in pool_src)
         pool = _names_at(pool_src, best)
-        if len(pool) == 1:
-            winner, blocker = pool[0], None
-        else:
-            winner, blocker = _resolve_be(pool, votes, info, used)
+        # Art. 167 gives each list as many seats as its chiffre
+        # contains the diviseur. Art. 168 applies only when a seat
+        # belongs equally to more lists than can receive it.
+        blocker = None
+        by_chiffre = {}
+        for n in pool:
+            by_chiffre.setdefault(votes[n], []).append(n)
+        for chiffre in sorted(by_chiffre, reverse=True):
+            if remaining == 0:
+                break
+            grp = by_chiffre[chiffre]
+            if len(grp) <= remaining:
+                for n in sorted(grp):
+                    _q, _n, d = _pop_quotient(available, n, best)
+                    out[n] += 1
+                    trace.append("%s/%s" % (n, d))
+                    remaining -= 1
+                continue
+            winner, blocker = _resolve_be(grp, votes, info, used)
+            if blocker is not None:
+                break
+            _q, _n, d = _pop_quotient(available, winner, best)
+            out[winner] += 1
+            trace.append("%s/%s" % (winner, d))
+            remaining -= 1
+            break
         if blocker is not None:
             break
-        _q, _n, d = _pop_quotient(available, winner, best)
-        out[winner] += 1
-        trace.append("%s/%s" % (winner, d))
-        remaining -= 1
     res["total_seats"] = sum(out.values())
     if trace:
         res["trace"] = trace

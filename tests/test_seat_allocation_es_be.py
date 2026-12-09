@@ -134,6 +134,30 @@ def test_be_threshold_excludes_under_five_percent():
     assert kept["seats"]["A"] == 1
 
 
+def test_be_equal_chiffre_that_fits_is_not_a_tie():
+    # Two lists, chiffre 100, two seats: divisor 100, each chiffre
+    # contains it once. Art. 167 attributes one seat each. Art. 168
+    # does not ask for suffrages nominatifs.
+    r = client.post("/api/v1/vote/seats-be", json={
+        "seats": 2, "votes": {"A": 100, "B": 100},
+        "valid_votes": 200}).json()
+    assert r["diviseur_electoral"] == "100"
+    assert r["seats"] == {"A": 1, "B": 1}
+    assert r["total_seats"] == 2
+    assert "tie" not in r
+    assert "missing" not in r
+    # Three seats: those two stay attributed. The third belongs
+    # equally to both lists, so art. 168 applies to that seat only.
+    odd = client.post("/api/v1/vote/seats-be", json={
+        "seats": 3, "votes": {"A": 100, "B": 100},
+        "valid_votes": 200}).json()
+    assert odd["seats"] == {"A": 1, "B": 1}
+    assert odd["total_seats"] == 2
+    assert odd["tie"] == seatskit.BE_TIE
+    assert odd["unresolved_seats"] == 1
+    assert "suffrages nominatifs" in odd["missing"][0]
+
+
 def test_be_tie_follows_chiffre_then_nominative_then_age():
     # equal chiffres, no personal votes and no age: the article's
     # sentence is returned and nobody is picked
