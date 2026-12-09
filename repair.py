@@ -465,13 +465,9 @@ def _jcs(value):
     if isinstance(value, list):
         return "[" + ",".join(_jcs(v) for v in value) + "]"
     if isinstance(value, dict):
-        # §3.2.3 sorts object names. For the Basic Multilingual Plane,
-        # code-point order is UTF-16 code-unit order, which is what
-        # sort_keys already emitted. Names outside that plane are not
-        # reordered differently here: no opened sample in §3.2.2.3
-        # turns on a surrogate-pair sort, and the previous order is kept.
+        # RFC 8785 §3.2.3: "Property name strings to be sorted are formatted as arrays of UTF-16 [UNICODE] code units."
         parts = []
-        for key in sorted(value):
+        for key in sorted(value, key=lambda k: k.encode("utf-16-be", "surrogatepass") if isinstance(k, str) else b""):
             if not isinstance(key, str):
                 raise RepairError("JSON object names must be strings")
             parts.append(_jcs(key) + ":" + _jcs(value[key]))
@@ -480,6 +476,7 @@ def _jcs(value):
 
 
 def json_canonical(value, style="minified"):
+    # RFC 8785 §3.2.2.3: "Such data MUST be serialized according to Section 7.1.12.1 of [ECMA-262], including the \"Note 2\" enhancement."
     # RFC 8785 §3.2.1: "Whitespace between JSON tokens MUST NOT be emitted."
     # A pretty encoding is not canonical JSON, so it is not returned here.
     if style == "pretty":
@@ -536,13 +533,9 @@ def _norm_key(v, mode):
             return " ".join(s.split()).casefold()
         return "%s@%s" % (local, domain.lower().rstrip("."))
     if mode == "url":
-        # RFC 3986 §6.2.2.1: lowercase the scheme and the host only.
-        # §6.1: a normalization that would merge different userinfo,
-        # fragments, trailing slashes, or query orders is a false
-        # positive and is not applied. §6.2.3 still drops the default
-        # port of http (80) and https (443); the text defines those as
-        # equivalent, and a trailing dot on the host is the previous
-        # behaviour, which §6.2.2.1 does not speak to.
+        # RFC 3986 §6.2.2.1: "For all URIs, the hexadecimal digits within a percent-encoding triplet (e.g., "%3a" versus "%3A") are case-insensitive and therefore should be normalized to use uppercase letters for the digits A-F."
+        # "When a URI uses components of the generic syntax, the component syntax equivalence rules always apply; namely, that the scheme and host are case-insensitive and therefore should be normalized to lowercase."
+        # RFC 3986 §6.2.2.1: scheme and host to lowercase; percent-encoding hex digits to uppercase. §6.2.3: empty path of http/https is "/", default port 80/443 dropped. Userinfo, fragment, query order and a non-empty trailing slash are kept (§6.1: avoid false positives). A trailing dot on the host is the previous behaviour; RFC 3986 does not define it.
         try:
             parts = urlsplit(s.strip())
             host = (parts.hostname or "").lower().rstrip(".")
@@ -559,8 +552,9 @@ def _norm_key(v, mode):
             if parts.password is not None:
                 ui = "%s:%s" % (ui, parts.password)
             netloc = "%s@%s" % (ui, netloc)
-        return urlunsplit((scheme, netloc, parts.path, parts.query,
-                           parts.fragment))
+        up = lambda x: re.sub(r"%[0-9A-Fa-f]{2}", lambda m: m.group(0).upper(), x)
+        path = parts.path or ("/" if scheme in ("http", "https") and netloc else "")
+        return urlunsplit((scheme, up(netloc), up(path), up(parts.query), up(parts.fragment)))
     raise RepairError("unknown mode: %r" % (mode,))
 
 

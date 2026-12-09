@@ -171,7 +171,8 @@ def test_md_render_escapes_and_refuses():
     r = client.post("/api/v1/md/render",
                     json={"markdown": "<b>safe</b> & <i>"})
     h = r.json()["html"]
-    assert "&lt;b&gt;safe&lt;/b&gt;" in h
+    # CommonMark 0.30 §6.6: a raw HTML tag is not escaped. "&" still is.
+    assert "<b>safe</b>" in h and "&amp;" in h
     # unclosed fence closes at EOF, documented leniency
     r = client.post("/api/v1/md/render", json={"markdown": "```\ncode"})
     assert "<pre><code>code</code></pre>" in r.json()["html"]

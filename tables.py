@@ -98,7 +98,7 @@ def csv_fix(text, preserve_delimiter=False):
     if truncated:
         notes.append("long_rows_truncated:%d" % truncated)
     out = io.StringIO()
-    # RFC 4180 §2 rule 1: each record is delimited by CRLF.
+    # RFC 4180 §2: "Each record is located on a separate line, delimited by a line break (CRLF)."
     w = _csv.writer(out, delimiter="," if not preserve_delimiter else delim,
                     lineterminator="\r\n")
     w.writerow(header)

@@ -882,7 +882,7 @@ def _fold_word(word):
 
 
 def _uax_words(text):
-    """UAX #29 §4.1.1 word-break segments that contain a letter or number."""
+    """UAX #29 §4: words "that contain only whitespace, punctuation, and similar characters" are ignored."""
     import uax29
     raw = str(text)
     out = []

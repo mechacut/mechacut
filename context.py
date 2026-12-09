@@ -38,9 +38,7 @@ def _paragraphs(text):
 def text_count(text):
     if not isinstance(text, str):
         raise ContextError("text must be a string")
-    # UAX #29 §4.1.1 word boundaries. A counted word contains a letter
-    # or a number, so "don't" and "3.14" are one word each and the
-    # hyphen in "e-mail" still divides two words.
+    # UAX #29 §4: words "that contain only whitespace, punctuation, and similar characters" are ignored. A counted word contains a letter or a number.
     words = uax29.word_spans(text)
     lines = text.splitlines()
     return {"chars": len(text),

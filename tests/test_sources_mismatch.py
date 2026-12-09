@@ -147,7 +147,7 @@ def test_text_chunk_uax29_sb8():
 
 
 def test_text_count_uax29_words_and_sentences():
-    # UAX #29: "don't 3.14 e-mail" is 4 words; the sentence example is 2.
+    # Default UAX #29 boundaries: "don't 3.14 e-mail" gives 4 segments with a letter or number; "Use e.g. this one. Then stop." gives 2 sentences (SB8).
     words = post("/api/v1/text/count", {"text": "don't 3.14 e-mail"})
     assert words["words"] == 4
     sents = post("/api/v1/text/count",
@@ -196,6 +196,66 @@ def test_color_palette_css_color_4_rounding_and_missing_hue():
     red = post("/api/v1/color/palette",
                {"color": "#ff0000", "scheme": "complementary", "steps": 2})
     assert red["swatches"][1] == "#00ffff"
+
+
+def test_json_canonical_utf16_key_order():
+    # RFC 8785 §3.2.3 sample: emoji (U+1F600) precedes U+FB33.
+    text = repair.json_canonical({
+        "\u20ac": "Euro Sign",
+        "\r": "Carriage Return",
+        "\ufb33": "Hebrew Letter Dalet With Dagesh",
+        "1": "One",
+        "\U0001f600": "Emoji: Grinning Face",
+        "\u0080": "Control",
+        "\u00f6": "Latin Small Letter O With Diaeresis",
+    })
+    assert text.index("Emoji") < text.index("Hebrew")
+
+
+def test_list_dedupe_percent_and_empty_path():
+    # RFC 3986 §6.2.2.1 "%3a" versus "%3A", and §6.2.3 empty path ≡ "/".
+    body = post("/api/v1/list/dedupe", {"mode": "url", "items": [
+        "http://example.com/a%3a", "http://example.com/a%3A",
+        "http://example.com", "http://example.com/",
+        "http://example.com:/", "http://example.com:80/"]})
+    assert body["output"] == ["http://example.com/a%3a", "http://example.com"]
+    assert body["removed"] == 4
+
+
+def test_validate_email_only_ipv6_tag():
+    bad = client.post("/api/v1/validate/email",
+                      json={"email": "user@[x-tag:abc]"})
+    assert bad.status_code == 400
+    ok = post("/api/v1/validate/email", {"email": "user@[ipv6:2001:db8::1]"})
+    assert ok["valid"] is True
+
+
+def test_date_deemed_proclaimed_bank_holidays():
+    # gov.uk bank-holidays.json: 2026-12-28 is a substitute Boxing Day,
+    # 2027-01-01 is New Year's Day, 2026-07-13 is the Boyne substitute.
+    late = post("/api/v1/date/deemed", {
+        "sent": "2026-12-24", "method": "email",
+        "part": "england-and-wales", "sent_time": "17:00"})
+    assert late["deemed_receipt"] == "2026-12-29"
+    nye = post("/api/v1/date/deemed", {
+        "sent": "2026-12-31", "method": "email",
+        "part": "england-and-wales", "sent_time": "17:00"})
+    assert nye["deemed_receipt"] == "2027-01-04"
+    post_day = post("/api/v1/date/deemed", {
+        "sent": "2026-12-30", "method": "first_class_post",
+        "part": "england-and-wales"})
+    assert post_day["deemed_receipt"] == "2027-01-04"
+    ni = post("/api/v1/date/deemed", {
+        "sent": "2026-07-10", "method": "email",
+        "part": "northern-ireland", "sent_time": "17:00"})
+    assert ni["deemed_receipt"] == "2026-07-14"
+
+
+def test_text_count_thai_and_han_are_words():
+    # UAX #29: a segment that contains a letter counts, including Thai and Han.
+    assert post("/api/v1/text/count", {"text": "สวัสดีครับ"})["words"] == 7
+    han = post("/api/v1/text/count", {"text": "日本語のテキストです。"})
+    assert han["words"] >= 2
 
 
 def test_money_baggage_into_the_cabin():

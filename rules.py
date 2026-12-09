@@ -296,6 +296,8 @@ _IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 def json_query(data, path):
+    # RFC 9535 §2.5.2: "The descendant segment consists of a double dot .. followed by a child segment (using bracket notation)."
+    # RFC 9535 §2.3.2.2: "A wildcard selector selects the nodes of all children of an object or array."
     if not isinstance(path, str) or not _Q.match(path):
         raise RulesError("path must match $ .key .* [n] [*] grammar, "
                          "e.g. $.users[0].email, $.items[*].price or "
@@ -314,11 +316,14 @@ def json_query(data, path):
         return "%s[%s]" % (built, json.dumps(key, ensure_ascii=False))
 
     def apply_child(node, sel, rest, built):
-        """One child selector. `*` / `[*]` stay array-only, as before."""
+        """One child selector. RFC 9535 §2.3.2.2: `*` selects all children of an object or array."""
         if sel in ("*", "[*]"):
             if isinstance(node, list):
                 for i, v in enumerate(node):
                     step(v, rest, child_path(built, i))
+            elif isinstance(node, dict):
+                for k, v in node.items():
+                    step(v, rest, child_path(built, k))
         elif isinstance(sel, str) and sel.startswith("["):
             i = int(sel[1:-1])
             if isinstance(node, list) and i < len(node):

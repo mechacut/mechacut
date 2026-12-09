@@ -295,24 +295,15 @@ def _ipv6_literal(body):
     right = groups(halves[1])
     if left is None or right is None:
         return False
-    # "::" stands for at least two zero groups. An IPv4 tail is two groups.
-    cap = 6 if ipv4 else 6
-    # RFC: no more than 6 groups besides "::" in IPv6-comp, and no more
-    # than 4 besides "::" when an IPv4 tail is present (IPv6v4-comp).
+    # RFC 5321 §4.1.3: no more than 6 groups besides "::" in IPv6-comp,
+    # and no more than 4 besides "::" when an IPv4 tail is present.
     cap = 4 if ipv4 else 6
     return len(left) + len(right) <= cap
 
 
 def _general_literal(body):
-    """RFC 5321 §4.1.3 General-address-literal. Not used for IPv6:."""
-    if body.startswith("IPv6:"):
-        return False
-    tag, sep, rest = body.partition(":")
-    if not sep or not tag or not rest:
-        return False
-    if not re.match(r"^[A-Za-z0-9-]*[A-Za-z0-9]$", tag):
-        return False
-    return all(33 <= ord(c) <= 90 or 94 <= ord(c) <= 126 for c in rest)
+    # RFC 5321 §4.1.3: "Standardized-tag MUST be specified in a Standards-Track RFC and registered with IANA". The IANA Address Literal Tags registry holds IPv6 only, which _ipv6_literal checks.
+    return False
 
 
 def _address_literal(domain):
@@ -322,7 +313,7 @@ def _address_literal(domain):
     body = domain[1:-1]
     if _ipv4_literal(body):
         return True
-    if body.startswith("IPv6:"):
+    if body[:5].lower() == "ipv6:":
         return _ipv6_literal(body[5:])
     return _general_literal(body)
 
@@ -349,6 +340,7 @@ def _split_addr(s):
 
 
 def check_email(raw):
+    # RFC 5321 §4.5.3.1.1: "The maximum total length of a user name or other local-part is 64 octets."
     if not isinstance(raw, str) or not raw.strip():
         raise CheckError("email must be a non-empty string")
     s = raw.strip()
@@ -500,8 +492,7 @@ def _lum(rgb):
 def color_check(value, against=None):
     rgb = _parse_color(value)
     h, s, l = _rgb_to_hsl(rgb)
-    # CSS Color 4 §4.4: legacy color syntax presents a missing component
-    # as zero. The hsl triple here is that legacy presentation.
+    # CSS Color 4: "If a color with a missing component is serialized or otherwise presented directly to an author, then for legacy color syntax it represents that component as a zero value; otherwise, it represents that component as being the none keyword."
     hue_deg = 0.0 if h is None else h * 360.0
     out = {"hex": "#%02x%02x%02x" % rgb, "rgb": list(rgb),
            "hsl": [round(hue_deg, 2), round(s * 100, 2),
@@ -511,9 +502,8 @@ def color_check(value, against=None):
         c2 = _parse_color(against)
         l1, l2 = _lum(rgb), _lum(c2)
         hi, lo = max(l1, l2), min(l1, l2)
-        # WCAG 2.2 contrast ratio: (L1 + 0.05) / (L2 + 0.05). The
-        # thresholds 4.5, 3 and 7 are compared to that value. The
-        # three-decimal figure is only how the ratio is printed.
+        # WCAG 2.2: "(L1 + 0.05) / (L2 + 0.05), where L1 is the relative luminance of the lighter of the colors, and L2 is the relative luminance of the darker of the colors."
+        # The thresholds 4.5, 3 and 7 are compared to that unrounded value. The three-decimal figure is only how the ratio is printed.
         raw = (hi + 0.05) / (lo + 0.05)
         ratio = round(raw, 3)
         out["contrast"] = {"against": "#%02x%02x%02x" % c2, "ratio": ratio,
@@ -543,7 +533,7 @@ def iban_table_widths():
 SCHEMES = ("complementary", "analogous", "triad", "tetradic", "split")
 
 def _u8(x):
-    """8-bit channel. CSS Color 4: round towards +∞. 127.5 becomes 128."""
+    """CSS Color 4: "If this is not possible, the component should be rounded towards +∞." 127.5 becomes 128."""
     if x <= 0:
         return 0
     if x >= 255:
@@ -611,8 +601,8 @@ def color_palette(color, scheme="complementary", steps=5, neutral=False):
             or not 2 <= steps <= 21:
         raise CheckError("steps must be 2..21")
     h, sl, l = _rgb_to_hsl(base)
-    # Complementary hue is this hue plus 180° on the CSS Color 4 HSL
-    # circle. An achromatic color has no hue (§7, S <= 0.001), so the
+    # CSS Color 4 does not define a complementary colour; this tool rotates the CSS Color 4 HSL hue by 180°.
+    # An achromatic color has no hue (§7, S <= 0.001), so the
     # rotation is not applied and every swatch stays that grey.
     angles = {"complementary": [0, 180], "analogous": [-30, 0, 30],
               "triad": [0, 120, 240], "tetradic": [0, 90, 180, 270],

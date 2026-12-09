@@ -6,12 +6,11 @@ ignore-rule rewrite in §6.2. WB5a (French apostrophe tailoring) is not
 applied: §4.2.2 marks it as a non-default tailoring, and this handler
 keeps the default.
 
-A counted word is a word-break segment that contains a letter or a
-number. UAX #29 §4 states that not every boundary is a word, and the
-annex's own count for "don't 3.14 e-mail" is four such segments.
+A counted word is a word-break segment that contains a letter or a number. UAX #29 §4: words "that contain only whitespace, punctuation, and similar characters" are ignored.
 """
 
 import bisect
+import unicodedata
 
 from uax29_data import EP, SB, WB
 
@@ -240,7 +239,7 @@ def word_spans(text):
     start = 0
     for i in range(1, len(text) + 1):
         if i == len(text) or word_break_before(cps, props, i):
-            if any(props[k] in _WORDISH for k in range(start, i)):
+            if any(props[k] in _WORDISH or unicodedata.category(text[k])[0] in "LN" for k in range(start, i)):
                 spans.append((start, i))
             start = i
     return spans

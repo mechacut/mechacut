@@ -181,7 +181,7 @@ def build_card(utterance, schemas, route_fn, top_tools=3):
 
 
 def _json_type_ok(val, spec):
-    """JSON Schema Validation 2020-12 §6.1.1, type as a string or a list."""
+    """JSON Schema Validation 2020-12 §6.1.1: "If the value of \"type\" is a string, then an instance validates successfully if its type matches the type represented by the value of the string." """
     declared = spec.get("type")
     if declared is None:
         return True

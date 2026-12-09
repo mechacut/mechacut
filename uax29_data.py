@@ -2,7 +2,7 @@
 
 Generated from the normative files named by UAX #29:
 WordBreakProperty.txt, SentenceBreakProperty.txt, and Extended_Pictographic
-in emoji-data.txt (Unicode 18.0.0, 2026-06-29). Ranges are sorted by code
+in emoji-data.txt (Unicode 18.0.0; property files dated 2026-06-29, emoji-data.txt dated 2026-01-30). Ranges are sorted by code
 point. A code point absent from a table has class Other. Do not edit by hand.
 """
 

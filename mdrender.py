@@ -29,8 +29,23 @@ def _safe_url(url):
     return _html.escape(u, quote=True)
 
 
+_HTML_TAG = re.compile(r"<[^>\n]+>")
+
+
 def _inline(line):
-    # escape FIRST: the closed subset never trusts raw HTML
+    # CommonMark 0.30 §6.6: "Text between `<` and `>` that looks like an HTML tag is parsed as a raw HTML tag and will be rendered in HTML without escaping."
+    # Characters outside those tags are escaped.
+    parts = _HTML_TAG.split(line)
+    tags = _HTML_TAG.findall(line)
+    out = []
+    for i, part in enumerate(parts):
+        out.append(_inline_text(part))
+        if i < len(tags):
+            out.append(tags[i])
+    return "".join(out)
+
+
+def _inline_text(line):
     out = _html.escape(line, quote=False)
     # images before links (link syntax is a subset of image syntax)
     out = _IMG_RE.sub(
@@ -46,6 +61,8 @@ def _inline(line):
     out = re.sub(r"`([^`]+)`", r"<code>\1</code>", out)
     out = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", out)
     out = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", out)
+    # CommonMark emphasis also uses _. The flanks are not inside a word.
+    out = re.sub(r"(?<![A-Za-z0-9])_([^_]+)_(?![A-Za-z0-9])", r"<em>\1</em>", out)
     return out
 
 
@@ -74,8 +91,7 @@ _HTML_TAG_CLOSE = re.compile(r"</[A-Za-z][A-Za-z0-9-]*\s*>\s*$")
 def _html_block_open(raw, in_para):
     """CommonMark 0.30 §4.6 start condition, or None.
 
-    Types 1–6 may interrupt a paragraph. Type 7 may not. Inline HTML
-    (§6.6) is not this rule and stays escaped.
+    "All types of HTML blocks except type 7 may interrupt a paragraph. Blocks of type 7 may not interrupt a paragraph."
     """
     if raw.startswith("\t"):
         return None
@@ -87,13 +103,13 @@ def _html_block_open(raw, in_para):
     for tag in ("script", "pre", "style", "textarea"):
         if low.startswith("<" + tag):
             rest = s[1 + len(tag):]
-            if rest == "" or rest[0] in " \t>" or rest.startswith("/>"):
+            if rest == "" or rest[0] in " \t>":
                 return ("1", tag)
     if low.startswith("<!--"):
         return ("2", None)
     if low.startswith("<?"):
         return ("3", None)
-    if len(s) >= 3 and s.startswith("<!") and "A" <= s[2] <= "Z":
+    if len(s) >= 3 and s.startswith("<!") and s[2].isascii() and s[2].isalpha():
         return ("4", None)
     if low.startswith("<![cdata["):
         return ("5", None)
@@ -102,7 +118,7 @@ def _html_block_open(raw, in_para):
         after = s[m.end():]
         if after == "" or after[0] in " \t>" or after.startswith("/>"):
             return ("6", None)
-    if not in_para and (_HTML_TAG_OPEN.match(s) or _HTML_TAG_CLOSE.match(s)):
+    if not in_para and ((_HTML_TAG_OPEN.match(s) and not re.match(r"<(pre|script|style|textarea)(?![A-Za-z0-9-])", low)) or _HTML_TAG_CLOSE.match(s)):
         return ("7", None)
     return None
 
@@ -110,7 +126,7 @@ def _html_block_open(raw, in_para):
 def _html_block_end(kind, raw):
     low = raw.lower()
     if kind[0] == "1":
-        return ("</" + kind[1] + ">") in low
+        return any(t in low for t in ("</pre>", "</script>", "</style>", "</textarea>"))
     if kind[0] == "2":
         return "-->" in raw
     if kind[0] == "3":
@@ -128,6 +144,9 @@ def md_render(text, heading_ids=False):
     if len(text) > 262144:
         raise RenderError("markdown capped at 256 KB")
     lines = text.replace("\r\n", "\n").split("\n")
+    # A trailing newline is the end of the last line, not an extra blank line.
+    if text.endswith("\n") and lines and lines[-1] == "":
+        lines.pop()
     out = []
     para = []
     fence = None
@@ -137,7 +156,7 @@ def md_render(text, heading_ids=False):
 
     def flush_para():
         if para:
-            out.append("<p>" + _inline(" ".join(para)) + "</p>")
+            out.append("<p>" + _inline("\n".join(para)) + "</p>")
             para.clear()
 
     def flush_list():
@@ -174,7 +193,36 @@ def md_render(text, heading_ids=False):
             i += 1
             continue
 
-        # CommonMark 0.30 §4.6: an HTML block is raw HTML and is not escaped.
+        # CommonMark 0.30 §4.4: a line indented four spaces is a code block.
+        # An HTML block allows at most three spaces, so this does not steal one.
+        if not para and (raw.startswith("    ") or raw.startswith("\t")) and raw.strip():
+            flush_list()
+            code_lines = []
+            while i < len(lines):
+                ln = lines[i]
+                if not ln.strip():
+                    j = i + 1
+                    while j < len(lines) and not lines[j].strip():
+                        j += 1
+                    if j < len(lines) and (lines[j].startswith("    ") or lines[j].startswith("\t")):
+                        code_lines.append("")
+                        i += 1
+                        continue
+                    break
+                if ln.startswith("    "):
+                    code_lines.append(ln[4:])
+                elif ln.startswith("\t"):
+                    code_lines.append(ln[1:])
+                else:
+                    break
+                i += 1
+            code = "\n".join(code_lines)
+            if not code.endswith("\n"):
+                code += "\n"
+            out.append("<pre><code>%s</code></pre>" % _html.escape(code, quote=False))
+            continue
+
+        # CommonMark 0.30 §4.6: "An HTML block is a group of lines that is treated as raw HTML (and will not be escaped in HTML output)."
         html_kind = _html_block_open(raw, bool(para))
         if html_kind:
             flush_para()
@@ -250,12 +298,21 @@ def md_render(text, heading_ids=False):
             i += 1
             continue
 
-        if stripped.startswith("> "):
+        if re.match(r"^ {0,3}>", raw):
             flush_para()
             flush_list()
-            out.append("<blockquote><p>%s</p></blockquote>"
-                       % _inline(stripped[2:]))
-            i += 1
+            inner_lines = []
+            while i < len(lines) and re.match(r"^ {0,3}>", lines[i]):
+                inner_lines.append(re.sub(r"^ {0,3}> ?", "", lines[i]))
+                i += 1
+            inner_md = "\n".join(inner_lines)
+            wrapped = md_render(inner_md if inner_md.endswith("\n") or not inner_md else inner_md + "\n")
+            prefix = '<div class="markdown">'
+            inner = wrapped[len(prefix):-len("</div>")] if wrapped.startswith(prefix) else wrapped
+            if inner.startswith("<p>") and "\n" not in inner and inner.endswith("</p>"):
+                out.append("<blockquote>" + inner + "</blockquote>")
+            else:
+                out.append("<blockquote>\n" + inner + "\n</blockquote>")
             continue
 
         m = re.match(r"^(\d+)\.\s+(.*)$", stripped)
@@ -265,7 +322,11 @@ def md_render(text, heading_ids=False):
                 flush_list()
                 out.append("<ol>")
                 list_mode = "ol"
-            out.append("<li>%s</li>" % _inline(m.group(2)))
+            item = m.group(2)
+            if _html_block_open(item, False):
+                out.append("<li>\n%s\n</li>" % item)
+            else:
+                out.append("<li>%s</li>" % _inline(item))
             i += 1
             continue
         m = re.match(r"^[-*+]\s+(.*)$", stripped)
@@ -275,7 +336,11 @@ def md_render(text, heading_ids=False):
                 flush_list()
                 out.append("<ul>")
                 list_mode = "ul"
-            out.append("<li>%s</li>" % _inline(m.group(1)))
+            item = m.group(1)
+            if _html_block_open(item, False):
+                out.append("<li>\n%s\n</li>" % item)
+            else:
+                out.append("<li>%s</li>" % _inline(item))
             i += 1
             continue
 
