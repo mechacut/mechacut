@@ -25,8 +25,8 @@ def test_handler_comments_quote_the_articles():
             "válidos emitidos en la circunscripción.") in es
     assert seatskit.ES_SORTEO in es
     assert "por 1, 2, 3, etcétera" in es
-    assert "[ 1 ...] 1" in be
-    assert "[ 1 suffrages nominatifs,] 1" in be
+    assert "[1 ...]1" in be
+    assert "[1 suffrages nominatifs,]1" in be
     assert "au moins 5 %" in be
     assert seatskit.BE_TIE in be
 
@@ -92,6 +92,37 @@ def test_es_tie_is_flagged_and_not_drawn():
     assert odd["seats"] == {"A": 1, "B": 1}
     assert odd["tie"] == seatskit.ES_SORTEO
     assert odd["unresolved_seats"] == 1
+
+
+def test_es_three_equal_lists_receive_a_seat_when_each_can():
+    # Art. 163.1.c attributes the greatest quotients. Three equal
+    # lists and three seats: each quotient fits, so there is no tie.
+    body = {"votes": {"A": 100, "B": 100, "C": 100}, "valid_votes": 300}
+    three = client.post("/api/v1/vote/seats-es",
+                        json=dict(body, seats=3)).json()
+    assert three["seats"] == {"A": 1, "B": 1, "C": 1}
+    assert three["total_seats"] == 3
+    assert "tie" not in three
+    # Four seats: one each, and the seat that cannot be given stays
+    # unresolved. Art. 163.1.d speaks of two candidatures.
+    four = client.post("/api/v1/vote/seats-es",
+                       json=dict(body, seats=4)).json()
+    assert four["seats"] == {"A": 1, "B": 1, "C": 1}
+    assert four["total_seats"] == 3
+    assert four["unresolved_seats"] == 1
+    assert four["tie_lists"] == ["A", "B", "C"]
+
+
+def test_seats_reject_bool_and_string():
+    # StrictInt: true and "2" are not a number of escaños or of
+    # membres à élire.
+    for path in ("/api/v1/vote/seats-es", "/api/v1/vote/seats-be"):
+        for seats in (True, "2"):
+            r = client.post(path, json={
+                "seats": seats, "votes": {"A": 10, "B": 10},
+                "valid_votes": 20})
+            assert r.status_code == 400, (path, seats, r.text)
+            assert "seats" in r.text
 
 
 def test_es_missing_valid_votes_are_named():
@@ -168,7 +199,7 @@ def test_be_tie_follows_chiffre_then_nominative_then_age():
     assert tied.status_code == 200
     assert j["seats"] == {"A": 0, "B": 0}
     assert j["tie"] == seatskit.BE_TIE
-    assert "[ 1 suffrages nominatifs,] 1" in j["tie"]
+    assert "[1 suffrages nominatifs,]1" in j["tie"]
     assert "suffrages nominatifs" in j["missing"][0]
     # higher chiffre électoral, no personal votes required
     by_votes = client.post("/api/v1/vote/seats-be", json={

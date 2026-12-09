@@ -143,7 +143,7 @@ def allocate(method, seats, votes, threshold=None):
 # Spain. Ley Orgánica 5/1985, de 19 de junio, del Régimen Electoral
 # General (LOREG), artículo 163, consolidated text opened at
 # https://www.boe.es/buscar/act.php?id=BOE-A-1985-11672
-# (última actualización publicada el 03/10/2022). Word for word:
+# (última actualización publicada el 02/07/2026). Word for word:
 #
 # «1. La atribución de los escaños en función de los resultados del
 # escrutinio se realiza conforme a las siguientes reglas:
@@ -178,9 +178,9 @@ def allocate(method, seats, votes, threshold=None):
 # (mise à jour au 15-07-2025). The amendment markers are part of the
 # text Justel shows. Word for word:
 #
-# «Art. 165bis.[ 1 Sont seules admises à la répartition des sièges, les
+# «Art. 165bis.[1 Sont seules admises à la répartition des sièges, les
 # listes qui ont obtenu au moins 5 % du total général des votes
-# valablement exprimés dans la circonscription électorale.] 1»
+# valablement exprimés dans la circonscription électorale.]1»
 #
 # «Art. 166. Le total des bulletins valables favorables à une liste
 # constitue le chiffre électoral de celle-ci. Ce total est déterminé,
@@ -188,7 +188,7 @@ def allocate(method, seats, votes, threshold=None):
 # [quatre] sous-catégories visées à l'article 156, § 1, alinéa 2.»
 #
 # «Art. 167. Le bureau principal de la circonscription électorale
-# [ 1 ...] 1 divise successivement par 1, 2, 3, 4, 5, etc. le chiffre
+# [1 ...]1 divise successivement par 1, 2, 3, 4, 5, etc. le chiffre
 # électoral de chacune des listes et range les quotients dans l'ordre de
 # leur importance jusqu'à concurrence d'un nombre total de quotients
 # égal à celui des membres à élire. Le dernier quotient sert de diviseur
@@ -206,7 +206,7 @@ def allocate(method, seats, votes, threshold=None):
 # est attribué à celle qui a obtenu le chiffre électoral le plus élevé
 # et, en cas de parité des chiffres électoraux, à la liste où figure le
 # candidat qui, parmi les candidats dont l'élection est en cause, a
-# obtenu le plus de [ 1 suffrages nominatifs,] 1 ou subsidiairement, qui
+# obtenu le plus de [1 suffrages nominatifs,]1 ou subsidiairement, qui
 # est le plus âgé.»
 
 ES_URL = "https://www.boe.es/buscar/act.php?id=BOE-A-1985-11672"
@@ -216,10 +216,14 @@ BE_URL = ("https://www.ejustice.just.fgov.be/eli/loi/1894/04/12/"
 ES_GOVERNED = (
     "This allocation is governed by Spain's own law: Ley Orgánica "
     "5/1985, de 19 de junio, del Régimen Electoral General (LOREG), "
-    "artículo 163 (%s)." % ES_URL)
+    "artículo 163, the rule for the Congreso de los Diputados (Título II). "
+    "Municipal seats (art. 180, 5 por 100) and the European Parliament "
+    "(art. 216, without 163.1.a) are not applied (%s)." % ES_URL)
 BE_GOVERNED = (
     "This allocation is governed by Belgium's own law: Code électoral "
-    "belge, art. 165bis, 167 and 168 (%s)." % BE_URL)
+    "belge, Chapter V «De la répartition des sièges pour l'élection du "
+    "Sénat et pour l'élection de la Chambre des représentants», "
+    "art. 165bis, 167 and 168 (%s)." % BE_URL)
 
 # Artículo 163.1.d, second sentence. A draw is not performed.
 ES_SORTEO = (
@@ -237,7 +241,7 @@ BE_TIE = (
     "attribué à celle qui a obtenu le chiffre électoral le plus élevé "
     "et, en cas de parité des chiffres électoraux, à la liste où figure "
     "le candidat qui, parmi les candidats dont l'élection est en cause, "
-    "a obtenu le plus de [ 1 suffrages nominatifs,] 1 ou subsidiairement, "
+    "a obtenu le plus de [1 suffrages nominatifs,]1 ou subsidiairement, "
     "qui est le plus âgé.")
 BE_CAP = (
     "Si une liste obtient plus de sièges qu'elle ne porte de candidats, "
@@ -431,6 +435,13 @@ def allocate_es(seats, votes, valid_votes=None, blank=None):
             if len(pool) > 1:
                 more_votes = True
             continue
+        if len(leaders) > 2 and remaining >= len(leaders):
+            for n in sorted(leaders):
+                _q, _n, d = _pop_quotient(available, n, best)
+                out[n] += 1
+                trace.append("%s/%s" % (n, d))
+            remaining -= len(leaders)
+            continue
         if len(leaders) > 2:
             tie_lists = sorted(leaders)
             unresolved = remaining
@@ -554,10 +565,10 @@ def allocate_be(seats, votes, valid_votes=None, candidates=None,
                 contenders=None):
     """Code électoral belge art. 165bis, 166, 167 and 168, Justel, word for word, amendment markers kept.
 
-    Art. 165bis.[ 1 Sont seules admises à la répartition des sièges, les listes qui ont obtenu au moins 5 % du total général des votes valablement exprimés dans la circonscription électorale.] 1
+    Art. 165bis.[1 Sont seules admises à la répartition des sièges, les listes qui ont obtenu au moins 5 % du total général des votes valablement exprimés dans la circonscription électorale.]1
     Art. 166. Le total des bulletins valables favorables à une liste constitue le chiffre électoral de celle-ci. Ce total est déterminé, pour chaque liste, par l'addition des bulletins de chacune des [quatre] sous-catégories visées à l'article 156, § 1, alinéa 2.
-    Art. 167. Le bureau principal de la circonscription électorale [ 1 ...] 1 divise successivement par 1, 2, 3, 4, 5, etc. le chiffre électoral de chacune des listes et range les quotients dans l'ordre de leur importance jusqu'à concurrence d'un nombre total de quotients égal à celui des membres à élire. Le dernier quotient sert de diviseur électoral. La répartition entre les listes s'opère en attribuant à chacune d'elles autant de sièges que son chiffre électoral comprend de fois ce diviseur, sauf application de l'article 168. Si une liste obtient plus de sièges qu'elle ne porte de candidats, [titulaires et suppléants], les sièges non attribués sont ajoutés à ceux revenant aux autres listes; la répartition entre celles-ci se fait en poursuivant l'opération indiquée à l'alinéa 1, chaque quotient nouveau déterminant, en faveur de la liste à laquelle il appartient, l'attribution d'un siège.
-    Art. 168. Lorsqu'un siège revient à titre égal à plusieurs listes, il est attribué à celle qui a obtenu le chiffre électoral le plus élevé et, en cas de parité des chiffres électoraux, à la liste où figure le candidat qui, parmi les candidats dont l'élection est en cause, a obtenu le plus de [ 1 suffrages nominatifs,] 1 ou subsidiairement, qui est le plus âgé.
+    Art. 167. Le bureau principal de la circonscription électorale [1 ...]1 divise successivement par 1, 2, 3, 4, 5, etc. le chiffre électoral de chacune des listes et range les quotients dans l'ordre de leur importance jusqu'à concurrence d'un nombre total de quotients égal à celui des membres à élire. Le dernier quotient sert de diviseur électoral. La répartition entre les listes s'opère en attribuant à chacune d'elles autant de sièges que son chiffre électoral comprend de fois ce diviseur, sauf application de l'article 168. Si une liste obtient plus de sièges qu'elle ne porte de candidats, [titulaires et suppléants], les sièges non attribués sont ajoutés à ceux revenant aux autres listes; la répartition entre celles-ci se fait en poursuivant l'opération indiquée à l'alinéa 1, chaque quotient nouveau déterminant, en faveur de la liste à laquelle il appartient, l'attribution d'un siège.
+    Art. 168. Lorsqu'un siège revient à titre égal à plusieurs listes, il est attribué à celle qui a obtenu le chiffre électoral le plus élevé et, en cas de parité des chiffres électoraux, à la liste où figure le candidat qui, parmi les candidats dont l'élection est en cause, a obtenu le plus de [1 suffrages nominatifs,]1 ou subsidiairement, qui est le plus âgé.
     """
     seats = _seats(seats)
     votes = _lists(votes)
