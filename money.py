@@ -921,11 +921,17 @@ def money_validate_totals(lines, declared, tax_mode="exclusive",
                           currency=None):
     """Validate DECLARED invoice numbers against the arithmetic the
     document itself asserts (ROADMAP-FINANCE 1.4). This tool does NOT
-    compute an invoice — /api/v1/recipe/invoice does. The published
-    identities (AGTNurat/LLM-invoice-extraction README, checked
-    23-nov-2026): amount == qty x unit_price per line, sum of line
-    bases == subtotal, subtotal - discount + tax == total, and the
-    tax claim against per-line tax_rate.
+    compute an invoice — /api/v1/recipe/invoice does. The identities
+    are those of EN 16931-1 (CEN validation artefact, rules BR-CO-10,
+    BR-CO-13, BR-CO-14, BR-CO-15, BR-CO-17, BR-S-08, BR-DEC-23,
+    https://github.com/ConnectingEurope/eInvoicing-EN16931/blob/master/
+    ubl/schematron/abstract/EN16931-model.sch): amount == qty x
+    unit_price per line (house check, the artefact states no such
+    line equation), sum of line nets == subtotal (BR-CO-10), subtotal
+    - discount + charge == total without VAT (BR-CO-13), tax ==
+    sum over VAT categories of round2(category taxable amount x rate
+    / 100) (BR-CO-17, BR-CO-14), total without VAT + tax == total
+    with VAT (BR-CO-15).
 
     Rules, all published in this docstring (determinisme d'admission) :
       * Comparison is cent-level HALF-UP. A document built with
@@ -935,20 +941,32 @@ def money_validate_totals(lines, declared, tax_mode="exclusive",
         (antonau.tech, nov-2026). The raw sub-cent product travels as
         expected_exact whenever it differs.
       * A line base is its declared amount when present, else
-        qty x unit_price. Signs are NOT adjudicated: a credit line is
-        a negative in one of the factors and the identity holds —
-        refusing it would reject legitimate documents.
+        round2(qty x unit_price): the line net amount (BT-131) has at
+        most 2 decimals (BR-DEC-23) and BR-CO-10 sums BT-131. Signs
+        are NOT adjudicated: a credit line is a negative in one of
+        the factors and the identity holds — refusing it would reject
+        legitimate documents.
       * The total chain uses declared parts only: subtotal declared or
         recomputed from lines (subtotal_source names which), discount
-        omitted means 0 (convention published here), tax omitted means
-        0 ONLY when no line carries a tax_rate — otherwise the check
-        is not_checked rather than a guess (declaring a total while
-        hiding the tax is exactly the ambiguous document).
-      * The tax claim is checked against TWO published methods:
-        aggregate rounding round2(sum of exact bases x rate) and
-        per-line rounding sum of round2 per line. A declared tax that
-        matches either passes, method named; matching neither fails
-        with the delta against the aggregate.
+        (BT-107, document-level allowance) and charge (BT-108,
+        document-level charge) omitted mean 0 (convention published
+        here), tax omitted means 0 ONLY when no line carries a
+        tax_rate — otherwise the check is not_checked rather than a
+        guess (declaring a total while hiding the tax is exactly the
+        ambiguous document). total = subtotal - discount + charge
+        + tax (BR-CO-13, BR-CO-15).
+      * The tax claim is checked per VAT category (here: per
+        tax_rate, BR-CO-17 and BR-S-08): the category taxable amount
+        is the sum of the line nets of that rate, minus the discount
+        and plus the charge; the category tax is round2(taxable x rate
+        / 100); the invoice VAT total is the sum of the category taxes
+        (BR-CO-14). There is ONE method: the sum of per-line roundings
+        is not a rule of the artefact and is no longer accepted. A
+        discount or charge has no category in this input: with more
+        than one rate, or with a line that has no rate, the tax claim
+        is not_checked rather than guessed (BR-S-08 needs the
+        category of each allowance and charge). tax_mode 'inclusive'
+        is refused: EN 16931 applies the rate to the net amount only.
       * Blind spot, published as a fact (the same README's
         coordinated_price experiment: 49/49): an internally
         consistent wrong number is INVISIBLE to identity checks.
@@ -961,23 +979,32 @@ def money_validate_totals(lines, declared, tax_mode="exclusive",
         raise MoneyError("tax_mode must be 'exclusive' or 'inclusive' "
                          "(got %r) — the closed table offers nothing "
                          "else" % (tax_mode,))
+    if tax_mode == "inclusive":
+        raise MoneyError("tax_mode 'inclusive' is refused — EN 16931-1 "
+                         "BR-CO-17 applies the rate to the VAT category "
+                         "taxable amount (net); pass net unit_price / "
+                         "amount and tax_mode 'exclusive'")
     if not lines:
         raise MoneyError("no lines — there is nothing to validate a "
                          "claim against (an empty document is a "
                          "refusal, not a table of zeros: same law as "
                          "aging and apply-payments)")
     declared = declared or {}
-    if not any(k in declared for k in ("subtotal", "discount", "tax",
-                                       "total")):
+    if not any(k in declared for k in ("subtotal", "discount", "charge",
+                                       "tax", "total")):
         raise MoneyError("no declared totals to validate — computing "
                          "is another contract: /api/v1/recipe/invoice "
                          "builds an invoice, this tool auditions a "
                          "claim")
-    checked_fields = [k for k in ("subtotal", "discount", "tax",
+    checked_fields = [k for k in ("subtotal", "discount", "charge", "tax",
                                   "total") if k in declared]
     if checked_fields == ["discount"]:
         raise MoneyError("a lone discount forms no identity — declare "
                          "at least subtotal, tax or total alongside")
+    if checked_fields in (["charge"], ["discount", "charge"]):
+        raise MoneyError("a lone charge (or a discount and a charge "
+                         "alone) forms no identity — declare at least "
+                         "subtotal, tax or total alongside")
 
     bases = []
     checks = []
@@ -1011,7 +1038,7 @@ def money_validate_totals(lines, declared, tax_mode="exclusive",
             })
             base = a
         else:
-            base = exact
+            base = _round2(exact)   # BT-131: 2 decimals (BR-DEC-23)
         rate = line.get("tax_rate")
         rate_d = None
         if rate is not None:
@@ -1041,21 +1068,41 @@ def money_validate_totals(lines, declared, tax_mode="exclusive",
         subtotal_source = "recomputed_from_lines"
         chain_subtotal = _round2(sum_bases_exact)
 
-    # tax claim (needs at least one rate and a declared tax)
-    expected_tax_agg = expected_tax_perline = None
+    discount = Decimal(0)
+    discount_defaulted = True
+    if "discount" in declared:
+        discount = _money2(declared["discount"], "declared.discount")
+        discount_defaulted = False
+    charge = Decimal(0)
+    if "charge" in declared:
+        charge = _money2(declared["charge"], "declared.charge")
+
+    # tax claim (needs at least one rate and a declared tax):
+    # EN 16931-1 BR-CO-17 per VAT category (= per rate here), BR-S-08
+    # for the category taxable amount, BR-CO-14 for the sum.
+    expected_tax = None
+    cat_note = None
     if has_rate:
-        if tax_mode == "exclusive":
-            agg = sum((b * r / Decimal(100) for b, r in bases
-                       if r is not None), Decimal(0))
-            per = sum((_round2(b * r / Decimal(100)) for b, r in bases
-                       if r is not None), Decimal(0))
+        cats = {}
+        for b, r in bases:
+            if r is not None:
+                cats[r] = cats.get(r, Decimal(0)) + b
+        unrated = any(r is None for _, r in bases)
+        if (discount != 0 or charge != 0) and (len(cats) != 1 or unrated):
+            cat_note = ("a discount or charge has no VAT category in "
+                        "this input and the lines do not share one "
+                        "rate — BR-S-08 needs the category of each "
+                        "allowance and charge, so the tax is not "
+                        "guessed")
         else:
-            agg = sum((b * r / (Decimal(100) + r) for b, r in bases
-                       if r is not None), Decimal(0))
-            per = sum((_round2(b * r / (Decimal(100) + r))
-                       for b, r in bases if r is not None), Decimal(0))
-        expected_tax_agg = _round2(agg)
-        expected_tax_perline = _round2(per)
+            cat_taxes = []
+            for r in sorted(cats):
+                taxable = cats[r]
+                if len(cats) == 1:
+                    taxable = taxable - discount + charge
+                cat_taxes.append((r, taxable, _round2(taxable * r
+                                                      / Decimal(100))))
+            expected_tax = sum((t for _, _, t in cat_taxes), Decimal(0))
     if "tax" in declared:
         t = _money2(declared["tax"], "declared.tax")
         if not has_rate:
@@ -1066,35 +1113,28 @@ def money_validate_totals(lines, declared, tax_mode="exclusive",
                           "tax_rate — the rate is the document's, "
                           "inventing one here would invent the answer",
             })
-            chain_tax = t
-        else:
-            if t == expected_tax_agg:
-                status, method, exp = "pass", "aggregate", expected_tax_agg
-            elif t == expected_tax_perline:
-                status, method, exp = "pass", "per_line", expected_tax_perline
-            else:
-                status, method, exp = ("fail", "aggregate",
-                                       expected_tax_agg)
+        elif expected_tax is None:
             checks.append({
                 "check": "tax", "declared": _fmt2(t),
-                "expected": _fmt2(exp), "delta": _fmt2(t - exp),
-                "status": status, "method": method,
-                "rounding_methods": {
-                    "aggregate": _fmt2(expected_tax_agg),
-                    "per_line": _fmt2(expected_tax_perline)},
+                "status": "not_checked", "reason": cat_note,
             })
-            chain_tax = t
+        else:
+            checks.append({
+                "check": "tax", "declared": _fmt2(t),
+                "expected": _fmt2(expected_tax),
+                "delta": _fmt2(t - expected_tax),
+                "status": "pass" if t == expected_tax else "fail",
+                "method": "category_sum",
+                "categories": [
+                    {"rate": format(r, "f"), "taxable": _fmt2(tb),
+                     "tax": _fmt2(tx)} for r, tb, tx in cat_taxes],
+            })
+        chain_tax = t
     else:
         if has_rate:
             chain_tax = None
         else:
             chain_tax = Decimal(0)
-
-    discount = Decimal(0)
-    discount_defaulted = True
-    if "discount" in declared:
-        discount = _money2(declared["discount"], "declared.discount")
-        discount_defaulted = False
 
     if "total" in declared:
         tot = _money2(declared["total"], "declared.total")
@@ -1104,11 +1144,11 @@ def money_validate_totals(lines, declared, tax_mode="exclusive",
                 "status": "not_checked",
                 "reason": "lines carry tax_rate but tax is not "
                           "declared — filling your total with a "
-                          "guessed tax (aggregate or per-line) would "
-                          "make the audit a coin flip",
+                          "guessed tax would make the audit a coin "
+                          "flip",
             })
         else:
-            exp_t = chain_subtotal - discount + chain_tax
+            exp_t = chain_subtotal - discount + charge + chain_tax
             checks.append({
                 "check": "total", "declared": _fmt2(tot),
                 "expected": _fmt2(exp_t), "delta": _fmt2(tot - exp_t),
@@ -1119,9 +1159,9 @@ def money_validate_totals(lines, declared, tax_mode="exclusive",
     failed = [c for c in checks if c["status"] == "fail"]
     out = {
         "verdict": "CONTRADICTED" if failed else "OK",
-        "rounding": ("half-up at cent; per-line vs aggregate tax "
-                     "rounding is checked as BOTH published methods "
-                     "(method named on the tax claim)"),
+        "rounding": ("half-up at cent; tax rounded once per VAT "
+                     "category (EN 16931-1 BR-CO-17), then summed "
+                     "(BR-CO-14)"),
         "subtotal_source": subtotal_source,
         "tax_mode": tax_mode,
         "checks": checks,

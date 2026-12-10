@@ -2,7 +2,8 @@
 
 Golds tracés À LA MAIN (jamais copiés du module), sur la définition :
   pre_tax  -> base = subtotal               (20% de 100         = 20.00)
-  post_tax -> base = subtotal + tax          (20% de 108         = 21.60)
+  post_tax -> REFUSÉ (Québec 91.8.1(b), Puerto Rico Ley 9-2018) ; 21.60
+              n'est plus que le chiffre de comparaison wrong_base_tip
   fees     -> jamais dans la base de tip, toujours dans le total.
 Le split cent-exact est la règle fermée money_split (reste par ordre de
 liste).
@@ -38,16 +39,17 @@ def test_pretax_base():
     assert out["wrong_base_total"] == "129.60"
 
 
-def test_posttax_base():
-    from tipkit import tip
-    out = tip("100.00", "20", "post_tax", "8")
-    # base = 108 ; tip = 21.60 ; total = 100 + 8 + 21.60 = 129.60
-    assert out["tip_on"] == "post_tax"
-    assert out["base_used"] == "108.00"
-    assert out["tip_amount"] == "21.60"
-    assert out["total"] == "129.60"
-    assert out["wrong_base_tip"] == "20.00"
-    assert out["wrong_base_total"] == "128.00"
+def test_posttax_base_refused_quebec_91_8_1_b():
+    """Québec, Regulation respecting the application of the Consumer
+    Protection Act, s. 91.8.1(b): "any predetermined amount it contains
+    that corresponds to a proportion of the price must be established
+    on the basis of a price that excludes the Québec sales tax and
+    Canada's Goods and Services Tax;" """
+    from tipkit import tip, TipError
+    with pytest.raises(TipError) as e:
+        tip("100.00", "20", "post_tax", "8")
+    assert e.value.field == "tip_on"
+    assert "91.8.1(b)" in e.value.message
 
 
 def test_fees_never_tipped():
@@ -121,15 +123,26 @@ def test_http_pretax():
     assert body["wrong_base_tip"] == "21.60"
 
 
-def test_http_posttax_split():
+def test_http_posttax_refused():
     code, body = _post("/api/v1/money/tip",
                        {"subtotal": "100.00", "tip_rate": "20",
                         "tip_on": "post_tax", "tax_rate": "8",
                         "participants": ["a", "b"]})
+    assert code == 400
+    assert body["error"] == "invalid_input"
+    assert body["errors"][0]["field"] == "tip_on"
+    assert "91.8.1(b)" in body["errors"][0]["message"]
+
+
+def test_http_pretax_split():
+    code, body = _post("/api/v1/money/tip",
+                       {"subtotal": "100.00", "tip_rate": "20",
+                        "tip_on": "pre_tax", "tax_rate": "8",
+                        "participants": ["a", "b"]})
     assert code == 200
-    assert body["tip_amount"] == "21.60"
-    assert body["total"] == "129.60"
-    assert [s["share"] for s in body["shares"]] == ["64.80", "64.80"]
+    assert body["tip_amount"] == "20.00"
+    assert body["total"] == "128.00"
+    assert [s["share"] for s in body["shares"]] == ["64.00", "64.00"]
 
 
 def test_http_400_zero_tip():

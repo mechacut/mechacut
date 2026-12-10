@@ -166,7 +166,8 @@ TABLE = (
      "sem exact divide multiply 1.2 0.8 reverse-charge decote ajoute "
      "incluida imposto sobre o valor bruto liquido taxa porcentagem"),
     ("money_tip", "/api/v1/money/tip", "numbers",
-     "gratuity on an explicit base (pre_tax|post_tax) + the other base "
+     "gratuity on the pre-tax base (post_tax refused, Quebec "
+     "91.8.1(b)) + the other base "
      "named so the divergence is never hidden; fees never tipped",
      "tip gratuity pourboire gorjeta service charge waiter bill compte "
      "restaurant pre tax post tax subtotal base order split cent exact "

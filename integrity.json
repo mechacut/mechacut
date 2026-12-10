@@ -4021,7 +4021,7 @@
    },
    "name": "invoice_validate_totals_rounding_split",
    "path": "/api/v1/invoice/validate-totals",
-   "sha256": "47f9259d538777981e6b7681d31083d9f35b852a52ef8560e9b1023b18047ba4",
+   "sha256": "4c6f2477ffe8c868495a0eea824b81c905d0603f215bd1387b6e8156a6fe587a",
    "status": 200
   },
   {
@@ -5708,8 +5708,8 @@
    },
    "name": "money_tip_posttax_pin",
    "path": "/api/v1/money/tip",
-   "sha256": "adcfa065fd196c0a5140edff3e90bc63b433ce6a735a4873b23279d927208989",
-   "status": 200
+   "sha256": "91b299f2565986f90cc0cc50eee59e162e43763a27e1a5e8187b8dd5c646bf6b",
+   "status": 400
   },
   {
    "body": {
@@ -6184,7 +6184,7 @@
    },
    "name": "recipe_consistency_check_pin",
    "path": "/api/v1/recipe/consistency-check",
-   "sha256": "955ed989650a8415d02999c347db5274ec164c93e4f518f95c62bc7c228eb7e3",
+   "sha256": "dcbe6a9fc178da12e329170e5e6505338f76d69375619d1539666949657193d4",
    "status": 200
   },
   {
