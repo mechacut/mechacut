@@ -14,3 +14,44 @@ jobs:
           python-version: "3.13"
       - run: pip install -r requirements.txt
       - run: python -m pytest tests/test_catalogue_examples.py tests/test_image_modules.py -q
+
+  gate:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -m pytest tests/test_gate_verdict.py -q -p no:cacheprovider
+      - name: gate, two runs in two clean directories, same verdict bytes
+        run: |
+          set -eu
+          A="$(mktemp -d)"
+          B="$(mktemp -d)"
+          python scripts/gate.py --out "$A/verdict.jsonl"
+          python scripts/gate.py --out "$B/verdict.jsonl"
+          sha256sum "$A/verdict.jsonl" "$B/verdict.jsonl"
+          cmp "$A/verdict.jsonl" "$B/verdict.jsonl"
+          mkdir -p gate-out
+          cp "$A/verdict.jsonl" gate-out/verdict.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verdict-${{ matrix.os }}
+          path: gate-out/verdict.jsonl
+
+  gate-compare:
+    needs: gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: verdicts
+      - run: |
+          set -eu
+          sha256sum verdicts/*/verdict.jsonl
+          cmp verdicts/verdict-ubuntu-22.04/verdict.jsonl verdicts/verdict-ubuntu-24.04/verdict.jsonl

@@ -1,0 +1,20 @@
+{
+  "gate_input_version": 1,
+  "segment": "dates",
+  "vectors": [
+    {
+      "check": "oracle_vector",
+      "expected": {"class": "refuse", "valid": false},
+      "input": {"text": "1900-02-29"},
+      "reason_code": "not_a_gregorian_date",
+      "refuse_reason_human": "REFUSE oracle_vector: date parse of 1900-02-29: oracle vector dates/date_parse/1900-02-29 expects a refusal because a year divisible by 100 and not by 400 is not a leap year (Gregorian rule, ISO 8601 calendar). The candidate marked the day valid.",
+      "source": {
+        "citation": "Gregorian calendar rule, as adopted by ISO 8601",
+        "quote": "A year divisible by 100 is a leap year only when it is also divisible by 400. 1900 is not; 2000 is. 1900-02-29 is not a date.",
+        "silent_on": ["the wording of the error string"]
+      },
+      "transform": "date_parse",
+      "vector_id": "dates/date_parse/1900-02-29"
+    }
+  ]
+}
