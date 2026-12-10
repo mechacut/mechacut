@@ -16,13 +16,26 @@ G2 subtotal déclaré 24.49 -> delta -0.01 FAIL, verdict CONTRADICTED.
 G3 produit sous-centime : qty 2.5 x 3.99 = 9.975 PILE. HALF-UP ->
    attendu 9.98 (exact rendu 9.975). Déclaré 9.98 pass ; 9.97 fail
    delta -0.01.
-G4 taxe exclusive 3 lignes de base 1.00 à 5.5 % :
-   per-line : 0.055 -> HALF-UP 0.06, x3 = 0.18.
-   aggregate : 3 x 0.055 = 0.165 -> 0.17. LES DEUX MÉTHODES DIFFÈRENT
-   d'UN CENTIME — document publié dans AGTNurat. Déclaré 0.17 -> pass
-   method aggregate ; 0.18 -> pass per_line ; 0.20 -> fail vs aggregate
-   delta +0.03. subtotal 3.00 total 3.17 (déclaré 0.17).
-G5 inclusive : base brute 120.00 taux 20 -> 120 x 20/120 = 20.00 PILE.
+G4 taxe exclusive 3 lignes de base 1.00 à 5.5 % (EN 16931-1 BR-CO-17 :
+   « VAT category tax amount (BT-117) = VAT category taxable amount
+   (BT-116) x (VAT category rate (BT-119) / 100), rounded to two
+   decimals » ; BR-CO-14 : total = Σ des taxes de catégorie) :
+   UNE catégorie (5.5), base 3.00, 3.00 x 0.055 = 0.165 -> HALF-UP 0.17.
+   La somme des arrondis par ligne (3 x 0.06 = 0.18) n'est PAS une règle
+   de l'artefact : 0.18 -> fail delta +0.01. 0.20 -> fail delta +0.03.
+   subtotal 3.00 total 3.17 (déclaré 0.17).
+G4b BR-CO-17 sur 250 lignes de 1.00 à 19.6 % : base de catégorie 250.00,
+   250.00 x 0.196 = 49.00. Par ligne 0.196 -> 0.20, x250 = 50.00 : fail
+   delta +1.00 ; 49.00 pass.
+G4c BR-CO-10 / BR-DEC-23 : 2 lignes sans amount de 2.5 x 3.99 = 9.975
+   chacune -> net de ligne à 2 décimales 9.98 (HALF-UP), somme 19.96 ;
+   subtotal 19.96 pass, 19.95 fail delta -0.01.
+G4d BR-CO-13 / BR-CO-15 / BR-S-08 : 1 ligne 1 x 100.00 à 20 %, discount
+   10.00 (BT-107), charge 5.00 (BT-108) : base de catégorie 100 - 10 +
+   5 = 95.00, taxe 19.00, total sans TVA 95.00, total 114.00.
+   Plusieurs taux + discount : taxe not_checked (BR-S-08 veut la
+   catégorie de chaque remise).
+G5 inclusive : REFUSÉ (400) — BR-CO-17 s'applique au montant net.
 G6 chaînon manquant, deux refus de deviner :
    - total déclaré + lignes à taux + tax NON déclaré -> not_checked,
      raison nommée (pas de pièce inventée).
@@ -106,34 +119,119 @@ G4L = [{"qty": "1", "unit_price": "1.00", "tax_rate": "5.5"},
        {"qty": "1", "unit_price": "1.00", "tax_rate": "5.5"}]
 
 
-def test_g4_both_rounding_methods_published():
+def test_g4_one_category_rounding_br_co_17():
+    """EN 16931-1 [BR-CO-17]-VAT category tax amount (BT-117) = VAT
+    category taxable amount (BT-116) x (VAT category rate (BT-119) /
+    100), rounded to two decimals."""
     d = _post(lines=G4L, declared={"subtotal": "3.00",
                                    "tax": "0.17",
                                    "total": "3.17"}).json()
     t = [c for c in d["checks"] if c["check"] == "tax"][0]
-    assert t["status"] == "pass" and t["method"] == "aggregate"
-    assert t["rounding_methods"] == {"aggregate": "0.17",
-                                     "per_line": "0.18"}
+    assert t["status"] == "pass" and t["method"] == "category_sum"
+    assert t["expected"] == "0.17"
+    assert t["categories"] == [{"rate": "5.5", "taxable": "3.00",
+                                "tax": "0.17"}]
+    assert "rounding_methods" not in t
     tot = [c for c in d["checks"] if c["check"] == "total"][0]
     assert tot["expected"] == "3.17" and tot["status"] == "pass"
-    # 0.18 passe AUSSI, méthode nommée
+    # la somme des arrondis par ligne (0.18) n'est pas une règle de
+    # l'artefact : elle échoue, delta tracé main
     d2 = _post(lines=G4L, declared={"tax": "0.18"}).json()
     t2 = [c for c in d2["checks"] if c["check"] == "tax"][0]
-    assert t2["status"] == "pass" and t2["method"] == "per_line"
-    # et 0.20 échoue contre l'aggregate, delta tracé main
+    assert t2["status"] == "fail" and t2["delta"] == "0.01"
     d3 = _post(lines=G4L, declared={"tax": "0.20"}).json()
     t3 = [c for c in d3["checks"] if c["check"] == "tax"][0]
     assert d3["verdict"] == "CONTRADICTED"
     assert t3["status"] == "fail" and t3["delta"] == "0.03"
 
 
-def test_g5_inclusive_mode_exact():
-    d = _post(tax_mode="inclusive",
+def test_g4b_br_co_17_250_lines_category_not_per_line():
+    lines = [{"qty": "1", "unit_price": "1.00", "tax_rate": "19.6"}
+             for _ in range(250)]
+    ok = _post(lines=lines, declared={"tax": "49.00"}).json()
+    assert [c for c in ok["checks"] if c["check"] == "tax"][0][
+        "status"] == "pass"
+    per_line = _post(lines=lines, declared={"tax": "50.00"}).json()
+    t = [c for c in per_line["checks"] if c["check"] == "tax"][0]
+    assert t["status"] == "fail" and t["delta"] == "1.00"
+    assert per_line["verdict"] == "CONTRADICTED"
+
+
+def test_g4c_br_co_10_absent_amount_is_two_decimals():
+    """EN 16931-1 [BR-DEC-23]-The allowed maximum number of decimals
+    for the Invoice line net amount (BT-131) is 2. [BR-CO-10] sums
+    BT-131."""
+    lines = [{"qty": "2.5", "unit_price": "3.99"},
+             {"qty": "2.5", "unit_price": "3.99"}]
+    ok = _post(lines=lines, declared={"subtotal": "19.96"}).json()
+    assert ok["verdict"] == "OK"
+    bad = _post(lines=lines, declared={"subtotal": "19.95"}).json()
+    s = [c for c in bad["checks"] if c["check"] == "subtotal"][0]
+    assert s["status"] == "fail" and s["delta"] == "-0.01"
+    assert s["expected"] == "19.96"
+
+
+def test_g4d_br_co_13_15_discount_and_charge():
+    """EN 16931-1 [BR-CO-13]-Invoice total amount without VAT (BT-109)
+    = Σ Invoice line net amount (BT-131) - Sum of allowances on
+    document level (BT-107) + Sum of charges on document level
+    (BT-108). [BR-CO-15] total with VAT = total without VAT + VAT."""
+    d = _post(lines=[{"qty": "1", "unit_price": "100.00",
+                      "tax_rate": "20"}],
+              declared={"subtotal": "100.00", "discount": "10.00",
+                        "charge": "5.00", "tax": "19.00",
+                        "total": "114.00"}).json()
+    assert d["verdict"] == "OK"
+    by = {c["check"]: c for c in d["checks"]}
+    assert by["tax"]["categories"] == [{"rate": "20", "taxable": "95.00",
+                                        "tax": "19.00"}]
+    assert by["total"]["expected"] == "114.00"
+    # sans le terme charge, le total 109.00 échoue : delta -5.00
+    bad = _post(lines=[{"qty": "1", "unit_price": "100.00",
+                        "tax_rate": "20"}],
+                declared={"discount": "10.00", "charge": "5.00",
+                          "tax": "19.00", "total": "109.00"}).json()
+    tot = [c for c in bad["checks"] if c["check"] == "total"][0]
+    assert tot["status"] == "fail" and tot["delta"] == "-5.00"
+    # plusieurs taux + discount : pas de catégorie pour la remise
+    multi = _post(lines=[{"qty": "1", "unit_price": "100.00",
+                          "tax_rate": "20"},
+                         {"qty": "1", "unit_price": "50.00",
+                          "tax_rate": "10"}],
+                  declared={"discount": "10.00", "tax": "25.00",
+                            "total": "165.00"}).json()
+    mt = [c for c in multi["checks"] if c["check"] == "tax"][0]
+    assert mt["status"] == "not_checked" and "BR-S-08" in mt["reason"]
+    mtot = [c for c in multi["checks"] if c["check"] == "total"][0]
+    assert mtot["status"] == "pass"    # 150 - 10 + 25 = 165
+    # une remise ou une charge seule ne forme aucune identité
+    assert _post(lines=[{"qty": "1", "unit_price": "1.00"}],
+                 declared={"charge": "0.50"}).status_code == 400
+
+
+def test_g4e_two_categories_each_rounded_then_summed():
+    """BR-CO-17 per category, BR-CO-14 sum. 20 % on 10.02 = 2.004 ->
+    2.00 ; 5.5 % on 10.07 = 0.55385 -> 0.55 ; total tax 2.55. One
+    rounding over both categories (2.004 + 0.55385 = 2.55785 -> 2.56)
+    is not a rule of the artefact: 2.56 fails, delta +0.01."""
+    lines = [{"qty": "1", "unit_price": "10.02", "tax_rate": "20"},
+             {"qty": "1", "unit_price": "10.07", "tax_rate": "5.5"}]
+    d = _post(lines=lines, declared={"tax": "2.55"}).json()
+    t = [c for c in d["checks"] if c["check"] == "tax"][0]
+    assert t["status"] == "pass" and t["expected"] == "2.55"
+    assert [c["tax"] for c in t["categories"]] == ["0.55", "2.00"]
+    bad = _post(lines=lines, declared={"tax": "2.56"}).json()
+    tb = [c for c in bad["checks"] if c["check"] == "tax"][0]
+    assert tb["status"] == "fail" and tb["delta"] == "0.01"
+
+
+def test_g5_inclusive_mode_refused_en16931():
+    r = _post(tax_mode="inclusive",
               lines=[{"qty": "1", "unit_price": "120.00",
                       "tax_rate": "20"}],
-              declared={"tax": "20.00"}).json()
-    t = [c for c in d["checks"] if c["check"] == "tax"][0]
-    assert t["status"] == "pass" and t["expected"] == "20.00"
+              declared={"tax": "20.00"})
+    assert r.status_code == 400
+    assert "BR-CO-17" in r.json()["errors"][0]["message"]
 
 
 def test_g6_no_guessing_two_not_checked():

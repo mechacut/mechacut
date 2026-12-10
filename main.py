@@ -3240,6 +3240,7 @@ class InvoiceDeclaredTotals(BaseModel):
     model_config = ConfigDict(extra="forbid")
     subtotal: Optional[str] = None
     discount: Optional[str] = None
+    charge: Optional[str] = None
     tax: Optional[str] = None
     total: Optional[str] = None
 
@@ -14045,8 +14046,10 @@ MCP_TOOLS = [
             "two silent traps surfaced. A model reads '20% tip' and "
             "applies it to the pre-tax subtotal or the post-tax total "
             "without announcing which — two different amounts, one "
-            "confident JSON. tip_on names the base (pre_tax = subtotal, "
-            "post_tax = subtotal + tax), and the OTHER base's tip and "
+            "confident JSON. tip_on names the base (pre_tax = subtotal; "
+            "post_tax is refused: Quebec regulation s. 91.8.1(b) and "
+            "Puerto Rico Ley 9-2018 require a tip proportion on a price "
+            "that excludes the sales tax), and the OTHER base's tip and "
             "total are returned side by side (wrong_base_tip / "
             "wrong_base_total) so the divergence is never hidden. fees "
             "(corkage, service charge) are added to the total but NEVER "
@@ -14061,7 +14064,7 @@ MCP_TOOLS = [
                 "subtotal": {"type": ["number", "string"]},
                 "tip_rate": {"type": ["number", "string"]},
                 "tip_on": {"type": "string",
-                           "enum": ["pre_tax", "post_tax"]},
+                           "enum": ["pre_tax"]},
                 "tax_rate": {"type": ["number", "string"]},
                 "fees": {"type": ["number", "string"]},
                 "participants": {
@@ -15332,10 +15335,11 @@ MCP_TOOLS = [
         "description": (
             "Audit DECLARED invoice numbers against the arithmetic "
             "the document itself asserts: amount == qty x unit_price "
-            "per line, sum of line bases == subtotal, subtotal - "
-            "discount + tax == total, declared tax vs line tax_rate "
-            "under BOTH published rounding methods (aggregate / "
-            "per-line; the match is NAMED). Exact Decimal cent-level, "
+            "per line, sum of line nets == subtotal (EN 16931 "
+            "BR-CO-10), subtotal - discount + charge + tax == total "
+            "(BR-CO-13, BR-CO-15), declared tax vs line tax_rate "
+            "rounded once per VAT category (BR-CO-17) then summed "
+            "(BR-CO-14). Exact Decimal cent-level, "
             "signed deltas, verdict OK or CONTRADICTED. Numbers are "
             "never corrected — a corrected claim destroys the "
             "evidence it was wrong. Computing an invoice is another "
@@ -15382,13 +15386,16 @@ MCP_TOOLS = [
                     "properties": {
                         "subtotal": {"type": "string"},
                         "discount": {"type": "string"},
+                        "charge": {"type": "string"},
                         "tax": {"type": "string"},
                         "total": {"type": "string"},
                     },
                 },
                 "tax_mode": {
                     "type": "string",
-                    "description": "exclusive (default) | inclusive",
+                    "description": "exclusive (default); inclusive is "
+                                   "refused (EN 16931 BR-CO-17 is on "
+                                   "the net amount)",
                 },
                 "currency": {
                     "type": "string",

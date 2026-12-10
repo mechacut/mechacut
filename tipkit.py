@@ -4,7 +4,8 @@ La faute quotidienne du serveur de restaurant, rendue impossible :
   1. Un modèle lit « 20 % de pourboire » et l'applique tantôt au SOUS-TOTAL
      (hors taxe), tantôt au TOTAL TTC, sans jamais l'annoncer — deux
      montants différents, le même JSON confiant. La machine reçoit
-     tip_on EXPLICITE (pre_tax | post_tax) et rend la base UTILISÉE nommée.
+     tip_on EXPLICITE (pre_tax seul : post_tax est refusé, voir ci-dessous) et
+     rend la base UTILISÉE nommée.
   2. Une « fee » de table (corkage, service, majoration — tout ce qui n'est
      pas de la nourriture) ne se tip PAS, mais elle rentre dans le total.
      Le modèle la pourboire comme si c'était un plat.
@@ -19,7 +20,15 @@ pointe du pourboire se répartit sur le total final, jamais sur la base de tip.
 
 Règles fermées :
   tip_on = "pre_tax"  → base = subtotal
-  tip_on = "post_tax" → base = subtotal + tax
+  tip_on = "post_tax" → REFUSÉ. Québec, Règlement d'application de la Loi sur
+                        la protection du consommateur, art. 91.8.1(b) (SQ 2024,
+                        c. 32, art. 67) : « any predetermined amount it
+                        contains that corresponds to a proportion of the price
+                        must be established on the basis of a price that
+                        excludes the Québec sales tax and Canada's Goods and
+                        Services Tax » ; Puerto Rico, Ley Núm. 9 de 2018,
+                        art. 1 et 2. L'autre base (subtotal + tax) n'est plus
+                        qu'un chiffre de comparaison (wrong_base_*).
   fees                  → jamais dans la base de tip, toujours dans le total
   tip_rate              → % strictement > 0 (un pourboire nul n'est pas un tip)
   participants          → [name | {name, weight?}], cent-exact, reste par ordre
@@ -55,8 +64,16 @@ def tip(subtotal, tip_rate, tip_on="pre_tax", tax_rate=None, fees=None,
     t = _d(tip_rate, "tip_rate")
     if not (Decimal(0) < t <= Decimal(100)):
         raise TipError("tip_rate", "tip_rate must be in (0,100]")
-    if tip_on not in ("pre_tax", "post_tax"):
-        raise TipError("tip_on", "tip_on must be pre_tax|post_tax")
+    if tip_on == "post_tax":
+        raise TipError(
+            "tip_on",
+            "tip_on 'post_tax' is refused: a tip that is a proportion of "
+            "the price is computed on a price that excludes the sales "
+            "tax (Quebec Consumer Protection Act regulation s. "
+            "91.8.1(b); Puerto Rico Ley 9-2018 art. 1 and 2) — use "
+            "tip_on 'pre_tax'")
+    if tip_on != "pre_tax":
+        raise TipError("tip_on", "tip_on must be pre_tax")
 
     tax = _d(tax_rate, "tax_rate") if tax_rate not in (None, "") else Decimal(0)
     if not (Decimal(0) <= tax <= Decimal(100)):

@@ -1,0 +1,887 @@
+diff --git a/docs/launch/examples.json b/docs/launch/examples.json
+index a85e79b..0c213d3 100644
+--- a/docs/launch/examples.json
++++ b/docs/launch/examples.json
+@@ -1559,7 +1559,7 @@
+    },
+    "query": null,
+    "status": 200,
+-   "result": "{\"verdict\":\"OK\",\"rounding\":\"half-up at cent; per-line vs aggregate tax rounding is checked as BOTH published methods (method named on the tax claim)\",\"subtotal_source\":\"declared\",\"tax_mode\":\"exclusive\",\"checks\":[{\"check\":\"subtotal\",\"declared\":\"3.00\",\"expected\":\"3.00\",\"delta\":\"0.00\",\"status\":\"pass\"},{\"check\":\"tax\",\"declared\":\"0.17\",\"expected\":\"0.17\",\"delta\":\"0.00\",\"status\":\"pass\",\"method\":\"aggregate\",\"rounding_methods\":{\"aggregate\":\"0.17\",\"per_line\":\"0.18\"}},{\"check\":\"total\",\"declared\":\"3.17\",\"expected\":\"3.17\",\"delta\":\"0.00\",\"status\":\"pass\"}],\"counts\":{\"lines\":3,\"evaluated\":3,\"failed\":0,\"not_checked\":0},\"blind_spot\":\"an internally consistent wrong number is invisible to identity checks — this tool proves the document adds up to itself, never that it matches reality\",\"discount_convention\":\"discount omitted means 0 in the total chain (published rule)\",\"currency\":\"EUR\",\"sha256\":\"21673c2349d284bc1abb631bde3e680845d3bce7bf83f536295078a1a4aaee71\"}",
++   "result": "{\"verdict\":\"OK\",\"rounding\":\"half-up at cent; tax rounded once per VAT category (EN 16931-1 BR-CO-17), then summed (BR-CO-14)\",\"subtotal_source\":\"declared\",\"tax_mode\":\"exclusive\",\"checks\":[{\"check\":\"subtotal\",\"declared\":\"3.00\",\"expected\":\"3.00\",\"delta\":\"0.00\",\"status\":\"pass\"},{\"check\":\"tax\",\"declared\":\"0.17\",\"expected\":\"0.17\",\"delta\":\"0.00\",\"status\":\"pass\",\"method\":\"category_sum\",\"categories\":[{\"rate\":\"5.5\",\"taxable\":\"3.00\",\"tax\":\"0.17\"}]},{\"check\":\"total\",\"declared\":\"3.17\",\"expected\":\"3.17\",\"delta\":\"0.00\",\"status\":\"pass\"}],\"counts\":{\"lines\":3,\"evaluated\":3,\"failed\":0,\"not_checked\":0},\"blind_spot\":\"an internally consistent wrong number is invisible to identity checks — this tool proves the document adds up to itself, never that it matches reality\",\"discount_convention\":\"discount omitted means 0 in the total chain (published rule)\",\"currency\":\"EUR\",\"sha256\":\"7a0ce4a79b12558015f86415cc70585db3f2bd67bea8d7642af63947ebde05d3\"}",
+    "source": "not governed by the Census apportionment page",
+    "source_kind": "status"
+   },
+@@ -2820,7 +2820,7 @@
+    },
+    "query": null,
+    "status": 200,
+-   "result": "{\"checks_run\":2,\"totals\":{\"verdict\":\"OK\",\"rounding\":\"half-up at cent; per-line vs aggregate tax rounding is checked as BOTH published methods (method named on the tax claim)\",\"subtotal_source\":\"declared\",\"tax_mode\":\"exclusive\",\"checks\":[{\"check\":\"subtotal\",\"declared\":\"100.00\",\"expected\":\"100.00\",\"delta\":\"0.00\",\"status\":\"pass\"},{\"check\":\"tax\",\"declared\":\"20.00\",\"expected\":\"20.00\",\"delta\":\"0.00\",\"status\":\"pass\",\"method\":\"aggregate\",\"rounding_methods\":{\"aggregate\":\"20.00\",\"per_line\":\"20.00\"}},{\"check\":\"total\",\"declared\":\"120.00\",\"expected\":\"120.00\",\"delta\":\"0.00\",\"status\":\"pass\"}]},\"claims\":[{\"op\":\"identity\",\"verdict\":\"consistent\",\"interval\":[\"115\",\"125\"]}],\"verdict\":\"CONSISTENT\",\"sha256\":\"ef5788991c917542a6d202400db7b39a9d94388e2614f9ebd94409aaa7cb90cf\"}",
++   "result": "{\"checks_run\":2,\"totals\":{\"verdict\":\"OK\",\"rounding\":\"half-up at cent; tax rounded once per VAT category (EN 16931-1 BR-CO-17), then summed (BR-CO-14)\",\"subtotal_source\":\"declared\",\"tax_mode\":\"exclusive\",\"checks\":[{\"check\":\"subtotal\",\"declared\":\"100.00\",\"expected\":\"100.00\",\"delta\":\"0.00\",\"status\":\"pass\"},{\"check\":\"tax\",\"declared\":\"20.00\",\"expected\":\"20.00\",\"delta\":\"0.00\",\"status\":\"pass\",\"method\":\"category_sum\",\"categories\":[{\"rate\":\"20\",\"taxable\":\"100.00\",\"tax\":\"20.00\"}]},{\"check\":\"total\",\"declared\":\"120.00\",\"expected\":\"120.00\",\"delta\":\"0.00\",\"status\":\"pass\"}]},\"claims\":[{\"op\":\"identity\",\"verdict\":\"consistent\",\"interval\":[\"115\",\"125\"]}],\"verdict\":\"CONSISTENT\",\"sha256\":\"901616bc511618a79dfda7ed582cd8687b847d34ff79cc6c88b846da8d22d6a0\"}",
+    "source": "not governed by RFC 8259",
+    "source_kind": "status"
+   },
+diff --git a/golden.json b/golden.json
+index ade8ae7..a1531c0 100644
+--- a/golden.json
++++ b/golden.json
+@@ -244,7 +244,7 @@
+   "invoice_payment_due_xmas_gb_chain_pin": "200:c9b815d9ab436002be4eb76faaf3b368c9d62bb3d2eae8722fa42ad4b7bedf86",
+   "invoice_payment_due_xmas_lc_pin": "200:15f95923b4c1fae2abba4506c0e3132f98a2fba7cfdc83629627fe7cdf4a647d",
+   "invoice_validate_totals_lone_discount_refused": "400:ac40691e81c330d561931b4bcff63e7af85884fcaedc3687b7dbed9543abffbf",
+-  "invoice_validate_totals_rounding_split": "200:47f9259d538777981e6b7681d31083d9f35b852a52ef8560e9b1023b18047ba4",
++  "invoice_validate_totals_rounding_split": "200:4c6f2477ffe8c868495a0eea824b81c905d0603f215bd1387b6e8156a6fe587a",
+   "join_outer": "200:99eec24c5409c7f3a5c3de8a90321fc84f248c07f7acf5f3410bfac7db7f54e0",
+   "json_bigint_bounds_pin": "200:10269343e55efd4dc3a5645b41fa76fdf7ec328a229f4e1030774b9bb2dc6f4a",
+   "json_bigint_claude_pin": "200:9ccb8cc16894483fdf96d67f85b210deac6e7090e47a778cd0b5bf1b6f833f7b",
+@@ -342,7 +342,7 @@
+   "money_settle_weights_pin": "200:d57a92e0a4ca31eede9fb4dd9fe218f2b90d3b0888a7a617480d8764eb25f9a2",
+   "money_split_three": "200:31d8e289a23984e14e04b2aa10199eb8be694588b6f2ebd1ec972bc1160bfa65",
+   "money_tip_fees_pin": "200:6793d5bf2dc16a7909875f629febd53b6dc981f63de56726a76ea9e4c53e94b9",
+-  "money_tip_posttax_pin": "200:adcfa065fd196c0a5140edff3e90bc63b433ce6a735a4873b23279d927208989",
++  "money_tip_posttax_pin": "400:91b299f2565986f90cc0cc50eee59e162e43763a27e1a5e8187b8dd5c646bf6b",
+   "money_tip_pretax_pin": "200:fff2b222bd72986a12e97cb77d38e9500595b3e153dae069b7da6bbbeb8931d0",
+   "money_unitprice_crossfamily_refused": "400:bf885cbcbed41458839300734b27c1367df11871a38f54ff285f49792c0443cc",
+   "money_unitprice_lb4oz_is_20oz_tie": "200:a94c0b7e44592ade6936a61128536b4dfda9c990cb0f549357ab9c964c8d62bc",
+@@ -373,7 +373,7 @@
+   "pkg_name_pypi": "200:91aad50fa3b1be3517ef423c8761b6f62d2ea7e4d013f89994df3284c09bae56",
+   "qr_generate_deterministic": "200:dbff71748633003f3e907e5de7dbf37ab0802c895e5a785fc5f397a47bffb358",
+   "recipe_clean_table": "200:5567444134b2cecb56f6c949f7d3e1c2b17b464da330a8c60b158050aeb9b4b5",
+-  "recipe_consistency_check_pin": "200:955ed989650a8415d02999c347db5274ec164c93e4f518f95c62bc7c228eb7e3",
++  "recipe_consistency_check_pin": "200:dcbe6a9fc178da12e329170e5e6505338f76d69375619d1539666949657193d4",
+   "recipe_contact_verify_pin": "200:433b239754346f2f023dfcd4f1c10e7905754f4f37a85377990e59b2a8d75c9a",
+   "recipe_facts_incident": "200:f05212080a89655cfa39a78f584c4392a61c188140b406d394e0dceabcea4981",
+   "recipe_invoice_fr": "200:417deba32bc52a4385e0b29abfb4a7d56249e541a1ddaf14091546bfe435bd47",
+diff --git a/integrity.json b/integrity.json
+index c363a82..54e75c4 100644
+--- a/integrity.json
++++ b/integrity.json
+@@ -4021,7 +4021,7 @@
+    },
+    "name": "invoice_validate_totals_rounding_split",
+    "path": "/api/v1/invoice/validate-totals",
+-   "sha256": "47f9259d538777981e6b7681d31083d9f35b852a52ef8560e9b1023b18047ba4",
++   "sha256": "4c6f2477ffe8c868495a0eea824b81c905d0603f215bd1387b6e8156a6fe587a",
+    "status": 200
+   },
+   {
+@@ -5708,8 +5708,8 @@
+    },
+    "name": "money_tip_posttax_pin",
+    "path": "/api/v1/money/tip",
+-   "sha256": "adcfa065fd196c0a5140edff3e90bc63b433ce6a735a4873b23279d927208989",
+-   "status": 200
++   "sha256": "91b299f2565986f90cc0cc50eee59e162e43763a27e1a5e8187b8dd5c646bf6b",
++   "status": 400
+   },
+   {
+    "body": {
+@@ -6184,7 +6184,7 @@
+    },
+    "name": "recipe_consistency_check_pin",
+    "path": "/api/v1/recipe/consistency-check",
+-   "sha256": "955ed989650a8415d02999c347db5274ec164c93e4f518f95c62bc7c228eb7e3",
++   "sha256": "dcbe6a9fc178da12e329170e5e6505338f76d69375619d1539666949657193d4",
+    "status": 200
+   },
+   {
+diff --git a/main.py b/main.py
+index d32efe9..79c7fa2 100644
+--- a/main.py
++++ b/main.py
+@@ -3240,6 +3240,7 @@ class InvoiceDeclaredTotals(BaseModel):
+     model_config = ConfigDict(extra="forbid")
+     subtotal: Optional[str] = None
+     discount: Optional[str] = None
++    charge: Optional[str] = None
+     tax: Optional[str] = None
+     total: Optional[str] = None
+ 
+@@ -14045,8 +14046,10 @@ MCP_TOOLS = [
+             "two silent traps surfaced. A model reads '20% tip' and "
+             "applies it to the pre-tax subtotal or the post-tax total "
+             "without announcing which — two different amounts, one "
+-            "confident JSON. tip_on names the base (pre_tax = subtotal, "
+-            "post_tax = subtotal + tax), and the OTHER base's tip and "
++            "confident JSON. tip_on names the base (pre_tax = subtotal; "
++            "post_tax is refused: Quebec regulation s. 91.8.1(b) and "
++            "Puerto Rico Ley 9-2018 require a tip proportion on a price "
++            "that excludes the sales tax), and the OTHER base's tip and "
+             "total are returned side by side (wrong_base_tip / "
+             "wrong_base_total) so the divergence is never hidden. fees "
+             "(corkage, service charge) are added to the total but NEVER "
+@@ -14061,7 +14064,7 @@ MCP_TOOLS = [
+                 "subtotal": {"type": ["number", "string"]},
+                 "tip_rate": {"type": ["number", "string"]},
+                 "tip_on": {"type": "string",
+-                           "enum": ["pre_tax", "post_tax"]},
++                           "enum": ["pre_tax"]},
+                 "tax_rate": {"type": ["number", "string"]},
+                 "fees": {"type": ["number", "string"]},
+                 "participants": {
+@@ -15332,10 +15335,11 @@ MCP_TOOLS = [
+         "description": (
+             "Audit DECLARED invoice numbers against the arithmetic "
+             "the document itself asserts: amount == qty x unit_price "
+-            "per line, sum of line bases == subtotal, subtotal - "
+-            "discount + tax == total, declared tax vs line tax_rate "
+-            "under BOTH published rounding methods (aggregate / "
+-            "per-line; the match is NAMED). Exact Decimal cent-level, "
++            "per line, sum of line nets == subtotal (EN 16931 "
++            "BR-CO-10), subtotal - discount + charge + tax == total "
++            "(BR-CO-13, BR-CO-15), declared tax vs line tax_rate "
++            "rounded once per VAT category (BR-CO-17) then summed "
++            "(BR-CO-14). Exact Decimal cent-level, "
+             "signed deltas, verdict OK or CONTRADICTED. Numbers are "
+             "never corrected — a corrected claim destroys the "
+             "evidence it was wrong. Computing an invoice is another "
+@@ -15382,13 +15386,16 @@ MCP_TOOLS = [
+                     "properties": {
+                         "subtotal": {"type": "string"},
+                         "discount": {"type": "string"},
++                        "charge": {"type": "string"},
+                         "tax": {"type": "string"},
+                         "total": {"type": "string"},
+                     },
+                 },
+                 "tax_mode": {
+                     "type": "string",
+-                    "description": "exclusive (default) | inclusive",
++                    "description": "exclusive (default); inclusive is "
++                                   "refused (EN 16931 BR-CO-17 is on "
++                                   "the net amount)",
+                 },
+                 "currency": {
+                     "type": "string",
+diff --git a/money.py b/money.py
+index b13abe5..c90f55f 100644
+--- a/money.py
++++ b/money.py
+@@ -921,11 +921,17 @@ def money_validate_totals(lines, declared, tax_mode="exclusive",
+                           currency=None):
+     """Validate DECLARED invoice numbers against the arithmetic the
+     document itself asserts (ROADMAP-FINANCE 1.4). This tool does NOT
+-    compute an invoice — /api/v1/recipe/invoice does. The published
+-    identities (AGTNurat/LLM-invoice-extraction README, checked
+-    23-nov-2026): amount == qty x unit_price per line, sum of line
+-    bases == subtotal, subtotal - discount + tax == total, and the
+-    tax claim against per-line tax_rate.
++    compute an invoice — /api/v1/recipe/invoice does. The identities
++    are those of EN 16931-1 (CEN validation artefact, rules BR-CO-10,
++    BR-CO-13, BR-CO-14, BR-CO-15, BR-CO-17, BR-S-08, BR-DEC-23,
++    https://github.com/ConnectingEurope/eInvoicing-EN16931/blob/master/
++    ubl/schematron/abstract/EN16931-model.sch): amount == qty x
++    unit_price per line (house check, the artefact states no such
++    line equation), sum of line nets == subtotal (BR-CO-10), subtotal
++    - discount + charge == total without VAT (BR-CO-13), tax ==
++    sum over VAT categories of round2(category taxable amount x rate
++    / 100) (BR-CO-17, BR-CO-14), total without VAT + tax == total
++    with VAT (BR-CO-15).
+ 
+     Rules, all published in this docstring (determinisme d'admission) :
+       * Comparison is cent-level HALF-UP. A document built with
+@@ -935,20 +941,32 @@ def money_validate_totals(lines, declared, tax_mode="exclusive",
+         (antonau.tech, nov-2026). The raw sub-cent product travels as
+         expected_exact whenever it differs.
+       * A line base is its declared amount when present, else
+-        qty x unit_price. Signs are NOT adjudicated: a credit line is
+-        a negative in one of the factors and the identity holds —
+-        refusing it would reject legitimate documents.
++        round2(qty x unit_price): the line net amount (BT-131) has at
++        most 2 decimals (BR-DEC-23) and BR-CO-10 sums BT-131. Signs
++        are NOT adjudicated: a credit line is a negative in one of
++        the factors and the identity holds — refusing it would reject
++        legitimate documents.
+       * The total chain uses declared parts only: subtotal declared or
+         recomputed from lines (subtotal_source names which), discount
+-        omitted means 0 (convention published here), tax omitted means
+-        0 ONLY when no line carries a tax_rate — otherwise the check
+-        is not_checked rather than a guess (declaring a total while
+-        hiding the tax is exactly the ambiguous document).
+-      * The tax claim is checked against TWO published methods:
+-        aggregate rounding round2(sum of exact bases x rate) and
+-        per-line rounding sum of round2 per line. A declared tax that
+-        matches either passes, method named; matching neither fails
+-        with the delta against the aggregate.
++        (BT-107, document-level allowance) and charge (BT-108,
++        document-level charge) omitted mean 0 (convention published
++        here), tax omitted means 0 ONLY when no line carries a
++        tax_rate — otherwise the check is not_checked rather than a
++        guess (declaring a total while hiding the tax is exactly the
++        ambiguous document). total = subtotal - discount + charge
++        + tax (BR-CO-13, BR-CO-15).
++      * The tax claim is checked per VAT category (here: per
++        tax_rate, BR-CO-17 and BR-S-08): the category taxable amount
++        is the sum of the line nets of that rate, minus the discount
++        and plus the charge; the category tax is round2(taxable x rate
++        / 100); the invoice VAT total is the sum of the category taxes
++        (BR-CO-14). There is ONE method: the sum of per-line roundings
++        is not a rule of the artefact and is no longer accepted. A
++        discount or charge has no category in this input: with more
++        than one rate, or with a line that has no rate, the tax claim
++        is not_checked rather than guessed (BR-S-08 needs the
++        category of each allowance and charge). tax_mode 'inclusive'
++        is refused: EN 16931 applies the rate to the net amount only.
+       * Blind spot, published as a fact (the same README's
+         coordinated_price experiment: 49/49): an internally
+         consistent wrong number is INVISIBLE to identity checks.
+@@ -961,23 +979,32 @@ def money_validate_totals(lines, declared, tax_mode="exclusive",
+         raise MoneyError("tax_mode must be 'exclusive' or 'inclusive' "
+                          "(got %r) — the closed table offers nothing "
+                          "else" % (tax_mode,))
++    if tax_mode == "inclusive":
++        raise MoneyError("tax_mode 'inclusive' is refused — EN 16931-1 "
++                         "BR-CO-17 applies the rate to the VAT category "
++                         "taxable amount (net); pass net unit_price / "
++                         "amount and tax_mode 'exclusive'")
+     if not lines:
+         raise MoneyError("no lines — there is nothing to validate a "
+                          "claim against (an empty document is a "
+                          "refusal, not a table of zeros: same law as "
+                          "aging and apply-payments)")
+     declared = declared or {}
+-    if not any(k in declared for k in ("subtotal", "discount", "tax",
+-                                       "total")):
++    if not any(k in declared for k in ("subtotal", "discount", "charge",
++                                       "tax", "total")):
+         raise MoneyError("no declared totals to validate — computing "
+                          "is another contract: /api/v1/recipe/invoice "
+                          "builds an invoice, this tool auditions a "
+                          "claim")
+-    checked_fields = [k for k in ("subtotal", "discount", "tax",
++    checked_fields = [k for k in ("subtotal", "discount", "charge", "tax",
+                                   "total") if k in declared]
+     if checked_fields == ["discount"]:
+         raise MoneyError("a lone discount forms no identity — declare "
+                          "at least subtotal, tax or total alongside")
++    if checked_fields in (["charge"], ["discount", "charge"]):
++        raise MoneyError("a lone charge (or a discount and a charge "
++                         "alone) forms no identity — declare at least "
++                         "subtotal, tax or total alongside")
+ 
+     bases = []
+     checks = []
+@@ -1011,7 +1038,7 @@ def money_validate_totals(lines, declared, tax_mode="exclusive",
+             })
+             base = a
+         else:
+-            base = exact
++            base = _round2(exact)   # BT-131: 2 decimals (BR-DEC-23)
+         rate = line.get("tax_rate")
+         rate_d = None
+         if rate is not None:
+@@ -1041,21 +1068,41 @@ def money_validate_totals(lines, declared, tax_mode="exclusive",
+         subtotal_source = "recomputed_from_lines"
+         chain_subtotal = _round2(sum_bases_exact)
+ 
+-    # tax claim (needs at least one rate and a declared tax)
+-    expected_tax_agg = expected_tax_perline = None
++    discount = Decimal(0)
++    discount_defaulted = True
++    if "discount" in declared:
++        discount = _money2(declared["discount"], "declared.discount")
++        discount_defaulted = False
++    charge = Decimal(0)
++    if "charge" in declared:
++        charge = _money2(declared["charge"], "declared.charge")
++
++    # tax claim (needs at least one rate and a declared tax):
++    # EN 16931-1 BR-CO-17 per VAT category (= per rate here), BR-S-08
++    # for the category taxable amount, BR-CO-14 for the sum.
++    expected_tax = None
++    cat_note = None
+     if has_rate:
+-        if tax_mode == "exclusive":
+-            agg = sum((b * r / Decimal(100) for b, r in bases
+-                       if r is not None), Decimal(0))
+-            per = sum((_round2(b * r / Decimal(100)) for b, r in bases
+-                       if r is not None), Decimal(0))
++        cats = {}
++        for b, r in bases:
++            if r is not None:
++                cats[r] = cats.get(r, Decimal(0)) + b
++        unrated = any(r is None for _, r in bases)
++        if (discount != 0 or charge != 0) and (len(cats) != 1 or unrated):
++            cat_note = ("a discount or charge has no VAT category in "
++                        "this input and the lines do not share one "
++                        "rate — BR-S-08 needs the category of each "
++                        "allowance and charge, so the tax is not "
++                        "guessed")
+         else:
+-            agg = sum((b * r / (Decimal(100) + r) for b, r in bases
+-                       if r is not None), Decimal(0))
+-            per = sum((_round2(b * r / (Decimal(100) + r))
+-                       for b, r in bases if r is not None), Decimal(0))
+-        expected_tax_agg = _round2(agg)
+-        expected_tax_perline = _round2(per)
++            cat_taxes = []
++            for r in sorted(cats):
++                taxable = cats[r]
++                if len(cats) == 1:
++                    taxable = taxable - discount + charge
++                cat_taxes.append((r, taxable, _round2(taxable * r
++                                                      / Decimal(100))))
++            expected_tax = sum((t for _, _, t in cat_taxes), Decimal(0))
+     if "tax" in declared:
+         t = _money2(declared["tax"], "declared.tax")
+         if not has_rate:
+@@ -1066,36 +1113,29 @@ def money_validate_totals(lines, declared, tax_mode="exclusive",
+                           "tax_rate — the rate is the document's, "
+                           "inventing one here would invent the answer",
+             })
+-            chain_tax = t
++        elif expected_tax is None:
++            checks.append({
++                "check": "tax", "declared": _fmt2(t),
++                "status": "not_checked", "reason": cat_note,
++            })
+         else:
+-            if t == expected_tax_agg:
+-                status, method, exp = "pass", "aggregate", expected_tax_agg
+-            elif t == expected_tax_perline:
+-                status, method, exp = "pass", "per_line", expected_tax_perline
+-            else:
+-                status, method, exp = ("fail", "aggregate",
+-                                       expected_tax_agg)
+             checks.append({
+                 "check": "tax", "declared": _fmt2(t),
+-                "expected": _fmt2(exp), "delta": _fmt2(t - exp),
+-                "status": status, "method": method,
+-                "rounding_methods": {
+-                    "aggregate": _fmt2(expected_tax_agg),
+-                    "per_line": _fmt2(expected_tax_perline)},
++                "expected": _fmt2(expected_tax),
++                "delta": _fmt2(t - expected_tax),
++                "status": "pass" if t == expected_tax else "fail",
++                "method": "category_sum",
++                "categories": [
++                    {"rate": format(r, "f"), "taxable": _fmt2(tb),
++                     "tax": _fmt2(tx)} for r, tb, tx in cat_taxes],
+             })
+-            chain_tax = t
++        chain_tax = t
+     else:
+         if has_rate:
+             chain_tax = None
+         else:
+             chain_tax = Decimal(0)
+ 
+-    discount = Decimal(0)
+-    discount_defaulted = True
+-    if "discount" in declared:
+-        discount = _money2(declared["discount"], "declared.discount")
+-        discount_defaulted = False
+-
+     if "total" in declared:
+         tot = _money2(declared["total"], "declared.total")
+         if chain_tax is None:
+@@ -1104,11 +1144,11 @@ def money_validate_totals(lines, declared, tax_mode="exclusive",
+                 "status": "not_checked",
+                 "reason": "lines carry tax_rate but tax is not "
+                           "declared — filling your total with a "
+-                          "guessed tax (aggregate or per-line) would "
+-                          "make the audit a coin flip",
++                          "guessed tax would make the audit a coin "
++                          "flip",
+             })
+         else:
+-            exp_t = chain_subtotal - discount + chain_tax
++            exp_t = chain_subtotal - discount + charge + chain_tax
+             checks.append({
+                 "check": "total", "declared": _fmt2(tot),
+                 "expected": _fmt2(exp_t), "delta": _fmt2(tot - exp_t),
+@@ -1119,9 +1159,9 @@ def money_validate_totals(lines, declared, tax_mode="exclusive",
+     failed = [c for c in checks if c["status"] == "fail"]
+     out = {
+         "verdict": "CONTRADICTED" if failed else "OK",
+-        "rounding": ("half-up at cent; per-line vs aggregate tax "
+-                     "rounding is checked as BOTH published methods "
+-                     "(method named on the tax claim)"),
++        "rounding": ("half-up at cent; tax rounded once per VAT "
++                     "category (EN 16931-1 BR-CO-17), then summed "
++                     "(BR-CO-14)"),
+         "subtotal_source": subtotal_source,
+         "tax_mode": tax_mode,
+         "checks": checks,
+diff --git a/routing.py b/routing.py
+index ce731b8..8909404 100644
+--- a/routing.py
++++ b/routing.py
+@@ -166,7 +166,8 @@ TABLE = (
+      "sem exact divide multiply 1.2 0.8 reverse-charge decote ajoute "
+      "incluida imposto sobre o valor bruto liquido taxa porcentagem"),
+     ("money_tip", "/api/v1/money/tip", "numbers",
+-     "gratuity on an explicit base (pre_tax|post_tax) + the other base "
++     "gratuity on the pre-tax base (post_tax refused, Quebec "
++     "91.8.1(b)) + the other base "
+      "named so the divergence is never hidden; fees never tipped",
+      "tip gratuity pourboire gorjeta service charge waiter bill compte "
+      "restaurant pre tax post tax subtotal base order split cent exact "
+diff --git a/tests/test_bundle170_tip.py b/tests/test_bundle170_tip.py
+index 253be52..25c47e8 100644
+--- a/tests/test_bundle170_tip.py
++++ b/tests/test_bundle170_tip.py
+@@ -2,7 +2,8 @@
+ 
+ Golds tracés À LA MAIN (jamais copiés du module), sur la définition :
+   pre_tax  -> base = subtotal               (20% de 100         = 20.00)
+-  post_tax -> base = subtotal + tax          (20% de 108         = 21.60)
++  post_tax -> REFUSÉ (Québec 91.8.1(b), Puerto Rico Ley 9-2018) ; 21.60
++              n'est plus que le chiffre de comparaison wrong_base_tip
+   fees     -> jamais dans la base de tip, toujours dans le total.
+ Le split cent-exact est la règle fermée money_split (reste par ordre de
+ liste).
+@@ -38,16 +39,17 @@ def test_pretax_base():
+     assert out["wrong_base_total"] == "129.60"
+ 
+ 
+-def test_posttax_base():
+-    from tipkit import tip
+-    out = tip("100.00", "20", "post_tax", "8")
+-    # base = 108 ; tip = 21.60 ; total = 100 + 8 + 21.60 = 129.60
+-    assert out["tip_on"] == "post_tax"
+-    assert out["base_used"] == "108.00"
+-    assert out["tip_amount"] == "21.60"
+-    assert out["total"] == "129.60"
+-    assert out["wrong_base_tip"] == "20.00"
+-    assert out["wrong_base_total"] == "128.00"
++def test_posttax_base_refused_quebec_91_8_1_b():
++    """Québec, Regulation respecting the application of the Consumer
++    Protection Act, s. 91.8.1(b): "any predetermined amount it contains
++    that corresponds to a proportion of the price must be established
++    on the basis of a price that excludes the Québec sales tax and
++    Canada's Goods and Services Tax;" """
++    from tipkit import tip, TipError
++    with pytest.raises(TipError) as e:
++        tip("100.00", "20", "post_tax", "8")
++    assert e.value.field == "tip_on"
++    assert "91.8.1(b)" in e.value.message
+ 
+ 
+ def test_fees_never_tipped():
+@@ -121,15 +123,26 @@ def test_http_pretax():
+     assert body["wrong_base_tip"] == "21.60"
+ 
+ 
+-def test_http_posttax_split():
++def test_http_posttax_refused():
+     code, body = _post("/api/v1/money/tip",
+                        {"subtotal": "100.00", "tip_rate": "20",
+                         "tip_on": "post_tax", "tax_rate": "8",
+                         "participants": ["a", "b"]})
++    assert code == 400
++    assert body["error"] == "invalid_input"
++    assert body["errors"][0]["field"] == "tip_on"
++    assert "91.8.1(b)" in body["errors"][0]["message"]
++
++
++def test_http_pretax_split():
++    code, body = _post("/api/v1/money/tip",
++                       {"subtotal": "100.00", "tip_rate": "20",
++                        "tip_on": "pre_tax", "tax_rate": "8",
++                        "participants": ["a", "b"]})
+     assert code == 200
+-    assert body["tip_amount"] == "21.60"
+-    assert body["total"] == "129.60"
+-    assert [s["share"] for s in body["shares"]] == ["64.80", "64.80"]
++    assert body["tip_amount"] == "20.00"
++    assert body["total"] == "128.00"
++    assert [s["share"] for s in body["shares"]] == ["64.00", "64.00"]
+ 
+ 
+ def test_http_400_zero_tip():
+diff --git a/tests/test_bundle78.py b/tests/test_bundle78.py
+index e563dcc..be17669 100644
+--- a/tests/test_bundle78.py
++++ b/tests/test_bundle78.py
+@@ -16,13 +16,26 @@ G2 subtotal déclaré 24.49 -> delta -0.01 FAIL, verdict CONTRADICTED.
+ G3 produit sous-centime : qty 2.5 x 3.99 = 9.975 PILE. HALF-UP ->
+    attendu 9.98 (exact rendu 9.975). Déclaré 9.98 pass ; 9.97 fail
+    delta -0.01.
+-G4 taxe exclusive 3 lignes de base 1.00 à 5.5 % :
+-   per-line : 0.055 -> HALF-UP 0.06, x3 = 0.18.
+-   aggregate : 3 x 0.055 = 0.165 -> 0.17. LES DEUX MÉTHODES DIFFÈRENT
+-   d'UN CENTIME — document publié dans AGTNurat. Déclaré 0.17 -> pass
+-   method aggregate ; 0.18 -> pass per_line ; 0.20 -> fail vs aggregate
+-   delta +0.03. subtotal 3.00 total 3.17 (déclaré 0.17).
+-G5 inclusive : base brute 120.00 taux 20 -> 120 x 20/120 = 20.00 PILE.
++G4 taxe exclusive 3 lignes de base 1.00 à 5.5 % (EN 16931-1 BR-CO-17 :
++   « VAT category tax amount (BT-117) = VAT category taxable amount
++   (BT-116) x (VAT category rate (BT-119) / 100), rounded to two
++   decimals » ; BR-CO-14 : total = Σ des taxes de catégorie) :
++   UNE catégorie (5.5), base 3.00, 3.00 x 0.055 = 0.165 -> HALF-UP 0.17.
++   La somme des arrondis par ligne (3 x 0.06 = 0.18) n'est PAS une règle
++   de l'artefact : 0.18 -> fail delta +0.01. 0.20 -> fail delta +0.03.
++   subtotal 3.00 total 3.17 (déclaré 0.17).
++G4b BR-CO-17 sur 250 lignes de 1.00 à 19.6 % : base de catégorie 250.00,
++   250.00 x 0.196 = 49.00. Par ligne 0.196 -> 0.20, x250 = 50.00 : fail
++   delta +1.00 ; 49.00 pass.
++G4c BR-CO-10 / BR-DEC-23 : 2 lignes sans amount de 2.5 x 3.99 = 9.975
++   chacune -> net de ligne à 2 décimales 9.98 (HALF-UP), somme 19.96 ;
++   subtotal 19.96 pass, 19.95 fail delta -0.01.
++G4d BR-CO-13 / BR-CO-15 / BR-S-08 : 1 ligne 1 x 100.00 à 20 %, discount
++   10.00 (BT-107), charge 5.00 (BT-108) : base de catégorie 100 - 10 +
++   5 = 95.00, taxe 19.00, total sans TVA 95.00, total 114.00.
++   Plusieurs taux + discount : taxe not_checked (BR-S-08 veut la
++   catégorie de chaque remise).
++G5 inclusive : REFUSÉ (400) — BR-CO-17 s'applique au montant net.
+ G6 chaînon manquant, deux refus de deviner :
+    - total déclaré + lignes à taux + tax NON déclaré -> not_checked,
+      raison nommée (pas de pièce inventée).
+@@ -106,34 +119,119 @@ G4L = [{"qty": "1", "unit_price": "1.00", "tax_rate": "5.5"},
+        {"qty": "1", "unit_price": "1.00", "tax_rate": "5.5"}]
+ 
+ 
+-def test_g4_both_rounding_methods_published():
++def test_g4_one_category_rounding_br_co_17():
++    """EN 16931-1 [BR-CO-17]-VAT category tax amount (BT-117) = VAT
++    category taxable amount (BT-116) x (VAT category rate (BT-119) /
++    100), rounded to two decimals."""
+     d = _post(lines=G4L, declared={"subtotal": "3.00",
+                                    "tax": "0.17",
+                                    "total": "3.17"}).json()
+     t = [c for c in d["checks"] if c["check"] == "tax"][0]
+-    assert t["status"] == "pass" and t["method"] == "aggregate"
+-    assert t["rounding_methods"] == {"aggregate": "0.17",
+-                                     "per_line": "0.18"}
++    assert t["status"] == "pass" and t["method"] == "category_sum"
++    assert t["expected"] == "0.17"
++    assert t["categories"] == [{"rate": "5.5", "taxable": "3.00",
++                                "tax": "0.17"}]
++    assert "rounding_methods" not in t
+     tot = [c for c in d["checks"] if c["check"] == "total"][0]
+     assert tot["expected"] == "3.17" and tot["status"] == "pass"
+-    # 0.18 passe AUSSI, méthode nommée
++    # la somme des arrondis par ligne (0.18) n'est pas une règle de
++    # l'artefact : elle échoue, delta tracé main
+     d2 = _post(lines=G4L, declared={"tax": "0.18"}).json()
+     t2 = [c for c in d2["checks"] if c["check"] == "tax"][0]
+-    assert t2["status"] == "pass" and t2["method"] == "per_line"
+-    # et 0.20 échoue contre l'aggregate, delta tracé main
++    assert t2["status"] == "fail" and t2["delta"] == "0.01"
+     d3 = _post(lines=G4L, declared={"tax": "0.20"}).json()
+     t3 = [c for c in d3["checks"] if c["check"] == "tax"][0]
+     assert d3["verdict"] == "CONTRADICTED"
+     assert t3["status"] == "fail" and t3["delta"] == "0.03"
+ 
+ 
+-def test_g5_inclusive_mode_exact():
+-    d = _post(tax_mode="inclusive",
+-              lines=[{"qty": "1", "unit_price": "120.00",
++def test_g4b_br_co_17_250_lines_category_not_per_line():
++    lines = [{"qty": "1", "unit_price": "1.00", "tax_rate": "19.6"}
++             for _ in range(250)]
++    ok = _post(lines=lines, declared={"tax": "49.00"}).json()
++    assert [c for c in ok["checks"] if c["check"] == "tax"][0][
++        "status"] == "pass"
++    per_line = _post(lines=lines, declared={"tax": "50.00"}).json()
++    t = [c for c in per_line["checks"] if c["check"] == "tax"][0]
++    assert t["status"] == "fail" and t["delta"] == "1.00"
++    assert per_line["verdict"] == "CONTRADICTED"
++
++
++def test_g4c_br_co_10_absent_amount_is_two_decimals():
++    """EN 16931-1 [BR-DEC-23]-The allowed maximum number of decimals
++    for the Invoice line net amount (BT-131) is 2. [BR-CO-10] sums
++    BT-131."""
++    lines = [{"qty": "2.5", "unit_price": "3.99"},
++             {"qty": "2.5", "unit_price": "3.99"}]
++    ok = _post(lines=lines, declared={"subtotal": "19.96"}).json()
++    assert ok["verdict"] == "OK"
++    bad = _post(lines=lines, declared={"subtotal": "19.95"}).json()
++    s = [c for c in bad["checks"] if c["check"] == "subtotal"][0]
++    assert s["status"] == "fail" and s["delta"] == "-0.01"
++    assert s["expected"] == "19.96"
++
++
++def test_g4d_br_co_13_15_discount_and_charge():
++    """EN 16931-1 [BR-CO-13]-Invoice total amount without VAT (BT-109)
++    = Σ Invoice line net amount (BT-131) - Sum of allowances on
++    document level (BT-107) + Sum of charges on document level
++    (BT-108). [BR-CO-15] total with VAT = total without VAT + VAT."""
++    d = _post(lines=[{"qty": "1", "unit_price": "100.00",
+                       "tax_rate": "20"}],
+-              declared={"tax": "20.00"}).json()
++              declared={"subtotal": "100.00", "discount": "10.00",
++                        "charge": "5.00", "tax": "19.00",
++                        "total": "114.00"}).json()
++    assert d["verdict"] == "OK"
++    by = {c["check"]: c for c in d["checks"]}
++    assert by["tax"]["categories"] == [{"rate": "20", "taxable": "95.00",
++                                        "tax": "19.00"}]
++    assert by["total"]["expected"] == "114.00"
++    # sans le terme charge, le total 109.00 échoue : delta -5.00
++    bad = _post(lines=[{"qty": "1", "unit_price": "100.00",
++                        "tax_rate": "20"}],
++                declared={"discount": "10.00", "charge": "5.00",
++                          "tax": "19.00", "total": "109.00"}).json()
++    tot = [c for c in bad["checks"] if c["check"] == "total"][0]
++    assert tot["status"] == "fail" and tot["delta"] == "-5.00"
++    # plusieurs taux + discount : pas de catégorie pour la remise
++    multi = _post(lines=[{"qty": "1", "unit_price": "100.00",
++                          "tax_rate": "20"},
++                         {"qty": "1", "unit_price": "50.00",
++                          "tax_rate": "10"}],
++                  declared={"discount": "10.00", "tax": "25.00",
++                            "total": "165.00"}).json()
++    mt = [c for c in multi["checks"] if c["check"] == "tax"][0]
++    assert mt["status"] == "not_checked" and "BR-S-08" in mt["reason"]
++    mtot = [c for c in multi["checks"] if c["check"] == "total"][0]
++    assert mtot["status"] == "pass"    # 150 - 10 + 25 = 165
++    # une remise ou une charge seule ne forme aucune identité
++    assert _post(lines=[{"qty": "1", "unit_price": "1.00"}],
++                 declared={"charge": "0.50"}).status_code == 400
++
++
++def test_g4e_two_categories_each_rounded_then_summed():
++    """BR-CO-17 per category, BR-CO-14 sum. 20 % on 10.02 = 2.004 ->
++    2.00 ; 5.5 % on 10.07 = 0.55385 -> 0.55 ; total tax 2.55. One
++    rounding over both categories (2.004 + 0.55385 = 2.55785 -> 2.56)
++    is not a rule of the artefact: 2.56 fails, delta +0.01."""
++    lines = [{"qty": "1", "unit_price": "10.02", "tax_rate": "20"},
++             {"qty": "1", "unit_price": "10.07", "tax_rate": "5.5"}]
++    d = _post(lines=lines, declared={"tax": "2.55"}).json()
+     t = [c for c in d["checks"] if c["check"] == "tax"][0]
+-    assert t["status"] == "pass" and t["expected"] == "20.00"
++    assert t["status"] == "pass" and t["expected"] == "2.55"
++    assert [c["tax"] for c in t["categories"]] == ["0.55", "2.00"]
++    bad = _post(lines=lines, declared={"tax": "2.56"}).json()
++    tb = [c for c in bad["checks"] if c["check"] == "tax"][0]
++    assert tb["status"] == "fail" and tb["delta"] == "0.01"
++
++
++def test_g5_inclusive_mode_refused_en16931():
++    r = _post(tax_mode="inclusive",
++              lines=[{"qty": "1", "unit_price": "120.00",
++                      "tax_rate": "20"}],
++              declared={"tax": "20.00"})
++    assert r.status_code == 400
++    assert "BR-CO-17" in r.json()["errors"][0]["message"]
+ 
+ 
+ def test_g6_no_guessing_two_not_checked():
+diff --git a/tests/test_chantier3_no_norm.py b/tests/test_chantier3_no_norm.py
+new file mode 100644
+index 0000000..befdeb0
+--- /dev/null
++++ b/tests/test_chantier3_no_norm.py
+@@ -0,0 +1,170 @@
++"""Chantier 3 - the 40 "no norm found" transforms of SOURCES_TABLE.tsv.
++
++* 3 MISMATCH fixed (behaviour tests live in test_bundle78.py for
++  invoice_validate_totals, in test_bundle170_tip.py for money_tip and here
++  for recipe_consistency_check).
++* 1 MATCH (recipe_invoice) and the 3 aligned rows carry the EN 16931-1 /
++  Quebec sentences verbatim.
++* 36 no-norm rows: exactly one category each.
++    1 = calcul qui se verifie par lui-meme
++    2 = operation a cote d'une norme qui ne la decrit pas (norm named, URL)
++    3 = choix maison: liste, seuil ou vocabulaire Mechacut
++Base: master b4afec2; branch lot/chantier3-no-norm.
++"""
++import csv
++import io
++from pathlib import Path
++
++import main
++
++ROOT = Path(__file__).resolve().parent.parent
++
++with open(ROOT / "SOURCES_TABLE.tsv", encoding="utf-8", newline="") as fh:
++    ROWS = list(csv.DictReader(io.StringIO(fh.read()), delimiter="\t",
++                               quoting=csv.QUOTE_NONE))
++
++# (transform, category, file, text of the cited line)
++NO_NORM = [
++    ('ledger_summary', 1, 'money.py', 'bal = bal + net'),
++    ('money_split', 1, 'money.py', 'floors = [r.quantize(Decimal(1), rounding=ROUND_FLOOR) for r in raw]'),
++    ('money_split_basket', 1, 'money.py', 'floors = [r.quantize(Decimal(1), rounding=ROUND_FLOOR) for r in raw]'),
++    ('money_crossover', 1, 'crosskit.py', 'def run_crossover(args):'),
++    ('money_points', 1, 'pointskit.py', 'def run_points(args):'),
++    ('recipe_shop_reste', 1, 'ficheskit.py', 'def shop_reste(args):'),
++    ('check_refs', 1, 'check.py', 'def check_refs(text, sources, kinds=None, case="fold"):'),
++    ('text_select', 1, 'extract.py', 'def select_chunks(chunks, query, k=3, unit="word"):'),
++    ('recipe_contact_verify', 1, 'main.py', 'def run_recipe_contact_verify(args: dict):'),
++    ('batch', 2, 'main.py', 'def run_batch(args: dict):'),
++    ('reshape_json', 2, 'reshape.py', 'def reshape(inp, mapping):'),
++    ('csv_diff', 2, 'tables.py', 'def csv_diff(left, right, key):'),
++    ('money_prorate', 2, 'money.py', 'def money_prorate(amount, cycle_start, cycle_end, service_start, service_end,'),
++    ('money_settle', 2, 'settlementkit.py', 'def money_settle(advances, participants=None, share_mode="equal",'),
++    ('money_bogo', 2, 'bogokit.py', 'def run_bogo(args):'),
++    ('money_discount', 2, 'discountkit.py', 'def _step(step, price, qty):'),
++    ('recipe_soldes2', 2, 'ficheskit.py', 'def soldes2(args):'),
++    ('integrity_verify', 2, 'auditor.py', 'stable = len(observed) > 1 and len(set(observed)) == 1'),
++    ('check_allowlist', 2, 'allowkit.py', 'def allow_check(rules, requests, default_deny=True):'),
++    ('agent_toolcallboundary', 2, 'toolcallkit.py', 'def toolcall_boundary(text):'),
++    ('intent_card', 3, 'intake.py', 'def build_card(utterance, schemas, route_fn, top_tools=3):'),
++    ('intent_reflect', 3, 'reflectkit.py', 'def run_reflect(body):'),
++    ('table_peek', 3, 'tables.py', 'def table_peek(rows):'),
++    ('agent_modelid', 3, 'modelidkit.py', 'GRAMMAR = "org/name[:variant|#variant]"'),
++    ('agent_resultcliff', 3, 'cliffkit.py', 'out["margin"] = cliff - n'),
++    ('money_aging', 3, 'money.py', 'def money_aging(invoices, as_of, buckets=None):'),
++    ('check_constraints', 3, 'check.py', 'def check_constraints(text, constraints, case="fold"):'),
++    ('check_partial', 3, 'partialkit.py', 'def check_partial(data, expect):'),
++    ('check_redlines', 3, 'redlines.py', 'def check_redlines(text, rules):'),
++    ('check_target', 3, 'lockkit.py', 'def verdict(target, known, name, value):'),
++    ('loop_doom_check', 3, 'loopkit.py', 'def loop_doom_check(calls, doom_min=3, cycles_min=2, storm_min=4):'),
++    ('proposals_registry', 3, 'registry.py', 'def query(name=None, status=None, latest=None):'),
++    ('text_claimsweep', 3, 'claimsweep.py', 'def sweep(text):'),
++    ('extract_facts', 3, 'extract.py', 'def extract_facts(text, context_chars=30, group=None):'),
++    ('recipe_facts', 3, 'extract.py', 'def recipe_facts(text, kinds=None, total=True):'),
++    ('logic_rules', 3, 'rules.py', 'def logic_rules(facts, rules):'),
++]
++
++EN_RULES = ("BR-CO-10", "BR-CO-13", "BR-CO-14", "BR-CO-15", "BR-CO-17")
++QUEBEC = ("any predetermined amount it contains that corresponds to a "
++          "proportion of the price must be established on the basis of a "
++          "price that excludes the Qu\u00e9bec sales tax and Canada\u2019s "
++          "Goods and Services Tax;")
++
++
++def _rows(name):
++    return [r for r in ROWS if r["transform"] == name]
++
++
++def test_table_shape():
++    assert len(ROWS) == 266          # 263 rows + 3 second rows (bogo, discount, soldes2)
++    assert all(len(r) == 15 for r in ROWS)
++    assert len(NO_NORM) == 36
++    assert sorted(c for _, c, _, _ in NO_NORM).count(1) == 9
++    assert sorted(c for _, c, _, _ in NO_NORM).count(2) == 11
++    assert sorted(c for _, c, _, _ in NO_NORM).count(3) == 16
++
++
++def test_each_no_norm_row_has_exactly_one_category_and_a_real_line():
++    for name, cat, fname, text in NO_NORM:
++        rows = [r for r in _rows(name)
++                if r["proposed_fix"].startswith("NO NORM row, category")]
++        assert len(rows) == 1, name
++        r = rows[0]
++        assert r["proposed_fix"].startswith(
++            "NO NORM row, category %d " % cat), name
++        assert r["file"] == fname, name
++        src = (ROOT / fname).read_text(encoding="utf-8").splitlines()
++        assert src[int(r["line"]) - 1].strip() == text.strip(), (name, r["line"])
++        if cat in (1, 3) and name not in ("money_split", "money_split_basket"):
++            assert r["quote"].startswith(
++                "No law or standard states this operation; the citation "
++                "is the computation itself."), name
++        if cat == 2:
++            assert r["url"].startswith("https://"), name
++            assert r["short_cite"] and r["short_cite"] in r["proposed_fix"], name
++        assert r["match"].startswith(("formula", "verified")), name
++        assert "not governed by" not in r["match"], name
++
++
++def test_hamilton_rows_quote_the_definition():
++    for name in ("money_split", "money_split_basket"):
++        (r,) = [x for x in _rows(name)]
++        assert r["url"] == "https://pure.iiasa.ac.at/id/eprint/752/1/PP-77-003.pdf"
++        assert r["quote"].startswith("One such method, first proposed by "
++                                     "Alexander Hamilton")
++
++
++def test_three_prior_price_rows_keep_their_match_and_gain_a_second_row():
++    for name in ("money_bogo", "money_discount", "recipe_soldes2"):
++        rows = _rows(name)
++        assert len(rows) == 2, name
++        assert rows[0]["match"] == "MATCH" and "prior_price" in rows[0]["actual"]
++        assert rows[1]["match"] == "formula"
++        assert rows[1]["short_cite"] == "Directive 98/6/EC Article 6a"
++
++
++def test_no_row_of_the_40_is_still_not_governed_by():
++    names = {n for n, _, _, _ in NO_NORM} | {
++        "invoice_validate_totals", "recipe_invoice",
++        "recipe_consistency_check", "money_tip"}
++    assert len(names) == 40
++    for n in names:
++        for r in _rows(n):
++            assert not r["match"].startswith("not governed by"), n
++
++
++def test_en16931_rows_quote_the_artefact_verbatim():
++    for name in ("invoice_validate_totals", "recipe_invoice",
++                 "recipe_consistency_check"):
++        (r,) = _rows(name)
++        assert r["match"] == "MATCH", name
++        for rule in EN_RULES:
++            assert "[%s]-" % rule in r["quote"], (name, rule)
++        assert r["url"].endswith("/abstract/EN16931-model.sch"), name
++    (r,) = _rows("invoice_validate_totals")
++    assert "[BR-S-08]-" in r["quote"] and "[BR-DEC-23]-" in r["quote"]
++    assert "round2(taxable * rate / 100)" in r["expected"]
++
++
++def test_money_tip_row_quotes_quebec_91_8_1_b():
++    (r,) = _rows("money_tip")
++    assert r["quote"] == QUEBEC and r["match"] == "MATCH"
++    assert r["section"] == "s. 91.8.1(b)"
++    assert r["file"] == "tipkit.py"
++
++
++def test_recipe_consistency_check_follows_en16931_through_the_totals_arm():
++    """The recipe reports the verdict of invoice_validate_totals: the sum
++    of per-line roundings (250 lines of 1.00 at 19.6 % -> 50.00) is
++    CONTRADICTED, the one rounding per VAT category (49.00) is CONSISTENT
++    ([BR-CO-17] tax = taxable x rate / 100, rounded to two decimals)."""
++    lines = [{"qty": "1", "unit_price": "1.00", "tax_rate": "19.6"}
++             for _ in range(250)]
++    bad, err = main.run_recipe_consistency_check(
++        {"lines": lines, "declared": {"tax": "50.00"}})
++    assert err is None and bad["verdict"] == "CONTRADICTED"
++    assert bad["totals"]["verdict"] == "CONTRADICTED"
++    ok, err = main.run_recipe_consistency_check(
++        {"lines": lines, "declared": {"tax": "49.00"}})
++    assert err is None and ok["verdict"] == "CONSISTENT"
++    tax = [c for c in ok["totals"]["checks"] if c["check"] == "tax"][0]
++    assert tax["method"] == "category_sum" and tax["expected"] == "49.00"
+diff --git a/tipkit.py b/tipkit.py
+index 3b328d8..7a59af0 100644
+--- a/tipkit.py
++++ b/tipkit.py
+@@ -4,7 +4,8 @@ La faute quotidienne du serveur de restaurant, rendue impossible :
+   1. Un modèle lit « 20 % de pourboire » et l'applique tantôt au SOUS-TOTAL
+      (hors taxe), tantôt au TOTAL TTC, sans jamais l'annoncer — deux
+      montants différents, le même JSON confiant. La machine reçoit
+-     tip_on EXPLICITE (pre_tax | post_tax) et rend la base UTILISÉE nommée.
++     tip_on EXPLICITE (pre_tax seul : post_tax est refusé, voir ci-dessous) et
++     rend la base UTILISÉE nommée.
+   2. Une « fee » de table (corkage, service, majoration — tout ce qui n'est
+      pas de la nourriture) ne se tip PAS, mais elle rentre dans le total.
+      Le modèle la pourboire comme si c'était un plat.
+@@ -19,7 +20,15 @@ pointe du pourboire se répartit sur le total final, jamais sur la base de tip.
+ 
+ Règles fermées :
+   tip_on = "pre_tax"  → base = subtotal
+-  tip_on = "post_tax" → base = subtotal + tax
++  tip_on = "post_tax" → REFUSÉ. Québec, Règlement d'application de la Loi sur
++                        la protection du consommateur, art. 91.8.1(b) (SQ 2024,
++                        c. 32, art. 67) : « any predetermined amount it
++                        contains that corresponds to a proportion of the price
++                        must be established on the basis of a price that
++                        excludes the Québec sales tax and Canada's Goods and
++                        Services Tax » ; Puerto Rico, Ley Núm. 9 de 2018,
++                        art. 1 et 2. L'autre base (subtotal + tax) n'est plus
++                        qu'un chiffre de comparaison (wrong_base_*).
+   fees                  → jamais dans la base de tip, toujours dans le total
+   tip_rate              → % strictement > 0 (un pourboire nul n'est pas un tip)
+   participants          → [name | {name, weight?}], cent-exact, reste par ordre
+@@ -55,8 +64,16 @@ def tip(subtotal, tip_rate, tip_on="pre_tax", tax_rate=None, fees=None,
+     t = _d(tip_rate, "tip_rate")
+     if not (Decimal(0) < t <= Decimal(100)):
+         raise TipError("tip_rate", "tip_rate must be in (0,100]")
+-    if tip_on not in ("pre_tax", "post_tax"):
+-        raise TipError("tip_on", "tip_on must be pre_tax|post_tax")
++    if tip_on == "post_tax":
++        raise TipError(
++            "tip_on",
++            "tip_on 'post_tax' is refused: a tip that is a proportion of "
++            "the price is computed on a price that excludes the sales "
++            "tax (Quebec Consumer Protection Act regulation s. "
++            "91.8.1(b); Puerto Rico Ley 9-2018 art. 1 and 2) — use "
++            "tip_on 'pre_tax'")
++    if tip_on != "pre_tax":
++        raise TipError("tip_on", "tip_on must be pre_tax")
+ 
+     tax = _d(tax_rate, "tax_rate") if tax_rate not in (None, "") else Decimal(0)
+     if not (Decimal(0) <= tax <= Decimal(100)):
