@@ -569,7 +569,12 @@ def semver_satisfies(version, rng):
 
 _RESERVED = {"CON", "PRN", "AUX", "NUL"} | {
     "COM%d" % i for i in range(1, 10)} | {
-    "LPT%d" % i for i in range(1, 10)}
+    "LPT%d" % i for i in range(1, 10)} | {
+    # La page nomme explicitement les formes exposes : Windows traite les
+    # chiffres exposes ISO/IEC 8859-1 comme des chiffres ("echo test >
+    # COM1" echoue), donc COM/LPT + 1,2,3 en exposes sont reserves.
+    "COM\u00b9", "COM\u00b2", "COM\u00b3", "LPT\u00b9", "LPT\u00b2",
+    "LPT\u00b3"}
 _UNSAFE = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 
 
@@ -581,9 +586,13 @@ def text_sanitize(name, sep="_", max_bytes=255):
         raise MicroError("name must be a non-empty string")
     warnings = []
     s = name
-    if s != s.strip(" ."):
-        warnings.append("stripped leading/trailing spaces and dots")
-        s = s.strip(" .")
+    if s != s.rstrip(" ."):
+        # MS naming-a-file, verbatim : "Do not end a file or directory
+        # name with a space or a period. ... However, it is acceptable
+        # to specify a period as the first character of a name. For
+        # example, ".temp"." -> on ne rogne que la fin.
+        warnings.append("stripped trailing spaces and dots")
+        s = s.rstrip(" .")
     if _UNSAFE.search(s):
         warnings.append("replaced forbidden characters "
                         "[\\/:*?\"<>| + control]")

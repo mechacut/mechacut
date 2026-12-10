@@ -112,25 +112,33 @@ def _parse_name(data):
 
 def _parse_time(tag, data):
     st = data.decode("ascii")
-    if tag == 0x17:                          # UTCTime YYMMDDHHMM[SS]Z
-        yy = int(st[0:2])
+    if tag == 0x17:                          # UTCTime YYMMDDHHMMSSZ
+        # RFC 5280 §4.1.2.5.1: "times are YYMMDDHHMMSSZ ... MUST include
+        # seconds" and "MUST be expressed in Greenwich Mean Time (Zulu)".
+        m = re.fullmatch(r"(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})Z", st)
+        if not m:
+            raise CertError(
+                "UTCTime must be YYMMDDHHMMSSZ (seconds mandatory, "
+                "Zulu only): %r" % st)
+        yy = int(m.group(1))
         yyyy = 2000 + yy if yy < 50 else 1900 + yy
-        rest = st[2:]
-    elif tag == 0x18:                        # GeneralizedTime YYYY...
-        yyyy, rest = int(st[0:4]), st[4:]
+        mo, d, hh, mm, ss = (int(m.group(i)) for i in range(2, 7))
+    elif tag == 0x18:                        # GeneralizedTime YYYYMMDDHHMMSSZ
+        # §4.1.2.5.2: "MUST always include seconds"; "MUST NOT include
+        # fractional seconds"; local-indicator offsets are not Zulu.
+        m = re.fullmatch(r"(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})Z", st)
+        if not m:
+            raise CertError(
+                "GeneralizedTime must be YYYYMMDDHHMMSSZ (seconds "
+                "mandatory, no fractions, Zulu only): %r" % st)
+        yyyy = int(m.group(1))
+        mo, d, hh, mm, ss = (int(m.group(i)) for i in range(2, 7))
     else:
         raise CertError("time tag %r unexpected" % tag)
-    mo, d, hh, mm = int(rest[0:2]), int(rest[2:4]), int(rest[4:6]), \
-        int(rest[6:8])
-    ss = int(rest[8:10]) if len(rest) >= 10 else 0
-    dt = datetime(yyyy, mo, d, hh, mm, ss, tzinfo=timezone.utc)
-    if "Z" not in st and re.search(r"[-+]\d{4}$", st):
-        off = st[-5:]
-        sign = 1 if off[0] == "+" else -1
-        oh, om = int(off[1:3]), int(off[3:5])
-        from datetime import timedelta
-        dt = dt - sign * timedelta(hours=oh, minutes=om)
-    return dt
+    try:
+        return datetime(yyyy, mo, d, hh, mm, ss, tzinfo=timezone.utc)
+    except ValueError:
+        raise CertError("time field out of range: %r" % st)
 
 
 def parse_cert(der):
@@ -146,8 +154,19 @@ def parse_cert(der):
         _t, inner, _p = _tlv(kids[pos][1], 0)
         version = int.from_bytes(inner, "big") + 1
         pos += 1
-    serial = int.from_bytes(kids[pos][1], "big")
-    serial_hex = ("%x" % serial)
+    serial_bytes = kids[pos][1]
+    # DER INTEGER is SIGNED (RFC 5280 §4.1.2.2: "The serial number MUST be
+    # a positive integer ... CAs MUST force the serialNumber to be a
+    # non-negative integer"). An unsigned read presents a certificate with
+    # the high bit set as a huge positive serial; read the signed value and
+    # flag non-conforming ones by name (the RFC Note tells users to handle
+    # them gracefully, not crash and not hide them).
+    serial = int.from_bytes(serial_bytes, "big", signed=True)
+    serial_nonconforming = serial <= 0
+    if serial_nonconforming:
+        serial_hex = serial_bytes.hex()      # raw DER octets, flagged
+    else:
+        serial_hex = "%x" % serial           # integer value, openssl-style
     if len(serial_hex) % 2:
         serial_hex = "0" + serial_hex
     pos += 1
@@ -223,6 +242,8 @@ def parse_cert(der):
                   alg_oid in ("1.2.840.113549.1.1.5",
                               "1.2.840.113549.1.1.4")))
     return {"version": version, "serial_hex": serial_hex,
+            "serial": str(serial),
+            "serial_nonconforming": serial_nonconforming,
             "issuer": issuer, "subject": subject,
             "not_before": nb, "not_after": na,
             "sig_alg": alg_name, "sig_deprecated": deprecated,
@@ -282,6 +303,8 @@ def lint(pem_text, as_of=None):
             "index": i,
             "subject": c["subject"], "issuer": c["issuer"],
             "serial_hex": c["serial_hex"],
+            "serial": c["serial"],
+            "serial_nonconforming": c["serial_nonconforming"],
             "not_before": nb.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "not_after": na.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "status": status, "days_to_expiry": days,

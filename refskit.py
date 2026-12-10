@@ -104,7 +104,10 @@ _BARE13 = re.compile(r"(?<![\dXx-])(97[89][\d -]{10,13}\d)(?![\dXx-])")
 _ISSN_RE = re.compile(r"(?<![\dXx-])(\d{4})-(\d{3})([\dXx])(?![\dXx])")
 _DOI_RE = re.compile(
     r"(?:(?P<label>doi\s*:\s*)|(?P<url>https?://(?:dx\.)?doi\.org/))?"
-    r"(?P<name>10\.\d{2,9}/[^\s;,)\]]+)", re.IGNORECASE)
+    r"(?P<name>10\.\d+(?:\.\d+)*/[^\s;,)\]]+)", re.IGNORECASE)
+# §4.3.2: registrant code = "sequences of digits ... separated by U+002E
+# FULL STOP" (Example 2: 10.500.100); §4.3.1: "There is no defined limit
+# on the length of the DOI name" — an old {2,9} cap dropped valid names.
 _ARX_NEW = re.compile(r"(?<![\d.])(\d{4})\.(\d{4,5})(v\d+)?(?!\d)")
 _ARX_OLD = re.compile(r"(?<![\w./-])([a-z][a-z-]*(?:\.[A-Za-z][A-Za-z0-9-]*)?)"
                       r"/(\d{7})(v\d+)?(?!\d)")

@@ -7892,6 +7892,28 @@ _RBV_NO_IDS = ("nothing to verify without an identifier; said as such, "
                "never an error")
 _RBV_EXISTENCE = ("valid_doi_syntax but existence must be checked at the "
                   "named registry")
+# Grammaires officielles des identifiants nommés par la ligne 189 — le
+# D9 interdit de les jeter : chaque id porte son statut de SYNTAXE avec
+# sa citation officielle (aucune existence, jamais de fetch).
+_RBV_GRAMMAR = {
+    "isbn": ("International ISBN Agency, what-is-an-ISBN: 'ISBNs were 10 "
+             "digits in length up to the end of December 2006, but since "
+             "1 January 2007 they now always consist of 13 digits.' / "
+             "'Check digit – this is always the final single digit that "
+             "mathematically validates the rest of the number. It is "
+             "calculated using a Modulus 10 system with alternate weights "
+             "of 1 and 3.' (ISBN-10 key: mod-11 weights 10..1, X=10)"),
+    "issn": ("ISSN International Centre, what-is-an-ISSN: 'The ISSN is an "
+             "eight-digit number which identifies periodical publications "
+             "as such, including electronic serials.' / 'The eighth "
+             "character is a control digit calculated according to a "
+             "modulo 11 algorithm on the basis of the 7 preceding digits; "
+             "this eighth control character may be an \u201cX\u201d if "
+             "the result of the computing is equal to \u201c10\u201d'"),
+    "arxiv": ("arXiv identifier help (info.arxiv.org/help/arxiv_identifier.html): new form "
+              "YYMM.NNNNN (or NNNN), optional vN revision; old form "
+              "archive/NNNNN"),
+}
 
 
 class RecipeBiblioVerifyRequest(BaseModel):
@@ -7918,8 +7940,16 @@ def run_recipe_biblio_verify(args: dict):
     for one in scan["results"]:
         raw = one["raw"]
         dois = []
+        others = []
         for d in one["ids"]:
             if d["kind"] != "doi":
+                # D9: the row names ISBN/ISSN/arXiv — they are carried
+                # with their own official grammar, never dropped.
+                if d["kind"] in _RBV_GRAMMAR:
+                    others.append({"kind": d["kind"],
+                                   "normalized": d["normalized"],
+                                   "valid": d["valid"],
+                                   "grammar": _RBV_GRAMMAR[d["kind"]]})
                 continue
             # existence is NOT checked here — refs_biblio_scan already
             # judged the DOI grammar (§4.3 via doikit.parse_doi); the
@@ -7931,8 +7961,9 @@ def run_recipe_biblio_verify(args: dict):
                 # assigne a un vrai registrant, l'existence doit passer
                 # par le registre nomme.
                 dois[-1]["note"] = _RBV_EXISTENCE
-        entry = {"raw": raw, "dois": dois}
-        if dois:
+        entry = {"raw": raw, "dois": dois,
+                 "identifiers": dois + others}
+        if dois or others:
             entry["status"] = "syntax_only"  # D8: syntaxe != existence
             any_verified = True
         else:
