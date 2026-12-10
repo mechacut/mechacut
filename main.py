@@ -7910,7 +7910,7 @@ _RBV_GRAMMAR = {
              "modulo 11 algorithm on the basis of the 7 preceding digits; "
              "this eighth control character may be an \u201cX\u201d if "
              "the result of the computing is equal to \u201c10\u201d'"),
-    "arxiv": ("arXiv identifier help (arxiv.org/help/formats): new form "
+    "arxiv": ("arXiv identifier help (info.arxiv.org/help/arxiv_identifier.html): new form "
               "YYMM.NNNNN (or NNNN), optional vN revision; old form "
               "archive/NNNNN"),
 }

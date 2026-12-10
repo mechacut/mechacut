@@ -63,6 +63,9 @@ def test_marc008_month_only_blanks():
         edtfkit.marc008_range("e19 705##")
     with pytest.raises(edtfkit.DateKitError):
         edtfkit.marc008_range("e19770 5#")
+    # month blanks are code e only (bd008a "e - Detailed date")
+    with pytest.raises(edtfkit.DateKitError):
+        edtfkit.marc008_range("s197705  ")
 
 
 # ---------------------------------------------------------------- row 3
@@ -241,7 +244,7 @@ def test_units_convert_exact_sp811_factors():
 def test_taxid_branches_per_opened_texts():
     """INSEE: "Les numéros SIREN, NIC et SIRET intègrent le mécanisme de
     contrôle de parité connu sous le nom de formule (ou clé) de Luhn."
-    Guia de validação AT: « Se o resto for 0 ou 1, o dígito de controle será
+    Guia de validação M19.2.1.ii ponto 1.2: « Se o resto for 0 ou 1, o dígito de controle será
     0 / Se for outro algarismo x, o dígito de controle será o resultado de
     11 - x » ; gamme 8 « deixou de ser utilizado, já não é válido ».
     VIES: "The European Commission cannot divulge these algorithms."
@@ -294,6 +297,15 @@ def test_h2h_goal_diff_is_gf_minus_ga_within_tied_group():
     assert r["order"] == ["X", "Z", "Y"]          # h2h diffs +4 / +1 / -5
     assert r["decided_by"]["X"] == "head_to_head_goal_diff"
     # the pre-fix expression p-ga ranked Z (+1) ahead of X (0) — pinned out
+    # season totals must not enter Art. 224.3 b (únicamente los partidos
+    # jugados entre sí). Pure h2h gd is X +2, Z 0, Y -2.
+    dirty = [{"name": "X", "won": 1, "drawn": 0, "lost": 1, "gf": 3, "ga": 100},
+             {"name": "Y", "won": 1, "drawn": 0, "lost": 1, "gf": 1, "ga": 3},
+             {"name": "Z", "won": 1, "drawn": 0, "lost": 1, "gf": 50, "ga": 1}]
+    dirty_res = [{"home": "X", "away": "Y", "hg": 3, "ag": 0},
+                 {"home": "Y", "away": "Z", "hg": 1, "ag": 0},
+                 {"home": "Z", "away": "X", "hg": 1, "ag": 0}]
+    assert sk.rank("laliga_rfef_2019", dirty, dirty_res)["order"] == ["X", "Z", "Y"]
 
 
 # ---------------------------------------------------------------- row 17
@@ -428,6 +440,7 @@ def test_color_palette_conversion_is_css4():
 import base64
 import os
 import subprocess
+import tempfile
 import addparsekit
 import celestekit
 import provenancekit
@@ -575,13 +588,16 @@ def test_cert_serial_signed_and_time_profile():
         certkit._parse_time(0x18, b"20251209120000.5Z")  # fraction
     with pytest.raises(certkit.CertError):
         certkit._parse_time(0x18, b"20251209120000+0100")  # not Zulu
-    pem = "/opt/data/cache/scratch/mechacut/neg3.pem"
-    subprocess.run(
-        ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-keyout",
-         "/dev/null", "-nodes", "-subj", "/CN=t", "-days", "2",
-         "-set_serial", "-3", "-out", pem], check=True, capture_output=True)
-    der = subprocess.run(["openssl", "x509", "-in", pem, "-outform", "DER"],
-                         check=True, capture_output=True).stdout
+    with tempfile.TemporaryDirectory() as td:
+        pem = os.path.join(td, "neg3.pem")
+        subprocess.run(
+            ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-keyout",
+             "/dev/null", "-nodes", "-subj", "/CN=t", "-days", "2",
+             "-set_serial", "-3", "-out", pem], check=True,
+            capture_output=True)
+        der = subprocess.run(
+            ["openssl", "x509", "-in", pem, "-outform", "DER"],
+            check=True, capture_output=True).stdout
     c = certkit.parse_cert(der)
     assert c["serial"] == "-3"
     assert c["serial_nonconforming"] is True

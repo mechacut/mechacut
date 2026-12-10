@@ -299,7 +299,11 @@ def marc008_range(field):
         return dd
 
     d1 = _clean(d1)
-    d2 = _clean(d2, month_ok=True)
+    # LOC bd008a, code e only: "If the day is unknown, uu is used;
+    # if the detail on the item indicates only the month, blanks are
+    # used." Other 008/06 codes store a year in Date 2; MM+blanks
+    # there is not that rule (and must stay a named refusal).
+    d2 = _clean(d2, month_ok=(code == "e"))
     flags = []
     ongoing = code in ("c", "u")
     e = l = None

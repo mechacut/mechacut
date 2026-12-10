@@ -2,7 +2,7 @@
 opinions: mod-11 Receita (CNPJ/CPF), INSEE SIREN weighting, SIRET =
 SIREN + Luhn, VAT-EU per-country (DE iterative mod-11, FR derived from
 SIREN key, IT odd-even mod-11, NL mod-11, LU mod-89), PT NIF mod-11 on the
-closed AT gama set, no prefix exception (Guia de validação: resto 0/1 -> 0,
+closed gama set from Guia de validação M19.2.1.ii ponto 1.2, no prefix exception (resto 0/1 -> 0,
 else 11 - x). A model "computes" these by vibes
 and the invoice dies at the accountant; here the verdict is exact."""
 import re
@@ -140,7 +140,8 @@ def vat_lu(value):
     return bool(m) and int(m.group(1)) % 89 == 0
 
 
-# Gamas de premier(s) chiffre(s) publiées par le Guia de validação (AT) :
+# Gamas de premier(s) chiffre(s) du Guia de validação M19.2.1.ii
+# (PRODERAM 2020, Ação 19.2.1, PDF 2016-08-26), ponto 1.2 — pas un texte de l'AT :
 # 1-3 pessoa singular, 45 não-residente retida na fonte, 5 pessoa coletiva,
 # 6 administração, 70/71/72/74/75/77/79 cas especiais, 90/91/98/99
 # condomínios/sociedades irregulares/heranças/não residentes. La gamme 8 est
@@ -157,7 +158,7 @@ def nif_pt(value):
     s = sum(int(ch) * (9 - i) for i, ch in enumerate(v[:8]))
     # Controlo modulo 11, sans exception de gamme : « Se o resto for 0 ou 1,
     # o dígito de controle será 0 / Se for outro algarismo x, o dígito de
-    # controle será o resultado de 11 - x » (Guia de validação §NIF).
+    # controle será o resultado de 11 - x » (Guia de validação M19.2.1.ii, ponto 1.2).
     chk = 11 - s % 11
     if chk >= 10:
         chk = 0
@@ -223,5 +224,5 @@ def tax_validate(value, kind="auto"):
                           "cpf": "mod-11 two DV, repeated digits rejected",
                           "siren": "Luhn clé 1-2 sur 9 chiffres (INSEE)",
                           "siret": "Luhn clé 1-2 sur 14 chiffres",
-                          "nif_pt": "mod-11, closed AT gama set (Guia de "
-                                    "validação, no prefix exception)"}[k]}
+                          "nif_pt": "mod-11, closed gama set (Guia de validação "
+                                    "M19.2.1.ii ponto 1.2, no prefix exception)"}[k]}

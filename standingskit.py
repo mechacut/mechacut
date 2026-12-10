@@ -56,14 +56,24 @@ def rank(regulation, teams, results=None, points_win=3, points_draw=1):
 
     def table(group=None):
         """points/buts : lignes declarees quand il y en a, sinon
-        rencontres ; group donne = rencontres DIRECTES uniquement."""
-        acc = {t["name"]: {"p": int(t.get("won", 0)) * pw +
-                           int(t.get("drawn", 0)) * pd,
-                           "gf": int(t.get("gf", 0)),
-                           "ga": int(t.get("ga", 0)),
-                           "declared": any(k in t for k in
-                                          ("won", "drawn", "gf"))}
-               for t in teams}
+        rencontres ; group donne = rencontres DIRECTES uniquement.
+
+        RFEF Reglamento General, CD 24.04.2025, Art. 224.3 b): the
+        head-to-head tally considers únicamente the matches played
+        among the tied clubs. Season gf/ga/points are not a baseline.
+        """
+        if group is not None:
+            acc = {t["name"]: {"p": 0, "gf": 0, "ga": 0,
+                               "declared": False}
+                   for t in teams if t["name"] in group}
+        else:
+            acc = {t["name"]: {"p": int(t.get("won", 0)) * pw +
+                               int(t.get("drawn", 0)) * pd,
+                               "gf": int(t.get("gf", 0)),
+                               "ga": int(t.get("ga", 0)),
+                               "declared": any(k in t for k in
+                                              ("won", "drawn", "gf"))}
+                   for t in teams}
         for r in results:
             if group is not None and not (r["home"] in group and
                                           r["away"] in group):
