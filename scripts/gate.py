@@ -80,7 +80,9 @@ def _versioned_files(root):
         for p in wf.iterdir():
             if p.is_file():
                 files.append(p)
-    for name in ("Dockerfile", "requirements.txt"):
+    for name in ("Dockerfile", "requirements.txt", "requirements.lock"):
+        # reserved [choice] path requirements.lock: hashed only when it
+        # is a regular file, same rule as the other optional members.
         p = root / name
         if p.is_file():
             files.append(p)
