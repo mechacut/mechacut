@@ -1,0 +1,27 @@
+# Quality-gate protected paths (spec QUALITY_GATE.md @ 43953ae8 §4.5
+# mechanism 1, lot 2). GitHub rule: the last matching pattern wins, and
+# an owner must be written as @login. Sole owner: @Davincc77. No team,
+# no other login. No catch-all: a kit-only pull request must stay
+# mergeable without him (§5 item 2).
+
+# The ownership rules themselves — an edit of who owns what needs him.
+/.github/CODEOWNERS @Davincc77
+
+# Every gate input under docs/gate/, existing or added later.
+/docs/gate/ @Davincc77
+
+# The gate runner.
+/scripts/gate.py @Davincc77
+
+# The independent gate-version checker (§4.5 mechanism 3).
+/scripts/gate_version_check.py @Davincc77
+
+# Every workflow file: a new one could invoke the gate under a new
+# name, and lot 1 already hashes the whole directory.
+/.github/workflows/ @Davincc77
+
+# Image and dependency files, plus the reserved lockfile (absent
+# today; [choice] name, created by no one in this lot).
+/Dockerfile @Davincc77
+/requirements.txt @Davincc77
+/requirements.lock @Davincc77
