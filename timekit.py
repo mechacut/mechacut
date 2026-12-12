@@ -130,6 +130,15 @@ _NAMES = {"month": {1: "jan", 2: "feb", 3: "mar", 4: "apr", 5: "may",
 # l'un dans le champ de l'autre.
 _MONTH_ALIAS = {v: k for k, v in _NAMES["month"].items()}
 _DOW_ALIAS = {v: k for k, v in _NAMES["dow"].items()}
+# crontab(5), section PRE-DEFINED STRINGS (Linux man-pages, cronie page).
+_NICKNAMES = {
+    "@yearly": "0 0 1 1 *",
+    "@annually": "0 0 1 1 *",
+    "@monthly": "0 0 1 * *",
+    "@weekly": "0 0 * * 0",
+    "@daily": "0 0 * * *",
+    "@hourly": "0 * * * *",
+}
 
 _FIELD_SPEC = [  # (name, min, max)
     ("minute", 0, 59), ("hour", 0, 23), ("dom", 1, 31),
@@ -199,6 +208,11 @@ def _one(text, name, lo, hi):
 def cron_parse(expr):
     if not isinstance(expr, str):
         raise TimeError("cron must be a string")
+    # crontab(5) "PRE-DEFINED STRINGS": each nickname stands for the exact
+    # five-field entry the page lists. @reboot has no field expansion and
+    # stays refused (no time-and-date fields to pin).
+    if expr.strip() in _NICKNAMES:
+        expr = _NICKNAMES[expr.strip()]
     fields = expr.split()
     if len(fields) != 5:
         raise TimeError("expected 5 fields (minute hour dom month dow), "

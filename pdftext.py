@@ -534,9 +534,17 @@ def _pdf_date(s):
     while i < len(t) and t[i].isdigit():
         digits += t[i]
         i += 1
-    if len(digits) not in (8, 10, 12, 14):
+    if len(digits) not in (4, 6, 8, 10, 12, 14):
+        # ISO 32000-1 §7.9.4: the year field (YYYY) shall be present and
+        # all other fields may be present but only if all of their
+        # preceding fields are also present; MM and DD default to 01 and
+        # all other numerical fields default to zero values. A prefix of
+        # the form (shorter than 8 digits) is therefore a real date once
+        # the defaults are applied.
         return None
-    y, mo, d = digits[0:4], digits[4:6], digits[6:8]
+    y = digits[0:4]
+    mo = digits[4:6] if len(digits) >= 6 else "01"
+    d = digits[6:8] if len(digits) >= 8 else "01"
     hh = digits[8:10] if len(digits) >= 10 else "00"
     mi = digits[10:12] if len(digits) >= 12 else "00"
     ss = digits[12:14] if len(digits) >= 14 else "00"

@@ -25,3 +25,8 @@
 /Dockerfile @Davincc77
 /requirements.txt @Davincc77
 /requirements.lock @Davincc77
+
+# The second green: the independent oracle (lot 3, [choice]: a
+# protected path beside the runner, outside the hashed set so editing it
+# cannot change gate_version and bless itself).
+/scripts/gate_dates_oracle.py @Davincc77

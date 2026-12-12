@@ -7648,6 +7648,15 @@ def run_recipe_invoice(args: dict):
                 args["date"], "add",
                 {"duration": "%dd" % due_days})
             due = calc.get("result")
+            if isinstance(due, str) and len(due) == 10:
+                # The invoice recipe documents due as an ISO datetime
+                # (R3-6). date_calc alone keeps a date-only base at the
+                # calendar date (ISO 8601-1 5.2.2, lot 3 correction 5);
+                # the recipe renders its midnight explicitly, byte for
+                # byte as before. This is the one sentence that forced
+                # the line in main.py: the 5.2.2 sentence binds the
+                # date_calc tool, not this recipe's documented shape.
+                due += "T00:00:00"
         except OverflowError:
             # due_days beyond the civil range raises in timedelta — the
             # recipe says it ON the field, never a silent 500.

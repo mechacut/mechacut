@@ -1,0 +1,96 @@
+{
+ "gate_input_version": 1,
+ "segment": "extract",
+ "vectors": [
+  {
+   "check": "oracle_vector",
+   "expected": {
+    "created": "2024-01-01T12:00:00+01:00"
+   },
+   "input": {
+    "pdf_b64": "JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMjAwIDIwMF0+PmVuZG9iago0IDAgb2JqPDwvQ3JlYXRpb25EYXRlKEQ6MjAyNDAxMDExMjAwMDArMDEnMDAnKT4+ZW5kb2JqCnRyYWlsZXI8PC9TaXplIDUvUm9vdCAxIDAgUi9JbmZvIDQgMCBSPj4Kc3RhcnR4cmVmCjAKJSVFT0YK"
+   },
+   "reason_code": "date_in_the_form",
+   "source": {
+    "citation": "ISO 32000-1 §7.9.4 (Dates): the standard date format sentence and the field clause with its defaults; §7.5.5 and §14.3.3 for the trailer Info entry and its CreationDate (Adobe PDF Reference copy, opened 2026-12-12)",
+    "quote": "Date values used in a PDF shall conform to a standard date format, which closely follows that of the international standard ASN.1 (Abstract Syntax Notation One), defined in ISO/IEC 8824. A date shall be a text string of the form (D:YYYYMMDDHHmmSSOHH'mm') where: YYYY shall be the year  MM shall be the month (01–12)  DD shall be the day (01–31)  HH shall be the hour (00–23)  mm shall be the minute (00–59)  SS shall be the second (00–59) … The prefix D: shall be present, the year field (YYYY) shall be present and all other fields may be present but only if all of their preceding fields are also present. … The default values for MM and DD shall be both 01; all other numerical fields shall default to zero values. The trailer of a PDF file enables a conforming reader to quickly find the cross-reference table and certain special objects. … Table 15 – Entries in the file trailer dictionary … Info  dictionary  (Optional; shall be an indirect reference) The document’s information dictionary (see 14.3.3, “Document Information Dictionary”). The optional Info entry in the trailer of a PDF file (see 7.5.5, “File Trailer”) shall hold a document information dictionary containing metadata for the document; Table 317 shows its contents. … Producer  text string  (Optional) If the document was converted to PDF from another format, the name of the conforming product that converted it to PDF. … CreationDate  date  (Optional) The date and time the document was created, in human-readable form (see 7.9.4, “Dates”).",
+    "silent_on": [
+     "error wording",
+     "producer fields",
+     "date_order and dates_naive lists",
+     "source and response sha256",
+     "encrypted flag",
+     "raw date strings",
+     "invalid flag on the other field",
+     "modification date",
+     "all provenance fields not cited",
+     "calendar validity beyond the stated digit ranges: the opened sentences constrain shape only, so no calendar-day pin (see PR)"
+    ],
+    "url": "https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf",
+    "opened_on": "2026-12-12"
+   },
+   "transform": "pdf_provenance",
+   "vector_id": "extract/pdf_provenance/offset-form"
+  },
+  {
+   "check": "oracle_vector",
+   "expected": {
+    "created": "2024-01-01T00:00:00"
+   },
+   "input": {
+    "pdf_b64": "JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMjAwIDIwMF0+PmVuZG9iago0IDAgb2JqPDwvQ3JlYXRpb25EYXRlKEQ6MjAyNCk+PmVuZG9iagp0cmFpbGVyPDwvU2l6ZSA1L1Jvb3QgMSAwIFIvSW5mbyA0IDAgUj4+CnN0YXJ0eHJlZgowCiUlRU9GCg=="
+   },
+   "reason_code": "omitted_fields_default",
+   "source": {
+    "citation": "ISO 32000-1 §7.9.4 (Dates): the standard date format sentence and the field clause with its defaults; §7.5.5 and §14.3.3 for the trailer Info entry and its CreationDate (Adobe PDF Reference copy, opened 2026-12-12)",
+    "quote": "Date values used in a PDF shall conform to a standard date format, which closely follows that of the international standard ASN.1 (Abstract Syntax Notation One), defined in ISO/IEC 8824. A date shall be a text string of the form (D:YYYYMMDDHHmmSSOHH'mm') where: YYYY shall be the year  MM shall be the month (01–12)  DD shall be the day (01–31)  HH shall be the hour (00–23)  mm shall be the minute (00–59)  SS shall be the second (00–59) … The prefix D: shall be present, the year field (YYYY) shall be present and all other fields may be present but only if all of their preceding fields are also present. … The default values for MM and DD shall be both 01; all other numerical fields shall default to zero values. The trailer of a PDF file enables a conforming reader to quickly find the cross-reference table and certain special objects. … Table 15 – Entries in the file trailer dictionary … Info  dictionary  (Optional; shall be an indirect reference) The document’s information dictionary (see 14.3.3, “Document Information Dictionary”). The optional Info entry in the trailer of a PDF file (see 7.5.5, “File Trailer”) shall hold a document information dictionary containing metadata for the document; Table 317 shows its contents. … Producer  text string  (Optional) If the document was converted to PDF from another format, the name of the conforming product that converted it to PDF. … CreationDate  date  (Optional) The date and time the document was created, in human-readable form (see 7.9.4, “Dates”).",
+    "silent_on": [
+     "error wording",
+     "producer fields",
+     "date_order and dates_naive lists",
+     "source and response sha256",
+     "encrypted flag",
+     "raw date strings",
+     "invalid flag on the other field",
+     "modification date",
+     "all provenance fields not cited",
+     "calendar validity beyond the stated digit ranges: the opened sentences constrain shape only, so no calendar-day pin (see PR)"
+    ],
+    "url": "https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf",
+    "opened_on": "2026-12-12"
+   },
+   "transform": "pdf_provenance",
+   "vector_id": "extract/pdf_provenance/year-only-defaults"
+  },
+  {
+   "check": "oracle_vector",
+   "expected": {
+    "created_invalid": true
+   },
+   "input": {
+    "pdf_b64": "JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMjAwIDIwMF0+PmVuZG9iago0IDAgb2JqPDwvQ3JlYXRpb25EYXRlKGdhcmJhZ2UpPj5lbmRvYmoKdHJhaWxlcjw8L1NpemUgNS9Sb290IDEgMCBSL0luZm8gNCAwIFI+PgpzdGFydHhyZWYKMAolJUVPRgo="
+   },
+   "reason_code": "string_not_in_the_form",
+   "source": {
+    "citation": "ISO 32000-1 §7.9.4 (Dates): the standard date format sentence and the field clause with its defaults; §7.5.5 and §14.3.3 for the trailer Info entry and its CreationDate (Adobe PDF Reference copy, opened 2026-12-12)",
+    "quote": "Date values used in a PDF shall conform to a standard date format, which closely follows that of the international standard ASN.1 (Abstract Syntax Notation One), defined in ISO/IEC 8824. A date shall be a text string of the form (D:YYYYMMDDHHmmSSOHH'mm') where: YYYY shall be the year  MM shall be the month (01–12)  DD shall be the day (01–31)  HH shall be the hour (00–23)  mm shall be the minute (00–59)  SS shall be the second (00–59) … The prefix D: shall be present, the year field (YYYY) shall be present and all other fields may be present but only if all of their preceding fields are also present. … The default values for MM and DD shall be both 01; all other numerical fields shall default to zero values. The trailer of a PDF file enables a conforming reader to quickly find the cross-reference table and certain special objects. … Table 15 – Entries in the file trailer dictionary … Info  dictionary  (Optional; shall be an indirect reference) The document’s information dictionary (see 14.3.3, “Document Information Dictionary”). The optional Info entry in the trailer of a PDF file (see 7.5.5, “File Trailer”) shall hold a document information dictionary containing metadata for the document; Table 317 shows its contents. … Producer  text string  (Optional) If the document was converted to PDF from another format, the name of the conforming product that converted it to PDF. … CreationDate  date  (Optional) The date and time the document was created, in human-readable form (see 7.9.4, “Dates”).",
+    "silent_on": [
+     "error wording",
+     "producer fields",
+     "date_order and dates_naive lists",
+     "source and response sha256",
+     "encrypted flag",
+     "raw date strings",
+     "invalid flag on the other field",
+     "modification date",
+     "all provenance fields not cited",
+     "calendar validity beyond the stated digit ranges: the opened sentences constrain shape only, so no calendar-day pin (see PR)"
+    ],
+    "url": "https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf",
+    "opened_on": "2026-12-12"
+   },
+   "transform": "pdf_provenance",
+   "vector_id": "extract/pdf_provenance/not-a-date-form"
+  }
+ ]
+}

@@ -343,6 +343,12 @@ def marc008_range(field):
                   "u", "|", "b"):
         a1 = _year_span(d1, "field008")
         a2 = _year_span(d2, "field008")
+        if code == "u" and d2 == "uuuu":
+            # LOC bd008a, code u: "008/11-14 contain the characters uuuu
+            # (the end date is unknown)". The marker states an unknown
+            # end, not a set of candidate years: it must not drag the
+            # beginning below the date 1 the same page defines.
+            a2 = (None, None)
         pair = [x for x in (a1, a2) if x[0] is not None]
         if pair:
             lo = min(x[0] for x in pair)

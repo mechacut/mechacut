@@ -20,8 +20,10 @@ import gate  # noqa: E402
 VECTOR_PATH = ROOT / "docs" / "gate" / "segments" / "dates.json"
 SPECIMEN_SHA_ZEROS = ("dc4f9a0287905971679fa3077b5a545f"
                       "7570ee4ebee5227c1cc83f146b2c665f")
-VECTOR_SHA = "4a378cf0e003418e084800fe59f50da9d6d6ace6a" \
-             "aa9e33a059173f9934a2435"
+# lot 3: the file gained vectors; this is the digest of the file as
+# written in lot 3 (instruction §1: replace the pin, keep the assertion)
+VECTOR_SHA = "1ca7d7977260b51df23585efc192d6a1f58422f77605a443a" \
+             "7672cf4f2045742"
 
 SPECIMEN_KEYS = ("actual check expected gate_version input reason_code "
                  "reason_human segment source transform vector_id "
@@ -29,9 +31,14 @@ SPECIMEN_KEYS = ("actual check expected gate_version input reason_code "
 
 
 def the_vector():
+    """The historical vector, selected by id (§7: lot-1 tests select by
+    id and no longer require one-vector files)."""
     doc = json.loads(VECTOR_PATH.read_text(encoding="utf-8"))
-    assert doc["segment"] == "dates" and len(doc["vectors"]) == 1
-    return doc["vectors"][0]
+    assert doc["segment"] == "dates" and len(doc["vectors"]) >= 1
+    for v in doc["vectors"]:
+        if v["vector_id"] == "dates/date_parse/1900-02-29":
+            return v
+    raise AssertionError("historical vector vanished")
 
 
 def verdict_for(status, body, vector=None, segment="dates"):
@@ -71,8 +78,9 @@ def test_specimen_byte_for_byte():
 def test_live_verdict_accepts():
     data, code = gate.run()          # real app, TestClient, in process
     lines = data.decode("utf-8").splitlines()
-    assert len(lines) == 1 and code == 0
-    v = json.loads(lines[0])
+    assert code == 0
+    vs = [json.loads(ln) for ln in lines]
+    v = next(x for x in vs if x["vector_id"] == "dates/date_parse/1900-02-29")
     assert v["verdict"] == "ACCEPT"
     assert v["actual"] == {"class": "refuse", "status": 400}
 
