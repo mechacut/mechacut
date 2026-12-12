@@ -205,13 +205,18 @@ def test_runner_stays_pure_and_does_not_call_b():
 
 
 # ------------------------------------------------------------------ 7.5
+LOT3_STEMS = {"dates", "time", "repair", "extract"}
+
+
 def test_vector_inventory_structure():
     n = 0
     for f in sorted(SEG_DIR.glob("*.json")):
+        lot3 = f.stem in LOT3_STEMS
         doc = json.loads(f.read_text(encoding="utf-8"))
         assert doc["gate_input_version"] == 1
         for v in doc["vectors"]:
-            n += 1
+            if lot3:
+                n += 1          # 108 counts lot-3 files only (lot-4 §3)
             seg, transform, slug = v["vector_id"].split("/")
             assert seg == doc["segment"]
             assert transform == v["transform"]

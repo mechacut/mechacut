@@ -1,0 +1,1767 @@
+{
+ "gate_input_version": 1,
+ "segment": "numbers",
+ "vectors": [
+  {
+   "vector_id": "numbers/euro_legacy_convert/frf-rate-itself",
+   "check": "oracle_vector",
+   "transform": "euro_legacy_convert",
+   "input": {
+    "amount": "6.55957",
+    "from": "FRF"
+   },
+   "expected": {
+    "eur_exact": "1",
+    "eur_rounded": "1.00",
+    "rate": "6.55957"
+   },
+   "source": {
+    "citation": "Council Regulation (EC) No 2866/98, Article 1 (EN, EUR-Lex, CELEX 31998R2866); Council Regulation (EC) No 1103/97, Articles 4-5 (EN, EUR-Lex, CELEX 31997R1103) || Recital (5) of the same Regulation: \"Whereas Regulation (EC) No 1103/97 stipulates that the conversion rates shall be adopted as one euro expressed in terms of each of the national currencies of the Member States adopting the euro; whereas this stipulation makes it necessary to define the conversion rates in this manner and to provide that they have no legal effect as inverse rates\" [as printed on the page; the recital states the rates are adopted as one euro expressed in each national currency]",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31998R2866 ; https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31997R1103",
+    "quote": "Council Regulation (EC) No 2866/98 of 31 December 1998 on the conversion rates between the euro and certain Member States' currencies, Article 1: \"The irrevocably fixed conversion rates between the euro and the currencies of the Member States adopting the euro are: 1 euro = 40,3399 Belgian francs; = 1,95583 German marks; = 166,386 Spanish pesetas; = 6,55957 French francs; = 0,787564 Irish pounds; = 1 936,27 Italian lire; = 40,3399 Luxembourg francs; = 2,20371 Dutch guilders; = 13,7603 Austrian schillings; = 200,482 Portuguese escudos; = 5,94573 Finnish marks.\" (eleven lines as printed; page opened 2026-12-12) || Council Regulation (EC) No 1103/97 Article 5: \"Monetary amounts to be paid or accounted for when a rounding takes place after a conversion into the euro unit pursuant to Article 4 shall be rounded to the nearest cent or, if the unit of account is not the euro, to the nearest sub-unit; amounts which are exactly halfway between two sub-units shall be rounded up\" [as printed; page opened 2026-12-12]",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error wording (Article 1 does not write one)",
+     "the rendering of eur_exact beyond the exact value (the regulations fix the rate and the arithmetic, not the string form)",
+     "the label text in the `rounding` field",
+     "`effective` dates for the original eleven (Article 1 of the original act as quoted does not print a date; the date is silent in the quote pinned)",
+     "`currency` echo of the input",
+     "the sha256 response hash"
+    ]
+   },
+   "reason_code": "self_quotient_one"
+  },
+  {
+   "vector_id": "numbers/euro_legacy_convert/reject-code-outside-table",
+   "check": "oracle_vector",
+   "transform": "euro_legacy_convert",
+   "input": {
+    "amount": "6.55957",
+    "from": "XEU"
+   },
+   "expected": {
+    "class": "refuse"
+   },
+   "source": {
+    "citation": "Council Regulation (EC) No 2866/98, Article 1 (EN, EUR-Lex, CELEX 31998R2866); Council Regulation (EC) No 1103/97, Articles 4-5 (EN, EUR-Lex, CELEX 31997R1103) || Recital (5) of the same Regulation: \"Whereas Regulation (EC) No 1103/97 stipulates that the conversion rates shall be adopted as one euro expressed in terms of each of the national currencies of the Member States adopting the euro; whereas this stipulation makes it necessary to define the conversion rates in this manner and to provide that they have no legal effect as inverse rates\" [as printed on the page; the recital states the rates are adopted as one euro expressed in each national currency]",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31998R2866 ; https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31997R1103",
+    "quote": "Council Regulation (EC) No 2866/98 of 31 December 1998 on the conversion rates between the euro and certain Member States' currencies, Article 1: \"The irrevocably fixed conversion rates between the euro and the currencies of the Member States adopting the euro are: 1 euro = 40,3399 Belgian francs; = 1,95583 German marks; = 166,386 Spanish pesetas; = 6,55957 French francs; = 0,787564 Irish pounds; = 1 936,27 Italian lire; = 40,3399 Luxembourg francs; = 2,20371 Dutch guilders; = 13,7603 Austrian schillings; = 200,482 Portuguese escudos; = 5,94573 Finnish marks.\" (eleven lines as printed; page opened 2026-12-12) || Council Regulation (EC) No 1103/97 Article 5: \"Monetary amounts to be paid or accounted for when a rounding takes place after a conversion into the euro unit pursuant to Article 4 shall be rounded to the nearest cent or, if the unit of account is not the euro, to the nearest sub-unit; amounts which are exactly halfway between two sub-units shall be rounded up\" [as printed; page opened 2026-12-12]",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error wording (Article 1 does not write one)",
+     "the rendering of eur_exact beyond the exact value (the regulations fix the rate and the arithmetic, not the string form)",
+     "the label text in the `rounding` field",
+     "`effective` dates for the original eleven (Article 1 of the original act as quoted does not print a date; the date is silent in the quote pinned)",
+     "`currency` echo of the input",
+     "the sha256 response hash"
+    ]
+   },
+   "reason_code": "closed_rate_list",
+   "refuse_reason_human": "REFUSE oracle_vector: the quoted source sentence compels a refusal for this input; a candidate that answers it contradicts the quoted words."
+  },
+  {
+   "vector_id": "numbers/euro_legacy_convert/zero-not-refused",
+   "check": "oracle_vector",
+   "transform": "euro_legacy_convert",
+   "input": {
+    "amount": "0",
+    "from": "FRF"
+   },
+   "expected": {
+    "rate": "6.55957"
+   },
+   "source": {
+    "citation": "Council Regulation (EC) No 2866/98, Article 1 (EN, EUR-Lex, CELEX 31998R2866); Council Regulation (EC) No 1103/97, Articles 4-5 (EN, EUR-Lex, CELEX 31997R1103) || Recital (5) of the same Regulation: \"Whereas Regulation (EC) No 1103/97 stipulates that the conversion rates shall be adopted as one euro expressed in terms of each of the national currencies of the Member States adopting the euro; whereas this stipulation makes it necessary to define the conversion rates in this manner and to provide that they have no legal effect as inverse rates\" [as printed on the page; the recital states the rates are adopted as one euro expressed in each national currency]",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31998R2866 ; https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31997R1103",
+    "quote": "Council Regulation (EC) No 2866/98 of 31 December 1998 on the conversion rates between the euro and certain Member States' currencies, Article 1: \"The irrevocably fixed conversion rates between the euro and the currencies of the Member States adopting the euro are: 1 euro = 40,3399 Belgian francs; = 1,95583 German marks; = 166,386 Spanish pesetas; = 6,55957 French francs; = 0,787564 Irish pounds; = 1 936,27 Italian lire; = 40,3399 Luxembourg francs; = 2,20371 Dutch guilders; = 13,7603 Austrian schillings; = 200,482 Portuguese escudos; = 5,94573 Finnish marks.\" (eleven lines as printed; page opened 2026-12-12) || Council Regulation (EC) No 1103/97 Article 5: \"Monetary amounts to be paid or accounted for when a rounding takes place after a conversion into the euro unit pursuant to Article 4 shall be rounded to the nearest cent or, if the unit of account is not the euro, to the nearest sub-unit; amounts which are exactly halfway between two sub-units shall be rounded up\" [as printed; page opened 2026-12-12]",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error wording (Article 1 does not write one)",
+     "the rendering of eur_exact beyond the exact value (the regulations fix the rate and the arithmetic, not the string form)",
+     "the label text in the `rounding` field",
+     "`effective` dates for the original eleven (Article 1 of the original act as quoted does not print a date; the date is silent in the quote pinned)",
+     "`currency` echo of the input",
+     "the sha256 response hash"
+    ]
+   },
+   "reason_code": "zero_amount_permissible"
+  },
+  {
+   "vector_id": "numbers/euro_legacy_convert/dem-original-line",
+   "check": "oracle_vector",
+   "transform": "euro_legacy_convert",
+   "input": {
+    "amount": "8.801235",
+    "from": "DEM"
+   },
+   "expected": {
+    "eur_exact": "4.5",
+    "eur_rounded": "4.50",
+    "rate": "1.95583"
+   },
+   "source": {
+    "citation": "Council Regulation (EC) No 2866/98, Article 1 (EN, EUR-Lex, CELEX 31998R2866); Council Regulation (EC) No 1103/97, Articles 4-5 (EN, EUR-Lex, CELEX 31997R1103) || Recital (5) of the same Regulation: \"Whereas Regulation (EC) No 1103/97 stipulates that the conversion rates shall be adopted as one euro expressed in terms of each of the national currencies of the Member States adopting the euro; whereas this stipulation makes it necessary to define the conversion rates in this manner and to provide that they have no legal effect as inverse rates\" [as printed on the page; the recital states the rates are adopted as one euro expressed in each national currency]",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31998R2866 ; https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31997R1103",
+    "quote": "Council Regulation (EC) No 2866/98 of 31 December 1998 on the conversion rates between the euro and certain Member States' currencies, Article 1: \"The irrevocably fixed conversion rates between the euro and the currencies of the Member States adopting the euro are: 1 euro = 40,3399 Belgian francs; = 1,95583 German marks; = 166,386 Spanish pesetas; = 6,55957 French francs; = 0,787564 Irish pounds; = 1 936,27 Italian lire; = 40,3399 Luxembourg francs; = 2,20371 Dutch guilders; = 13,7603 Austrian schillings; = 200,482 Portuguese escudos; = 5,94573 Finnish marks.\" (eleven lines as printed; page opened 2026-12-12) || Council Regulation (EC) No 1103/97 Article 5: \"Monetary amounts to be paid or accounted for when a rounding takes place after a conversion into the euro unit pursuant to Article 4 shall be rounded to the nearest cent or, if the unit of account is not the euro, to the nearest sub-unit; amounts which are exactly halfway between two sub-units shall be rounded up\" [as printed; page opened 2026-12-12]",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error wording (Article 1 does not write one)",
+     "the rendering of eur_exact beyond the exact value (the regulations fix the rate and the arithmetic, not the string form)",
+     "the label text in the `rounding` field",
+     "`effective` dates for the original eleven (Article 1 of the original act as quoted does not print a date; the date is silent in the quote pinned)",
+     "`currency` echo of the input",
+     "the sha256 response hash"
+    ]
+   },
+   "reason_code": "exact_decimal_quotient"
+  },
+  {
+   "vector_id": "numbers/euro_legacy_convert/halfway-up-to-cent",
+   "check": "oracle_vector",
+   "transform": "euro_legacy_convert",
+   "input": {
+    "amount": "6.59236785",
+    "from": "FRF"
+   },
+   "expected": {
+    "eur_exact": "1.005",
+    "eur_rounded": "1.01",
+    "rate": "6.55957"
+   },
+   "source": {
+    "citation": "Council Regulation (EC) No 2866/98, Article 1 (EN, EUR-Lex, CELEX 31998R2866); Council Regulation (EC) No 1103/97, Articles 4-5 (EN, EUR-Lex, CELEX 31997R1103) || Recital (5) of the same Regulation: \"Whereas Regulation (EC) No 1103/97 stipulates that the conversion rates shall be adopted as one euro expressed in terms of each of the national currencies of the Member States adopting the euro; whereas this stipulation makes it necessary to define the conversion rates in this manner and to provide that they have no legal effect as inverse rates\" [as printed on the page; the recital states the rates are adopted as one euro expressed in each national currency]",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31998R2866 ; https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31997R1103",
+    "quote": "Council Regulation (EC) No 2866/98 of 31 December 1998 on the conversion rates between the euro and certain Member States' currencies, Article 1: \"The irrevocably fixed conversion rates between the euro and the currencies of the Member States adopting the euro are: 1 euro = 40,3399 Belgian francs; = 1,95583 German marks; = 166,386 Spanish pesetas; = 6,55957 French francs; = 0,787564 Irish pounds; = 1 936,27 Italian lire; = 40,3399 Luxembourg francs; = 2,20371 Dutch guilders; = 13,7603 Austrian schillings; = 200,482 Portuguese escudos; = 5,94573 Finnish marks.\" (eleven lines as printed; page opened 2026-12-12) || Council Regulation (EC) No 1103/97 Article 5: \"Monetary amounts to be paid or accounted for when a rounding takes place after a conversion into the euro unit pursuant to Article 4 shall be rounded to the nearest cent or, if the unit of account is not the euro, to the nearest sub-unit; amounts which are exactly halfway between two sub-units shall be rounded up\" [as printed; page opened 2026-12-12]",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error wording (Article 1 does not write one)",
+     "the rendering of eur_exact beyond the exact value (the regulations fix the rate and the arithmetic, not the string form)",
+     "the label text in the `rounding` field",
+     "`effective` dates for the original eleven (Article 1 of the original act as quoted does not print a date; the date is silent in the quote pinned)",
+     "`currency` echo of the input",
+     "the sha256 response hash"
+    ]
+   },
+   "reason_code": "halfway_rounds_up"
+  },
+  {
+   "vector_id": "numbers/euro_legacy_convert/reject-not-a-fixed-currency",
+   "check": "oracle_vector",
+   "transform": "euro_legacy_convert",
+   "input": {
+    "amount": "1",
+    "from": "TRY"
+   },
+   "expected": {
+    "class": "refuse"
+   },
+   "source": {
+    "citation": "Council Regulation (EC) No 2866/98, Article 1 (EN, EUR-Lex, CELEX 31998R2866); Council Regulation (EC) No 1103/97, Articles 4-5 (EN, EUR-Lex, CELEX 31997R1103) || Recital (5) of the same Regulation: \"Whereas Regulation (EC) No 1103/97 stipulates that the conversion rates shall be adopted as one euro expressed in terms of each of the national currencies of the Member States adopting the euro; whereas this stipulation makes it necessary to define the conversion rates in this manner and to provide that they have no legal effect as inverse rates\" [as printed on the page; the recital states the rates are adopted as one euro expressed in each national currency]",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31998R2866 ; https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31997R1103",
+    "quote": "Council Regulation (EC) No 2866/98 of 31 December 1998 on the conversion rates between the euro and certain Member States' currencies, Article 1: \"The irrevocably fixed conversion rates between the euro and the currencies of the Member States adopting the euro are: 1 euro = 40,3399 Belgian francs; = 1,95583 German marks; = 166,386 Spanish pesetas; = 6,55957 French francs; = 0,787564 Irish pounds; = 1 936,27 Italian lire; = 40,3399 Luxembourg francs; = 2,20371 Dutch guilders; = 13,7603 Austrian schillings; = 200,482 Portuguese escudos; = 5,94573 Finnish marks.\" (eleven lines as printed; page opened 2026-12-12) || Council Regulation (EC) No 1103/97 Article 5: \"Monetary amounts to be paid or accounted for when a rounding takes place after a conversion into the euro unit pursuant to Article 4 shall be rounded to the nearest cent or, if the unit of account is not the euro, to the nearest sub-unit; amounts which are exactly halfway between two sub-units shall be rounded up\" [as printed; page opened 2026-12-12]",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error wording (Article 1 does not write one)",
+     "the rendering of eur_exact beyond the exact value (the regulations fix the rate and the arithmetic, not the string form)",
+     "the label text in the `rounding` field",
+     "`effective` dates for the original eleven (Article 1 of the original act as quoted does not print a date; the date is silent in the quote pinned)",
+     "`currency` echo of the input",
+     "the sha256 response hash"
+    ]
+   },
+   "reason_code": "closed_rate_list",
+   "refuse_reason_human": "REFUSE oracle_vector: the quoted source sentence compels a refusal for this input; a candidate that answers it contradicts the quoted words."
+  },
+  {
+   "vector_id": "numbers/euro_legacy_convert/hrk-added-2023",
+   "check": "oracle_vector",
+   "transform": "euro_legacy_convert",
+   "input": {
+    "amount": "15.069",
+    "from": "HRK"
+   },
+   "expected": {
+    "eur_exact": "2",
+    "eur_rounded": "2.00",
+    "rate": "7.53450"
+   },
+   "source": {
+    "citation": "Council Regulation (EU) 2022/1208 of 12 July 2022 amending Regulation (EC) No 2866/98 as regards the conversion rate of the Croatian kuna (EN, EUR-Lex, CELEX 32022R1208), Articles 1 and 2 || The original act as quoted does not print a date for its eleven lines; the amending act supplies its own (rule: cite the amending regulation for a currency it added).",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32022R1208",
+    "quote": "In Article 1 of Regulation (EC) No 2866/98, the following line is inserted between the conversion rates applicable to the French franc and the Irish pound: ‘= 7,53450 Croatian kuna’. || This Regulation shall enter into force on 1 January 2023.",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error wording (Article 1 does not write one)",
+     "the rendering of eur_exact beyond the exact value (the regulations fix the rate and the arithmetic, not the string form)",
+     "the label text in the `rounding` field",
+     "`effective` dates for the original eleven (Article 1 of the original act as quoted does not print a date; the date is silent in the quote pinned)",
+     "`currency` echo of the input",
+     "the sha256 response hash",
+     "the rendering of the effective date"
+    ]
+   },
+   "reason_code": "amended_line_quotient"
+  },
+  {
+   "vector_id": "numbers/euro_legacy_convert/sit-six-significant-digits",
+   "check": "oracle_vector",
+   "transform": "euro_legacy_convert",
+   "input": {
+    "amount": "479.28",
+    "from": "SIT"
+   },
+   "expected": {
+    "rate": "239.640"
+   },
+   "source": {
+    "citation": "Council Regulation (EC) No 1086/2006 amending Regulation (EC) No 2866/98 as regards the conversion rate of the Slovenian tolar (EN, EUR-Lex, CELEX 32006R1086), Article 1 || Recital (5) of the same Regulation: \"Whereas Regulation (EC) No 1103/97 stipulates that the conversion rates shall be adopted as one euro expressed in terms of each of the national currencies of the Member States adopting the euro; whereas this stipulation makes it necessary to define the conversion rates in this manner and to provide that they have no legal effect as inverse rates\" [as printed on the page; the recital states the rates are adopted as one euro expressed in each national currency]",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32006R1086",
+    "quote": "In the list of conversion rates in Article 1 of Regulation (EC) No 2866/98, the following shall be inserted between the rates of the Portuguese escudo and the Finnish mark: ‘= 239,640 Slovenian tolars’.",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error wording (Article 1 does not write one)",
+     "the rendering of eur_exact beyond the exact value (the regulations fix the rate and the arithmetic, not the string form)",
+     "the label text in the `rounding` field",
+     "`effective` dates for the original eleven (Article 1 of the original act as quoted does not print a date; the date is silent in the quote pinned)",
+     "`currency` echo of the input",
+     "the sha256 response hash"
+    ]
+   },
+   "reason_code": "rate_digits_as_inserted"
+  },
+  {
+   "vector_id": "numbers/euro_legacy_convert/skk-six-significant-digits",
+   "check": "oracle_vector",
+   "transform": "euro_legacy_convert",
+   "input": {
+    "amount": "60.252",
+    "from": "SKK"
+   },
+   "expected": {
+    "rate": "30.1260"
+   },
+   "source": {
+    "citation": "Council Regulation (EC) No 694/2008 amending Regulation (EC) No 2866/98 as regards the conversion rate of the Slovak koruna (EN, EUR-Lex, CELEX 32008R0694), Article 1 || Recital (5) of the same Regulation: \"Whereas Regulation (EC) No 1103/97 stipulates that the conversion rates shall be adopted as one euro expressed in terms of each of the national currencies of the Member States adopting the euro; whereas this stipulation makes it necessary to define the conversion rates in this manner and to provide that they have no legal effect as inverse rates\" [as printed on the page; the recital states the rates are adopted as one euro expressed in each national currency]",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32008R0694",
+    "quote": "In Article 1 of Regulation (EC) No 2866/98, the following shall be inserted between the conversion rates applicable to the Slovenian tolar and the Finnish mark: ‘= 30,1260 Slovak korunas’.",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error wording (Article 1 does not write one)",
+     "the rendering of eur_exact beyond the exact value (the regulations fix the rate and the arithmetic, not the string form)",
+     "the label text in the `rounding` field",
+     "`effective` dates for the original eleven (Article 1 of the original act as quoted does not print a date; the date is silent in the quote pinned)",
+     "`currency` echo of the input",
+     "the sha256 response hash"
+    ]
+   },
+   "reason_code": "rate_digits_as_inserted"
+  },
+  {
+   "vector_id": "numbers/euro_legacy_convert/ltl-six-significant-digits",
+   "check": "oracle_vector",
+   "transform": "euro_legacy_convert",
+   "input": {
+    "amount": "6.9056",
+    "from": "LTL"
+   },
+   "expected": {
+    "rate": "3.45280"
+   },
+   "source": {
+    "citation": "Council Regulation (EC) No 851/2014 amending Regulation (EC) No 2866/98 as regards the conversion rate of the Lithuanian litas (EN, EUR-Lex, CELEX 32014R0851), Article 1 || Recital (5) of the same Regulation: \"Whereas Regulation (EC) No 1103/97 stipulates that the conversion rates shall be adopted as one euro expressed in terms of each of the national currencies of the Member States adopting the euro; whereas this stipulation makes it necessary to define the conversion rates in this manner and to provide that they have no legal effect as inverse rates\" [as printed on the page; the recital states the rates are adopted as one euro expressed in each national currency]",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32014R0851",
+    "quote": "In Article 1 of Regulation (EC) No 2866/98, the following line is inserted between the conversion rates applicable to the Latvian lats and the Luxembourg franc: ‘= 3,45280 Lithuanian litas’.",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error wording (Article 1 does not write one)",
+     "the rendering of eur_exact beyond the exact value (the regulations fix the rate and the arithmetic, not the string form)",
+     "the label text in the `rounding` field",
+     "`effective` dates for the original eleven (Article 1 of the original act as quoted does not print a date; the date is silent in the quote pinned)",
+     "`currency` echo of the input",
+     "the sha256 response hash"
+    ]
+   },
+   "reason_code": "rate_digits_as_inserted"
+  },
+  {
+   "vector_id": "numbers/money_flight_comp/band-a-1400",
+   "check": "oracle_vector",
+   "transform": "money_flight_comp",
+   "input": {
+    "regime": "eu",
+    "flight_date": "2026-06-01",
+    "event": "cancellation",
+    "notice_days": "1",
+    "distance_km": "1400"
+   },
+   "expected": {
+    "band": {
+     "letter": "a"
+    },
+    "owed": {
+     "amount": "250",
+     "currency": "EUR"
+    }
+   },
+   "source": {
+    "citation": "Regulation (EC) No 261/2004, Article 7(1) (EN, EUR-Lex CELEX 32004R0261, original OJ printing: distances 1500/3500 without thin space)",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004R0261",
+    "quote": "1. Where reference is made to this Article, passengers shall receive compensation amounting to: (a) EUR 250 for all flights of 1500 kilometres or less; (b) EUR 400 for all intra-Community flights of more than 1500 kilometres, and for all other flights between 1500 and 3500 kilometres; (c) EUR 600 for all other flights. || In determining the distance, the basis shall be the last destination at which the denial of boarding or cancellation will delay the passenger's arrival after the scheduled time.",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error/exemption sentence wording",
+     "the display rendering (currency sign, spacing)",
+     "the table id labels",
+     "deadlines fields",
+     "band `cite` text",
+     "`per` field",
+     "threshold.rule text",
+     "which list entries reductions_may shows",
+     "notice between two weeks and seven days sub-bands (Art. 5(1)(c)(ii) and (iii) conditions are not exercised by these vectors)",
+     "great-circle measurement (Art. 7(4): the vector inputs state kilometres directly, the tool does not compute distances)"
+    ]
+   },
+   "reason_code": "art7_band_a"
+  },
+  {
+   "vector_id": "numbers/money_flight_comp/band-a-boundary-1500",
+   "check": "oracle_vector",
+   "transform": "money_flight_comp",
+   "input": {
+    "regime": "eu",
+    "flight_date": "2026-06-01",
+    "event": "cancellation",
+    "notice_days": "1",
+    "distance_km": "1500"
+   },
+   "expected": {
+    "band": {
+     "letter": "a"
+    },
+    "owed": {
+     "amount": "250"
+    }
+   },
+   "source": {
+    "citation": "Regulation (EC) No 261/2004, Article 7(1) (EN, EUR-Lex CELEX 32004R0261)",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004R0261",
+    "quote": "1. Where reference is made to this Article, passengers shall receive compensation amounting to: (a) EUR 250 for all flights of 1500 kilometres or less; (b) EUR 400 for all intra-Community flights of more than 1500 kilometres, and for all other flights between 1500 and 3500 kilometres; (c) EUR 600 for all other flights.",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error/exemption sentence wording",
+     "the display rendering (currency sign, spacing)",
+     "the table id labels",
+     "deadlines fields",
+     "band `cite` text",
+     "`per` field",
+     "threshold.rule text",
+     "which list entries reductions_may shows",
+     "notice between two weeks and seven days sub-bands (Art. 5(1)(c)(ii) and (iii) conditions are not exercised by these vectors)",
+     "great-circle measurement (Art. 7(4): the vector inputs state kilometres directly, the tool does not compute distances)"
+    ]
+   },
+   "reason_code": "band_wording_or_less"
+  },
+  {
+   "vector_id": "numbers/money_flight_comp/band-b-intra-over1500",
+   "check": "oracle_vector",
+   "transform": "money_flight_comp",
+   "input": {
+    "regime": "eu",
+    "flight_date": "2026-06-01",
+    "event": "cancellation",
+    "notice_days": "1",
+    "distance_km": "2000",
+    "intra_eu": "yes"
+   },
+   "expected": {
+    "band": {
+     "letter": "b"
+    },
+    "owed": {
+     "amount": "400"
+    }
+   },
+   "source": {
+    "citation": "Regulation (EC) No 261/2004, Article 7(1) (EN, EUR-Lex CELEX 32004R0261)",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004R0261",
+    "quote": "1. Where reference is made to this Article, passengers shall receive compensation amounting to: (a) EUR 250 for all flights of 1500 kilometres or less; (b) EUR 400 for all intra-Community flights of more than 1500 kilometres, and for all other flights between 1500 and 3500 kilometres; (c) EUR 600 for all other flights.",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error/exemption sentence wording",
+     "the display rendering (currency sign, spacing)",
+     "the table id labels",
+     "deadlines fields",
+     "band `cite` text",
+     "`per` field",
+     "threshold.rule text",
+     "which list entries reductions_may shows",
+     "notice between two weeks and seven days sub-bands (Art. 5(1)(c)(ii) and (iii) conditions are not exercised by these vectors)",
+     "great-circle measurement (Art. 7(4): the vector inputs state kilometres directly, the tool does not compute distances)"
+    ]
+   },
+   "reason_code": "art7_band_b_intra"
+  },
+  {
+   "vector_id": "numbers/money_flight_comp/band-b-other-between",
+   "check": "oracle_vector",
+   "transform": "money_flight_comp",
+   "input": {
+    "regime": "eu",
+    "flight_date": "2026-06-01",
+    "event": "cancellation",
+    "notice_days": "1",
+    "distance_km": "2500",
+    "intra_eu": "no"
+   },
+   "expected": {
+    "band": {
+     "letter": "b"
+    },
+    "owed": {
+     "amount": "400"
+    }
+   },
+   "source": {
+    "citation": "Regulation (EC) No 261/2004, Article 7(1) (EN, EUR-Lex CELEX 32004R0261)",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004R0261",
+    "quote": "1. Where reference is made to this Article, passengers shall receive compensation amounting to: (a) EUR 250 for all flights of 1500 kilometres or less; (b) EUR 400 for all intra-Community flights of more than 1500 kilometres, and for all other flights between 1500 and 3500 kilometres; (c) EUR 600 for all other flights.",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error/exemption sentence wording",
+     "the display rendering (currency sign, spacing)",
+     "the table id labels",
+     "deadlines fields",
+     "band `cite` text",
+     "`per` field",
+     "threshold.rule text",
+     "which list entries reductions_may shows",
+     "notice between two weeks and seven days sub-bands (Art. 5(1)(c)(ii) and (iii) conditions are not exercised by these vectors)",
+     "great-circle measurement (Art. 7(4): the vector inputs state kilometres directly, the tool does not compute distances)"
+    ]
+   },
+   "reason_code": "art7_band_b_between"
+  },
+  {
+   "vector_id": "numbers/money_flight_comp/band-b-boundary-3500",
+   "check": "oracle_vector",
+   "transform": "money_flight_comp",
+   "input": {
+    "regime": "eu",
+    "flight_date": "2026-06-01",
+    "event": "cancellation",
+    "notice_days": "1",
+    "distance_km": "3500",
+    "intra_eu": "no"
+   },
+   "expected": {
+    "band": {
+     "letter": "b"
+    },
+    "owed": {
+     "amount": "400"
+    }
+   },
+   "source": {
+    "citation": "Regulation (EC) No 261/2004, Article 7(1) (EN, EUR-Lex CELEX 32004R0261)",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004R0261",
+    "quote": "1. Where reference is made to this Article, passengers shall receive compensation amounting to: (a) EUR 250 for all flights of 1500 kilometres or less; (b) EUR 400 for all intra-Community flights of more than 1500 kilometres, and for all other flights between 1500 and 3500 kilometres; (c) EUR 600 for all other flights.",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error/exemption sentence wording",
+     "the display rendering (currency sign, spacing)",
+     "the table id labels",
+     "deadlines fields",
+     "band `cite` text",
+     "`per` field",
+     "threshold.rule text",
+     "which list entries reductions_may shows",
+     "notice between two weeks and seven days sub-bands (Art. 5(1)(c)(ii) and (iii) conditions are not exercised by these vectors)",
+     "great-circle measurement (Art. 7(4): the vector inputs state kilometres directly, the tool does not compute distances)"
+    ]
+   },
+   "reason_code": "between_includes_upper_end"
+  },
+  {
+   "vector_id": "numbers/money_flight_comp/band-c-over-3500",
+   "check": "oracle_vector",
+   "transform": "money_flight_comp",
+   "input": {
+    "regime": "eu",
+    "flight_date": "2026-06-01",
+    "event": "cancellation",
+    "notice_days": "1",
+    "distance_km": "3501",
+    "intra_eu": "no"
+   },
+   "expected": {
+    "band": {
+     "letter": "c"
+    },
+    "owed": {
+     "amount": "600"
+    }
+   },
+   "source": {
+    "citation": "Regulation (EC) No 261/2004, Article 7(1) (EN, EUR-Lex CELEX 32004R0261)",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004R0261",
+    "quote": "1. Where reference is made to this Article, passengers shall receive compensation amounting to: (a) EUR 250 for all flights of 1500 kilometres or less; (b) EUR 400 for all intra-Community flights of more than 1500 kilometres, and for all other flights between 1500 and 3500 kilometres; (c) EUR 600 for all other flights.",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error/exemption sentence wording",
+     "the display rendering (currency sign, spacing)",
+     "the table id labels",
+     "deadlines fields",
+     "band `cite` text",
+     "`per` field",
+     "threshold.rule text",
+     "which list entries reductions_may shows",
+     "notice between two weeks and seven days sub-bands (Art. 5(1)(c)(ii) and (iii) conditions are not exercised by these vectors)",
+     "great-circle measurement (Art. 7(4): the vector inputs state kilometres directly, the tool does not compute distances)"
+    ]
+   },
+   "reason_code": "art7_band_c_other"
+  },
+  {
+   "vector_id": "numbers/money_flight_comp/notice-two-weeks-no-comp",
+   "check": "oracle_vector",
+   "transform": "money_flight_comp",
+   "input": {
+    "regime": "eu",
+    "flight_date": "2026-06-01",
+    "event": "cancellation",
+    "notice_days": "14",
+    "distance_km": "2000",
+    "intra_eu": "yes"
+   },
+   "expected": {
+    "band": {
+     "letter": "b"
+    },
+    "owed": {
+     "amount": "0"
+    }
+   },
+   "source": {
+    "citation": "Regulation (EC) No 261/2004, Articles 7(1) and 5(1)(c)(i) (EN, EUR-Lex CELEX 32004R0261)",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004R0261",
+    "quote": "1. Where reference is made to this Article, passengers shall receive compensation amounting to: (a) EUR 250 for all flights of 1500 kilometres or less; (b) EUR 400 for all intra-Community flights of more than 1500 kilometres, and for all other flights between 1500 and 3500 kilometres; (c) EUR 600 for all other flights. || (c) have the right to compensation by the operating air carrier in accordance with Article 7, unless: (i) they are informed of the cancellation at least two weeks before the scheduled time of departure",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error/exemption sentence wording",
+     "the display rendering (currency sign, spacing)",
+     "the table id labels",
+     "deadlines fields",
+     "band `cite` text",
+     "`per` field",
+     "threshold.rule text",
+     "which list entries reductions_may shows",
+     "notice between two weeks and seven days sub-bands (Art. 5(1)(c)(ii) and (iii) conditions are not exercised by these vectors)",
+     "great-circle measurement (Art. 7(4): the vector inputs state kilometres directly, the tool does not compute distances)"
+    ]
+   },
+   "reason_code": "notice_two_weeks_excludes"
+  },
+  {
+   "vector_id": "numbers/money_flight_comp/amended-2027-exactly-three-not-met",
+   "check": "oracle_vector",
+   "transform": "money_flight_comp",
+   "input": {
+    "regime": "eu",
+    "flight_date": "2027-11-01",
+    "event": "delay",
+    "notice_days": "1",
+    "distance_km": "900",
+    "delay_min": "180"
+   },
+   "expected": {
+    "threshold": {
+     "met": false
+    }
+   },
+   "source": {
+    "citation": "Regulation (EU) 2026/2202, Article 3 and amended Article 6(4) (EN, EUR-Lex CELEX 32026R2202; OJ L, 2.10.2026)",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32026R2202",
+    "quote": "Regulation (EU) 2026/2202, Article 3: “This Regulation shall enter into force on the twentieth day following that of its publication in the Official Journal of the European Union. It shall apply from 23 October 2027.” And its replacement Article 6(4): “Passengers shall have the right to receive, upon request, compensation from the operating air carrier of the delayed flight in accordance with Article 7 when they reach their final destination with a delay at arrival exceeding three hours.”",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error/exemption sentence wording",
+     "the display rendering (currency sign, spacing)",
+     "the table id labels",
+     "deadlines fields",
+     "band `cite` text",
+     "`per` field",
+     "threshold.rule text",
+     "which list entries reductions_may shows",
+     "notice between two weeks and seven days sub-bands (Art. 5(1)(c)(ii) and (iii) conditions are not exercised by these vectors)",
+     "great-circle measurement (Art. 7(4): the vector inputs state kilometres directly, the tool does not compute distances)",
+     "whether band letter or amount the tool shows under the amended regime (the amended article words decide only the condition)"
+    ]
+   },
+   "reason_code": "exceeding_is_strict"
+  },
+  {
+   "vector_id": "numbers/money_flight_comp/amended-2027-over-three-met",
+   "check": "oracle_vector",
+   "transform": "money_flight_comp",
+   "input": {
+    "regime": "eu",
+    "flight_date": "2027-11-01",
+    "event": "delay",
+    "notice_days": "1",
+    "distance_km": "900",
+    "delay_min": "181"
+   },
+   "expected": {
+    "threshold": {
+     "met": true
+    },
+    "owed": {
+     "amount": "250"
+    },
+    "band": {
+     "letter": "a"
+    }
+   },
+   "source": {
+    "citation": "Regulation (EU) 2026/2202 Article 3 + amended Article 6(4) and Regulation (EC) No 261/2004 Article 7(1) (EN, EUR-Lex CELEX 32026R2202 / 32004R0261)",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32026R2202 ; https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004R0261",
+    "quote": "Regulation (EU) 2026/2202, Article 3: “This Regulation shall enter into force on the twentieth day following that of its publication in the Official Journal of the European Union. It shall apply from 23 October 2027.” And its replacement Article 6(4): “Passengers shall have the right to receive, upon request, compensation from the operating air carrier of the delayed flight in accordance with Article 7 when they reach their final destination with a delay at arrival exceeding three hours.” || 1. Where reference is made to this Article, passengers shall receive compensation amounting to: (a) EUR 250 for all flights of 1500 kilometres or less; (b) EUR 400 for all intra-Community flights of more than 1500 kilometres, and for all other flights between 1500 and 3500 kilometres; (c) EUR 600 for all other flights.",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error/exemption sentence wording",
+     "the display rendering (currency sign, spacing)",
+     "the table id labels",
+     "deadlines fields",
+     "band `cite` text",
+     "`per` field",
+     "threshold.rule text",
+     "which list entries reductions_may shows",
+     "notice between two weeks and seven days sub-bands (Art. 5(1)(c)(ii) and (iii) conditions are not exercised by these vectors)",
+     "great-circle measurement (Art. 7(4): the vector inputs state kilometres directly, the tool does not compute distances)"
+    ]
+   },
+   "reason_code": "exceeding_met_band_amount"
+  },
+  {
+   "vector_id": "numbers/money_flight_comp/reroute-half-is-option-not-amount",
+   "check": "oracle_vector",
+   "transform": "money_flight_comp",
+   "input": {
+    "regime": "eu",
+    "flight_date": "2026-06-01",
+    "event": "delay",
+    "distance_km": "6000",
+    "delay_min": "200",
+    "intra_eu": "no",
+    "rerouted": "yes",
+    "reroute_departure_min": "0",
+    "reroute_arrival_min": "150"
+   },
+   "expected": {
+    "band": {
+     "letter": "c"
+    },
+    "owed": {
+     "amount": "600"
+    }
+   },
+   "source": {
+    "citation": "Regulation (EC) No 261/2004, Articles 7(1) and 7(2) (EN, EUR-Lex CELEX 32004R0261)",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004R0261",
+    "quote": "1. Where reference is made to this Article, passengers shall receive compensation amounting to: (a) EUR 250 for all flights of 1500 kilometres or less; (b) EUR 400 for all intra-Community flights of more than 1500 kilometres, and for all other flights between 1500 and 3500 kilometres; (c) EUR 600 for all other flights. || 2. When passengers are offered re-routing to their final destination on an alternative flight pursuant to Article 8, the arrival time of which does not exceed the scheduled arrival time of the flight originally booked [...] (c) by four hours in respect of all flights not falling under (a) or (b), the compensation may be reduced by 50 %.",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error/exemption sentence wording",
+     "the display rendering (currency sign, spacing)",
+     "the table id labels",
+     "deadlines fields",
+     "band `cite` text",
+     "`per` field",
+     "threshold.rule text",
+     "which list entries reductions_may shows",
+     "notice between two weeks and seven days sub-bands (Art. 5(1)(c)(ii) and (iii) conditions are not exercised by these vectors)",
+     "great-circle measurement (Art. 7(4): the vector inputs state kilometres directly, the tool does not compute distances)",
+     "whether the tool lists the reduction option at all, and what it shows as owed after an APPLIED reduction (none: the article words are permissive)"
+    ]
+   },
+   "reason_code": "reduction_may_not_shall"
+  },
+  {
+   "vector_id": "numbers/money_flight_comp/uk-band-a-1400",
+   "check": "oracle_vector",
+   "transform": "money_flight_comp",
+   "input": {
+    "regime": "uk",
+    "flight_date": "2026-06-01",
+    "event": "cancellation",
+    "notice_days": "1",
+    "distance_km": "1400"
+   },
+   "expected": {
+    "band": {
+     "letter": "a"
+    },
+    "owed": {
+     "amount": "220",
+     "currency": "GBP"
+    }
+   },
+   "source": {
+    "citation": "Regulation (EC) No 261/2004 Art. 7(1) as retained and substituted (legislation.gov.uk, snapshot from IP completion day 31 Dec 2020): Article 7(1) substituted (31.12.2020) by The Air Passenger Rights and Air Travel Organisers' Licensing (Amendment) (EU Exit) Regulations 2019 (S.I. 2019/278), regs. 1(3), 8(6)(a)",
+    "url": "https://www.legislation.gov.uk/eur/2004/261/article/7",
+    "quote": "1. Where reference is made to this Article, passengers shall receive compensation amounting to— (a) £220 for all flights of 1500 kilometres or less; (b) £350 for all flights between 1500 and 3500 kilometres; (c) £520 for all flights not falling under (a) or (b).",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error/exemption sentence wording",
+     "the display rendering (currency sign, spacing)",
+     "the table id labels",
+     "deadlines fields",
+     "band `cite` text",
+     "`per` field",
+     "threshold.rule text",
+     "which list entries reductions_may shows",
+     "notice between two weeks and seven days sub-bands (Art. 5(1)(c)(ii) and (iii) conditions are not exercised by these vectors)",
+     "great-circle measurement (Art. 7(4): the vector inputs state kilometres directly, the tool does not compute distances)"
+    ]
+   },
+   "reason_code": "uk_art7_band_a"
+  },
+  {
+   "vector_id": "numbers/money_flight_comp/uk-band-b-2000",
+   "check": "oracle_vector",
+   "transform": "money_flight_comp",
+   "input": {
+    "regime": "uk",
+    "flight_date": "2026-06-01",
+    "event": "cancellation",
+    "notice_days": "1",
+    "distance_km": "2000"
+   },
+   "expected": {
+    "band": {
+     "letter": "b"
+    },
+    "owed": {
+     "amount": "350"
+    }
+   },
+   "source": {
+    "citation": "Regulation (EC) No 261/2004 Art. 7(1) as retained and substituted (legislation.gov.uk, snapshot from IP completion day 31 Dec 2020): Article 7(1) substituted (31.12.2020) by The Air Passenger Rights and Air Travel Organisers' Licensing (Amendment) (EU Exit) Regulations 2019 (S.I. 2019/278), regs. 1(3), 8(6)(a)",
+    "url": "https://www.legislation.gov.uk/eur/2004/261/article/7",
+    "quote": "1. Where reference is made to this Article, passengers shall receive compensation amounting to— (a) £220 for all flights of 1500 kilometres or less; (b) £350 for all flights between 1500 and 3500 kilometres; (c) £520 for all flights not falling under (a) or (b).",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error/exemption sentence wording",
+     "the display rendering (currency sign, spacing)",
+     "the table id labels",
+     "deadlines fields",
+     "band `cite` text",
+     "`per` field",
+     "threshold.rule text",
+     "which list entries reductions_may shows",
+     "notice between two weeks and seven days sub-bands (Art. 5(1)(c)(ii) and (iii) conditions are not exercised by these vectors)",
+     "great-circle measurement (Art. 7(4): the vector inputs state kilometres directly, the tool does not compute distances)"
+    ]
+   },
+   "reason_code": "uk_art7_band_b"
+  },
+  {
+   "vector_id": "numbers/money_flight_comp/uk-band-c-4000",
+   "check": "oracle_vector",
+   "transform": "money_flight_comp",
+   "input": {
+    "regime": "uk",
+    "flight_date": "2026-06-01",
+    "event": "cancellation",
+    "notice_days": "1",
+    "distance_km": "4000"
+   },
+   "expected": {
+    "band": {
+     "letter": "c"
+    },
+    "owed": {
+     "amount": "520"
+    }
+   },
+   "source": {
+    "citation": "Regulation (EC) No 261/2004 Art. 7(1) as retained and substituted (legislation.gov.uk, snapshot from IP completion day 31 Dec 2020): Article 7(1) substituted (31.12.2020) by The Air Passenger Rights and Air Travel Organisers' Licensing (Amendment) (EU Exit) Regulations 2019 (S.I. 2019/278), regs. 1(3), 8(6)(a)",
+    "url": "https://www.legislation.gov.uk/eur/2004/261/article/7",
+    "quote": "1. Where reference is made to this Article, passengers shall receive compensation amounting to— (a) £220 for all flights of 1500 kilometres or less; (b) £350 for all flights between 1500 and 3500 kilometres; (c) £520 for all flights not falling under (a) or (b).",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error/exemption sentence wording",
+     "the display rendering (currency sign, spacing)",
+     "the table id labels",
+     "deadlines fields",
+     "band `cite` text",
+     "`per` field",
+     "threshold.rule text",
+     "which list entries reductions_may shows",
+     "notice between two weeks and seven days sub-bands (Art. 5(1)(c)(ii) and (iii) conditions are not exercised by these vectors)",
+     "great-circle measurement (Art. 7(4): the vector inputs state kilometres directly, the tool does not compute distances)"
+    ]
+   },
+   "reason_code": "uk_art7_band_c"
+  },
+  {
+   "vector_id": "numbers/money_flight_comp/sturgeon-delay-180-met",
+   "check": "oracle_vector",
+   "transform": "money_flight_comp",
+   "input": {
+    "regime": "eu",
+    "flight_date": "2026-06-01",
+    "event": "delay",
+    "notice_days": "1",
+    "distance_km": "900",
+    "delay_min": "180"
+   },
+   "expected": {
+    "threshold": {
+     "met": true
+    },
+    "owed": {
+     "amount": "250"
+    },
+    "band": {
+     "letter": "a"
+    }
+   },
+   "source": {
+    "citation": "Judgment C-402/07 & C-432/07 (EUR-Lex ECLI:EU:C:2009:716) dispositif + Regulation (EC) No 261/2004 Article 7(1)(a) (EN) || Case-number note: the lot-4 instruction names C-402/08; the authentic joined cases are C-402/07 and C-432/07 (CELEX 62007CJ0402). The kit threshold.rule label also prints 'C-402/08'; that label is a rendering, silent_on. The quote above is the ECLI page verbatim.",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=ecli:ECLI:EU:C:2009:716 ; https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004R0261",
+    "quote": "Sturgeon and Others, joined cases C-402/07 and C-432/07, judgment of 19 November 2009, dispositif ruling: “Articles 5, 6 and 7 of Regulation No 261/2004 must be interpreted as meaning that passengers whose flights are delayed may be treated, for the purposes of the application of the right to compensation, as passengers whose flights are cancelled and they may thus rely on the right to compensation laid down in Article 7 of the regulation where they suffer, on account of a flight delay, a loss of time equal to or in excess of three hours, that is, where they reach their final destination three hours or more after the arrival time originally scheduled by the air carrier.” || 1. Where reference is made to this Article, passengers shall receive compensation amounting to: (a) EUR 250 for all flights of 1500 kilometres or less; (b) EUR 400 for all intra-Community flights of more than 1500 kilometres, and for all other flights between 1500 and 3500 kilometres; (c) EUR 600 for all other flights.",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error/exemption sentence wording",
+     "the display rendering (currency sign, spacing)",
+     "the table id labels",
+     "deadlines fields",
+     "band `cite` text",
+     "`per` field",
+     "threshold.rule text",
+     "which list entries reductions_may shows",
+     "notice between two weeks and seven days sub-bands (Art. 5(1)(c)(ii) and (iii) conditions are not exercised by these vectors)",
+     "great-circle measurement (Art. 7(4): the vector inputs state kilometres directly, the tool does not compute distances)",
+     "what the tool shows for delays below three hours before the amended regime (the holding words decide the right AT/above three hours; below it the quoted sentence is silent on the tool's zero line)"
+    ]
+   },
+   "reason_code": "sturgeon_three_or_more"
+  },
+  {
+   "vector_id": "numbers/money_flight_comp/sturgeon-delay-240-met",
+   "check": "oracle_vector",
+   "transform": "money_flight_comp",
+   "input": {
+    "regime": "eu",
+    "flight_date": "2026-06-01",
+    "event": "delay",
+    "notice_days": "1",
+    "distance_km": "900",
+    "delay_min": "240"
+   },
+   "expected": {
+    "threshold": {
+     "met": true
+    },
+    "owed": {
+     "amount": "250"
+    }
+   },
+   "source": {
+    "citation": "Judgment C-402/07 & C-432/07 (EUR-Lex ECLI:EU:C:2009:716) dispositif + Regulation (EC) No 261/2004 Article 7(1)(a) (EN) || Case-number note: the lot-4 instruction names C-402/08; the authentic joined cases are C-402/07 and C-432/07 (CELEX 62007CJ0402). The kit threshold.rule label also prints 'C-402/08'; that label is a rendering, silent_on. The quote above is the ECLI page verbatim.",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=ecli:ECLI:EU:C:2009:716 ; https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004R0261",
+    "quote": "Sturgeon and Others, joined cases C-402/07 and C-432/07, judgment of 19 November 2009, dispositif ruling: “Articles 5, 6 and 7 of Regulation No 261/2004 must be interpreted as meaning that passengers whose flights are delayed may be treated, for the purposes of the application of the right to compensation, as passengers whose flights are cancelled and they may thus rely on the right to compensation laid down in Article 7 of the regulation where they suffer, on account of a flight delay, a loss of time equal to or in excess of three hours, that is, where they reach their final destination three hours or more after the arrival time originally scheduled by the air carrier.” || 1. Where reference is made to this Article, passengers shall receive compensation amounting to: (a) EUR 250 for all flights of 1500 kilometres or less; (b) EUR 400 for all intra-Community flights of more than 1500 kilometres, and for all other flights between 1500 and 3500 kilometres; (c) EUR 600 for all other flights.",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error/exemption sentence wording",
+     "the display rendering (currency sign, spacing)",
+     "the table id labels",
+     "deadlines fields",
+     "band `cite` text",
+     "`per` field",
+     "threshold.rule text",
+     "which list entries reductions_may shows",
+     "notice between two weeks and seven days sub-bands (Art. 5(1)(c)(ii) and (iii) conditions are not exercised by these vectors)",
+     "great-circle measurement (Art. 7(4): the vector inputs state kilometres directly, the tool does not compute distances)"
+    ]
+   },
+   "reason_code": "sturgeon_exceeding_met"
+  },
+  {
+   "vector_id": "numbers/money_flight_comp/nelsen-no-reroute-still-full",
+   "check": "oracle_vector",
+   "transform": "money_flight_comp",
+   "input": {
+    "regime": "eu",
+    "flight_date": "2026-06-01",
+    "event": "delay",
+    "distance_km": "6000",
+    "delay_min": "200",
+    "intra_eu": "no"
+   },
+   "expected": {
+    "band": {
+     "letter": "c"
+    },
+    "owed": {
+     "amount": "600"
+    }
+   },
+   "source": {
+    "citation": "Regulation (EC) No 261/2004 Articles 7(1)-(2) + Sturgeon C-402/07 (ECLI:EU:C:2009:716) + Nelson C-581/10 (CELEX 62010CJ0581) (EN) || Case-number note: the lot-4 instruction names C-402/08; the authentic joined cases are C-402/07 and C-432/07 (CELEX 62007CJ0402). The kit threshold.rule label also prints 'C-402/08'; that label is a rendering, silent_on. The quote above is the ECLI page verbatim.",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004R0261 ; https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=ecli:ECLI:EU:C:2009:716",
+    "quote": "1. Where reference is made to this Article, passengers shall receive compensation amounting to: (a) EUR 250 for all flights of 1500 kilometres or less; (b) EUR 400 for all intra-Community flights of more than 1500 kilometres, and for all other flights between 1500 and 3500 kilometres; (c) EUR 600 for all other flights. || 2. When passengers are offered re-routing [...] the compensation may be reduced by 50 % || Sturgeon reasoning: the compensation payable under Article 7(1) 'may be reduced by 50% if the conditions laid down in Article 7(2) are met' (judgment ¶63, ECLI:EU:C:2009:716; Nelson C-581/10 recites the three-hour holding)",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error/exemption sentence wording",
+     "the display rendering (currency sign, spacing)",
+     "the table id labels",
+     "deadlines fields",
+     "band `cite` text",
+     "`per` field",
+     "threshold.rule text",
+     "which list entries reductions_may shows",
+     "notice between two weeks and seven days sub-bands (Art. 5(1)(c)(ii) and (iii) conditions are not exercised by these vectors)",
+     "great-circle measurement (Art. 7(4): the vector inputs state kilometres directly, the tool does not compute distances)",
+     "the Nelson under-four-hours band as an APPLIED amount (permissive wording, and Article 7(2) conditions re-routing, absent in this input)"
+    ]
+   },
+   "reason_code": "reduction_never_without_reroute"
+  },
+  {
+   "vector_id": "numbers/rounded_figure_consistency/sec13f-step-dollar-2023",
+   "check": "oracle_vector",
+   "transform": "rounded_figure_consistency",
+   "input": {
+    "claim": "1235",
+    "op": "identity",
+    "inputs": [
+     {
+      "value": "1235",
+      "step": "1"
+     }
+    ],
+    "rule": "sec_13f",
+    "filing_date": "2023-01-03"
+   },
+   "expected": {
+    "unit_rule": {
+     "required_step": "1"
+    }
+   },
+   "source": {
+    "citation": "SEC adopting release 34-95148 (DATES + rounding sentences) and current Form 13F Special Instruction 8 (https://www.sec.gov/files/form13f.pdf)",
+    "url": "https://www.sec.gov/files/rules/final/2022/34-95148.pdf",
+    "quote": "SEC, Form 13F modernizing adopting release (Release No. IC-34676, April 2022): “DATES: Effective date: This rule is effective August 29, 2022, except for the amendments to Form 13F (referenced in 17 CFR 249.325) which are effective January 3, 2023.” and “we are adopting amendments to simplify the rounding conventions of Form 13F by requiring all dollar values listed on Form 13F to be rounded to the nearest dollar, rather than to the nearest one thousand dollars as is currently required.” (Form 13F Special Instruction 8: “Enter values rounded to the nearest dollar.”; staff FAQ: the compliance date for the Form 13F amendments is January 3, 2023)",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "verdict wording and its boundary policy (no opened sentence states the interval convention)",
+     "interval rendering",
+     "the unit_rule `cite` label",
+     "gap fields",
+     "contact labels"
+    ]
+   },
+   "reason_code": "sec_nearest_dollar"
+  },
+  {
+   "vector_id": "numbers/rounded_figure_consistency/sec13f-step-thousands-2022",
+   "check": "oracle_vector",
+   "transform": "rounded_figure_consistency",
+   "input": {
+    "claim": "1000",
+    "op": "identity",
+    "inputs": [
+     {
+      "value": "1000",
+      "step": "1000"
+     }
+    ],
+    "rule": "sec_13f",
+    "filing_date": "2022-12-31"
+   },
+   "expected": {
+    "unit_rule": {
+     "required_step": "1000"
+    }
+   },
+   "source": {
+    "citation": "SEC adopting release 34-95148: the nearest-dollar amendments are effective January 3, 2023; before that the form required the nearest one thousand dollars (“rather than to the nearest one thousand dollars as is currently required”)",
+    "url": "https://www.sec.gov/files/rules/final/2022/34-95148.pdf",
+    "quote": "SEC, Form 13F modernizing adopting release (Release No. IC-34676, April 2022): “DATES: Effective date: This rule is effective August 29, 2022, except for the amendments to Form 13F (referenced in 17 CFR 249.325) which are effective January 3, 2023.” and “we are adopting amendments to simplify the rounding conventions of Form 13F by requiring all dollar values listed on Form 13F to be rounded to the nearest dollar, rather than to the nearest one thousand dollars as is currently required.” (Form 13F Special Instruction 8: “Enter values rounded to the nearest dollar.”; staff FAQ: the compliance date for the Form 13F amendments is January 3, 2023)",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "verdict wording and its boundary policy (no opened sentence states the interval convention)",
+     "interval rendering",
+     "the unit_rule `cite` label",
+     "gap fields",
+     "contact labels"
+    ]
+   },
+   "reason_code": "sec_thousands_before"
+  },
+  {
+   "vector_id": "numbers/money_interest/aprc-fee-at-t0",
+   "check": "oracle_vector",
+   "transform": "money_interest",
+   "input": {
+    "principal": "1000",
+    "annual_rate_pct": "0",
+    "years": "1",
+    "compounds_per_year": "1",
+    "charges": [
+     {
+      "label": "origination",
+      "amount": "10",
+      "t_years": 0
+     }
+    ]
+   },
+   "expected": {
+    "aprc": {
+     "apr_percent": "1.0"
+    }
+   },
+   "source": {
+    "citation": "Directive (EU) 2023/2225, Article 30 and Annex III Part I (EN, EUR-Lex CELEX 32023L2225) || Cash flows as the tool states them on the response: 1000 drawdown at t0 (C-side), 10 charge paid t0 + 1000 repayment at t1 (D-side). 1000 = 10 + 1000/(1+X) -> X = 1/99 -> 1.0101...% -> remark (d) one decimal: the next digit is 1 < 5, stated 1.0. Transcription of the equation from the EUR-Lex Annex image is recorded in the research file (eq1.jpg); the 'where' symbol table text is quotable plain text.",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32023L2225",
+    "quote": "Directive (EU) 2023/2225, Article 30(1): the APRC “shall be calculated on the basis of a mathematically formula which serves as a general rule” — Annex III Part I: “This formula expresses the equivalence of drawdowns, repayments and payments of charges” with the equation Σ Cₖ(1+X)^⁻ᵖₖ = Σ Dₗ(1+X)^⁻ˢₗ over the annual rate X; remark (d): the APRC “shall be stated with at least one decimal place; where the next digit is 5 or greater, the decimal place stated shall be increased by one”",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "field labels governing/status/interval_basis",
+     "the long X rendering (many digits; its exact digit cut is a precision choice, not an Annex III sentence)",
+     "rounding of the repayment amount (half-even to the cent is the tool's own statement, not Annex III: quoted in the vector's silent list per rule 3)",
+     "the `silent` note text (the tool declares its single-repayment assumption; the Annex words decide the equation, not the note)"
+    ]
+   },
+   "reason_code": "annex_equation_and_remark_d"
+  },
+  {
+   "vector_id": "numbers/money_interest/aprc-fee-at-t1",
+   "check": "oracle_vector",
+   "transform": "money_interest",
+   "input": {
+    "principal": "1000",
+    "annual_rate_pct": "0",
+    "years": "1",
+    "compounds_per_year": "1",
+    "charges": [
+     {
+      "label": "fee",
+      "amount": "55",
+      "t_years": 1
+     }
+    ]
+   },
+   "expected": {
+    "aprc": {
+     "apr_percent": "5.5"
+    }
+   },
+   "source": {
+    "citation": "Directive (EU) 2023/2225, Article 30 and Annex III Part I (EN, EUR-Lex CELEX 32023L2225)",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32023L2225",
+    "quote": "Directive (EU) 2023/2225, Article 30(1): the APRC “shall be calculated on the basis of a mathematically formula which serves as a general rule” — Annex III Part I: “This formula expresses the equivalence of drawdowns, repayments and payments of charges” with the equation Σ Cₖ(1+X)^⁻ᵖₖ = Σ Dₗ(1+X)^⁻ˢₗ over the annual rate X; remark (d): the APRC “shall be stated with at least one decimal place; where the next digit is 5 or greater, the decimal place stated shall be increased by one”",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "field labels governing/status/interval_basis",
+     "the long X rendering (many digits; its exact digit cut is a precision choice, not an Annex III sentence)",
+     "rounding of the repayment amount (half-even to the cent is the tool's own statement, not Annex III: quoted in the vector's silent list per rule 3)"
+    ]
+   },
+   "reason_code": "annex_equation_exact"
+  },
+  {
+   "vector_id": "numbers/money_vatnetgross/gross-decomposition-exact",
+   "check": "oracle_vector",
+   "transform": "money_vatnetgross",
+   "input": {
+    "amount": "120",
+    "rate": "20",
+    "direction": "gross_to_net"
+   },
+   "expected": {
+    "net_exclusive": "100",
+    "vat": "20",
+    "gross_inclusive": "120"
+   },
+   "source": {
+    "citation": "Council Directive 2006/112/EC (VAT), Articles 73 and 78(1)(a) (EN, EUR-Lex CELEX 32006L0112, page opened 2026-12-12; no rounding sentence exists in Art. 73/78)",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32006L0112",
+    "quote": "Council Directive 2006/112/EC, Article 73: “In respect of the supply of goods or services, other than as referred to in Articles 74 to 77, the taxable amount shall include everything which constitutes consideration obtained or to be obtained by the supplier, in return for the supply, from the customer or a third party, including subsidies directly linked to the price of the supply.” Article 78(1)(a): “The taxable amount shall include the following factors: (a) taxes, duties, levies and charges, excluding the VAT itself;”",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "rounding of the VAT/net to the cent (Articles 73/78 write no rounding rule; the chosen amounts divide exactly)",
+     "the wrong_multiply / wrong_gap counterfactual fields (the articles decide the correct decomposition, not the values of the tool's named wrong readings)",
+     "note text rendering",
+     "rates: the directive fixes no rate; the rate is an input",
+     "negative-rate behavior (no sentence decides; the tool refuses, the refusal class is not pinned here)"
+    ]
+   },
+   "reason_code": "consideration_excludes_vat_itself"
+  },
+  {
+   "vector_id": "numbers/money_vatnetgross/net-to-gross-exact",
+   "check": "oracle_vector",
+   "transform": "money_vatnetgross",
+   "input": {
+    "amount": "100",
+    "rate": "20",
+    "direction": "net_to_gross"
+   },
+   "expected": {
+    "net_exclusive": "100",
+    "vat": "20",
+    "gross_inclusive": "120"
+   },
+   "source": {
+    "citation": "Council Directive 2006/112/EC (VAT), Articles 73 and 78(1)(a) (EN, EUR-Lex CELEX 32006L0112, page opened 2026-12-12; no rounding sentence exists in Art. 73/78)",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32006L0112",
+    "quote": "Council Directive 2006/112/EC, Article 73: “In respect of the supply of goods or services, other than as referred to in Articles 74 to 77, the taxable amount shall include everything which constitutes consideration obtained or to be obtained by the supplier, in return for the supply, from the customer or a third party, including subsidies directly linked to the price of the supply.” Article 78(1)(a): “The taxable amount shall include the following factors: (a) taxes, duties, levies and charges, excluding the VAT itself;”",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "rounding of the VAT/net to the cent (Articles 73/78 write no rounding rule; the chosen amounts divide exactly)",
+     "the wrong_multiply / wrong_gap counterfactual fields (the articles decide the correct decomposition, not the values of the tool's named wrong readings)",
+     "note text rendering",
+     "rates: the directive fixes no rate; the rate is an input",
+     "negative-rate behavior (no sentence decides; the tool refuses, the refusal class is not pinned here)"
+    ]
+   },
+   "reason_code": "taxable_amount_is_the_net"
+  },
+  {
+   "vector_id": "numbers/rounded_figure_consistency/identity-inside",
+   "check": "oracle_vector",
+   "transform": "rounded_figure_consistency",
+   "input": {
+    "claim": "3.14",
+    "op": "identity",
+    "inputs": [
+     {
+      "value": "3.14159",
+      "step": "0.01"
+     }
+    ],
+    "claim_step": "0.01"
+   },
+   "expected": {
+    "verdict": "consistent"
+   },
+   "source": {
+    "citation": "ISO 80000-1:2022 quantities and units, clause 7.2.4 and Annex B (official ISO sample PDF, iso.org; opened 2026-12-12). Corroborated but not needed for the pin: NIST SP 811 (2008) B.7.2 (“36” could have resulted from 35.5, 36.5, or any number between); JCGM 100:2008 F.2.2.1 (displayed value X, stimulus anywhere in X±δx/2). Neither ISO nor these pages states whether the interval endpoint is INCLUDED — boundary cases stay silent_on.",
+    "url": "https://www.iso.org/home.isoDocumentsDownload.do?t=0bc30Dw3Fis0Kmeb_a6O_bzO2QP14DxJAxwtmaR",
+    "quote": "ISO 80000-1:2022, 7.2.4: “When a number is given without any further information, it is generally interpreted so that the last digit is rounded with a rounding range equal to 1 in the last digit. [...] the number 401 008 is generally assumed to represent a value between 401 007,5 and 401 008,5.” Annex B (normative) B.1: “Rounding means replacing the numerical value of a given number by another number called the rounded number, selected from the sequence of integral multiples of a chosen rounding range.”",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "verdict wording and its boundary policy (no opened sentence states the interval convention)",
+     "the `interval` fraction rendering itself (values compared by the oracle; the standard words give the endpoints)",
+     "contact labels, gap fields, the verdict word spelling",
+     "percent_change corner composition (no opened sentence states how a RATIO of intervals composes)",
+     "steps that are not a decimal last-digit range (ISO words describe the last-digit convention; nothing writes the tool's refusal of a 0.5 step — unpinned)"
+    ]
+   },
+   "reason_code": "claim_inside_represented_interval"
+  },
+  {
+   "vector_id": "numbers/rounded_figure_consistency/identity-outside",
+   "check": "oracle_vector",
+   "transform": "rounded_figure_consistency",
+   "input": {
+    "claim": "3.17",
+    "op": "identity",
+    "inputs": [
+     {
+      "value": "3.14159",
+      "step": "0.01"
+     }
+    ],
+    "claim_step": "0.01"
+   },
+   "expected": {
+    "verdict": "contradicted"
+   },
+   "source": {
+    "citation": "ISO 80000-1:2022 quantities and units, clause 7.2.4 and Annex B (official ISO sample PDF, iso.org; opened 2026-12-12). Corroborated but not needed for the pin: NIST SP 811 (2008) B.7.2 (“36” could have resulted from 35.5, 36.5, or any number between); JCGM 100:2008 F.2.2.1 (displayed value X, stimulus anywhere in X±δx/2). Neither ISO nor these pages states whether the interval endpoint is INCLUDED — boundary cases stay silent_on.",
+    "url": "https://www.iso.org/home.isoDocumentsDownload.do?t=0bc30Dw3Fis0Kmeb_a6O_bzO2QP14DxJAxwtmaR",
+    "quote": "ISO 80000-1:2022, 7.2.4: “When a number is given without any further information, it is generally interpreted so that the last digit is rounded with a rounding range equal to 1 in the last digit. [...] the number 401 008 is generally assumed to represent a value between 401 007,5 and 401 008,5.” Annex B (normative) B.1: “Rounding means replacing the numerical value of a given number by another number called the rounded number, selected from the sequence of integral multiples of a chosen rounding range.”",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "verdict wording and its boundary policy (no opened sentence states the interval convention)",
+     "the `interval` fraction rendering itself (values compared by the oracle; the standard words give the endpoints)",
+     "contact labels, gap fields, the verdict word spelling",
+     "percent_change corner composition (no opened sentence states how a RATIO of intervals composes)",
+     "steps that are not a decimal last-digit range (ISO words describe the last-digit convention; nothing writes the tool's refusal of a 0.5 step — unpinned)"
+    ]
+   },
+   "reason_code": "claim_outside_represented_interval"
+  },
+  {
+   "vector_id": "numbers/rounded_figure_consistency/sum-inside",
+   "check": "oracle_vector",
+   "transform": "rounded_figure_consistency",
+   "input": {
+    "claim": "0.30",
+    "op": "sum",
+    "inputs": [
+     {
+      "value": "0.14",
+      "step": "0.01"
+     },
+     {
+      "value": "0.16",
+      "step": "0.01"
+     }
+    ],
+    "claim_step": "0.01"
+   },
+   "expected": {
+    "verdict": "consistent"
+   },
+   "source": {
+    "citation": "ISO 80000-1:2022 quantities and units, clause 7.2.4 and Annex B (official ISO sample PDF, iso.org; opened 2026-12-12). Corroborated but not needed for the pin: NIST SP 811 (2008) B.7.2 (“36” could have resulted from 35.5, 36.5, or any number between); JCGM 100:2008 F.2.2.1 (displayed value X, stimulus anywhere in X±δx/2). Neither ISO nor these pages states whether the interval endpoint is INCLUDED — boundary cases stay silent_on.",
+    "url": "https://www.iso.org/home.isoDocumentsDownload.do?t=0bc30Dw3Fis0Kmeb_a6O_bzO2QP14DxJAxwtmaR",
+    "quote": "ISO 80000-1:2022, 7.2.4: “When a number is given without any further information, it is generally interpreted so that the last digit is rounded with a rounding range equal to 1 in the last digit. [...] the number 401 008 is generally assumed to represent a value between 401 007,5 and 401 008,5.” Annex B (normative) B.1: “Rounding means replacing the numerical value of a given number by another number called the rounded number, selected from the sequence of integral multiples of a chosen rounding range.”",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "verdict wording and its boundary policy (no opened sentence states the interval convention)",
+     "the `interval` fraction rendering itself (values compared by the oracle; the standard words give the endpoints)",
+     "contact labels, gap fields, the verdict word spelling",
+     "percent_change corner composition (no opened sentence states how a RATIO of intervals composes)",
+     "steps that are not a decimal last-digit range (ISO words describe the last-digit convention; nothing writes the tool's refusal of a 0.5 step — unpinned)"
+    ]
+   },
+   "reason_code": "sum_of_intervals_contains_claim"
+  },
+  {
+   "vector_id": "numbers/rounded_figure_consistency/difference-inside",
+   "check": "oracle_vector",
+   "transform": "rounded_figure_consistency",
+   "input": {
+    "claim": "0.01",
+    "op": "difference",
+    "inputs": [
+     {
+      "value": "0.15",
+      "step": "0.01"
+     },
+     {
+      "value": "0.14",
+      "step": "0.01"
+     }
+    ],
+    "claim_step": "0.01"
+   },
+   "expected": {
+    "verdict": "consistent"
+   },
+   "source": {
+    "citation": "ISO 80000-1:2022 quantities and units, clause 7.2.4 and Annex B (official ISO sample PDF, iso.org; opened 2026-12-12). Corroborated but not needed for the pin: NIST SP 811 (2008) B.7.2 (“36” could have resulted from 35.5, 36.5, or any number between); JCGM 100:2008 F.2.2.1 (displayed value X, stimulus anywhere in X±δx/2). Neither ISO nor these pages states whether the interval endpoint is INCLUDED — boundary cases stay silent_on.",
+    "url": "https://www.iso.org/home.isoDocumentsDownload.do?t=0bc30Dw3Fis0Kmeb_a6O_bzO2QP14DxJAxwtmaR",
+    "quote": "ISO 80000-1:2022, 7.2.4: “When a number is given without any further information, it is generally interpreted so that the last digit is rounded with a rounding range equal to 1 in the last digit. [...] the number 401 008 is generally assumed to represent a value between 401 007,5 and 401 008,5.” Annex B (normative) B.1: “Rounding means replacing the numerical value of a given number by another number called the rounded number, selected from the sequence of integral multiples of a chosen rounding range.”",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "verdict wording and its boundary policy (no opened sentence states the interval convention)",
+     "the `interval` fraction rendering itself (values compared by the oracle; the standard words give the endpoints)",
+     "contact labels, gap fields, the verdict word spelling",
+     "percent_change corner composition (no opened sentence states how a RATIO of intervals composes)",
+     "steps that are not a decimal last-digit range (ISO words describe the last-digit convention; nothing writes the tool's refusal of a 0.5 step — unpinned)"
+    ]
+   },
+   "reason_code": "difference_of_intervals_contains_claim"
+  },
+  {
+   "vector_id": "numbers/money_basispoints/bp-to-percent",
+   "check": "oracle_vector",
+   "transform": "money_basispoints",
+   "input": {
+    "op": "convert",
+    "value": "250",
+    "unit": "bp",
+    "to_unit": "pct"
+   },
+   "expected": {
+    "percent": "2.5",
+    "basis_points": "250"
+   },
+   "source": {
+    "citation": "Federal Reserve Board glossary (federalreserve.gov) + FDIC glossary (fdic.gov) + IMF GFSR 2014 glossary, opened 2026-12-12 || purpose line (routing TABLE, published via /agent/manifest): \\u201crate scales exact (bp <-> % <-> permille <-> fraction)\\u201d",
+    "url": "https://www.federalreserve.gov/regreform/reform-glossary.htm ; https://www.fdic.gov/resources/bankers/affordable-mortgage-lending-center/guide/additional-resources/glossary-terms/",
+    "quote": "Federal Reserve Board, Regulatory Reform Glossary: \\u201cBasis point | One one-hundredth of a percentage point.\\u201d FDIC glossary: \\u201cone basis point equals 0.01 percent or there are 100 basis points in 1 percent\\u201d. IMF GFSR April 2014 glossary: \\u201c1 bp = 0.01 percentage point\\u201d.",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "permille fields (no official definition of \\u201cpermille\\u201d found: Fed, BoE, ECB (both glossaries), IMF GFSR glossary and the SI Brochure were opened \\u2014 SI defines % and ppm only)",
+     "the fraction field's spelling as a bare decimal",
+     "zero and negative input rates (no sentence decides them)",
+     "all wording of refusals"
+    ]
+   },
+   "reason_code": "hundredth_of_percentage_point"
+  },
+  {
+   "vector_id": "numbers/money_basispoints/percent-to-bp",
+   "check": "oracle_vector",
+   "transform": "money_basispoints",
+   "input": {
+    "op": "convert",
+    "value": "2.5",
+    "unit": "pct",
+    "to_unit": "bp"
+   },
+   "expected": {
+    "basis_points": "250",
+    "percent": "2.5"
+   },
+   "source": {
+    "citation": "FDIC glossary: \\u201cthere are 100 basis points in 1 percent\\u201d (federalreserve.gov glossary for the scale, fdic.gov for the count) || purpose line (routing TABLE, published via /agent/manifest): \\u201crate scales exact (bp <-> % <-> permille <-> fraction)\\u201d",
+    "url": "https://www.federalreserve.gov/regreform/reform-glossary.htm",
+    "quote": "Federal Reserve Board, Regulatory Reform Glossary: \\u201cBasis point | One one-hundredth of a percentage point.\\u201d FDIC glossary: \\u201cone basis point equals 0.01 percent or there are 100 basis points in 1 percent\\u201d. IMF GFSR April 2014 glossary: \\u201c1 bp = 0.01 percentage point\\u201d.",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "permille fields (no official definition of \\u201cpermille\\u201d found: Fed, BoE, ECB (both glossaries), IMF GFSR glossary and the SI Brochure were opened \\u2014 SI defines % and ppm only)",
+     "the fraction field's spelling as a bare decimal",
+     "zero and negative input rates (no sentence decides them)",
+     "all wording of refusals"
+    ]
+   },
+   "reason_code": "hundred_per_percent"
+  },
+  {
+   "vector_id": "numbers/money_basispoints/diff-two-readings",
+   "check": "oracle_vector",
+   "transform": "money_basispoints",
+   "input": {
+    "op": "diff",
+    "from_rate": "5",
+    "from_unit": "pct",
+    "to_rate": "4",
+    "to_unit": "pct"
+   },
+   "expected": {
+    "percentage_points": "-1",
+    "percent_change": "-20"
+   },
+   "source": {
+    "citation": "UK ONS content style guide, percentages page || purpose line (routing TABLE, published via /agent/manifest): \\u201crate scales exact (bp <-> % <-> permille <-> fraction)\\u201d",
+    "url": "https://service-manual.ons.gov.uk/content/numbers/percentages",
+    "quote": "UK ONS content style guide, Percentages: \\u201cA percentage point is the difference between percentages. A value of 10% falling by 1 percentage point becomes 9% (10% has 10 percentage points). A fall of 1% would result in a value of 9.9%.\\u201d",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "permille fields (no official definition of \\u201cpermille\\u201d found: Fed, BoE, ECB (both glossaries), IMF GFSR glossary and the SI Brochure were opened \\u2014 SI defines % and ppm only)",
+     "the fraction field's spelling as a bare decimal",
+     "zero and negative input rates (no sentence decides them)",
+     "all wording of refusals",
+     "which field name carries each reading (the guide words the two quantities, not the JSON labels)",
+     "the rendering sign of a zero difference"
+    ]
+   },
+   "reason_code": "pp_is_difference_rel_is_change"
+  },
+  {
+   "vector_id": "numbers/math_calc/tenths-sum-exact",
+   "check": "oracle_vector",
+   "transform": "math_calc",
+   "input": {
+    "expr": "0.1+0.2"
+   },
+   "expected": {
+    "value": "0.3"
+   },
+   "source": {
+    "citation": "mechacut catalogue purpose line for math_calc (published agent manifest)",
+    "url": "https://mechacut.studio/agent/manifest",
+    "quote": "Product contract, published catalogue purpose line for math_calc: \\u201cclosed exact-Decimal calculator \\u2014 the model writes the expression, the machine computes it; 0.1+0.2 is 0.3\\u201d. The response's own language line states the closed grammar (+ - * / // % ** ( ) round/2, sqrt, abs), that Decimal literals come from SOURCE text \\u201cnever float binary\\u201d, and \\u201crefusals named\\u201d. (routing.py TABLE line and the /agent/manifest publication; outside the handler module.)",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error wording",
+     "operator precedence for // and % on negative operands (no opened official sentence decides the sign convention \\u2014 IEEE 754 rounding attributes were paywalled; recorded in the research)",
+     "the digit and exponent bounds (product limits; extreme inputs are lot 5)"
+    ]
+   },
+   "reason_code": "decimal_exact_not_binary"
+  },
+  {
+   "vector_id": "numbers/math_calc/div-zero-refused",
+   "check": "oracle_vector",
+   "transform": "math_calc",
+   "input": {
+    "expr": "1/0"
+   },
+   "expected": {
+    "class": "refuse"
+   },
+   "source": {
+    "citation": "mechacut catalogue purpose line for math_calc (published agent manifest)",
+    "url": "https://mechacut.studio/agent/manifest",
+    "quote": "Product contract, published catalogue purpose line for math_calc: \\u201cclosed exact-Decimal calculator \\u2014 the model writes the expression, the machine computes it; 0.1+0.2 is 0.3\\u201d. The response's own language line states the closed grammar (+ - * / // % ** ( ) round/2, sqrt, abs), that Decimal literals come from SOURCE text \\u201cnever float binary\\u201d, and \\u201crefusals named\\u201d. (routing.py TABLE line and the /agent/manifest publication; outside the handler module.)",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "error wording",
+     "operator precedence for // and % on negative operands (no opened official sentence decides the sign convention \\u2014 IEEE 754 rounding attributes were paywalled; recorded in the research)",
+     "the digit and exponent bounds (product limits; extreme inputs are lot 5)"
+    ]
+   },
+   "reason_code": "closed_calc_names_refusals",
+   "refuse_reason_human": "REFUSE oracle_vector: the quoted source sentence compels a refusal for this input; a candidate that answers it contradicts the quoted words."
+  },
+  {
+   "vector_id": "numbers/money_interest/compound-annual-two-years",
+   "check": "oracle_vector",
+   "transform": "money_interest",
+   "input": {
+    "principal": "100",
+    "annual_rate_pct": "10",
+    "years": "2",
+    "compounds_per_year": "1"
+   },
+   "expected": {
+    "final_amount": "121.00",
+    "interest_earned": "21.00"
+   },
+   "source": {
+    "citation": "CFPB glossary (compound interest) + 12 CFR 1030.2(c) (Reg DD, APY concept: rate \\u00d7 frequency of compounding) || Year 1: 100 -> 110 (10 % of 100). Year 2: 110 -> 121 (10 % of 110 — interest on the interest). Exact cents, no rounding question.",
+    "url": "https://www.consumerfinance.gov/consumer-tools/educator-tools/youth-financial-education/glossary/ ; https://www.consumerfinance.gov/rules-policy/regulations/1030/2/",
+    "quote": "CFPB consumer-tools glossary: \\u201cCompound interest \\u2014 When you earn interest on both the money you save and the interest you earn.\\u201d Regulation DD, 12 CFR \\u00a7 1030.2(c): \\u201cAnnual percentage yield means a percentage rate reflecting the total amount of interest paid on an account, based on the interest rate and the frequency of compounding for a 365-day period and calculated according to the rules in appendix A of this part.\\u201d",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "field labels governing/status/interval_basis",
+     "the long X rendering (many digits; its exact digit cut is a precision choice, not an Annex III sentence)",
+     "rounding of the repayment amount (half-even to the cent is the tool's own statement, not Annex III: quoted in the vector's silent list per rule 3)",
+     "cent rounding of final_amount when the exact product is not a whole cent (the tool says half-even; no opened sentence of these definitions fixes a tie rule \\u2014 the vectors below use inputs whose products are exact cents)",
+     "zero rates and fractional years (silent_on; the CFPB sentence names neither)",
+     "the effective_annual_rate_pct rendering digit count",
+     "the formula echo fields",
+     "the effective_annual_rate_pct value at m=1 (equals the nominal 10 by the Reg DD concept; the rendering places are the tool's)"
+    ]
+   },
+   "reason_code": "interest_on_interest"
+  },
+  {
+   "vector_id": "numbers/num_fx/jpy-zero-minor-exact",
+   "check": "oracle_vector",
+   "transform": "num_fx",
+   "input": {
+    "amount": "100",
+    "rate": "150",
+    "to": "JPY"
+   },
+   "expected": {
+    "decimals": 0,
+    "result": "15000"
+   },
+   "source": {
+    "citation": "ISO 4217 maintenance agency list (SIX Group, list-one.xml, published 2026-09-17) + published purpose line: \\u201cconvert currency with YOUR explicit rate: exact Decimal, ISO minor units\\u201d || 100 \\u00d7 150 = 15000 exact; the ISO line fixes 0 minor units; the result carries no decimal separator, matching the zero line.",
+    "url": "https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml",
+    "quote": "ISO 4217 List One (SIX registry XML, published 2026-09-17): \\u201c<Ccy>JPY</Ccy> ... <CcyMnrUnts>0</CcyMnrUnts>\\u201d (JAPAN — Yen) and \\u201c<Ccy>USD</Ccy> ... <CcyMnrUnts>2</CcyMnrUnts>\\u201d; list header row: \\u201cENTITY | Currency | Alphabetic Code | Numeric Code | Minor unit | Fund\\u201d.",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "the result string's rendering (decimals pinned from the ISO line; the exact products chosen terminate inside it)",
+     "half_even method labels, minor_units fields, exact_before_rounding rendering",
+     "precision field interaction (no opened sentence decides it; one probe shows precision overrides the ISO line \\u2014 documented, unpinned)",
+     "rate <= 0 behavior (money branch's own note: source silent; the bound is the tool's)",
+     "three-minor-unit codes (BHD is on the ISO list with 3, but the tool's closed 33-code table does not contain it: the rejection of a valid ISO code is NOT pinned either way — no opened sentence states which ISO codes are in the tool's scope; recorded in the PR)"
+    ]
+   },
+   "reason_code": "iso_minor_units_zero"
+  },
+  {
+   "vector_id": "numbers/num_fx/usd-two-minor-exact",
+   "check": "oracle_vector",
+   "transform": "num_fx",
+   "input": {
+    "amount": "100",
+    "rate": "1.2345",
+    "to": "USD"
+   },
+   "expected": {
+    "decimals": 2,
+    "result": "123.45"
+   },
+   "source": {
+    "citation": "ISO 4217 maintenance agency list (SIX Group, list-one.xml, published 2026-09-17) + published purpose line: \\u201cconvert currency with YOUR explicit rate: exact Decimal, ISO minor units\\u201d || 100 \\u00d7 1.2345 = 123.45 exact at the cent line (no rounding question arises).",
+    "url": "https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml",
+    "quote": "ISO 4217 List One (SIX registry XML, published 2026-09-17): \\u201c<Ccy>JPY</Ccy> ... <CcyMnrUnts>0</CcyMnrUnts>\\u201d (JAPAN — Yen) and \\u201c<Ccy>USD</Ccy> ... <CcyMnrUnts>2</CcyMnrUnts>\\u201d; list header row: \\u201cENTITY | Currency | Alphabetic Code | Numeric Code | Minor unit | Fund\\u201d.",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "the result string's rendering (decimals pinned from the ISO line; the exact products chosen terminate inside it)",
+     "half_even method labels, minor_units fields, exact_before_rounding rendering",
+     "precision field interaction (no opened sentence decides it; one probe shows precision overrides the ISO line \\u2014 documented, unpinned)",
+     "rate <= 0 behavior (money branch's own note: source silent; the bound is the tool's)",
+     "three-minor-unit codes (BHD is on the ISO list with 3, but the tool's closed 33-code table does not contain it: the rejection of a valid ISO code is NOT pinned either way — no opened sentence states which ISO codes are in the tool's scope; recorded in the PR)"
+    ]
+   },
+   "reason_code": "iso_minor_units_two"
+  },
+  {
+   "vector_id": "numbers/weighted_mean_exact/three-values-4-weights",
+   "check": "oracle_vector",
+   "transform": "weighted_mean_exact",
+   "input": {
+    "values": [
+     "1",
+     "2",
+     "3"
+    ],
+    "weights": [
+     "1",
+     "1",
+     "2"
+    ]
+   },
+   "expected": {
+    "decimal": "2.25",
+    "weight_sum": "4"
+   },
+   "source": {
+    "citation": "NIST Dataplot refman2 ch2 weigmean (itl.nist.gov, opened 2026-12-12) + purpose line \\u201cmoyenne ponderee fraction exacte somme des poids rendue\\u201d (published agent manifest)",
+    "url": "https://www.itl.nist.gov/div898/software/dataplot/refman2/ch2/weigmean.pdf",
+    "quote": "NIST/SEMATECH Dataplot reference manual, WEIGHTED MEAN (equation EQ 2-20): \\u201cx_w = \\u03a3 w\\u1d62 x\\u1d62 / \\u03a3 w\\u1d62\\u201d (\\u201cThe formula for the weighted mean xw is\\u201d followed by the ratio of the two sums).",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "the fraction-bar rendering of `exact` (9/4 equals the pinned decimal; the formula words the ratio, not the spelling)",
+     "zero-sum and negative weights (the formula divides by \\u03a3w; no opened sentence governs degenerate weights)"
+    ]
+   },
+   "reason_code": "nist_weighted_formula"
+  },
+  {
+   "vector_id": "numbers/fx_cross_named_direction/eur-gbp-by-ratio",
+   "check": "oracle_vector",
+   "transform": "fx_cross_named_direction",
+   "input": {
+    "legs": [
+     {
+      "pair": "EUR/USD",
+      "rate": "1.10"
+     },
+     {
+      "pair": "GBP/USD",
+      "rate": "1.25"
+     }
+    ],
+    "want": "EUR/GBP",
+    "places": 5,
+    "mode": "half-up"
+   },
+   "expected": {
+    "quote_ccy": "GBP",
+    "rate_iso": "0.88"
+   },
+   "source": {
+    "citation": "Fed CBEM \\u00a7 7000 (cross rate + chain, federalreserve.gov PDF Feb 2026) + ISO 4217 list-one.xml for the quote currency's minor units",
+    "url": "https://www.federalreserve.gov/publications/files/cbem-7000-202602.pdf",
+    "quote": "Federal Reserve Board, Commercial Bank Examination Manual section 7000 (Feb 2026): \\u201cCross rate. The ratio between the exchange rates of two foreign currencies in terms of a third currency. Chain. A method of calculating cross rates. For example, if a foreign-exchange trader knows the exchange rate for Japanese yen against U.S. dollars and for [...]\\u201d. ISO 4217 List One (SIX): \\u201c<Ccy>GBP</Ccy> ... <CcyMnrUnts>2</CcyMnrUnts>\\u201d.",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "the `rate` field's `places` padding (input-named digits, not a standard)",
+     "mode tie rules (IEEE 754 paywalled; the exact 0.88 below has no tie)",
+     "the derived/path labels",
+     "malformed pair wording (no opened sentence)"
+    ]
+   },
+   "reason_code": "cross_is_ratio_of_legs"
+  },
+  {
+   "vector_id": "numbers/fx_cross_named_direction/no-path-refused",
+   "check": "oracle_vector",
+   "transform": "fx_cross_named_direction",
+   "input": {
+    "legs": [
+     {
+      "pair": "EUR/USD",
+      "rate": "1.10"
+     }
+    ],
+    "want": "JPY/CHF",
+    "places": 5,
+    "mode": "half-up"
+   },
+   "expected": {
+    "class": "refuse"
+   },
+   "source": {
+    "citation": "Fed CBEM \\u00a7 7000 (cross rate + chain, federalreserve.gov PDF Feb 2026) + ISO 4217 list-one.xml for the quote currency's minor units",
+    "url": "https://www.federalreserve.gov/publications/files/cbem-7000-202602.pdf",
+    "quote": "Federal Reserve Board, Commercial Bank Examination Manual section 7000 (Feb 2026): \\u201cCross rate. The ratio between the exchange rates of two foreign currencies in terms of a third currency. Chain. A method of calculating cross rates. For example, if a foreign-exchange trader knows the exchange rate for Japanese yen against U.S. dollars and for [...]\\u201d. ISO 4217 List One (SIX): \\u201c<Ccy>GBP</Ccy> ... <CcyMnrUnts>2</CcyMnrUnts>\\u201d.",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "the `rate` field's `places` padding (input-named digits, not a standard)",
+     "mode tie rules (IEEE 754 paywalled; the exact 0.88 below has no tie)",
+     "the derived/path labels",
+     "malformed pair wording (no opened sentence)"
+    ]
+   },
+   "reason_code": "derived_only_from_named_legs",
+   "refuse_reason_human": "REFUSE oracle_vector: the quoted source sentence compels a refusal for this input; a candidate that answers it contradicts the quoted words."
+  },
+  {
+   "vector_id": "numbers/formula_catalog/rule-of-three-2-3-4",
+   "check": "oracle_vector",
+   "transform": "formula_catalog",
+   "input": {
+    "formula": "rule_of_three",
+    "args": {
+     "a": "2",
+     "b": "3",
+     "c": "4"
+    }
+   },
+   "expected": {
+    "result": "6.00"
+   },
+   "source": {
+    "citation": "Euclid VII.19 (Joyce translation): 2:3 = 4:x iff 2\\u00b7x = 3\\u00b74 = 12, and 2\\u00b76 = 12, so x = 6 by the proportionality side of the proposition (result rendering: the tool writes two decimal places, the value pinned is 6; the quote decides the value) || published purpose line: \\u201c\\u2026 la formule publi\\u00e9e, vos nombres substitu\\u00e9s, le calcul exact\\u201d (agent manifest)",
+    "url": "https://mathcs.clarku.edu/~djoyce/java/elements/bookVII/propVII19.html",
+    "quote": "Euclid, Elements Book VII Proposition 19 (trans. D. E. Joyce, project-published at clarku.edu): \\u201cIf four numbers are proportional, then the number produced from the first and fourth equals the number produced from the second and third; and, if the number produced from the first and fourth equals that produced from the second and third, then the four numbers are proportional.\\u201d",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "substitution/source echo strings",
+     "units label rendering",
+     "scope_note texts"
+    ]
+   },
+   "reason_code": "euclid_proportionality"
+  },
+  {
+   "vector_id": "numbers/formula_catalog/naegle-lmp-2024-01-01",
+   "check": "oracle_vector",
+   "transform": "formula_catalog",
+   "input": {
+    "formula": "naegle_due_date",
+    "args": {
+     "lmp": "2024-01-01"
+    }
+   },
+   "expected": {
+    "result": "2024-10-07"
+   },
+   "source": {
+    "citation": "ACOG CO 700 (text verified from the official PDF copy mirrored by the University of Iowa family medicine teaching archive because acog.org serves only the abstract to non-logged fetches): Jan 1 2024 + 280 days = Oct 7 2024 (leap-year day counts from the ISO 8601-1 material cited in lot 3) || published purpose line: \\u201c\\u2026 la formule publi\\u00e9e, vos nombres substitu\\u00e9s, le calcul exact\\u201d (agent manifest)",
+    "url": "https://www.acog.org/clinical/guidance/committee-opinion/2017/05/methods-for-estimating-the-due-date",
+    "quote": "ACOG Committee Opinion No. 700, Methods for Estimating the Due Date (May 2017, reaffirmed 2025): \\u201cBy convention, the EDD is 280 days after the first day of the LMP.\\u201d || ISO 8601-1:2019 4.2.1 + 5.2.1 (extended calendar date; day-of-year within the Gregorian year of Table 1 month lengths, 2024 leap per 3.1.1.21 Note)",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "substitution/source echo strings",
+     "units label rendering",
+     "scope_note texts",
+     "alternative_result (the +7d\\u22123m+1y variant the tool shows when the two conventions differ; the ACOG sentence words the 280-day convention only \\u2014 unpinned)"
+    ]
+   },
+   "reason_code": "acog_280_days"
+  },
+  {
+   "vector_id": "numbers/formula_catalog/percent-up-80-25",
+   "check": "oracle_vector",
+   "transform": "formula_catalog",
+   "input": {
+    "formula": "percent_up_down",
+    "args": {
+     "base": "80",
+     "percent": "25",
+     "direction": "up",
+     "mode": "apply"
+    }
+   },
+   "expected": {
+    "result": "100.00"
+   },
+   "source": {
+    "citation": "UK ONS content style guide percentages page (change-by-percent arithmetic as in its 9.9% worked example) || published purpose line: \\u201c\\u2026 la formule publi\\u00e9e, vos nombres substitu\\u00e9s, le calcul exact\\u201d (agent manifest)",
+    "url": "https://service-manual.ons.gov.uk/content/numbers/percentages",
+    "quote": "UK ONS content style guide, Percentages: \\u201cA value of 10% falling by 1 percentage point becomes 9% [...] A fall of 1% would result in a value of 9.9%.\\u201d (the change-by-percent reading multiplies the value by (1 \\u00b1 p/100): 80 \\u00d7 (1 + 25/100) = 80 + 20 = 100)",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "substitution/source echo strings",
+     "units label rendering",
+     "scope_note texts",
+     "roundtrip_after_inverse_pct fields (the tool's own demonstration line, not an opened sentence)"
+    ]
+   },
+   "reason_code": "percent_of_base_applied"
+  },
+  {
+   "vector_id": "numbers/formula_catalog/unknown-formula-refused",
+   "check": "oracle_vector",
+   "transform": "formula_catalog",
+   "input": {
+    "formula": "not_a_formula",
+    "args": {}
+   },
+   "expected": {
+    "class": "refuse"
+   },
+   "source": {
+    "citation": "mechacut published formula catalogue purpose line (closed named list) || published purpose line: \\u201c\\u2026 la formule publi\\u00e9e, vos nombres substitu\\u00e9s, le calcul exact\\u201d (agent manifest)",
+    "url": "https://mechacut.studio/agent/manifest",
+    "quote": "Published purpose line (agent manifest) enumerates the closed catalogue: \\u201cr\\u00e8gle de trois, dilution C1V1, dosage mg/kg, EDD Naegele, hydratation du boulanger, part en pourcentage \\u2014 la formule publi\\u00e9e, vos nombres substitu\\u00e9s, le calcul exact\\u201d",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "substitution/source echo strings",
+     "units label rendering",
+     "scope_note texts"
+    ]
+   },
+   "reason_code": "closed_named_catalog",
+   "refuse_reason_human": "REFUSE oracle_vector: the quoted source sentence compels a refusal for this input; a candidate that answers it contradicts the quoted words."
+  },
+  {
+   "vector_id": "numbers/num_human/bytes-mebinary",
+   "check": "oracle_vector",
+   "transform": "num_human",
+   "input": {
+    "value": "1048576",
+    "kind": "bytes",
+    "style": "binary"
+   },
+   "expected": {
+    "unit": "MiB",
+    "value": 1.0
+   },
+   "source": {
+    "citation": "NIST binary-prefix page (published by NIST, the standards body page opened 2026-12-12) + BIPM SI Brochure Table 1 context on the same page",
+    "url": "https://physics.nist.gov/cuu/Units/binary.html",
+    "quote": "NIST, Prefixes for binary multiples (physics.nist.gov): the IEC table rows \\u201ckibi Ki 2^10, mebi Mi 2^20, gibi Gi 2^30, tebi Ti 2^40, pebi Pi 2^50, exbi Ei 2^60\\u201d and the note that the binary prefixes \\u201care not part of the SI\\u201d, being derived from the SI prefixes that \\u201calways denote powers of 10\\u201d (SI mega = 10^6).",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "the human string wording and its decimal places",
+     "duration decomposition (SI Table 8 rows 1 min = 60 s, 1 h = 60 min, 1 d = 24 h were opened \\u2014 but the response states it only inside the `human` rendering string; rule 14 of §0 keeps it unpinned)",
+     "roman numerals (GPO Style Manual 12.29 gives repeat/add/subtract principles but no letter-to-value table; the construction of MCMLXXXVII is not entailed \\u2014 silent)",
+     "ordinal suffixes (GPO 12.10–12.12 use figures + 'th' styling; the -st/-nd/-rd digit mapping is nowhere stated algorithmically \\u2014 silent)",
+     "the base field echo",
+     "fractional-second duration refusal"
+    ]
+   },
+   "reason_code": "iec_mebi_2pow20"
+  },
+  {
+   "vector_id": "numbers/num_human/bytes-decimal-mega",
+   "check": "oracle_vector",
+   "transform": "num_human",
+   "input": {
+    "value": "1000000",
+    "kind": "bytes",
+    "style": "decimal"
+   },
+   "expected": {
+    "unit": "MB",
+    "value": 1.0
+   },
+   "source": {
+    "citation": "NIST binary-prefix page (published by NIST, the standards body page opened 2026-12-12) + BIPM SI Brochure Table 1 context on the same page",
+    "url": "https://physics.nist.gov/cuu/Units/binary.html",
+    "quote": "NIST, Prefixes for binary multiples (physics.nist.gov): the IEC table rows \\u201ckibi Ki 2^10, mebi Mi 2^20, gibi Gi 2^30, tebi Ti 2^40, pebi Pi 2^50, exbi Ei 2^60\\u201d and the note that the binary prefixes \\u201care not part of the SI\\u201d, being derived from the SI prefixes that \\u201calways denote powers of 10\\u201d (SI mega = 10^6).",
+    "opened_on": "2026-12-12",
+    "silent_on": [
+     "the human string wording and its decimal places",
+     "duration decomposition (SI Table 8 rows 1 min = 60 s, 1 h = 60 min, 1 d = 24 h were opened \\u2014 but the response states it only inside the `human` rendering string; rule 14 of §0 keeps it unpinned)",
+     "roman numerals (GPO Style Manual 12.29 gives repeat/add/subtract principles but no letter-to-value table; the construction of MCMLXXXVII is not entailed \\u2014 silent)",
+     "ordinal suffixes (GPO 12.10–12.12 use figures + 'th' styling; the -st/-nd/-rd digit mapping is nowhere stated algorithmically \\u2014 silent)",
+     "the base field echo",
+     "fractional-second duration refusal"
+    ]
+   },
+   "reason_code": "si_mega_10pow6"
+  }
+ ]
+}

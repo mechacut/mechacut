@@ -261,6 +261,8 @@ def test_ownership_outcomes():
         "scripts/gate.py",
         "scripts/gate_version_check.py",
         "scripts/gate_dates_oracle.py",
+        "scripts/gate_numbers_oracle.py",
+        "docs/gate/segments/numbers.json",
         ".github/workflows/catalogue-examples.yml",
         ".github/workflows/new-workflow.yml",
         "Dockerfile",
