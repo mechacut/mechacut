@@ -27,9 +27,11 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements.txt
-      - run: python -m pytest tests/test_gate_verdict.py tests/test_gate_freeze.py tests/test_gate_dates.py -q -p no:cacheprovider
+      - run: python -m pytest tests/test_gate_verdict.py tests/test_gate_freeze.py tests/test_gate_dates.py tests/test_gate_numbers.py -q -p no:cacheprovider
       - name: second green, the independent oracle recomputes every pinned vector
         run: python scripts/gate_dates_oracle.py docs/gate/segments
+      - name: second green, lot 4 - the numbers oracle recomputes its vectors
+        run: python scripts/gate_numbers_oracle.py docs/gate/segments/numbers.json
       - name: gate, two runs in two clean directories, same verdict bytes
         run: |
           set -eu

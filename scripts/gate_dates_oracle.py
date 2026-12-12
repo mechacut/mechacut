@@ -811,20 +811,38 @@ def check(v):
 
 
 
+# §3 [choice] of the lot-4 instructions: this oracle is the second green
+# of LOT 3. It skips vectors whose transform belongs to no lot-3 file,
+# still fails on any lot-3 disagreement, and still fails when it finds no
+# lot-3 vector at all (n == 0). A skipped vector is a lot-4 (or later)
+# vector; the numbers oracle of lot 4 recomputes those, independently.
+LOT3_TF = frozenset([
+    "cron_next", "cron_validate", "date_calc", "date_edtf_interval",
+    "date_parse", "date_recurrence", "date_tz", "date_window",
+    "ics_parse", "ics_validate", "marc008_date_range", "pdf_provenance",
+    "shop_return_deadline",
+])
+
+
 def main(argv):
     from pathlib import Path as _P
     seg_dir = _P(argv[1] if len(argv) > 1 else "docs/gate/segments")
     bad = 0
     n = 0
+    skipped = 0
     for f in sorted(seg_dir.glob("*.json")):
         doc = json.loads(f.read_text(encoding="utf-8"))
         for v in doc["vectors"]:
+            if v["transform"] not in LOT3_TF:
+                skipped += 1
+                continue
             n += 1
             ok, detail = check(v)
             if not ok:
                 bad += 1
                 sys.stdout.write("B-FAIL %s\n" % detail)
-    sys.stdout.write("B: %d vectors, %d disagreements\n" % (n, bad))
+    sys.stdout.write("B: %d lot3 vectors, %d lot4+ skipped, "
+                     "%d disagreements\n" % (n, skipped, bad))
     return 1 if bad or n == 0 else 0
 
 
