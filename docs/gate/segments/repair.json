@@ -1,0 +1,146 @@
+{
+ "gate_input_version": 1,
+ "segment": "repair",
+ "vectors": [
+  {
+   "check": "oracle_vector",
+   "expected": {
+    "columns": [
+     {
+      "name": "ts",
+      "type": "datetime",
+      "nulls": 0
+     }
+    ]
+   },
+   "input": {
+    "rows": [
+     {
+      "ts": "2016-12-31T23:59:60Z"
+     }
+    ]
+   },
+   "reason_code": "rfc3339_leap_second",
+   "source": {
+    "citation": "RFC 3339 section 5.6 (time-of-day grammar: hours 00-23, minutes 00-59, seconds 00-60 for leap seconds) and section 5.7 (time-second 60 only when a leap second was announced; hour 24 not in this profile), the IERS leap-second table row announcing the insertion that ends 2016, and ISO 8601-1 clause 5.2.2 with the month table for the calendar day; the csv_types purpose (product contract for the closed rules and the fallback token)",
+    "quote": "time-second     = 2DIGIT  ; 00-58, 00-59, 00-60 based on leap second rules | full-date       = date-fullyear \"-\" date-month \"-\" date-mday | full-time       = partial-time time-offset | date-time       = full-date \"T\" full-time | NOTE: Per [ABNF] and ISO8601, the \"T\" and \"Z\" characters in this syntax may alternatively be lower case \"t\" or \"z\" respectively. The grammar element time-second may have the value \"60\" at the end of months in which a leap second occurs -- to date: June (XXXX-06-30T23:59:60Z) or December (XXXX-12-31T23:59:60Z); see Appendix D for a table of leap seconds. It is also possible for a leap second to be subtracted, at which times the maximum value of time-second is \"58\". At all other times the maximum value of time-second is \"59\". Although ISO 8601 permits the hour to be \"24\", this profile of ISO 8601 only allows values between \"00\" and \"23\" for the hour in order to reduce confusion. #  Value of TAI-UTC in second valid beetween the initial value until     57754.0    1  1 2017       37 ISO 8601-1:2019 (BS copy, opened 2026-12-12): clauses 3.1.1.19 Gregorian calendar, 3.1.1.20 common year, 3.1.1.21 leap year incl. Note 1, 3.1.1.22 centennial year, 4.2.1 The Gregorian calendar with Table 1, 4.3.2 Calendar year, 4.3.6 Calendar day of week, 5.2.2 Calendar date Gregorian calendar — calendar (3.1.1.18) in general use that defines a calendar year (3.1.2.21) that closely approximates the tropical year. Note 1 to entry: In this document the term “Gregorian calendar” is used to refer to the time scale (3.1.1.5) described in 4.2.1. common year — calendar year (3.1.2.21) in the Gregorian calendar (3.1.1.19) that has 365 calendar days (3.1.2.11) leap year — calendar year (3.1.2.21) in the Gregorian calendar (3.1.1.19) that has 366 calendar days (3.1.2.11). Note 1 to entry: A leap year is a calendar year whose year number is divisible by four and is not a centennial year (3.1.1.22), or a centennial year whose year number is divisible by four hundred. centennial year — calendar year (3.1.2.21) in the Gregorian calendar (3.1.1.19) whose year number is divisible without remainder by one hundred 4.2.1 The Gregorian calendar — This document uses the Gregorian calendar for the identification of calendar days. The Gregorian calendar provides a time scale consisting of a series of contiguous calendar years, each identified by a year number represented by an integer, greater than that of the immediately preceding calendar year by 1. This document allows the identification of calendar years by their year number for years both before and after the introduction of the Gregorian calendar. The Gregorian calendar distinguishes common years of 365 consecutive calendar days and leap years of 366 consecutive calendar days. In the Gregorian calendar each calendar year is divided into 12 sequential calendar months, each consisting of a specific number of calendar days as indicated in Table 1. Usage of the Gregorian calendar for identifying dates preceding its introduction (15 October 1582) should only be by mutual agreement of the communicating partners. 4.3.2 Calendar year and years duration — The Gregorian calendar defines a calendar year to be either 365 or 366 days, which begins on January 1 and ends on December 31. Each Gregorian calendar year can be identified by a 4-digit ordinal number beginning with ‘0000’ for year zero, through ‘9999’. The calendar year and years duration are represented as follows: a) Implied: [YYYY] EXAMPLE 1 ‘1985’ (calendar year 1985) b) Explicit: [i][“Y”] EXAMPLE 2 ‘12Y’ (twelve years) The number of digits may exceed 4 in the case of expanded representation, in which case the year number may be preceded by a minus sign to indicate a year preceding year zero. 5.2.2 Calendar date — 5.2.2.1 Complete representations — The complete representation of a calendar date shall be as follows. a) Basic format [year][month][day] EXAMPLE 1 19850412 b) Extended format [year][“-”][month][“-”][day] EXAMPLE 2 1985-04-12 The representation defined in a) is referred to as [date] and that of b) as [dateX] as described in 3.2.3. Table 1 — Calendar months, transcribed from the opened copy: 01 January 031; 02 February 028 (leap year 29); 03 March 031; 04 April 030; 05 May 031; 06 June 030; 07 July 031; 08 August 031; 09 September 030; 10 October 031; 11 November 030; 12 December 031. 4.3.6 Calendar day of week: In the week calendar, the calendar day of week is represented by a single digit ordinal number identifying a calendar day within a week, from ‘1’, identifying Monday through ‘7’, identifying Sunday. csv_types catalogue purpose: infer column types, closed rules",
+    "silent_on": [
+     "error wording",
+     "output rows",
+     "sha256",
+     "column 'nulls' count semantics beyond all-non-null",
+     "fallback token rendering is the purpose's closed rule set"
+    ],
+    "url": "https://www.rfc-editor.org/rfc/rfc3339 ; https://www.ietf.org/timezones/data/leap-seconds.list ; https://archive.org/details/iso-8601-2019",
+    "opened_on": "2026-12-12"
+   },
+   "transform": "csv_types",
+   "vector_id": "repair/csv_types/leap-second-announced"
+  },
+  {
+   "check": "oracle_vector",
+   "expected": {
+    "columns": [
+     {
+      "name": "ts",
+      "type": "string",
+      "nulls": 0
+     }
+    ]
+   },
+   "input": {
+    "rows": [
+     {
+      "ts": "2023-02-29"
+     }
+    ]
+   },
+   "reason_code": "not_a_gregorian_date",
+   "source": {
+    "citation": "RFC 3339 section 5.6 (time-of-day grammar: hours 00-23, minutes 00-59, seconds 00-60 for leap seconds) and section 5.7 (time-second 60 only when a leap second was announced; hour 24 not in this profile), the IERS leap-second table row announcing the insertion that ends 2016, and ISO 8601-1 clause 5.2.2 with the month table for the calendar day; the csv_types purpose (product contract for the closed rules and the fallback token)",
+    "quote": "time-second     = 2DIGIT  ; 00-58, 00-59, 00-60 based on leap second rules | full-date       = date-fullyear \"-\" date-month \"-\" date-mday | full-time       = partial-time time-offset | date-time       = full-date \"T\" full-time | NOTE: Per [ABNF] and ISO8601, the \"T\" and \"Z\" characters in this syntax may alternatively be lower case \"t\" or \"z\" respectively. The grammar element time-second may have the value \"60\" at the end of months in which a leap second occurs -- to date: June (XXXX-06-30T23:59:60Z) or December (XXXX-12-31T23:59:60Z); see Appendix D for a table of leap seconds. It is also possible for a leap second to be subtracted, at which times the maximum value of time-second is \"58\". At all other times the maximum value of time-second is \"59\". Although ISO 8601 permits the hour to be \"24\", this profile of ISO 8601 only allows values between \"00\" and \"23\" for the hour in order to reduce confusion. #  Value of TAI-UTC in second valid beetween the initial value until     57754.0    1  1 2017       37 ISO 8601-1:2019 (BS copy, opened 2026-12-12): clauses 3.1.1.19 Gregorian calendar, 3.1.1.20 common year, 3.1.1.21 leap year incl. Note 1, 3.1.1.22 centennial year, 4.2.1 The Gregorian calendar with Table 1, 4.3.2 Calendar year, 4.3.6 Calendar day of week, 5.2.2 Calendar date Gregorian calendar — calendar (3.1.1.18) in general use that defines a calendar year (3.1.2.21) that closely approximates the tropical year. Note 1 to entry: In this document the term “Gregorian calendar” is used to refer to the time scale (3.1.1.5) described in 4.2.1. common year — calendar year (3.1.2.21) in the Gregorian calendar (3.1.1.19) that has 365 calendar days (3.1.2.11) leap year — calendar year (3.1.2.21) in the Gregorian calendar (3.1.1.19) that has 366 calendar days (3.1.2.11). Note 1 to entry: A leap year is a calendar year whose year number is divisible by four and is not a centennial year (3.1.1.22), or a centennial year whose year number is divisible by four hundred. centennial year — calendar year (3.1.2.21) in the Gregorian calendar (3.1.1.19) whose year number is divisible without remainder by one hundred 4.2.1 The Gregorian calendar — This document uses the Gregorian calendar for the identification of calendar days. The Gregorian calendar provides a time scale consisting of a series of contiguous calendar years, each identified by a year number represented by an integer, greater than that of the immediately preceding calendar year by 1. This document allows the identification of calendar years by their year number for years both before and after the introduction of the Gregorian calendar. The Gregorian calendar distinguishes common years of 365 consecutive calendar days and leap years of 366 consecutive calendar days. In the Gregorian calendar each calendar year is divided into 12 sequential calendar months, each consisting of a specific number of calendar days as indicated in Table 1. Usage of the Gregorian calendar for identifying dates preceding its introduction (15 October 1582) should only be by mutual agreement of the communicating partners. 4.3.2 Calendar year and years duration — The Gregorian calendar defines a calendar year to be either 365 or 366 days, which begins on January 1 and ends on December 31. Each Gregorian calendar year can be identified by a 4-digit ordinal number beginning with ‘0000’ for year zero, through ‘9999’. The calendar year and years duration are represented as follows: a) Implied: [YYYY] EXAMPLE 1 ‘1985’ (calendar year 1985) b) Explicit: [i][“Y”] EXAMPLE 2 ‘12Y’ (twelve years) The number of digits may exceed 4 in the case of expanded representation, in which case the year number may be preceded by a minus sign to indicate a year preceding year zero. 5.2.2 Calendar date — 5.2.2.1 Complete representations — The complete representation of a calendar date shall be as follows. a) Basic format [year][month][day] EXAMPLE 1 19850412 b) Extended format [year][“-”][month][“-”][day] EXAMPLE 2 1985-04-12 The representation defined in a) is referred to as [date] and that of b) as [dateX] as described in 3.2.3. Table 1 — Calendar months, transcribed from the opened copy: 01 January 031; 02 February 028 (leap year 29); 03 March 031; 04 April 030; 05 May 031; 06 June 030; 07 July 031; 08 August 031; 09 September 030; 10 October 031; 11 November 030; 12 December 031. 4.3.6 Calendar day of week: In the week calendar, the calendar day of week is represented by a single digit ordinal number identifying a calendar day within a week, from ‘1’, identifying Monday through ‘7’, identifying Sunday. csv_types catalogue purpose: infer column types, closed rules",
+    "silent_on": [
+     "error wording",
+     "output rows",
+     "sha256",
+     "column 'nulls' count semantics beyond all-non-null",
+     "fallback token rendering is the purpose's closed rule set"
+    ],
+    "url": "https://www.rfc-editor.org/rfc/rfc3339 ; https://www.ietf.org/timezones/data/leap-seconds.list ; https://archive.org/details/iso-8601-2019",
+    "opened_on": "2026-12-12"
+   },
+   "transform": "csv_types",
+   "vector_id": "repair/csv_types/nonexistent-feb-29"
+  },
+  {
+   "check": "oracle_vector",
+   "expected": {
+    "columns": [
+     {
+      "name": "ts",
+      "type": "string",
+      "nulls": 0
+     }
+    ]
+   },
+   "input": {
+    "rows": [
+     {
+      "ts": "2023-04-30T25:00:00Z"
+     }
+    ]
+   },
+   "reason_code": "outside_every_time_range",
+   "source": {
+    "citation": "RFC 3339 section 5.6 (time-of-day grammar: hours 00-23, minutes 00-59, seconds 00-60 for leap seconds) and section 5.7 (time-second 60 only when a leap second was announced; hour 24 not in this profile), the IERS leap-second table row announcing the insertion that ends 2016, and ISO 8601-1 clause 5.2.2 with the month table for the calendar day; the csv_types purpose (product contract for the closed rules and the fallback token)",
+    "quote": "time-second     = 2DIGIT  ; 00-58, 00-59, 00-60 based on leap second rules | full-date       = date-fullyear \"-\" date-month \"-\" date-mday | full-time       = partial-time time-offset | date-time       = full-date \"T\" full-time | NOTE: Per [ABNF] and ISO8601, the \"T\" and \"Z\" characters in this syntax may alternatively be lower case \"t\" or \"z\" respectively. The grammar element time-second may have the value \"60\" at the end of months in which a leap second occurs -- to date: June (XXXX-06-30T23:59:60Z) or December (XXXX-12-31T23:59:60Z); see Appendix D for a table of leap seconds. It is also possible for a leap second to be subtracted, at which times the maximum value of time-second is \"58\". At all other times the maximum value of time-second is \"59\". Although ISO 8601 permits the hour to be \"24\", this profile of ISO 8601 only allows values between \"00\" and \"23\" for the hour in order to reduce confusion. #  Value of TAI-UTC in second valid beetween the initial value until     57754.0    1  1 2017       37 ISO 8601-1:2019 (BS copy, opened 2026-12-12): clauses 3.1.1.19 Gregorian calendar, 3.1.1.20 common year, 3.1.1.21 leap year incl. Note 1, 3.1.1.22 centennial year, 4.2.1 The Gregorian calendar with Table 1, 4.3.2 Calendar year, 4.3.6 Calendar day of week, 5.2.2 Calendar date Gregorian calendar — calendar (3.1.1.18) in general use that defines a calendar year (3.1.2.21) that closely approximates the tropical year. Note 1 to entry: In this document the term “Gregorian calendar” is used to refer to the time scale (3.1.1.5) described in 4.2.1. common year — calendar year (3.1.2.21) in the Gregorian calendar (3.1.1.19) that has 365 calendar days (3.1.2.11) leap year — calendar year (3.1.2.21) in the Gregorian calendar (3.1.1.19) that has 366 calendar days (3.1.2.11). Note 1 to entry: A leap year is a calendar year whose year number is divisible by four and is not a centennial year (3.1.1.22), or a centennial year whose year number is divisible by four hundred. centennial year — calendar year (3.1.2.21) in the Gregorian calendar (3.1.1.19) whose year number is divisible without remainder by one hundred 4.2.1 The Gregorian calendar — This document uses the Gregorian calendar for the identification of calendar days. The Gregorian calendar provides a time scale consisting of a series of contiguous calendar years, each identified by a year number represented by an integer, greater than that of the immediately preceding calendar year by 1. This document allows the identification of calendar years by their year number for years both before and after the introduction of the Gregorian calendar. The Gregorian calendar distinguishes common years of 365 consecutive calendar days and leap years of 366 consecutive calendar days. In the Gregorian calendar each calendar year is divided into 12 sequential calendar months, each consisting of a specific number of calendar days as indicated in Table 1. Usage of the Gregorian calendar for identifying dates preceding its introduction (15 October 1582) should only be by mutual agreement of the communicating partners. 4.3.2 Calendar year and years duration — The Gregorian calendar defines a calendar year to be either 365 or 366 days, which begins on January 1 and ends on December 31. Each Gregorian calendar year can be identified by a 4-digit ordinal number beginning with ‘0000’ for year zero, through ‘9999’. The calendar year and years duration are represented as follows: a) Implied: [YYYY] EXAMPLE 1 ‘1985’ (calendar year 1985) b) Explicit: [i][“Y”] EXAMPLE 2 ‘12Y’ (twelve years) The number of digits may exceed 4 in the case of expanded representation, in which case the year number may be preceded by a minus sign to indicate a year preceding year zero. 5.2.2 Calendar date — 5.2.2.1 Complete representations — The complete representation of a calendar date shall be as follows. a) Basic format [year][month][day] EXAMPLE 1 19850412 b) Extended format [year][“-”][month][“-”][day] EXAMPLE 2 1985-04-12 The representation defined in a) is referred to as [date] and that of b) as [dateX] as described in 3.2.3. Table 1 — Calendar months, transcribed from the opened copy: 01 January 031; 02 February 028 (leap year 29); 03 March 031; 04 April 030; 05 May 031; 06 June 030; 07 July 031; 08 August 031; 09 September 030; 10 October 031; 11 November 030; 12 December 031. 4.3.6 Calendar day of week: In the week calendar, the calendar day of week is represented by a single digit ordinal number identifying a calendar day within a week, from ‘1’, identifying Monday through ‘7’, identifying Sunday. csv_types catalogue purpose: infer column types, closed rules",
+    "silent_on": [
+     "error wording",
+     "output rows",
+     "sha256",
+     "column 'nulls' count semantics beyond all-non-null",
+     "fallback token rendering is the purpose's closed rule set"
+    ],
+    "url": "https://www.rfc-editor.org/rfc/rfc3339 ; https://www.ietf.org/timezones/data/leap-seconds.list ; https://archive.org/details/iso-8601-2019",
+    "opened_on": "2026-12-12"
+   },
+   "transform": "csv_types",
+   "vector_id": "repair/csv_types/hour-25"
+  },
+  {
+   "check": "oracle_vector",
+   "expected": {
+    "columns": [
+     {
+      "name": "ts",
+      "type": "string",
+      "nulls": 0
+     }
+    ]
+   },
+   "input": {
+    "rows": [
+     {
+      "ts": "2023-04-30T10:70:00Z"
+     }
+    ]
+   },
+   "reason_code": "outside_every_time_range",
+   "source": {
+    "citation": "RFC 3339 section 5.6 (time-of-day grammar: hours 00-23, minutes 00-59, seconds 00-60 for leap seconds) and section 5.7 (time-second 60 only when a leap second was announced; hour 24 not in this profile), the IERS leap-second table row announcing the insertion that ends 2016, and ISO 8601-1 clause 5.2.2 with the month table for the calendar day; the csv_types purpose (product contract for the closed rules and the fallback token)",
+    "quote": "time-second     = 2DIGIT  ; 00-58, 00-59, 00-60 based on leap second rules | full-date       = date-fullyear \"-\" date-month \"-\" date-mday | full-time       = partial-time time-offset | date-time       = full-date \"T\" full-time | NOTE: Per [ABNF] and ISO8601, the \"T\" and \"Z\" characters in this syntax may alternatively be lower case \"t\" or \"z\" respectively. The grammar element time-second may have the value \"60\" at the end of months in which a leap second occurs -- to date: June (XXXX-06-30T23:59:60Z) or December (XXXX-12-31T23:59:60Z); see Appendix D for a table of leap seconds. It is also possible for a leap second to be subtracted, at which times the maximum value of time-second is \"58\". At all other times the maximum value of time-second is \"59\". Although ISO 8601 permits the hour to be \"24\", this profile of ISO 8601 only allows values between \"00\" and \"23\" for the hour in order to reduce confusion. #  Value of TAI-UTC in second valid beetween the initial value until     57754.0    1  1 2017       37 ISO 8601-1:2019 (BS copy, opened 2026-12-12): clauses 3.1.1.19 Gregorian calendar, 3.1.1.20 common year, 3.1.1.21 leap year incl. Note 1, 3.1.1.22 centennial year, 4.2.1 The Gregorian calendar with Table 1, 4.3.2 Calendar year, 4.3.6 Calendar day of week, 5.2.2 Calendar date Gregorian calendar — calendar (3.1.1.18) in general use that defines a calendar year (3.1.2.21) that closely approximates the tropical year. Note 1 to entry: In this document the term “Gregorian calendar” is used to refer to the time scale (3.1.1.5) described in 4.2.1. common year — calendar year (3.1.2.21) in the Gregorian calendar (3.1.1.19) that has 365 calendar days (3.1.2.11) leap year — calendar year (3.1.2.21) in the Gregorian calendar (3.1.1.19) that has 366 calendar days (3.1.2.11). Note 1 to entry: A leap year is a calendar year whose year number is divisible by four and is not a centennial year (3.1.1.22), or a centennial year whose year number is divisible by four hundred. centennial year — calendar year (3.1.2.21) in the Gregorian calendar (3.1.1.19) whose year number is divisible without remainder by one hundred 4.2.1 The Gregorian calendar — This document uses the Gregorian calendar for the identification of calendar days. The Gregorian calendar provides a time scale consisting of a series of contiguous calendar years, each identified by a year number represented by an integer, greater than that of the immediately preceding calendar year by 1. This document allows the identification of calendar years by their year number for years both before and after the introduction of the Gregorian calendar. The Gregorian calendar distinguishes common years of 365 consecutive calendar days and leap years of 366 consecutive calendar days. In the Gregorian calendar each calendar year is divided into 12 sequential calendar months, each consisting of a specific number of calendar days as indicated in Table 1. Usage of the Gregorian calendar for identifying dates preceding its introduction (15 October 1582) should only be by mutual agreement of the communicating partners. 4.3.2 Calendar year and years duration — The Gregorian calendar defines a calendar year to be either 365 or 366 days, which begins on January 1 and ends on December 31. Each Gregorian calendar year can be identified by a 4-digit ordinal number beginning with ‘0000’ for year zero, through ‘9999’. The calendar year and years duration are represented as follows: a) Implied: [YYYY] EXAMPLE 1 ‘1985’ (calendar year 1985) b) Explicit: [i][“Y”] EXAMPLE 2 ‘12Y’ (twelve years) The number of digits may exceed 4 in the case of expanded representation, in which case the year number may be preceded by a minus sign to indicate a year preceding year zero. 5.2.2 Calendar date — 5.2.2.1 Complete representations — The complete representation of a calendar date shall be as follows. a) Basic format [year][month][day] EXAMPLE 1 19850412 b) Extended format [year][“-”][month][“-”][day] EXAMPLE 2 1985-04-12 The representation defined in a) is referred to as [date] and that of b) as [dateX] as described in 3.2.3. Table 1 — Calendar months, transcribed from the opened copy: 01 January 031; 02 February 028 (leap year 29); 03 March 031; 04 April 030; 05 May 031; 06 June 030; 07 July 031; 08 August 031; 09 September 030; 10 October 031; 11 November 030; 12 December 031. 4.3.6 Calendar day of week: In the week calendar, the calendar day of week is represented by a single digit ordinal number identifying a calendar day within a week, from ‘1’, identifying Monday through ‘7’, identifying Sunday. csv_types catalogue purpose: infer column types, closed rules",
+    "silent_on": [
+     "error wording",
+     "output rows",
+     "sha256",
+     "column 'nulls' count semantics beyond all-non-null",
+     "fallback token rendering is the purpose's closed rule set"
+    ],
+    "url": "https://www.rfc-editor.org/rfc/rfc3339 ; https://www.ietf.org/timezones/data/leap-seconds.list ; https://archive.org/details/iso-8601-2019",
+    "opened_on": "2026-12-12"
+   },
+   "transform": "csv_types",
+   "vector_id": "repair/csv_types/minute-70"
+  }
+ ]
+}

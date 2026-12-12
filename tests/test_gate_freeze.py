@@ -23,11 +23,11 @@ FIXED_SHA = {                       # instructions §1 unchanged files
     "requirements.txt": "5e9b2b9a7807c37bb81ad7a60bbbd4acadb7e2"
                         "1226f3469b00b3d387763a6669",
     "docs/gate/segments/dates.json":
-        "4a378cf0e003418e084800fe59f50da9d6d6ace6aaa9e33a0591"
-        "73f9934a2435",
+        "ec6d553834188b89c37b8f95ae484e8174dff58c9484e1223be5"
+        "4a279bf7d648",
     "tests/test_gate_verdict.py":
-        "dadced9c06dac22fd916864fd0995a3f2f786212feb09bf6f73"
-        "99e58ac68c9f9",
+        "2ef918ca1946eaf1ff4f1665bd32e091"
+        "6d20bc738d0f34df9482b90491686669",
 }
 
 
@@ -90,8 +90,10 @@ def test_real_verdict_agrees(tmp_path):
 def test_wrong_verdicts_fail(tmp_path):
     run = run_gate(tmp_path / "v.jsonl")
     assert run.returncode == 0
+    # lot 3: the verdict file carries one line per vector; the reader
+    # parses a single verdict object (the historical vector, first).
     good = (tmp_path / "v.jsonl").read_text()
-    v = json.loads(good)
+    v = json.loads(good.splitlines()[0])
 
     def tamper(name, obj_line):
         p = tmp_path / name
@@ -258,6 +260,7 @@ def test_ownership_outcomes():
         "docs/gate/notes.txt",
         "scripts/gate.py",
         "scripts/gate_version_check.py",
+        "scripts/gate_dates_oracle.py",
         ".github/workflows/catalogue-examples.yml",
         ".github/workflows/new-workflow.yml",
         "Dockerfile",

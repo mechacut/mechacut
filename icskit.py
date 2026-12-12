@@ -165,6 +165,14 @@ def ics_lint(text):
                                "message": "DTSTART %r is neither DATE nor "
                                           "DATE-TIME" % v})
                 continue
+            if re.search(r"[+-]\d{4}$", v):
+                # RFC 5545 section 3.3.5: "The form of date and time with
+                # UTC offset MUST NOT be used."
+                errors.append({"line": start[2],
+                               "code": "forbidden_offset_form",
+                               "message": "DTSTART %r uses the UTC-offset "
+                                          "form, which RFC 5545 section "
+                                          "3.3.5 forbids" % v})
             if _DT_RE.match(v) and "TZID=" not in start[3].upper() \
                     and not v.endswith("Z") \
                     and not re.search(r"[+-]\d{4}$", v):
@@ -175,6 +183,20 @@ def ics_lint(text):
                                             "the #1 DST bug source"})
         if start and end:
             sv, ev = start[1], end[1]
+            if re.search(r"[+-]\d{4}$", ev):
+                errors.append({"line": end[2],
+                               "code": "forbidden_offset_form",
+                               "message": "DTEND %r uses the UTC-offset "
+                                          "form, which RFC 5545 section "
+                                          "3.3.5 forbids" % ev})
+            if not (_DATE_RE.match(ev) or _DT_RE.match(ev)):
+                # The value type rules are symmetric: a DTEND that is
+                # neither DATE nor DATE-TIME violates section 3.8.2.2.
+                # Lower-case z is not the capital UTC designator of
+                # section 3.3.5 and section 2 keeps values case-sensitive.
+                errors.append({"line": end[2], "code": "bad_dtend",
+                               "message": "DTEND %r is neither DATE nor "
+                                          "DATE-TIME" % ev})
             s_is_date = bool(_DATE_RE.match(sv))
             e_is_date = bool(_DATE_RE.match(ev))
             if s_is_date != e_is_date:

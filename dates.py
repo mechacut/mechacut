@@ -1007,7 +1007,9 @@ _UNFOLD = re.compile(r"\r?\n[ \t]")
 
 
 def ics_parse(text):
-    if not isinstance(text, str) or "BEGIN:VCALENDAR" not in text:
+    # RFC 5545 section 2: property names are case-insensitive, so the
+    # structural markers are matched on their upper-case fold.
+    if not isinstance(text, str) or "BEGIN:VCALENDAR" not in text.upper():
         raise DateError("not a VCALENDAR document")
     body = _UNFOLD.sub("", text.replace("\r\n", "\n").replace("\r", "\n"))
     meta = {"prodid": None, "version": None, "calscale": None,
@@ -1017,10 +1019,10 @@ def ics_parse(text):
     for line in body.split("\n"):
         if not line.strip():
             continue
-        if line == "BEGIN:VEVENT":
+        if line.upper() == "BEGIN:VEVENT":
             cur = {}
             continue
-        if line == "END:VEVENT":
+        if line.upper() == "END:VEVENT":
             if cur is not None:
                 events.append(_finalize_event(cur))
             cur = None
@@ -1072,17 +1074,37 @@ def _unescape(v):
 
 def _fmt_ics_dt(val, tzid):
     val = val.strip()
-    if tzid == "DATE" or re.match(r"^\d{8}$", val):
-        return date(int(val[0:4]), int(val[4:6]), int(val[6:8])).isoformat()
-    if re.match(r"^\d{8}T\d{6}Z$", val):
-        dt = datetime.strptime(val, "%Y%m%dT%H%M%SZ").replace(
-            tzinfo=timezone.utc)
-        return dt.isoformat()
-    if re.match(r"^\d{8}T\d{6}$", val):
-        dt = datetime.strptime(val, "%Y%m%dT%H%M%S")
-        if tzid:
-            dt = dt.replace(tzinfo=_zone(tzid))
-        return dt.isoformat()
+    try:
+        if tzid == "DATE" or re.match(r"^\d{8}$", val):
+            return date(int(val[0:4]), int(val[4:6]),
+                        int(val[6:8])).isoformat()
+        if re.match(r"^\d{8}T\d{6}Z$", val):
+            dt = datetime.strptime(val, "%Y%m%dT%H%M%SZ").replace(
+                tzinfo=timezone.utc)
+            return dt.isoformat()
+        if re.match(r"^\d{8}T\d{6}$", val):
+            dt = datetime.strptime(val, "%Y%m%dT%H%M%S")
+            if tzid:
+                dt = dt.replace(tzinfo=_zone(tzid))
+            return dt.isoformat()
+    except ValueError as e:
+        # A DATE-TIME whose calendar day the month does not contain is not
+        # a valid value (RFC 5545 section 3.3.10 names the invalid date as
+        # one that cannot stand; the ISO 8601-1 month table fixes the last
+        # day of each month).
+        raise DateError("ICS %r is not a real calendar date: %s" % (val, e))
+    # RFC 5545 section 3.3.5 names a LATIN CAPITAL LETTER T separator and
+    # a LATIN CAPITAL LETTER Z UTC designator, and section 2 makes other
+    # property values case-sensitive. The UTC-offset form "MUST NOT be
+    # used". Anything else is not a DATE-TIME value.
+    if re.match(r"^\d{8}T\d{6}[+-]\d{4}$", val):
+        raise DateError("DATE-TIME %r uses the UTC-offset form, which "
+                        "RFC 5545 section 3.3.5 says MUST NOT be used"
+                        % val)
+    if "T" in val or re.match(r"^\d{8}[a-z]", val):
+        raise DateError("%r is not a DATE-TIME: RFC 5545 section 3.3.5 "
+                        "requires the capital-letter designators T and Z"
+                        % val)
     return val
 
 
@@ -1116,9 +1138,19 @@ def _finalize_event(raw):
         try:
             a = datetime.fromisoformat(ev["start"])
             b = datetime.fromisoformat(ev["end"])
+            if isinstance(a, date) and not isinstance(a, datetime):
+                a = datetime(a.year, a.month, a.day)
+            if isinstance(b, date) and not isinstance(b, datetime):
+                b = datetime(b.year, b.month, b.day)
             if a.tzinfo is None and b.tzinfo is None or \
                (a.tzinfo is not None and b.tzinfo is not None):
                 ev["duration_seconds"] = int((b - a).total_seconds())
+                # RFC 5545 section 3.8.2.2: the DTEND value "later in
+                # time" than DTSTART — equality is not later either.
+                if b <= a:
+                    raise DateError("DTEND %r is not strictly after "
+                                    "DTSTART %r (RFC 5545 section "
+                                    "3.8.2.2)" % (end_v, start_v))
         except ValueError:
             pass
     d = p.get("DURATION", (None, None))[0]

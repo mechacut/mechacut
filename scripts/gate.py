@@ -139,15 +139,36 @@ def judge_verdict(vector, segment, status, body):
         input_slug = vector["input"].get(
             "text", json.dumps(vector["input"], sort_keys=True,
                                separators=(",", ":")))
-        reason_human = (
-            "ACCEPT %s: %s of %s: oracle vector %s expects a refusal "
-            "and the candidate refused (HTTP %d)."
-            % (vector["check"], vector["transform"].replace("_", " "),
-               input_slug, vector["vector_id"], status))
+        if expected.get("class") == "refuse":
+            # The historical sentence, unchanged (the specimen test and
+            # the lot-2 reader lock it).
+            reason_human = (
+                "ACCEPT %s: %s of %s: oracle vector %s expects a refusal "
+                "and the candidate refused (HTTP %d)."
+                % (vector["check"], vector["transform"].replace("_", " "),
+                   input_slug, vector["vector_id"], status))
+        else:
+            reason_human = (
+                "ACCEPT %s: %s of %s: oracle vector %s expects the "
+                "quoted outcome and the candidate returned it (HTTP %d); "
+                "citation: %s."
+                % (vector["check"],
+                   vector["transform"].replace("_", " "), input_slug,
+                   vector["vector_id"], status,
+                   vector["source"]["citation"]))
     else:
         verdict = "REFUSE"
         reason_code = vector["reason_code"]
-        reason_human = vector["refuse_reason_human"]
+        if "refuse_reason_human" in vector:
+            reason_human = vector["refuse_reason_human"]
+        else:
+            # Lot 3: expected-accept vectors carry no stored refusal
+            # sentence (the historical specimen path above is
+            # untouched); say truthfully what disagreed.
+            reason_human = (
+                "REFUSE %s: oracle vector %s expects the quoted outcome "
+                "and the candidate returned HTTP %d without it."
+                % (vector["check"], vector["vector_id"], status))
     return {
         "verdict": verdict,
         "gate_version": None,          # filled by the caller

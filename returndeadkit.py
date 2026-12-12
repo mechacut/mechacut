@@ -458,7 +458,18 @@ RETAILERS = {
                            "la plus tardive des deux prévalant »"),
         "extension_for": "PC, écrans d'ordinateur, accessoires PC",
         "exceptions": {},
-        "standard": None,
+        # dell.com/fr-fr/shop/lp/return-policy, « Droit de rétractation »
+        # (verbatim): « vous disposez de 14 jours calendaires pour
+        # demander l'annulation de l'achat et retourner le Produit, à
+        # compter du lendemain au plus tard : 1) du jour où vous recevez
+        # votre confirmation de commande OU 2) de la date de livraison ».
+        # The page states the standard clock itself, so outside the
+        # festival window the tool answers it instead of refusing.
+        "standard": {"days": 14, "basis": "delivery",
+                     "note": "« 14 jours calendaires … à compter du "
+                             "lendemain au plus tard … de la date de "
+                             "livraison » (dell.com/fr-fr, verbatim)",
+                     "convention": "art641"},
         "standard_without_date": ("hors de la fenêtre publiée "
                                   "1er-novembre→29-décembre, "
                                   "l'horloge standard de retour "
@@ -1151,10 +1162,15 @@ def return_deadline(retailer, purchase_date, country="US",
                 deadline = (_art641(basis_date, days)
                             if std.get("convention") == "art641"
                             else _last_day(basis_date, days))
-                if key_country == "FR" and rn == "apple":
+                if key_country == "FR" and rn in ("apple", "dell"):
                     # D10 (7437288879): the statutory 14 days (L221-18) is
                     # extended per L221-19 3° + 1182/71 — counted_end is the
-                    # raw receipt + 14, return_by the first following ouvrable.
+                    # raw receipt + 14, return_by the first following
+                    # ouvrable. Dell's page calls the same period "votre
+                    # droit légal de rétractation" (14 jours calendaires),
+                    # so the statute's expiry rule governs its standard
+                    # clock too — the clock, not the commercial festival
+                    # later-of, which stays unrolled and named.
                     out["counted_end"] = _iso(deadline)
                     deadline = _roll_fr(deadline)
                     out["statute_source"] = \

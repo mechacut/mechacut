@@ -200,17 +200,23 @@ def test_dell_needs_delivery_for_later_of():
     assert "tardive" in e.value.message
 
 
-def test_dell_outside_window_refused_and_eligibility_named():
+def test_dell_outside_window_falls_to_the_published_standard():
     # la fenêtre Dell ferme le 29 DÉCEMBRE (verbatim) : un achat du
     # 28 est DEDANS — le premier tracé main de ce test disait faux,
     # la machine (et la page officielle) ont raison.
     out_in = return_deadline("dell", "2026-12-28", country="FR",
                              delivery_date="2027-01-02")
     assert out_in["return_by"] == "2027-02-01"  # 2-jan+30 > 15-jan
-    with pytest.raises(ReturnDeadError) as e:
-        return_deadline("dell", "2026-12-31", country="FR",
-                        delivery_date="2027-01-02")
-    assert e.value.field == "purchase_date"
+    # lot 3, sentence L.221-19 3° + D2: hors fenêtre, la page énonce
+    # elle-même les 14 jours calendaires (à compter du lendemain de la
+    # livraison) — l'outil répond, il ne prête plus un refus à une
+    # clause que la page publie. 2027-01-02 + 14 = 2027-01-16, un
+    # SAMEDI, prorogé au premier ouvrable : lundi 2027-01-18.
+    out_out = return_deadline("dell", "2026-12-31", country="FR",
+                              delivery_date="2027-01-02")
+    assert out_out["return_by"] == "2027-01-18"
+    assert out_out["counted_end"] == "2027-01-16"
+    assert out_out["rule_applied"] == "standard-window"
     out = return_deadline("dell", "2026-12-10", country="FR",
                           delivery_date="2026-12-20")
     assert "accessoires pour PC" in out["named_condition"]
