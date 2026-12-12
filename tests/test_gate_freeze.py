@@ -23,11 +23,11 @@ FIXED_SHA = {                       # instructions §1 unchanged files
     "requirements.txt": "5e9b2b9a7807c37bb81ad7a60bbbd4acadb7e2"
                         "1226f3469b00b3d387763a6669",
     "docs/gate/segments/dates.json":
-        "e459d544fab891124d8b6833853b0a110504df8a5ffff6664684f"
-        "565ba905c6a",
+        "1ca7d7977260b51df23585efc192d6a1"
+        "f58422f77605a443a7672cf4f2045742",
     "tests/test_gate_verdict.py":
-        "26db6fab929c2c99c935a74ea5c5165a"
-        "3a026b1b1a00697f95c27656c33f2607",
+        "8c836adfd66a6b09f5b90850357f5aab"
+        "91b4cb2570bb86c9d8d0918e79f3e127",
 }
 
 

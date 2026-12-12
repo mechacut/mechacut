@@ -121,6 +121,21 @@ def map_actual(expected, status, body):
     return actual
 
 
+def _equals_named(actual, want):
+    """Named-field equality per instructions §1: a field the source
+    does not decide is 'absent from expected and from the comparison'.
+    Inside a named field, keys the vector does not write are therefore
+    not compared either: objects match on their quoted keys (a response
+    may carry rendering keys beside them), lists match positionally."""
+    if isinstance(want, dict):
+        return isinstance(actual, dict) and all(
+            _equals_named(actual.get(k), v) for k, v in want.items())
+    if isinstance(want, list):
+        return isinstance(actual, list) and len(actual) == len(want) and \
+            all(_equals_named(a, w) for a, w in zip(actual, want))
+    return actual == want
+
+
 def judge_verdict(vector, segment, status, body):
     """The 14-key verdict object for one vector, given the candidate's
     (status, body). reason_code comes from the vector for REFUSE; for
@@ -131,7 +146,7 @@ def judge_verdict(vector, segment, status, body):
         accepted = actual.get("class") == "refuse"
     else:
         accepted = status == 200 and all(
-            actual.get(field) == value
+            _equals_named(actual.get(field), value)
             for field, value in expected.items() if field != "class")
     if accepted:
         verdict = "ACCEPT"

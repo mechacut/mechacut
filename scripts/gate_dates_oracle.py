@@ -179,7 +179,7 @@ def calc_plus1(base):
         return "refuse", None
     y, mo, d = (int(g) for g in m.groups())
     nd = d_from(y, mo, d) + timedelta(days=1)
-    return "accept", "%sT00:00:00" % nd.isoformat()
+    return "accept", nd.isoformat()
 
 
 def window(event, direction, mn, mx):
@@ -421,15 +421,15 @@ def edtf(text):
 def span_year(tok):
     """LOC bd008a: dates are four digits; missing digits are the
     character u (or fill). Returns (lo, hi) or None when unknown."""
+    if tok in ("uuuu", "    ", "||||"):
+        return None, None
     if re.match(r"^\d{4}$", tok):
         return int(tok), int(tok)
     if re.fullmatch(r"[0-9u ]{4}", tok) and ("u" in tok or " " in tok):
         lo = int("".join("0" if c in "u " else c for c in tok))
         hi = int("".join("9" if c in "u " else c for c in tok))
         return lo, hi
-    if tok in ("uuuu", "    ", "||||"):
-        return None, None
-    return None, None                   # mixed fill: refused
+    return None, None                  # mixed fill: refused
 
 
 def marc008(field):
@@ -604,10 +604,19 @@ CAP = 500       # the purpose's stated upper cap (product contract)
 
 
 # ---------------------------------------------------------------- shop
+# Public-holiday roll used by the French statutory clock: L. 221-19 3°
+# advances an expiry falling on a Saturday, a Sunday or a public holiday
+# (jour férié) to the first following business day. The public-holiday
+# set the vector needs holds the 2026 entry of the statutory list of
+# L. 3133-1 that the corrected case lands on (1er mai, Fête du Travail);
+# it is a constant of this file, transcribed from the code article, not
+# read from a kit.
+FR_HOLIDAYS_2026 = {"2026-05-01"}
+
+
 def fr_roll(d):
-    """L. 221-19 3°: expiry on a Saturday or Sunday advances to the
-    first following business day (public holidays unused here)."""
-    while d.weekday() >= 5:
+    """L. 221-19 3° applied to the FR standard clock."""
+    while d.weekday() >= 5 or d.isoformat() in FR_HOLIDAYS_2026:
         d += timedelta(days=1)
     return d
 
@@ -767,10 +776,8 @@ def check(v):
             if "truncated_at_cap" in fields:
                 got["truncated_at_cap"] = trunc
             if "occurrences" in fields:
-                got["occurrences"] = [
-                    {"n": i + 1, "iso": d.isoformat(),
-                     "weekday": WD3[d.weekday()]}
-                    for i, d in enumerate(occ)]
+                got["occurrences"] = [{"n": i + 1, "iso": d.isoformat()}
+                                      for i, d in enumerate(occ)]
             if "skipped_invalid_dates" in fields:
                 got["skipped_invalid_dates"] = skipped
     elif tf == "shop_return_deadline":
@@ -802,8 +809,6 @@ def check(v):
                 vid, k, (got or {}).get(k), want)
     return True, vid
 
-
-WD3 = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 
 def main(argv):

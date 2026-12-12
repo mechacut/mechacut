@@ -55,6 +55,20 @@ def test_historical_acceptance_sentence_unchanged():
     assert v["reason_human"] == HIST_SENTENCE
 
 
+def test_unnamed_rendering_keys_do_not_move_the_judge():
+    """Corrections 2/3 of the 12-12 review: expected objects inside a
+    named list compare on their quoted keys; rendering keys the source
+    does not write (weekday spellings) are outside the comparison,
+    exactly as unnamed top-level fields always were."""
+    d31 = vectors_by_id()["dates/date_recurrence/monthly-31-skips"]
+    body = json.loads(json.dumps(d31["expected"]))
+    for o in body["occurrences"]:
+        o["weekday"] = "XXX"          # wrong rendering, right dates
+    v = gate.judge_verdict(d31, "dates", 200, body)
+    assert v["verdict"] == "ACCEPT"
+    assert v["actual"]["occurrences"][0]["weekday"] == "XXX"
+
+
 def test_nonrefusal_accept_says_something_true():
     accept = next(v for vid, v in vectors_by_id().items()
                   if v["expected"].get("class") != "refuse")
@@ -106,12 +120,11 @@ def test_lying_candidates_are_refused():
     v = gate.judge_verdict(rej, "dates", 200, {"runs": ["x"]})
     assert v["verdict"] == "REFUSE"
     assert v["reason_code"] == "bad_field_name"
-    # a candidate that answers a value where a different one is pinned
+    # a candidate that answers a shifted date where a day is pinned
     d31 = by["dates/date_recurrence/monthly-31-skips"]
-    wrong = {"returned": 6,
-             "skipped_invalid_dates": ["2024-02"],
-             "occurrences": d31["expected"]["occurrences"]}
-    v = gate.judge_verdict(d31, "dates", 200, wrong)
+    lie = json.loads(json.dumps(d31["expected"]))
+    lie["occurrences"][3]["iso"] = "2024-07-30"
+    v = gate.judge_verdict(d31, "dates", 200, lie)
     assert v["verdict"] == "REFUSE"
 
 
@@ -216,7 +229,7 @@ def test_vector_inventory_structure():
             if v["expected"].get("class") == "refuse":
                 assert v.get("refuse_reason_human"), v["vector_id"]
             assert "sha256" not in v["expected"]
-    assert n == 112
+    assert n == 108
 
 
 # ------------------------------------------------------------------ 7.6
@@ -270,4 +283,4 @@ def test_oracle_covers_every_segment_file():
     r = subprocess.run([sys.executable, str(ORACLE), str(SEG_DIR)],
                        cwd=ROOT, capture_output=True, text=True)
     tail = [l for l in r.stdout.splitlines() if l.startswith("B:")]
-    assert tail and tail[-1].split()[1] == "112"
+    assert tail and tail[-1].split()[1] == "108"

@@ -465,7 +465,14 @@ def date_calc(base, op, params=None, tz=None):
         out = _add_calendar(dt, y, mo, w, d, h, mi, s)
         if getattr(out.tzinfo, "key", None):
             _guard_wall_gap(out.replace(tzinfo=None), tz)
-        return {"result": out.isoformat(),
+        result = out.isoformat()
+        if (y, mo, h, mi, s) == (0, 0, 0, 0, 0) and "T" not in str(base):
+            # ISO 8601-1 5.2.2: the extended calendar-date representation
+            # is 1985-04-12. A whole-day/whole-week step from a date-only
+            # base stays a calendar date; midnight is not in the input
+            # and must not be invented into the result.
+            result = date(out.year, out.month, out.day).isoformat()
+        return {"result": result,
                 "weekday": _DOW_CANON[out.weekday()]}
     if op == "business_days":
         n = params.get("n")

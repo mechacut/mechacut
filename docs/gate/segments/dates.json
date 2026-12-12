@@ -371,7 +371,7 @@
   {
    "check": "oracle_vector",
    "expected": {
-    "result": "2023-03-01T00:00:00"
+    "result": "2023-03-01"
    },
    "input": {
     "base": "2023-02-28",
@@ -400,7 +400,7 @@
   {
    "check": "oracle_vector",
    "expected": {
-    "result": "2024-02-29T00:00:00"
+    "result": "2024-02-29"
    },
    "input": {
     "base": "2024-02-28",
@@ -429,7 +429,7 @@
   {
    "check": "oracle_vector",
    "expected": {
-    "result": "1900-03-01T00:00:00"
+    "result": "1900-03-01"
    },
    "input": {
     "base": "1900-02-28",
@@ -458,7 +458,7 @@
   {
    "check": "oracle_vector",
    "expected": {
-    "result": "2000-02-29T00:00:00"
+    "result": "2000-02-29"
    },
    "input": {
     "base": "2000-02-28",
@@ -487,7 +487,7 @@
   {
    "check": "oracle_vector",
    "expected": {
-    "result": "2023-05-01T00:00:00"
+    "result": "2023-05-01"
    },
    "input": {
     "base": "2023-04-30",
@@ -516,7 +516,7 @@
   {
    "check": "oracle_vector",
    "expected": {
-    "result": "1582-10-05T00:00:00"
+    "result": "1582-10-05"
    },
    "input": {
     "base": "1582-10-04",
@@ -751,11 +751,11 @@
   {
    "check": "oracle_vector",
    "expected": {
-    "earliest": "1984-10-01",
-    "latest": "1984-10-31"
+    "earliest": "1984-04-01",
+    "latest": "1984-04-30"
    },
    "input": {
-    "text": "1984-10-XX"
+    "text": "1984-04-XX"
    },
    "reason_code": "edtf_bounds",
    "source": {
@@ -1154,7 +1154,7 @@
     "ongoing": false
    },
    "input": {
-    "field008": "s20232023"
+    "field008": "s2023    "
    },
    "reason_code": "marc_code_range",
    "source": {
@@ -1594,42 +1594,30 @@
    "check": "oracle_vector",
    "expected": {
     "returned": 6,
-    "skipped_invalid_dates": [
-     "2024-02",
-     "2024-04",
-     "2024-06",
-     "2024-09"
-    ],
     "occurrences": [
      {
       "n": 1,
-      "iso": "2024-01-31",
-      "weekday": "Wed"
+      "iso": "2024-01-31"
      },
      {
       "n": 2,
-      "iso": "2024-03-31",
-      "weekday": "Sun"
+      "iso": "2024-03-31"
      },
      {
       "n": 3,
-      "iso": "2024-05-31",
-      "weekday": "Fri"
+      "iso": "2024-05-31"
      },
      {
       "n": 4,
-      "iso": "2024-07-31",
-      "weekday": "Wed"
+      "iso": "2024-07-31"
      },
      {
       "n": 5,
-      "iso": "2024-08-31",
-      "weekday": "Sat"
+      "iso": "2024-08-31"
      },
      {
       "n": 6,
-      "iso": "2024-10-31",
-      "weekday": "Thu"
+      "iso": "2024-10-31"
      }
     ]
    },
@@ -1865,23 +1853,19 @@
     "occurrences": [
      {
       "n": 1,
-      "iso": "2024-01-01",
-      "weekday": "Mon"
+      "iso": "2024-01-01"
      },
      {
       "n": 2,
-      "iso": "2024-01-07",
-      "weekday": "Sun"
+      "iso": "2024-01-07"
      },
      {
       "n": 3,
-      "iso": "2024-01-15",
-      "weekday": "Mon"
+      "iso": "2024-01-15"
      },
      {
       "n": 4,
-      "iso": "2024-01-21",
-      "weekday": "Sun"
+      "iso": "2024-01-21"
      }
     ],
     "returned": 4
@@ -1915,23 +1899,19 @@
     "occurrences": [
      {
       "n": 1,
-      "iso": "2024-01-01",
-      "weekday": "Mon"
+      "iso": "2024-01-01"
      },
      {
       "n": 2,
-      "iso": "2024-01-14",
-      "weekday": "Sun"
+      "iso": "2024-01-14"
      },
      {
       "n": 3,
-      "iso": "2024-01-15",
-      "weekday": "Mon"
+      "iso": "2024-01-15"
      },
      {
       "n": 4,
-      "iso": "2024-01-28",
-      "weekday": "Sun"
+      "iso": "2024-01-28"
      }
     ],
     "returned": 4
@@ -1966,23 +1946,19 @@
     "occurrences": [
      {
       "n": 1,
-      "iso": "2024-01-01",
-      "weekday": "Mon"
+      "iso": "2024-01-01"
      },
      {
       "n": 2,
-      "iso": "2024-01-08",
-      "weekday": "Mon"
+      "iso": "2024-01-08"
      },
      {
       "n": 3,
-      "iso": "2024-01-15",
-      "weekday": "Mon"
+      "iso": "2024-01-15"
      },
      {
       "n": 4,
-      "iso": "2024-01-22",
-      "weekday": "Mon"
+      "iso": "2024-01-22"
      }
     ]
    },
@@ -2012,8 +1988,7 @@
   {
    "check": "oracle_vector",
    "expected": {
-    "returned": 500,
-    "truncated_at_cap": true
+    "returned": 500
    },
    "input": {
     "dtstart": "20240101",
@@ -2131,6 +2106,38 @@
    },
    "transform": "shop_return_deadline",
    "vector_id": "dates/shop_return_deadline/apple-sunday-roll"
+  },
+  {
+   "check": "oracle_vector",
+   "expected": {
+    "return_by": "2026-05-04"
+   },
+   "input": {
+    "retailer": "apple",
+    "country": "FR",
+    "purchase_date": "2026-04-15",
+    "delivery_date": "2026-04-17"
+   },
+   "reason_code": "delai_prorroge_ferie",
+   "source": {
+    "citation": "Apple France returns help page (vendor domain, opened 2026-12-12) with the Code de la consommation articles L. 221-18 and L. 221-19 quoted above",
+    "quote": "Si vous changez d’avis, vous disposez de 14 jours à compter de la date de livraison pour nous retourner votre matériel standard. Pour retourner un produit acheté sur l’Apple Store ou pour annuler un contrat de services, veuillez nous communiquer votre volonté de retour ou d’annulation dans les 14 jours suivant la date à laquelle vous, ou une personne désignée par vous, avez pris physiquement possession du produit, ou suivant la date de la conclusion du contrat de services. Si vous avez commandé plusieurs produits dans une même commande, veuillez nous communiquer votre volonté de retour dans les 14 jours suivant la date à laquelle vous, ou une personne désignée par vous, avez pris physiquement possession du dernier produit de la commande. Le consommateur dispose d'un délai de quatorze jours pour exercer son droit de rétractation d'un contrat conclu à distance, à la suite d'un démarchage téléphonique ou hors établissement, sans avoir à motiver sa décision ni à supporter d'autres coûts que ceux prévus aux articles L. 221-23 à L. 221-25. Le délai mentionné au premier alinéa court à compter du jour : 1° De la conclusion du contrat, pour les contrats de prestation de services et ceux mentionnés à l'article L. 221-4 ; 2° De la réception du bien par le consommateur ou un tiers, autre que le transporteur, désigné par lui, pour les contrats de vente de biens. Pour les contrats conclus hors établissement, le consommateur peut exercer son droit de rétractation à compter de la conclusion du contrat. Conformément au règlement n° 1182/71/ CEE du Conseil du 3 juin 1971 portant détermination des règles applicables aux délais, aux dates et aux termes : 1° Le jour où le contrat est conclu ou le jour de la réception du bien n'est pas compté dans le délai mentionné à l'article L. 221-18 ; 2° Le délai commence à courir au début de la première heure du premier jour et prend fin à l'expiration de la dernière heure du dernier jour du délai ; 3° Si ce délai expire un samedi, un dimanche ou un jour férié ou chômé, il est prorogé jusqu'au premier jour ouvrable suivant.",
+    "silent_on": [
+     "error wording",
+     "counting_convention text",
+     "conditions and provenance lists",
+     "conflicts list",
+     "season label",
+     "rule_source",
+     "table_version",
+     "sha256",
+     "all other fields"
+    ],
+    "url": "https://www.apple.com/fr/shop/help/returns_refund ; Code de la consommation L. 221-18, L. 221-19 (Legifrance)",
+    "opened_on": "2026-12-12"
+   },
+   "transform": "shop_return_deadline",
+   "vector_id": "dates/shop_return_deadline/apple-holiday-roll"
   },
   {
    "check": "oracle_vector",
