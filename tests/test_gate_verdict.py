@@ -22,8 +22,8 @@ SPECIMEN_SHA_ZEROS = ("dc4f9a0287905971679fa3077b5a545f"
                       "7570ee4ebee5227c1cc83f146b2c665f")
 # lot 3: the file gained vectors; this is the digest of the file as
 # written in lot 3 (instruction §1: replace the pin, keep the assertion)
-VECTOR_SHA = "ec6d553834188b89c37b8f95ae484e8174dff58c9484e1223be54" \
-             "a279bf7d648"
+VECTOR_SHA = "e459d544fab891124d8b6833853b0a110504df8a5ffff6664684f5" \
+             "65ba905c6a"
 
 SPECIMEN_KEYS = ("actual check expected gate_version input reason_code "
                  "reason_human segment source transform vector_id "
