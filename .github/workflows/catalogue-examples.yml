@@ -76,7 +76,10 @@ jobs:
           set -eu
           if [ "$EVENT" = "pull_request" ]; then
             git config --global --add safe.directory "$GITHUB_WORKSPACE"
-            git fetch --no-tags -q origin "$BASE_SHA"
+            # on a pull_request event the checkout is the synthetic merge
+            # ref: neither endpoint of the real diff is local yet — fetch
+            # both by sha (bad object d7b5dfa, run 49123884093)
+            git fetch --no-tags -q origin "$BASE_SHA" "$HEAD_SHA"
             git diff --name-only "$BASE_SHA" "$HEAD_SHA" > /tmp/pr-paths.txt
             python scripts/gate.py --check-paths /tmp/pr-paths.txt
           else
