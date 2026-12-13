@@ -73,7 +73,8 @@ equals the advanced total. When an identity fails the tool REFUSES.
 
 from decimal import Decimal
 
-from money import MoneyError, ISO_DECIMALS, money_split, num_fx
+from money import MoneyError, ISO_DECIMALS, money_split, num_fx, \
+    _bound_exp
 
 MIN_DP_BOUND = 9  # exact minimal-transfer DP is certified at n <= 9
 _VERDICTS = ("net", "itemized", "compare")
@@ -82,6 +83,7 @@ _NONCASH_COUNTS = ("face", "cash", "none")
 
 def _cents(amount, dp=2):
     """exact Decimal -> integer minor units (inputs are already closed)"""
+    _bound_exp(Decimal(amount), "amount")
     return int(Decimal(amount).scaleb(dp).to_integral_value())
 
 
@@ -136,6 +138,11 @@ def _validated_advances(advances):
             raise MoneyError("advance %d: negative advances are refused — "
                              "a refund is a separate advance by the other "
                              "person, not a negative line" % i)
+        # lot 5 §3.1 sibling [choice]: money_settle reaches money_split
+        # through this module; the paid decimal is also formatted with
+        # "f" below (settlementkit.py:167 on a04d46d3 — the billion-char
+        # echo class). Bound it at parse, same product limit as money.
+        _bound_exp(amt, "advance %d paid" % i)
         sb = a.get("split_between")
         if sb is not None and (not isinstance(sb, list) or not sb
                                or not all(isinstance(x, str) and x.strip()
@@ -202,6 +209,7 @@ def _validated_advances(advances):
                                  "a cost that pays you back is a "
                                  "separate cash advance by the other "
                                  "side, not a negative valuation" % i)
+            _bound_exp(vam, "advance %d value" % i)
             value = format(vam, "f")
         elif value is not None:
             raise MoneyError(

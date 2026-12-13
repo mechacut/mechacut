@@ -17,6 +17,16 @@ porte ne l'invente pas. Seuil = exclusion DITE.
 from fractions import Fraction
 
 METHODS = ("dhondt", "sainte_lague", "hare_lr")
+# lot 5 §4.2 [choice seats]: candidate-list size bound, seats x admitted
+# lists, checked before the list is built. Numeric bound: product limit,
+# no source decides it — LOREG art. 163 and Code électoral art. 165bis /
+# 167 / 168 (opened 2026-12-13) write the quotient method, the door and
+# the diviseur, never an input cap. 50 000 leaves every catalogue
+# example, corpus pin and test inside (largest seats x lists in use:
+# 40 x lists = 120) and turns the §3.3-1 seed (10 000 000 seats x 2 =
+# 20 000 000 candidates; base MemoryError -> HTTP 500, kernel OOM-kill
+# unbounded) into a named 400.
+SEAT_CANDIDATE_BOUND = 50_000
 
 
 class SeatError(Exception):
@@ -58,6 +68,24 @@ def allocate(method, seats, votes, threshold=None):
          for k, n in votes.items() if str(k).strip()}
     if not v:
         raise SeatError("votes has no usable list name", "votes")
+    # lot 5 §4.2 [choice seats]: the candidate list has seats x lists
+    # entries (seatskit.py:83-84 builds one per seat per list, then
+    # sorts). The §3.3-1 seed, seats=10 000 000 with two lists, builds
+    # 20 000 000 Fractions: the base MemoryErrors (HTTP 500 at 1.6 GB
+    # rlimit; the kernel OOM-killed the unbounded run at 6.8 GB). The
+    # bound is applied to seats x len(v) BEFORE the door and before the
+    # list is built — the smallest admitted-list count is 1, so this is
+    # the maximal pre-door candidate size. Numeric bound: product limit,
+    # no source decides it (LOREG art. 163 and Code électoral art.
+    # 165bis-168 write the quotient method and thresholds, not an input
+    # cap).
+    if seats * len(v) > SEAT_CANDIDATE_BOUND:
+        raise SeatError(
+            "seats x lists exceeds the fixed input-size bound "
+            "(%d candidates): %d x %d = %d; refused before the "
+            "candidate list is built" % (SEAT_CANDIDATE_BOUND, seats,
+                                         len(v), seats * len(v)),
+            "seats")
 
     excluded, kept = [], dict(v)
     if threshold is not None:
@@ -292,6 +320,97 @@ def _pop_quotient(available, name, value):
     return available.pop(best_i)
 
 
+class _QuotientPool:
+    """lot 5 mismatch fix (structure only, zero semantic drift):
+    allocate_es/allocate_be selected the next quotient with max() over
+    the whole candidate LIST, once per seat — O(seats^2 x lists).
+    Measured on a04d46d3: allocate_es(5000, two lists, valid_votes)
+    = 36.4 s; 25 000 did not finish in 150 s. The 50 000 candidate
+    bound of §4.2 does not make that a terminating budget, so the
+    selection structure is fixed at the cause. This class keeps the
+    exact multiset semantics of the old list:
+      - names_at order = admitted-insertion order = first-seen order
+        in the old list build (`for n in admitted for d in ...`),
+      - pop(n, q) returns the smallest live d for (n, q), the old
+        _pop_quotient pick,
+      - count(n, q) = multiplicity of (n, q) (zero-vote lists hold
+        many equal quotients; multiplicity is preserved),
+      - best(allowed) = max live quotient, optionally ignoring
+        capped names, matching the old pool_src filter,
+      - kth(k) = the k-th largest quotient counting duplicates
+        (the art. 167 diviseur, previously ranked[k-1][0]).
+    Quotients are the same Fraction values in the same order of
+    construction; no float is introduced."""
+
+    def __init__(self, admitted, seats):
+        self.order = list(admitted)
+        self.deques = [None] * len(self.order)
+        self.idx = {n: i for i, n in enumerate(self.order)}
+        self.live = {}                  # q -> count
+        for n in self.order:
+            dmap = {}
+            for d in range(1, seats + 1):
+                q = admitted[n] / d
+                dq = dmap.get(q)
+                if dq is None:
+                    dq = dmap[q] = __import__("collections").deque()
+                dq.append(d)
+                self.live[q] = self.live.get(q, 0) + 1
+            self.deques[self.idx[n]] = dmap
+        self.vals = sorted(self.live, reverse=True)
+        self._vi = 0
+
+    def _advance(self):
+        while self._vi < len(self.vals) and self.live[self.vals[self._vi]] == 0:
+            self._vi += 1
+
+    def best(self, allowed=None):
+        self._advance()
+        for i in range(self._vi, len(self.vals)):
+            q = self.vals[i]
+            if self.live[q] == 0:
+                continue
+            if allowed is None:
+                return q
+            for j, dmap in enumerate(self.deques):
+                if allowed(self.order[j]) and dmap.get(q):
+                    return q
+        return None
+
+    def names_at(self, q, allowed=None):
+        out = []
+        for j, n in enumerate(self.order):
+            dmap = self.deques[j]
+            if dmap.get(q) and (allowed is None or allowed(n)):
+                out.append(n)
+        return out
+
+    def count(self, n, q):
+        dq = self.deques[self.idx[n]].get(q)
+        return len(dq) if dq else 0
+
+    def pop(self, n, q):
+        dmap = self.deques[self.idx[n]]
+        dq = dmap.get(q)
+        if not dq:
+            raise SeatError("internal: quotient missing for %s" % n,
+                            "votes")
+        d = dq.popleft()
+        if not dq:
+            del dmap[q]
+        self.live[q] -= 1
+        return (q, n, d)
+
+    def kth(self, k):
+        """k-th largest counting duplicates (1-based)."""
+        run = 0
+        for q in self.vals:
+            run += self.live[q]
+            if run >= k:
+                return q
+        raise SeatError("internal: fewer quotients than seats", "seats")
+
+
 def _names_at(available, value):
     seen = []
     for q, n, _d in available:
@@ -413,6 +532,15 @@ def allocate_es(seats, votes, valid_votes=None, blank=None):
     # Art. 163.1.b: column, greatest votes first. Equal totals are not
     # ranked by the article; the name order below awards no seat.
     column = sorted(admitted, key=lambda n: (-admitted[n], n))
+    # lot 5 [choice seats]: bound the 20 000 000-Fraction build of
+    # §3.3-1 before it happens (see SEAT_CANDIDATE_BOUND).
+    if seats * len(admitted) > SEAT_CANDIDATE_BOUND:
+        raise SeatError(
+            "seats x admitted lists exceeds the fixed input-size "
+            "bound (%d candidates): %d x %d = %d; refused before the "
+            "cuadro de art. 163.1.c is built"
+            % (SEAT_CANDIDATE_BOUND, seats, len(admitted),
+               seats * len(admitted)), "seats")
     res = dict(base)
     res["threshold"] = {
         "applied": True,
@@ -434,21 +562,22 @@ def allocate_es(seats, votes, valid_votes=None, blank=None):
             "Art. 163.1.c has no remaining candidature: every list is "
             "under the 3 por 100. No quotient is formed."]
         return res
-    available = [(admitted[n] / d, n, d)
-                 for n in admitted for d in range(1, seats + 1)]
+    available = _QuotientPool(admitted, seats)
     remaining = seats
     trace = []
     paired = False
     more_votes = False
     tie_lists, unresolved = None, 0
-    while remaining and available:
-        best = max(q for q, _n, _d in available)
-        pool = _names_at(available, best)
+    while remaining:
+        best = available.best()
+        if best is None:
+            break
+        pool = available.names_at(best)
         top = max(votes[n] for n in pool)
         leaders = [n for n in pool if votes[n] == top]
         if len(leaders) == 1:
             n = leaders[0]
-            _q, _n, d = _pop_quotient(available, n, best)
+            _q, _n, d = available.pop(n, best)
             out[n] += 1
             trace.append("%s/%s" % (n, d))
             remaining -= 1
@@ -457,7 +586,7 @@ def allocate_es(seats, votes, valid_votes=None, blank=None):
             continue
         if len(leaders) > 2 and remaining >= len(leaders):
             for n in sorted(leaders):
-                _q, _n, d = _pop_quotient(available, n, best)
+                _q, _n, d = available.pop(n, best)
                 out[n] += 1
                 trace.append("%s/%s" % (n, d))
             remaining -= len(leaders)
@@ -473,16 +602,16 @@ def allocate_es(seats, votes, valid_votes=None, blank=None):
                    else "The remaining %d seats are" % remaining))
             break
         a, b = leaders
-        while (_count_at(available, a, best)
-               and _count_at(available, b, best) and remaining >= 2):
+        while (available.count(a, best)
+               and available.count(b, best) and remaining >= 2):
             for n in sorted((a, b)):
-                _q, _n, d = _pop_quotient(available, n, best)
+                _q, _n, d = available.pop(n, best)
                 out[n] += 1
                 trace.append("%s/%s" % (n, d))
             remaining -= 2
             paired = True
-        if (remaining >= 1 and _count_at(available, a, best)
-                and _count_at(available, b, best)):
+        if (remaining >= 1 and available.count(a, best)
+                and available.count(b, best)):
             tie_lists = sorted((a, b))
             unresolved = remaining
             break
@@ -695,6 +824,15 @@ def allocate_be(seats, votes, valid_votes=None, candidates=None,
     }
     if excluded:
         res["excluded"] = excluded
+    # lot 5 [choice seats]: same bound as allocate/allocate_es, before
+    # the art. 167 quotient list is built.
+    if seats * len(admitted) > SEAT_CANDIDATE_BOUND:
+        raise SeatError(
+            "seats x admitted lists exceeds the fixed input-size "
+            "bound (%d candidates): %d x %d = %d; refused before the "
+            "rang des quotients d'art. 167 est construit"
+            % (SEAT_CANDIDATE_BOUND, seats, len(admitted),
+               seats * len(admitted)), "seats")
     if caps is None:
         res["candidate_cap"] = "not applied"
     else:
@@ -704,13 +842,12 @@ def allocate_be(seats, votes, valid_votes=None, candidates=None,
             "Art. 167 has no admitted list: every list is under the "
             "5 % of art. 165bis. No quotient is formed."]
         return res
-    available = [(admitted[n] / d, n, d)
-                 for n in admitted for d in range(1, seats + 1)]
-    ranked = sorted(available, key=lambda t: (-t[0], t[1], t[2]))
+    available = _QuotientPool(admitted, seats)
     # «Le dernier quotient sert de diviseur électoral.» The value at
     # position `seats` is defined even when several quotients are equal.
-    res["diviseur_electoral"] = _s(ranked[seats - 1][0])
-    if ranked[seats - 1][0] == 0:
+    diviseur = available.kth(seats)
+    res["diviseur_electoral"] = _s(diviseur)
+    if diviseur == 0:
         res["missing"] = [
             "The diviseur électoral is 0. Art. 167 attributes to each "
             "list as many seats as its chiffre électoral contains that "
@@ -722,11 +859,10 @@ def allocate_be(seats, votes, valid_votes=None, candidates=None,
     used = set()
     blocker = None
     while remaining:
-        pool_src = available
-        if caps is not None:
-            pool_src = [(q, n, d) for q, n, d in available
-                        if n not in caps or out[n] < caps[n]]
-        if not pool_src:
+        allowed = None if caps is None else (
+            lambda n: n not in caps or out[n] < caps[n])
+        best = available.best(allowed)
+        if best is None:
             res["silent"] = (
                 "Art. 167 gives the seats a list cannot take, because "
                 "it has more seats than candidats [titulaires et "
@@ -736,8 +872,7 @@ def allocate_be(seats, votes, valid_votes=None, candidates=None,
                 "left unattributed.")
             res["unresolved_seats"] = remaining
             break
-        best = max(q for q, _n, _d in pool_src)
-        pool = _names_at(pool_src, best)
+        pool = available.names_at(best, allowed)
         # Art. 167 gives each list as many seats as its chiffre
         # contains the diviseur. Art. 168 applies only when a seat
         # belongs equally to more lists than can receive it.
@@ -751,7 +886,7 @@ def allocate_be(seats, votes, valid_votes=None, candidates=None,
             grp = by_chiffre[chiffre]
             if len(grp) <= remaining:
                 for n in sorted(grp):
-                    _q, _n, d = _pop_quotient(available, n, best)
+                    _q, _n, d = available.pop(n, best)
                     out[n] += 1
                     trace.append("%s/%s" % (n, d))
                     remaining -= 1
@@ -759,7 +894,7 @@ def allocate_be(seats, votes, valid_votes=None, candidates=None,
             winner, blocker = _resolve_be(grp, votes, info, used)
             if blocker is not None:
                 break
-            _q, _n, d = _pop_quotient(available, winner, best)
+            _q, _n, d = available.pop(winner, best)
             out[winner] += 1
             trace.append("%s/%s" % (winner, d))
             remaining -= 1
