@@ -271,6 +271,10 @@ def test_ownership_outcomes():
         "scripts/gate_intake_oracle.py",
         "docs/gate/pairs/checks.json",
         "docs/gate/intake/checks.json",
+        # lot 7 §3: the canary, the promotion check and green B
+        "scripts/gate_canary.py",
+        "scripts/gate_promotion_check.py",
+        "scripts/gate_canary_green_b.py",
         ".github/workflows/catalogue-examples.yml",
         ".github/workflows/new-workflow.yml",
         "Dockerfile",

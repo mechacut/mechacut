@@ -45,3 +45,10 @@
 /scripts/gate_intake_oracle.py @Davincc77
 /docs/gate/pairs/ @Davincc77
 /docs/gate/intake/ @Davincc77
+
+# Lot 7 §3: the canary program, the promotion check and green B are
+# protected paths, sole owner, each with its own entry; all three sit
+# outside the hashed set, so editing them cannot move gate_version.
+/scripts/gate_canary.py @Davincc77
+/scripts/gate_promotion_check.py @Davincc77
+/scripts/gate_canary_green_b.py @Davincc77
