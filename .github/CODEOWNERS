@@ -30,3 +30,7 @@
 # protected path beside the runner, outside the hashed set so editing it
 # cannot change gate_version and bless itself).
 /scripts/gate_dates_oracle.py @Davincc77
+
+# The lot-4 second green: the numbers oracle, same [choice] as
+# lot 3 — protected path, outside the hashed file set.
+/scripts/gate_numbers_oracle.py @Davincc77
