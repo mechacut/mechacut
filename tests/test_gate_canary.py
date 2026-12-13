@@ -65,7 +65,9 @@ def base_lines():
         work = Path("/tmp/mechacut-lot7-base")
         if not work.is_dir():
             work.mkdir(parents=True)
-            r = subprocess.run(["git", "worktree", "add", "-f",
+            r = subprocess.run(["git", "-c",
+                                "safe.directory=" + str(ROOT),
+                                "worktree", "add", "-f",
                                 str(work), BASE_REV], cwd=str(ROOT),
                                capture_output=True, text=True)
             assert r.returncode == 0, r.stderr

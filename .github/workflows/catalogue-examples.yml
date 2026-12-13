@@ -35,6 +35,11 @@ jobs:
       - name: git for the checkout and the freeze test
         run: apt-get update -qq && apt-get install -y -qq git
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          # §10 (lot 7): the canary test compares head verdict bytes
+          # against the base tree's, so the base commit object must
+          # exist locally; same action, same pinned SHA.
+          fetch-depth: 0
       - run: pip install --require-hashes -r requirements.lock
       - name: interpreter must be the pinned patch
         run: |
