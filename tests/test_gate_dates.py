@@ -100,6 +100,8 @@ def test_every_pinned_vector_accepts_and_bytes_repeat(tmp_path):
     assert pa.read_bytes() == pb.read_bytes()
     lines = pa.read_text(encoding="utf-8").splitlines()
     vs = [json.loads(ln) for ln in lines]
+    # lot-5 amendment (issue A): this assertion measures the oracle lines
+    vs = [v for v in vs if v["check"] == "oracle_vector"]
     assert len(vs) == len(vectors_by_id())
     assert all(v["verdict"] == "ACCEPT" for v in vs), [
         v["vector_id"] for v in vs if v["verdict"] != "ACCEPT"]

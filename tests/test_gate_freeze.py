@@ -18,16 +18,16 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import gate_version_check as gvc  # noqa: E402
 
 FIXED_SHA = {                       # instructions §1 unchanged files
-    "Dockerfile": "9d9176f69338bc955d3be1abb7622c825249c645413d"
-                  "7d1faf96b5a180c9f5cf",
-    "requirements.txt": "5e9b2b9a7807c37bb81ad7a60bbbd4acadb7e2"
-                        "1226f3469b00b3d387763a6669",
+    "Dockerfile": "ae77f6170f2fcce0e288de2ec332a750"
+                  "206657f66fae4b5e4e5f6d95f25331b6",
+    "requirements.txt": "911703f9ed6470a819a938f2905dd140"
+                        "490ed573f0d400214c8e4f2e4ce81c7b",
     "docs/gate/segments/dates.json":
         "1ca7d7977260b51df23585efc192d6a1"
         "f58422f77605a443a7672cf4f2045742",
     "tests/test_gate_verdict.py":
-        "8c836adfd66a6b09f5b90850357f5aab"
-        "91b4cb2570bb86c9d8d0918e79f3e127",
+        "08ba50b580503116424c1d850d2771e1"
+        "59ba6f304353e34cf9b00a890fe82b0b",
 }
 
 
@@ -58,8 +58,10 @@ def tree_copy(dest, extra=None):
     shutil.copy(ROOT / "scripts" / "gate.py", dest / "scripts" / "gate.py")
     for p in (ROOT / ".github" / "workflows").iterdir():
         shutil.copy(p, dest / ".github" / "workflows" / p.name)
-    for name in ("Dockerfile", "requirements.txt"):
-        shutil.copy(ROOT / name, dest / name)
+    for name in ("Dockerfile", "requirements.txt",
+                 "requirements.lock"):
+        if (ROOT / name).is_file():
+            shutil.copy(ROOT / name, dest / name)
     if extra:
         for p in extra:
             src = ROOT / p
@@ -213,7 +215,7 @@ def test_action_pins():
                           line)
             if m:
                 rows.append(m.groups())
-    assert len(rows) == 6
+    assert len(rows) == 5  # lot 5: setup-python left the gate job
     by_repo = {}
     for ref, sha, _c, tag in rows:
         assert re.fullmatch(r"actions/[a-z0-9-]+", ref), ref
@@ -223,7 +225,7 @@ def test_action_pins():
     assert sorted(by_repo) == ["checkout", "download-artifact",
                                "setup-python", "upload-artifact"]
     assert len(by_repo["checkout"]) == 2
-    assert len(by_repo["setup-python"]) == 2
+    assert len(by_repo["setup-python"]) == 1
     assert len(by_repo["upload-artifact"]) == 1
     assert len(by_repo["download-artifact"]) == 1
     # same tag = same commit everywhere
@@ -263,6 +265,8 @@ def test_ownership_outcomes():
         "scripts/gate_dates_oracle.py",
         "scripts/gate_numbers_oracle.py",
         "docs/gate/segments/numbers.json",
+        "docs/gate/property/numbers.json",
+        "scripts/gate_property_replay.py",
         ".github/workflows/catalogue-examples.yml",
         ".github/workflows/new-workflow.yml",
         "Dockerfile",

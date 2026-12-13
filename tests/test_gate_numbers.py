@@ -46,7 +46,9 @@ def test_every_pinned_vector_accepts_live():
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-800:]
     lines = [json.loads(l) for l in
              out.read_text(encoding="utf-8").splitlines()]
-    mine = [l for l in lines if l["vector_id"].startswith("numbers/")]
+    # lot-5 amendment (issue A): restrict selection to oracle lines
+    mine = [l for l in lines if l["vector_id"].startswith("numbers/")
+            and l["check"] == "oracle_vector"]
     assert len(mine) == len(vectors())
     for l in mine:
         assert l["verdict"] == "ACCEPT", (l["vector_id"],
@@ -202,7 +204,9 @@ def test_lot3_still_green_alongside_numbers():
     assert r.returncode == 0
     lines = [json.loads(l) for l in
              out.read_text(encoding="utf-8").splitlines()]
-    lot3 = [l for l in lines if not l["vector_id"].startswith("numbers/")]
+    # lot-5 amendment (issue A): restrict selection to oracle lines
+    lot3 = [l for l in lines if not l["vector_id"].startswith("numbers/")
+            and l["check"] == "oracle_vector"]
     assert len(lot3) == 108
     assert all(l["verdict"] == "ACCEPT" for l in lot3)
     first = lines[0] if lines[0]["vector_id"] == \

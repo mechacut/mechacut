@@ -182,7 +182,10 @@ def test_gate_version_independent_and_sensitive(tmp_path):
         wfdir = Path(root) / ".github" / "workflows"
         if wfdir.is_dir():
             entries += [p for p in wfdir.iterdir() if p.is_file()]
-        for name in ("Dockerfile", "requirements.txt"):
+        for name in ("Dockerfile", "requirements.txt",
+                     "requirements.lock"):
+            # lot 5 §3: the reserved lock name joins the independent
+            # reimplementation once it exists.
             p = Path(root) / name
             if p.is_file():
                 entries.append(p)
@@ -206,8 +209,9 @@ def test_gate_version_independent_and_sensitive(tmp_path):
     for p in (ROOT / ".github" / "workflows").iterdir():
         if p.is_file():
             shutil.copy(p, tree / ".github" / "workflows" / p.name)
-    for name in ("Dockerfile", "requirements.txt"):
-        shutil.copy(ROOT / name, tree / name)
+    for name in ("Dockerfile", "requirements.txt", "requirements.lock"):
+        if (ROOT / name).is_file():
+            shutil.copy(ROOT / name, tree / name)
     vf = tree / "docs" / "gate" / "segments" / "dates.json"
     vf.write_bytes(vf.read_bytes() + b"\n")
     assert gate.gate_version(tree) != gv
