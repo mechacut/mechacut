@@ -13,7 +13,7 @@ rules (all optional, at least one required):
   max_bytes     integer
 """
 import re
-import regex as _regex
+import re2 as _re2
 
 # P1 (7434549612): no wall-clock timeout anywhere — a clock makes "same
 # input -> same verdict" false under CPU load (20/20 idle vs 3/20 busy).
@@ -166,11 +166,15 @@ def check_redlines(text, rules):
                     "alternatives (e.g. (a|a)+) — exponential on a "
                     "non-match; rewrite with disjoint alternatives")
         try:
-            rx = _regex.compile(r)
+            rx = _re2.compile(r)
         except Exception as e:
             raise ValueError("bad regex %r: %s" % (r, e))
-        # P1: no wall-clock timeout — the syntactic gates above bound the
-        # engine to shapes that terminate deterministically.
+        # P1: no wall-clock timeout — RE2's engine time is linear in the
+        # input (see the project statement quoted in the lot-5 PR), and
+        # the text x pattern bound above caps the input. Constructs RE2
+        # cannot run (backreferences, look-around, atomic/possessive)
+        # are refused by name at the gates above and by RE2's parser
+        # here.
         m = rx.search(text)
         if m:
             hits.append({"rule": "forbid_regex", "kind": "regex",
