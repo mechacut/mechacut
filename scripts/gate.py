@@ -81,9 +81,13 @@ def load_pairs():
     return out
 
 
+def _canon(obj):
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False)
+
+
 def _canon_input(vector):
-    return json.dumps(vector["input"], sort_keys=True,
-                      separators=(",", ":"), ensure_ascii=False)
+    return _canon(vector["input"])
 
 
 def check_frozen_inputs():
@@ -99,6 +103,140 @@ def check_frozen_inputs():
                     "frozen vectors share an input: %s and %s"
                     % (seen[key], vector["vector_id"]))
             seen[key] = vector["vector_id"]
+
+
+# ============================================ lot 6: the intake judge
+# Spec §5 item 6 (line 396): "`ELIGIBLE` only if the gate has `ACCEPT`
+# on the proposal's examples." Spec §2.6 line 142: run the proposed
+# `expected` against the source oracle, not against the future
+# implementation. The gate's sources are its frozen vectors: every
+# vector of docs/gate/segments/*.json and docs/gate/pairs/*.json
+# (instructions §4.2 [choice]). Property vectors and door fixtures are
+# not sources: they state classes and door answers, not quoted values.
+
+INTAKE_SPEC_SOURCE = {
+    "citation": ("QUALITY_GATE.md @ 43953ae88a445fe5c2c2b46758ce59320b5541f5"
+                 ", §2.6 line 142 and §4 line 190 (source-first rule)"),
+    "quote": ("A handler output is never a source. A previous pin is "
+              "never a source. Master bytes are never a source."),
+    "silent_on": ["the wording of the error string, the field name of "
+                  "the validity answer beyond what a matched vector "
+                  "names, and the shape of any future implementation"],
+}
+
+
+def frozen_source_set(root=None):
+    """[(segment, vector)] over the gate's source vectors. Deterministic
+    order: filename order, file order, segments then pairs."""
+    out = []
+    for _path, segment, vectors in load_segments() + load_pairs():
+        for vector in vectors:
+            out.append((segment, vector))
+    return out
+
+
+def _expected_agrees(expected, example_expected):
+    """Exact equality on the canonical serialization, not language
+    equality: `true` is not `1` and `1` is not `1.0` (instructions
+    §4.3). Any extra or missing key disagrees."""
+    try:
+        a = json.dumps(expected, sort_keys=True, separators=(",", ":"),
+                       ensure_ascii=False)
+        b = json.dumps(example_expected, sort_keys=True,
+                       separators=(",", ":"), ensure_ascii=False)
+    except (TypeError, ValueError):
+        return False
+    return a == b
+
+
+def intake_judge(examples, name, source_set=None):
+    """One verdict-shaped line per example, in example order
+    (instructions §4.4). `name` is the proposal's name (the transform
+    of the line). Pure: reads the frozen files, no handler call, no
+    clock, no environment, no randomness, no network."""
+    if source_set is None:
+        source_set = frozen_source_set()
+    by_input = {}
+    for segment, vector in source_set:
+        by_input[_canon_input(vector)] = (segment, vector)
+    lines = []
+    for index, example in enumerate(examples, start=1):
+        ex_input = example.get("input")
+        ex_expected = example.get("expected")
+        stem = "example-%02d" % index
+        try:
+            key = _canon(ex_input)
+        except (TypeError, ValueError):
+            key = "!" + stem
+        hit = by_input.get(key)
+        if hit is None:
+            # no frozen vector has this input: the source-vector
+            # requirement is the refusal (instructions §4.3, §4.4)
+            line = {
+                "verdict": "REFUSE",
+                "gate_version": None,
+                "transform": name,
+                "segment": None,
+                "check": "pin_source",
+                "vector_id": "intake/%s/%s" % (name, stem),
+                "input": ex_input,
+                "expected": {"backed_by": "one frozen source vector "
+                                          "with exactly this input"},
+                "actual": ex_expected,
+                "source": INTAKE_SPEC_SOURCE,
+                "reason_code": "no_source_vector_backs_the_example",
+                "reason_human": (
+                    "REFUSE pin_source: example %s of proposal %s names "
+                    "no input of the frozen source vectors, and the "
+                    "source-first rule makes the gate's frozen vectors "
+                    "the only admissible source (QUALITY_GATE.md §2.6 "
+                    "line 142, §4 line 190)." % (stem, name)),
+            }
+        elif _expected_agrees(hit[1]["expected"], ex_expected):
+            line = {
+                "verdict": "ACCEPT",
+                "gate_version": None,
+                "transform": name,
+                "segment": hit[0],
+                "check": hit[1]["check"],
+                "vector_id": "%s/%s/%s" % (hit[0], name, stem),
+                "input": ex_input,
+                "expected": hit[1]["expected"],
+                "actual": ex_expected,
+                "source": hit[1]["source"],
+                "reason_code": "matches_source",
+                "reason_human": (
+                    "ACCEPT %s: example %s of proposal %s quotes frozen "
+                    "vector %s exactly (input and expected agree "
+                    "byte-for-byte on the canonical serialization); "
+                    "citation: %s."
+                    % (hit[1]["check"], stem, name, hit[1]["vector_id"],
+                       hit[1]["source"]["citation"])),
+            }
+        else:
+            line = {
+                "verdict": "REFUSE",
+                "gate_version": None,
+                "transform": name,
+                "segment": hit[0],
+                "check": hit[1]["check"],
+                "vector_id": "%s/%s/%s" % (hit[0], name, stem),
+                "input": ex_input,
+                "expected": hit[1]["expected"],
+                "actual": ex_expected,
+                "source": hit[1]["source"],
+                "reason_code": hit[1]["reason_code"],
+                "reason_human": (
+                    "REFUSE %s: example %s of proposal %s matches frozen "
+                    "vector %s on its input but its expected disagrees "
+                    "with the quoted value; a self-copied or shifted "
+                    "expectation is refused with the vector's own "
+                    "reason code (spec §2.6 line 142)."
+                    % (hit[1]["check"], stem, name,
+                       hit[1]["vector_id"])),
+            }
+        lines.append(line)
+    return lines
 
 
 # ---------------------------------------------------------- gate_version
