@@ -18,6 +18,51 @@ class ProposeError(ValueError):
     pass
 
 
+GATE_REFUSE = "GATE-REFUSE"  # lot 6 §5.1: the verdict token that names
+#                              a gate refusal — never HTTP 500 (§5.5)
+
+
+def _gate_module():
+    """Lot 6 [choice §5.4]: load scripts/gate.py by its file path in the
+    repository tree, at call time, not as a module name — the runner is
+    not a product module and test_image_modules keeps it out of the
+    image. Absent or unreadable: None, the door fails closed (§5.5)."""
+    try:
+        import os
+        here = os.path.dirname(os.path.abspath(__file__))
+        path = os.path.join(here, "scripts", "gate.py")
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("mechacut_gate",
+                                                     path)
+        if spec is None or spec.loader is None:
+            return None
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+    except Exception:
+        return None
+
+
+def _gate_assess(examples, name):
+    """Run the frozen intake judge and answer the door's two facts:
+    (gate_object, all_accepted). Unavailable or unreadable gate files
+    answer (unavailable, False) — never an exception (§5.5)."""
+    mod = _gate_module()
+    if mod is None:
+        return ({"available": False, "gate_version": None, "lines": []},
+                False)
+    try:
+        gv = mod.gate_version(mod.ROOT)
+        lines = mod.intake_judge(examples, name)
+        for line in lines:
+            line["gate_version"] = gv
+    except Exception:
+        return ({"available": False, "gate_version": None, "lines": []},
+                False)
+    return ({"available": True, "gate_version": gv, "lines": lines},
+            all(l["verdict"] == "ACCEPT" for l in lines))
+
+
 def _norm(s):
     return re.sub(r"[^a-z0-9]", "", s.lower())
 
@@ -91,6 +136,18 @@ def propose(name, purpose, why, examples, source,
     else:
         verdict = "ELIGIBLE"
 
+    # lot 6 §5.1: DUPLICATE-OF is answered as today, byte for byte,
+    # without consulting the gate. On the other two paths the gate
+    # speaks first: ELIGIBLE and SUSPECT-DUPLICATE both hand out a
+    # commit-ready blob, and spec §5 item 6 (line 396) forbids
+    # ELIGIBLE — or an unbacked commit-ready blob — without a gate
+    # ACCEPT on every example (spec §2.6 line 142).
+    gate_obj = None
+    if verdict != "DUPLICATE-OF":
+        gate_obj, accepted = _gate_assess(examples, name)
+        if not accepted:
+            verdict = GATE_REFUSE
+
     blob = {"name": name, "purpose": purpose,
             "examples": examples,
             "why": why or "", "source": source or "",
@@ -129,4 +186,34 @@ def propose(name, purpose, why, examples, source,
                              "duplicate proposal is not punished, it is "
                              "answered; divergent duplicates, though, "
                              "publish their diff to the bench" % dupes[0]]
+    if gate_obj is not None:
+        # lot 6 §5.2: the gate result rides on every response that
+        # consulted the gate; every existing key keeps its value.
+        out["gate"] = gate_obj
+    if verdict == GATE_REFUSE and gate_obj is not None:
+        # §5.1: no commit-ready blob on a refusal; §5.5: never 500.
+        out["blob"] = None
+        if gate_obj["available"]:
+            naming = "; ".join("%s: %s (%s)"
+                               % (l["vector_id"], l["reason_code"],
+                                  l["check"])
+                               for l in gate_obj["lines"]
+                               if l["verdict"] != "ACCEPT")
+            out["next_steps"] = [
+                "the gate refused this proposal — " + naming,
+                "an example is backed only when it quotes a frozen "
+                "vector exactly: the same input and the same expected, "
+                "byte for byte on the canonical serialization, from "
+                "docs/gate/segments/ or docs/gate/pairs/. A handler "
+                "output, a previous pin and master bytes are never a "
+                "source (spec §4 line 190)."]
+        else:
+            out["next_steps"] = [
+                "the gate is unavailable — the runner or its frozen "
+                "files cannot be read, so nothing can be admitted "
+                "against it; the door fails closed (never ELIGIBLE, "
+                "never SUSPECT-DUPLICATE, never a 500)",
+                "an example is backed only when it quotes a frozen "
+                "vector exactly from docs/gate/segments/ or "
+                "docs/gate/pairs/ (spec §4 line 190)."]
     return out
