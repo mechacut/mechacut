@@ -95,6 +95,11 @@ def main(argv):
                        if verdict_path.is_file() else None)
     try:
         result["gate_hash_recomputed"] = gate.gate_version(ROOT)
+        # §11.7: a hashed-set file missing from the image must be
+        # REPORTED by the canary, not silently shrunk into a shorter
+        # verdict — the count is part of the result, measured here.
+        result["hashed_file_count"] = len(
+            [p for p in gate._versioned_files(ROOT) if p.is_file()])
     except Exception as exc:
         result["gate_hash_recomputed"] = None
         result["gate_hash_error"] = "%s: %s" % (type(exc).__name__,

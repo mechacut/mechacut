@@ -40,7 +40,7 @@ jobs:
         run: |
           python3 --version
           python3 -c 'import sys; assert sys.version_info[:3] == (3, 13, 18), sys.version'
-      - run: python -m pytest tests/test_gate_verdict.py tests/test_gate_freeze.py tests/test_gate_dates.py tests/test_gate_numbers.py tests/test_gate_property.py tests/test_gate_intake.py -q -p no:cacheprovider
+      - run: python -m pytest tests/test_gate_verdict.py tests/test_gate_freeze.py tests/test_gate_dates.py tests/test_gate_numbers.py tests/test_gate_property.py tests/test_gate_intake.py tests/test_gate_canary.py -q -p no:cacheprovider
       - name: second green, the independent oracle recomputes every pinned vector
         run: python scripts/gate_dates_oracle.py docs/gate/segments
       - name: second green, lot 4 - the numbers oracle recomputes its vectors
