@@ -100,6 +100,143 @@ def load_intake():
     return out
 
 
+# ================================================= lot 6: recipe lines
+# Spec §5 item 6 line 396: "Recipes run the same vectors as their
+# bricks." §2.6 line 146: "A wrong brick becomes a wrong recipe with
+# no second oracle." The map is DERIVED from the code at each run
+# ([choice §8]) — main.py is read as text and its syntax tree walked;
+# no import, no execution, no stored map (line 360 forbids intake to
+# edit docs/gate/, so a stored map could not stay fresh).
+
+RECIPE_SOURCE = {
+    "citation": ("QUALITY_GATE.md @ 43953ae88a445fe5c2c2b46758ce59320b5541f5"
+                 ", §5 item 6 line 396 and §2.6 line 146"),
+    "quote": ("Recipes run the same vectors as their bricks. A wrong "
+              "brick becomes a wrong recipe with no second oracle."),
+    "silent_on": [],
+}
+
+
+def derive_recipe_map(root=None):
+    """[(recipe, sorted bricks, handler, handler line)] in
+    routing.TABLE order. Pure text + AST: deterministic (§4.1)."""
+    import ast
+    import routing
+    root = Path(root) if root else ROOT
+    tree = ast.parse((root / "main.py").read_text(encoding="utf-8"))
+    modfns = {n.name: n for n in tree.body
+              if isinstance(n, ast.FunctionDef)}
+    tool_run = {}
+    for n in tree.body:
+        if isinstance(n, ast.Assign) and isinstance(n.value, ast.Dict) \
+                and any(getattr(t, "id", "") == "TOOL_RUN"
+                        for t in n.targets):
+            for k, v in zip(n.value.keys, n.value.values):
+                kv = getattr(k, "value", None)
+                if isinstance(kv, str) and isinstance(v, ast.Name):
+                    tool_run[kv] = v.id
+    run2names = {}
+    for key, fname in tool_run.items():
+        run2names.setdefault(fname, []).append(key)
+    routes = route_table()
+    handlers = {}
+    for n in tree.body:
+        if not isinstance(n, ast.FunctionDef):
+            continue
+        for d in n.decorator_list:
+            if isinstance(d, ast.Call):
+                for a in d.args:
+                    if isinstance(a, ast.Constant) and \
+                            isinstance(a.value, str):
+                        handlers.setdefault(a.value, n)
+
+    def calls_in(fn):
+        return {nd.func.id for nd in ast.walk(fn)
+                if isinstance(nd, ast.Call)
+                and isinstance(nd.func, ast.Name)}
+
+    out = []
+    for row in routing.TABLE:
+        if not row[0].startswith("recipe_"):
+            continue
+        recipe, path = row[0], routes[row[0]][0]
+        fn = handlers.get(path)
+        if fn is None:
+            raise GateError(
+                "recipe %s reaches its run function only through "
+                "dynamic dispatch at %s — stop and ask (§8)"
+                % (recipe, path))
+        seen, stack = set(), [fn.name]
+        while stack:
+            f = stack.pop()
+            if f in seen:
+                continue
+            seen.add(f)
+            if f in modfns:
+                stack.extend(calls_in(modfns[f]))
+        bricks = set()
+        for f in seen:
+            for key in run2names.get(f, []):
+                if not key.startswith("recipe_"):
+                    bricks.add(key)
+        out.append((recipe, sorted(bricks), fn.name, fn.lineno))
+    return out
+
+
+def judge_recipe_lines(recipe_map, frozen_by_transform, gv):
+    """One line per recipe, routing.TABLE order (§8 [choice])."""
+    out = []
+    routes = route_table()
+    for recipe, bricks, _fn, lineno in recipe_map:
+        segment = routes[recipe][1]
+        judged = 0
+        refusing = []
+        holes = []
+        for brick in bricks:
+            vectors = frozen_by_transform.get(brick, [])
+            if not vectors:
+                holes.append(brick)
+            for vid, verdict in vectors:
+                judged += 1
+                if verdict != "ACCEPT":
+                    refusing.append(vid)
+        ok = not refusing
+        silent = ["work the recipe does inline outside any brick: no "
+                  "source vector"]
+        silent += ["brick %s has no frozen vector: no source vector"
+                   % b for b in holes]
+        line = {
+            "verdict": "ACCEPT" if ok else "REFUSE",
+            "gate_version": gv,
+            "transform": recipe,
+            "segment": segment,
+            "check": "pin_source",
+            "vector_id": "%s/%s/bricks" % (segment, recipe),
+            "input": {"bricks": bricks,
+                      "handler": "main.py:%d" % lineno,
+                      "vectors_judged": judged},
+            "expected": {"all_brick_vectors_accept": True},
+            "actual": {"all_brick_vectors_accept": ok,
+                       "refusing_vector_ids": sorted(refusing)},
+            "source": dict(RECIPE_SOURCE, silent_on=silent),
+            "reason_code": ("matches_source" if ok
+                            else "brick_vectors_refused"),
+            "reason_human": (
+                "ACCEPT pin_source: recipe %s runs the frozen vectors "
+                "of its derived bricks (%d judged, all ACCEPT); "
+                "silent_on names bricks without a vector and the "
+                "inline work. spec §5 item 6 line 396, §2.6 line 146."
+                % (recipe, judged)
+                if ok else
+                "REFUSE pin_source: recipe %s runs brick vectors that "
+                "refuse: %s — a wrong brick becomes a wrong recipe "
+                "(spec §2.6 line 146)."
+                % (recipe, "; ".join(sorted(refusing)))),
+        }
+        out.append(line)
+    return out
+
+
 def _canon(obj):
     return json.dumps(obj, sort_keys=True, separators=(",", ":"),
                       ensure_ascii=False)
@@ -741,6 +878,7 @@ def run(caller=live_caller, root=ROOT, out_path=None):
     check_frozen_inputs()
     lines = []
     any_refuse = False
+    frozen_by_transform = {}   # transform -> [(vector_id, verdict)]
     for _path, segment, vectors in load_segments():
         for vector in vectors:
             name = vector["transform"]
@@ -758,6 +896,9 @@ def run(caller=live_caller, root=ROOT, out_path=None):
             verdict["gate_version"] = gv
             if verdict["verdict"] == "REFUSE":
                 any_refuse = True
+            frozen_by_transform.setdefault(
+                vector["transform"], []).append(
+                    (vector["vector_id"], verdict["verdict"]))
             lines.append(serialize(verdict))
     # ------------------------------------------------- lot 6: pairs
     # The segment accept/reject pair of §4.3, judged live by the same
@@ -781,6 +922,9 @@ def run(caller=live_caller, root=ROOT, out_path=None):
             verdict["gate_version"] = gv
             if verdict["verdict"] == "REFUSE":
                 any_refuse = True
+            frozen_by_transform.setdefault(
+                vector["transform"], []).append(
+                    (vector["vector_id"], verdict["verdict"]))
             lines.append(serialize(verdict))
     # --------------------------------------- lot 6: door fixtures
     # §7.2: each fixture posts a full proposal body to the door in
@@ -806,6 +950,15 @@ def run(caller=live_caller, root=ROOT, out_path=None):
             if verdict["verdict"] == "REFUSE":
                 any_refuse = True
             lines.append(serialize(verdict))
+    # --------------------------------------------- lot 6: recipes
+    # §8: one line per recipe, routing.TABLE order, judged from the
+    # same run's frozen verdicts of its derived bricks. No new live
+    # call: the bricks' vectors already ran above.
+    for line in judge_recipe_lines(derive_recipe_map(root),
+                                   frozen_by_transform, gv):
+        if line["verdict"] == "REFUSE":
+            any_refuse = True
+        lines.append(serialize(line))
     # ------------------------------------------------- lot 5 property
     for _path, segment, vectors in load_properties():
         for vector in vectors:
