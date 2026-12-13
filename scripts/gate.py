@@ -81,6 +81,25 @@ def load_pairs():
     return out
 
 
+def load_intake():
+    """Lot 6 §7.2: door fixtures under docs/gate/intake/, same shape."""
+    out = []
+    in_dir = GATE_DIR / "intake"
+    if not in_dir.is_dir():
+        return out
+    for path in sorted(in_dir.glob("*.json"), key=lambda p: p.name):
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise GateError("unreadable intake file %s: %s" % (path, exc))
+        for key in ("segment", "vectors"):
+            if key not in doc:
+                raise GateError("intake file %s lacks key %r"
+                                % (path.name, key))
+        out.append((path, doc["segment"], doc["vectors"]))
+    return out
+
+
 def _canon(obj):
     return json.dumps(obj, sort_keys=True, separators=(",", ":"),
                       ensure_ascii=False)
@@ -755,6 +774,30 @@ def run(caller=live_caller, root=ROOT, out_path=None):
             if route_segment != segment:
                 raise GateError(
                     "segment mismatch: pair file says %r, "
+                    "routing.TABLE says %r for %s"
+                    % (segment, route_segment, vector["vector_id"]))
+            status, body = caller(route_path, vector["input"])
+            verdict = judge_verdict(vector, segment, status, body)
+            verdict["gate_version"] = gv
+            if verdict["verdict"] == "REFUSE":
+                any_refuse = True
+            lines.append(serialize(verdict))
+    # --------------------------------------- lot 6: door fixtures
+    # §7.2: each fixture posts a full proposal body to the door in
+    # process and states only what spec §5 item 6 (line 396) and the
+    # frozen vector it uses entail; judged by the same two-outcome
+    # judge, unchanged. A kit-only pull request that removes the
+    # door's gate call turns this protected line red.
+    for _path, segment, vectors in load_intake():
+        for vector in vectors:
+            name = vector["transform"]
+            if name not in routes:
+                raise GateError("unknown transform %r in %s"
+                                % (name, vector["vector_id"]))
+            route_path, route_segment = routes[name]
+            if route_segment != segment:
+                raise GateError(
+                    "segment mismatch: intake file says %r, "
                     "routing.TABLE says %r for %s"
                     % (segment, route_segment, vector["vector_id"]))
             status, body = caller(route_path, vector["input"])
