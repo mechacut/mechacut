@@ -189,6 +189,106 @@ _FLAGS = {"i": re.IGNORECASE, "m": re.MULTILINE, "s": re.DOTALL,
 _MODES = ("test", "findall", "groups", "replace")
 
 
+import re2
+
+# lot 5 §4.2 [choice RE2]: caller-supplied patterns run on RE2 through
+# the google-re2 bindings, whose engine guarantees time linear in the
+# input (RE2 project documentation; see the PR quote) — a size bound
+# checked before execution plus a linear engine is the deterministic
+# budget of §4.1. Constructs RE2 cannot run are refused by name with a
+# 400, measured on google-re2 1.1.20261208: look-around, backreferences,
+# atomic/possessive quantifiers, conditionals, (?x). The syntactic
+# detectors above stay: they are today's documented refusals.
+def _re2_compile(pattern, flags):
+    """flags is the validated closed-set string; unknown-flag errors are
+    the caller's job (done before this call). Returns a compiled RE2
+    pattern or raises ContextError naming what RE2 cannot run."""
+    opts = re2.Options()
+    p = pattern
+    for ch in flags:
+        if ch == "i":
+            opts.case_sensitive = False
+        elif ch == "s":
+            opts.dot_nl = True
+        elif ch == "m":
+            # RE2 supports the multiline inline flag; python Options has
+            # no field for it.
+            p = "(?m)" + p
+        elif ch == "u":
+            pass  # UTF-8 is RE2's default encoding
+        elif ch in ("x", "a"):
+            raise ContextError(
+                "flag %r is not supported by the RE2 engine (refused by "
+                "name: lot 5 §4.2 — x is an invalid perl operator in "
+                "RE2, a has no ASCII option)" % ch)
+    try:
+        return re2.compile(p, opts)
+    except re2.error as e:
+        raise ContextError(
+            "pattern refused: not runnable by the RE2 engine — "
+            "backreferences, look-around, atomic and possessive "
+            "quantifiers and (?:x) verbose are refused by name, "
+            "matching the redlines gate — underlying parser error: %s"
+            % e)
+
+
+def _re2_expand(tpl, m):
+    # supports exactly the two dialects regex_test documents: $n / \g<n>
+    # (mapped to \g<n> by the caller) and the \1..\99 backrefs that
+    # re.expand accepted (tests/test_bundle7.py "both dialects")
+    out, i = [], 0
+    while i < len(tpl):
+        ch = tpl[i]
+        if ch == "\\" and i + 1 < len(tpl):
+            nxt = tpl[i + 1]
+            if nxt == "g" and tpl.startswith("\\g<", i):
+                k = tpl.find(">", i)
+                if k > 0:
+                    ref = tpl[i + 3:k]
+                    try:
+                        g = m.group(int(ref))
+                    except ValueError:
+                        g = m.group(ref)
+                    out.append(g if g is not None else "")
+                    i = k + 1
+                    continue
+            if nxt.isdigit():
+                j = i + 1
+                while j < len(tpl) and tpl[j].isdigit() and \
+                        int(tpl[i + 1:j + 1]) <= 99:
+                    j += 1
+                num = int(tpl[i + 1:j])
+                try:
+                    g = m.group(num)
+                except (IndexError, KeyError, re2.error):
+                    g = None
+                out.append(g if g is not None else "")
+                i = j
+                continue
+            if nxt == "\\":
+                out.append("\\")
+                i += 2
+                continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _re2_sub(rx, tpl, text, count):
+    n, last, parts = 0, 0, []
+    for m in rx.finditer(text):
+        if count and n >= count:
+            break
+        if m.start() < last:
+            continue
+        parts.append(text[last:m.start()])
+        parts.append(_re2_expand(tpl, m))
+        last = m.end()
+        n += 1
+    parts.append(text[last:])
+    return "".join(parts), n
+
+
 _REDOS_NESTED = re.compile(r"\([^()]*[+*][^()]*\)[+*{]")
 # groupe deja quantifie, quantifie encore : (a+)+ , (\d*)*
 _REDOS_ADJACENT = re.compile(
@@ -215,16 +315,11 @@ def regex_test(pattern, text, flags="u", mode="test", template=None,
             "(syntactic guard, not a linear-time proof)")
     if mode not in _MODES:
         raise ContextError("mode must be one of: %s" % ", ".join(_MODES))
-    f = re.UNICODE
     for ch in flags:
         if ch not in _FLAGS:
             raise ContextError("unknown flag %r (closed: %s)"
                                % (ch, "".join(sorted(_FLAGS))))
-        f |= _FLAGS[ch]
-    try:
-        rx = re.compile(pattern, f)
-    except re.error as e:
-        raise ContextError("invalid pattern: %s" % e)
+    rx = _re2_compile(pattern, flags)
     if mode == "test":
         m = rx.search(text)
         return {"matched": m is not None,
@@ -249,12 +344,7 @@ def regex_test(pattern, text, flags="u", mode="test", template=None,
     # closed extension: $1 JS-style backrefs are what models emit;
     # map them to \g<1> so both dialects work, nothing else changes
     tpl = re.sub(r"\$(\d+)", r"\\g<\1>", template)
-    n = 0
-    def _sub(m):
-        nonlocal n
-        n += 1
-        return m.expand(tpl)
-    out = rx.sub(_sub, text, count=count)
+    out, n = _re2_sub(rx, tpl, text, count)
     return {"result": out, "replacements": n, "count_limit": count}
 
 

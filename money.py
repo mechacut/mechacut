@@ -21,6 +21,34 @@ class MoneyError(Exception):
     pass
 
 
+# lot 5 §4.2 [choice money exponents]. The adjusted exponent of every
+# caller-supplied decimal that money_split / money_split_basket quantize
+# or format is bounded, checked immediately after parsing, BEFORE the
+# cent arithmetic — the §3.1/§3.3 seeds show an unbounded exponent turns
+# into an uncaught InvalidOperation (HTTP 500) on the positive side and
+# a 1 001 000 279-character "f" echo on the tiny side. Numeric bound:
+# product limit, no source decides it (rule 3 sources opened: Python
+# decimal docs fix context Emax/Emin = 999999 — an arithmetic ceiling,
+# not a money magnitude; ISO 4217 assigns minor units only; no statute
+# caps a split total's magnitude). 15 leaves every catalogue example,
+# corpus pin, golden and lot-4 vector inside (the largest money input
+# in use has 13 integer digits) and kills both seed classes.
+MONEY_ADJ_EXP_BOUND = 15
+
+
+def _bound_exp(d, field):
+    if not d.is_finite():
+        raise MoneyError("%s must be a finite decimal" % field)
+    adj = d.adjusted()
+    if abs(adj) > MONEY_ADJ_EXP_BOUND:
+        raise MoneyError(
+            "%s is outside the fixed input-size bound: adjusted "
+            "exponent %d exceeds [-%d, %d]; refused before the cent "
+            "arithmetic instead of echoing a billion-character "
+            "fixed-point string" % (field, adj, MONEY_ADJ_EXP_BOUND,
+                                    MONEY_ADJ_EXP_BOUND))
+
+
 def _d(s):
     return _dec(s)
 
@@ -248,6 +276,7 @@ def money_split(total, participants, mode="remainder_order"):
     proportionally, floor to places, remainder by order.
     """
     amt = _d(total)
+    _bound_exp(amt, "total")
     if not isinstance(participants, list) or not participants:
         raise MoneyError("participants must be a non-empty list")
     names, weights = [], []
@@ -262,6 +291,7 @@ def money_split(total, participants, mode="remainder_order"):
                 wd = _dec(w)
             except Exception:
                 raise MoneyError("weight must be numeric for %r" % p["name"])
+            _bound_exp(wd, "weight for %r" % p["name"])
             if wd < 0:
                 raise MoneyError("weights must be >= 0")
             weights.append(wd)
@@ -326,9 +356,11 @@ def money_split_basket(total_charged, baskets, base="subtotal"):
                              % (b.get("id"), base))
         if v < 0:
             raise MoneyError("basket %r %s must be >= 0" % (b.get("id"), base))
+        _bound_exp(v, "basket %r %s" % (b.get("id"), base))
         subtots.append(v)
         weights.append(v)
     amt = _d(total_charged)
+    _bound_exp(amt, "total_charged")
     total_w = sum(weights)
     if total_w == 0:
         raise MoneyError("total %s is zero" % base)

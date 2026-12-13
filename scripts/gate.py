@@ -16,6 +16,7 @@ Exit codes: 0 all ACCEPT, 1 at least one REFUSE (file written),
 
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -220,6 +221,321 @@ def live_caller(path, body):
     return resp.status_code, parsed
 
 
+# ============================================= lot 5: property & pin
+# Docs: docs/gate/property/<segment>.json hold the property vectors.
+# The runner loads them AFTER every segments/*.json vector, emits one
+# line per declared check per input, then exactly one python_pin line.
+# Same 12 keys, same serialization, same exit codes. Oracle vectors are
+# never judged here and property vectors never by judge_verdict
+# (instructions §4.2 "Judge isolation").
+
+def load_properties():
+    out = []
+    pdir = GATE_DIR / "property"
+    if not pdir.is_dir():
+        return out
+    for path in sorted(pdir.glob("*.json"), key=lambda p: p.name):
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise GateError("unreadable property file %s: %s" % (path, exc))
+        for key in ("segment", "vectors"):
+            if key not in doc:
+                raise GateError("property file %s lacks key %r"
+                                % (path.name, key))
+        out.append((path, doc["segment"], doc["vectors"]))
+    return out
+
+
+def _hex_bytes(seed, i):
+    return hashlib.sha256(("%s:%d" % (seed, i)).encode("utf-8")).digest()
+
+
+def fuzz_inputs(vector):
+    """Deterministic expansion: input i (1-based) derives from
+    SHA-256("<seed>:<i>") in counter mode — the `random` module is
+    banned by §4.1 and its reproducibility note only fixes random()
+    across versions; SHA-256 is fixed by FIPS 180-4. byte0 picks the
+    mutation kind, bytes 1..4 a 32-bit value, per the expansion prose
+    stored in the property file."""
+    kinds = vector["mutation_kinds"]
+    n = int(vector["count"])
+    out = []
+    for i in range(1, n + 1):
+        d = _hex_bytes(vector["seed"], i)
+        kind = kinds[d[0] % len(kinds)]
+        val = int.from_bytes(d[1:5], "big")
+        out.append((i, kind, _mutate(vector["family"], kind, val,
+                                     vector["seed_request"])))
+    return out
+
+
+def _mutate(family, kind, val, req):
+    """Closed mutation table (prose mirror in every property file)."""
+    import copy
+    r = copy.deepcopy(req)
+    if family == "money":
+        # quantity: adjusted exponent of the mutated decimal
+        if kind == "exp_pos_beyond":
+            v = "1e%d" % (16 + val % 999_999_984)
+            rel = "beyond"
+        elif kind == "exp_neg_beyond":
+            v = "1e-%d" % (16 + val % 999_999_984)
+            rel = "beyond"
+        elif kind == "exp_at_bound":
+            v = "1e15" if val % 2 else "1e-15"
+            rel = "at"
+        else:  # exp_inside
+            e = val % 14
+            v = "1e%d" % e if val & 16 else "1e-%d" % e
+            rel = "inside"
+        field = r.pop("__mutate_field__", "total")
+        if field == "advance_paid":
+            r["advances"][0]["paid"] = v
+        else:
+            r[field] = v
+        return r, rel, e_abs(v)
+    if family == "seats":
+        lists = max(1, len(r.get("votes", {})))
+        if kind == "seats_huge":
+            s = 10_000 + val % 9_990_000
+            rel = "beyond" if s * lists > 50_000 else "inside"
+        elif kind == "seats_at_bound":
+            s = 50_000 // lists
+            rel = "at" if s * lists == 50_000 else "inside"
+        else:  # seats_inside
+            s = 1 + val % 200
+            rel = "inside"
+        r["seats"] = s
+        return r, rel, s * lists
+    if family == "regex":
+        if kind == "catastrophic":
+            p = "((a|aa)+)+b"
+            t = "a" * (40 + val % 1000) + "!"
+            rel, q = "inside", len(t)
+        elif kind == "alt_nested":
+            p = "(?:(?:x|xx)+)+y"
+            t = "x" * (36 + val % 2000) + "z"
+            rel, q = "inside", len(t)
+        elif kind == "text_at_cap":
+            p = r.get("pattern", "x+")
+            t = "x" * 65536
+            rel, q = "at", 65536
+        elif kind == "text_beyond_cap":
+            p = r.get("pattern", "x+")
+            t = "x" * (65537 + val % 1024)
+            rel, q = "beyond", len(t)
+        else:  # plain_literal
+            p = "abc"
+            t = "z" * (1 + val % 4096)
+            rel, q = "inside", len(t)
+        r["pattern"], r["text"] = p, t
+        return r, rel, q
+    if family == "redlines":
+        if kind == "catastrophic":
+            pat = "(?:(?:x|xx)+)+y"
+            t = "x" * (36 + val % 1200) + "z"
+            rel, q = "inside", (36 + val % 1200) * len(pat)
+        elif kind == "backref":
+            pat = "(a)\\1" + "b" * (val % 20)
+            t = "aab" * (1 + val % 40)
+            rel, q = "inside", len(t) * len(pat)
+        elif kind == "lookaround":
+            pat = "(?=a)" + "x" * (val % 50)
+            t = "ax" * (1 + val % 40)
+            rel, q = "inside", len(t) * len(pat)
+        elif kind == "product_beyond":
+            # pattern stays under redlines' 200-char rule cap; the text
+            # stays under the framework's body cap (an 8 MB body is a
+            # 413, not the 400 this bound must produce) — 65 536 x 180
+            # = 11 796 480 > the 10 000 000 product bound.
+            pat = "(?:ab)+c" + "d" * (150 + val % 40)
+            t = "ab" * 32768
+            rel, q = "beyond", len(t) * len(pat)
+        else:  # plain
+            pat = "needle%d" % (val % 8)
+            t = "hay " * (1 + val % 400)
+            rel, q = "inside", len(t) * len(pat)
+        r = {"text": t, "rules": {"forbid_regex": [pat]}}
+        return r, rel, q
+    raise GateError("unknown fuzz family %r" % family)
+
+
+def e_abs(dec):
+    """absolute adjusted exponent of a decimal string — pure numeric
+    text, no clock, no locale (Decimal is deterministic parsing)."""
+    from decimal import Decimal
+    return abs(Decimal(str(dec)).adjusted())
+
+
+def judge_property_status(vector, segment, status):
+    """§4.1: ACCEPT only on 400 or the route's documented success 200;
+    REFUSE on 5xx and on every other status (404/413/422/429…)."""
+    allowed = vector["expected"]["allowed_statuses"]
+    accepted = status in allowed
+    verdict = "ACCEPT" if accepted else "REFUSE"
+    return {
+        "verdict": verdict,
+        "gate_version": None,
+        "transform": vector["transform"],
+        "segment": segment,
+        "check": "property_status",
+        "vector_id": vector["vector_id"] + "#status",
+        "input": vector["input"],
+        "expected": vector["expected"],
+        "actual": {"status": status},
+        "source": vector["source"],
+        "reason_code": ("documented_status" if accepted
+                        else vector["reason_code"]),
+        "reason_human": (
+            "ACCEPT property_status: %s of %s: HTTP %d is 400 or the "
+            "documented 200 (§2.3 line 112)." % (
+                vector["transform"].replace("_", " "),
+                vector["vector_id"], status) if accepted else
+            "REFUSE property_status: %s: HTTP %d is neither 400 nor "
+            "the documented 200." % (vector["vector_id"], status)),
+    }
+
+
+def judge_property_deadline(vector, segment, status):
+    """§4.2: the budget is an input-size bound checked before
+    execution. Beyond-bound inputs ACCEPT only as 400 refusals;
+    at/inside-bound inputs ACCEPT 400 or the documented 200. The gate
+    reads no clock."""
+    rel = vector["expected"]["relation"]
+    allowed = [400] if rel == "beyond" else [400, 200]
+    accepted = status in allowed
+    verdict = "ACCEPT" if accepted else "REFUSE"
+    return {
+        "verdict": verdict,
+        "gate_version": None,
+        "transform": vector["transform"],
+        "segment": segment,
+        "check": "property_deadline",
+        "vector_id": vector["vector_id"] + "#deadline",
+        "input": vector["input"],
+        "expected": dict(vector["expected"], allowed_statuses=allowed),
+        "actual": {"status": status},
+        "source": vector["source"],
+        "reason_code": ("budget_" + rel + "_" +
+                        ("refused" if status == 400 else "answered")
+                        if accepted else vector["reason_code"]),
+        "reason_human": (
+            "ACCEPT property_deadline: input size %r %s the bound "
+            "%r and HTTP %d respects the deterministic budget "
+            "(§4.1 line 196, no clock)." % (
+                vector["expected"].get("quantity_value"), rel,
+                vector["expected"].get("bound"), status)
+            if accepted else
+            "REFUSE property_deadline: %s: input %s bound %r answered "
+            "HTTP %d." % (vector["vector_id"], rel,
+                          vector["expected"].get("bound"), status)),
+    }
+
+
+# ------------------------------------------------------------ pin line
+def python_pin_line(root):
+    """§4.3: text checks of hashed files; one line, after every
+    vector line. The facts below are exactly what the runner verified;
+    a broken tree is a REFUSE, never a partial ACCEPT."""
+    from pathlib import Path as _P
+    root = _P(root)
+    facts = {}
+    docker = (root / "Dockerfile").read_text(encoding="utf-8")
+    wf = _P(root) / ".github" / "workflows" / "catalogue-examples.yml"
+    wf_text = wf.read_text(encoding="utf-8")
+    lock_p = root / "requirements.lock"
+    lock = lock_p.read_text(encoding="utf-8") if lock_p.is_file() else ""
+    digest = None
+    patch = None
+    for line in docker.splitlines():
+        s = line.strip()
+        if s.startswith("FROM ") and "@sha256:" in s:
+            digest = "sha256:" + s.split("@sha256:")[1].split()[0]
+        m = re.match(r"^#\s*gate-interpreter-patch:\s*([0-9.]+)\s*$", s)
+        if m:
+            patch = m.group(1)
+    wf_digest = None
+    m = re.search(r"image:\s*python@sha256:([0-9a-f]{64})", wf_text)
+    if m:
+        wf_digest = "sha256:" + m.group(1)
+    installs_lock = bool(re.search(
+        r"^RUN\s+pip\s+install\s+.*--require-hashes\s+-r\s+"
+        r"requirements\.lock", docker, re.M))
+    lock_ok = bool(lock)
+    reqs = 0
+    # blocks: a requirement starts at a non-space line (pip-compile 7
+    # writes no blank line between pins)
+    for block in re.split(r"\n(?=\S)", lock):
+        head = block.split(" #", 1)[0].strip()
+        if not head or head.startswith("#"):
+            continue
+        if ">=" in head:
+            lock_ok = False
+        if "==" in head.split("\\", 1)[0]:
+            reqs += 1
+            if "--hash=sha256:" not in block:
+                lock_ok = False
+    lock_ok = lock_ok and reqs > 0
+    expected = {
+        "dockerfile_digest_named": digest is not None,
+        "workflow_container_same_digest": (wf_digest is not None and
+                                           wf_digest == digest),
+        "lock_installed_with_require_hashes": installs_lock,
+        "lock_lines_pinned_with_hashes": lock_ok,
+        "patch": patch,
+    }
+    facts = dict(expected)
+    ok = all(v is True for k, v in expected.items() if k != "patch") \
+        and patch == PINNED_PATCH
+    return {
+        "verdict": "ACCEPT" if ok else "REFUSE",
+        "gate_version": None,
+        "transform": None,
+        "segment": None,
+        "check": "python_pin",
+        "vector_id": "pin/interpreter/pinned-image-digest",
+        "input": {"files": ["Dockerfile",
+                            ".github/workflows/catalogue-examples.yml",
+                            "requirements.lock"]},
+        "expected": expected,
+        "actual": facts,
+        "source": {
+            "citation": "QUALITY_GATE.md @ 43953ae8, §2.5 line 132 and "
+                        "§4.1 line 196",
+            "url": "docs/research/QUALITY_GATE.md@43953ae8",
+            "quote": "pin the interpreter patch and the dependency "
+                     "hashes; generate pins on that interpreter; fail "
+                     "if the pin was written on another … the image is "
+                     "pinned to the 3.13 patch mechacut.studio runs "
+                     "(… the digest is the pin, the tag 3.13-slim is "
+                     "not). Dependency versions are hashes, not >= "
+                     "ranges.",
+            "opened_on": "2026-12-13",
+            "silent_on": ["the patch VALUE itself — fixed by the "
+                          "production build record on #650 "
+                          "(comment 7666705811): 3.13.18; the spec "
+                          "text's 3.13.12 probe is contradicted by "
+                          "that record (discrepancy reported in the "
+                          "PR)",
+                          "the digest bytes — registry/build-record "
+                          "answer, not a source sentence"],
+        },
+        "reason_code": "pinned_tree" if ok else "pin_broken",
+        "reason_human": ("ACCEPT python_pin: Dockerfile names "
+                         "%s@%s, the workflow container names the same "
+                         "digest, the lock installs with "
+                         "--require-hashes, every lock line is == "
+                         "with sha256 hashes, the patch comment says "
+                         "%s." % ("python", str(digest), PINNED_PATCH)
+                         if ok else
+                         "REFUSE python_pin: %r" % (expected,)),
+    }
+
+
+PINNED_PATCH = "3.13.18"
+
+
 def run(caller=live_caller, root=ROOT, out_path=None):
     """Judge every vector. Returns (verdict_bytes, exit_code).
     Raises GateError before writing anything on a gate fault."""
@@ -245,6 +561,67 @@ def run(caller=live_caller, root=ROOT, out_path=None):
             if verdict["verdict"] == "REFUSE":
                 any_refuse = True
             lines.append(serialize(verdict))
+    # ------------------------------------------------- lot 5 property
+    for _path, segment, vectors in load_properties():
+        for vector in vectors:
+            name = vector["transform"]
+            if name not in routes:
+                raise GateError("unknown transform %r in %s"
+                                % (name, vector["vector_id"]))
+            route_path, route_segment = routes[name]
+            if route_segment != segment:
+                raise GateError(
+                    "segment mismatch: property file says %r, "
+                    "routing.TABLE says %r for %s"
+                    % (segment, route_segment, vector["vector_id"]))
+            checks = vector["check"]
+            if isinstance(checks, str):
+                checks = [checks]
+            if "seed" in vector:          # fuzz vector: expand
+                for (i, _kind, (inp, rel, q)) in fuzz_inputs(vector):
+                    stem = "%s#%04d" % (vector["vector_id"], i)
+                    status, _ = caller(route_path, inp)
+                    for chk in checks:
+                        if chk == "property_status":
+                            v = dict(vector, input=inp, vector_id=stem,
+                                     expected={"allowed_statuses":
+                                               [200, 400]})
+                            line = judge_property_status(v, segment,
+                                                         status)
+                        else:
+                            v = dict(vector, input=inp, vector_id=stem,
+                                     expected={"relation": rel,
+                                               "bound": vector["bound"],
+                                               "quantity":
+                                                   vector["quantity"],
+                                               "quantity_value": q})
+                            line = judge_property_deadline(v, segment,
+                                                           status)
+                        line["gate_version"] = gv
+                        if line["verdict"] == "REFUSE":
+                            any_refuse = True
+                        lines.append(serialize(line))
+            else:                         # seed vector: its own input
+                status, _ = caller(route_path, vector["input"])
+                for chk in checks:
+                    if chk == "property_status":
+                        line = judge_property_status(vector, segment,
+                                                     status)
+                    elif chk == "property_deadline":
+                        line = judge_property_deadline(vector, segment,
+                                                       status)
+                    else:
+                        raise GateError("unknown property check %r in %s"
+                                        % (chk, vector["vector_id"]))
+                    line["gate_version"] = gv
+                    if line["verdict"] == "REFUSE":
+                        any_refuse = True
+                    lines.append(serialize(line))
+    pin = python_pin_line(root)
+    pin["gate_version"] = gv
+    if pin["verdict"] == "REFUSE":
+        any_refuse = True
+    lines.append(serialize(pin))
     data = b"".join(line + b"\n" for line in lines)
     if out_path is not None:
         out_path = Path(out_path)

@@ -34,3 +34,8 @@
 # The lot-4 second green: the numbers oracle, same [choice] as
 # lot 3 — protected path, outside the hashed file set.
 /scripts/gate_numbers_oracle.py @Davincc77
+
+# The lot-5 second green: the property replay program, same
+# [choice] shape as the two oracles — protected path, outside
+# the hashed set, sole owner.
+/scripts/gate_property_replay.py @Davincc77
