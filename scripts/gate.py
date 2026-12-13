@@ -61,6 +61,46 @@ def load_segments():
     return out
 
 
+def load_pairs():
+    """Lot 6 §4.3/§6: the segment accept/reject pairs, one file per
+    segment under docs/gate/pairs/, same shape as a segments file."""
+    out = []
+    pair_dir = GATE_DIR / "pairs"
+    if not pair_dir.is_dir():
+        return out
+    for path in sorted(pair_dir.glob("*.json"), key=lambda p: p.name):
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise GateError("unreadable pair file %s: %s" % (path, exc))
+        for key in ("segment", "vectors"):
+            if key not in doc:
+                raise GateError("pair file %s lacks key %r"
+                                % (path.name, key))
+        out.append((path, doc["segment"], doc["vectors"]))
+    return out
+
+
+def _canon_input(vector):
+    return json.dumps(vector["input"], sort_keys=True,
+                      separators=(",", ":"), ensure_ascii=False)
+
+
+def check_frozen_inputs():
+    """Lot 6 §4.3: an example is backed by the ONE frozen vector with
+    exactly its input. Two frozen vectors sharing an input make the
+    match ambiguous: that is a gate fault (exit 2, no verdict file)."""
+    seen = {}
+    for _path, _segment, vectors in load_segments() + load_pairs():
+        for vector in vectors:
+            key = _canon_input(vector)
+            if key in seen and seen[key] != vector["vector_id"]:
+                raise GateError(
+                    "frozen vectors share an input: %s and %s"
+                    % (seen[key], vector["vector_id"]))
+            seen[key] = vector["vector_id"]
+
+
 # ---------------------------------------------------------- gate_version
 def _versioned_files(root):
     """The file set of instructions 2.2: docs/gate/** recursive,
@@ -541,6 +581,7 @@ def run(caller=live_caller, root=ROOT, out_path=None):
     Raises GateError before writing anything on a gate fault."""
     routes = route_table()
     gv = gate_version(root)
+    check_frozen_inputs()
     lines = []
     any_refuse = False
     for _path, segment, vectors in load_segments():
@@ -555,6 +596,29 @@ def run(caller=live_caller, root=ROOT, out_path=None):
                     "segment mismatch: file says %r, routing.TABLE says "
                     "%r for %s" % (segment, route_segment,
                                    vector["vector_id"]))
+            status, body = caller(route_path, vector["input"])
+            verdict = judge_verdict(vector, segment, status, body)
+            verdict["gate_version"] = gv
+            if verdict["verdict"] == "REFUSE":
+                any_refuse = True
+            lines.append(serialize(verdict))
+    # ------------------------------------------------- lot 6: pairs
+    # The segment accept/reject pair of §4.3, judged live by the same
+    # two-outcome judge, unchanged (instructions §7.1). Files in
+    # filename order, vectors in file order; the block sits after the
+    # oracle lines and before the property lines (instructions §6).
+    for _path, segment, vectors in load_pairs():
+        for vector in vectors:
+            name = vector["transform"]
+            if name not in routes:
+                raise GateError("unknown transform %r in %s"
+                                % (name, vector["vector_id"]))
+            route_path, route_segment = routes[name]
+            if route_segment != segment:
+                raise GateError(
+                    "segment mismatch: pair file says %r, "
+                    "routing.TABLE says %r for %s"
+                    % (segment, route_segment, vector["vector_id"]))
             status, body = caller(route_path, vector["input"])
             verdict = judge_verdict(vector, segment, status, body)
             verdict["gate_version"] = gv
