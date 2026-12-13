@@ -39,3 +39,9 @@
 # [choice] shape as the two oracles — protected path, outside
 # the hashed set, sole owner.
 /scripts/gate_property_replay.py @Davincc77
+
+# Lot 6 §4.5 mechanism 1: the second green for intake, the pairs and
+# the door fixtures are protected paths, sole owner, no catch-all.
+/scripts/gate_intake_oracle.py @Davincc77
+/docs/gate/pairs/ @Davincc77
+/docs/gate/intake/ @Davincc77

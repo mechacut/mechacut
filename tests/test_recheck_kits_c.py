@@ -56,7 +56,11 @@ def test_c4_agent_propose_underscore_name_eligible():
         "name": "zz_probe_toolname",
         "purpose": ("measure the exact conformance of a closed probe name "
                     "against the documented snake_case grammar"),
-        "examples": [{"input": {"x": 1}, "expected": {"x": 2}}],
+        # lot 6 §5.6: the frozen accept vector's example backs this
+        # path; the 200/verdict assertions below are unchanged.
+        "examples": [{"input": {"value": "9780306406157",
+                                "scheme": "isbn13"},
+                      "expected": {"checksum_valid": True}}],
     })
     assert r.status_code == 200, r.text
     assert r.json()["verdict"] in ("ELIGIBLE", "SUSPECT-DUPLICATE",

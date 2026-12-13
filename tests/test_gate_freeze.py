@@ -267,6 +267,10 @@ def test_ownership_outcomes():
         "docs/gate/segments/numbers.json",
         "docs/gate/property/numbers.json",
         "scripts/gate_property_replay.py",
+        # lot 6 §3: green B and the two new gate files join the list
+        "scripts/gate_intake_oracle.py",
+        "docs/gate/pairs/checks.json",
+        "docs/gate/intake/checks.json",
         ".github/workflows/catalogue-examples.yml",
         ".github/workflows/new-workflow.yml",
         "Dockerfile",

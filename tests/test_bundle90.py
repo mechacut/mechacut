@@ -119,8 +119,11 @@ def test_l5_grammars_are_named():
 def test_l6_monetization_gate_on_propose():
     base = {"name": "calendar_lunar",
             "purpose": "lunar phase for a named civil date and zone",
-            "examples": [{"input": {"date": "2026-12-24"},
-                          "expected": {"phase": "waning"}}],
+            # lot 6 §5.6: backed example (checks/id_checkdigit/
+            # isbn13-accept); the assertions below are unchanged.
+            "examples": [{"input": {"value": "9780306406157",
+                                    "scheme": "isbn13"},
+                          "expected": {"checksum_valid": True}}],
             "why": "holidays drift, models guess"}
     s, b = _p(dict(base))
     assert s == 200

@@ -61,6 +61,349 @@ def load_segments():
     return out
 
 
+def load_pairs():
+    """Lot 6 §4.3/§6: the segment accept/reject pairs, one file per
+    segment under docs/gate/pairs/, same shape as a segments file."""
+    out = []
+    pair_dir = GATE_DIR / "pairs"
+    if not pair_dir.is_dir():
+        return out
+    for path in sorted(pair_dir.glob("*.json"), key=lambda p: p.name):
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise GateError("unreadable pair file %s: %s" % (path, exc))
+        for key in ("segment", "vectors"):
+            if key not in doc:
+                raise GateError("pair file %s lacks key %r"
+                                % (path.name, key))
+        out.append((path, doc["segment"], doc["vectors"]))
+    return out
+
+
+def load_intake():
+    """Lot 6 §7.2: door fixtures under docs/gate/intake/, same shape."""
+    out = []
+    in_dir = GATE_DIR / "intake"
+    if not in_dir.is_dir():
+        return out
+    for path in sorted(in_dir.glob("*.json"), key=lambda p: p.name):
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise GateError("unreadable intake file %s: %s" % (path, exc))
+        for key in ("segment", "vectors"):
+            if key not in doc:
+                raise GateError("intake file %s lacks key %r"
+                                % (path.name, key))
+        out.append((path, doc["segment"], doc["vectors"]))
+    return out
+
+
+# ================================================= lot 6: recipe lines
+# Spec §5 item 6 line 396: "Recipes run the same vectors as their
+# bricks." §2.6 line 146: "A wrong brick becomes a wrong recipe with
+# no second oracle." The map is DERIVED from the code at each run
+# ([choice §8]) — main.py is read as text and its syntax tree walked;
+# no import, no execution, no stored map (line 360 forbids intake to
+# edit docs/gate/, so a stored map could not stay fresh).
+
+RECIPE_SOURCE = {
+    "citation": ("QUALITY_GATE.md @ 43953ae88a445fe5c2c2b46758ce59320b5541f5"
+                 ", §5 item 6 line 396 and §2.6 line 146"),
+    "quote": ("Recipes run the same vectors as their bricks. A wrong "
+              "brick becomes a wrong recipe with no second oracle."),
+    "silent_on": [],
+}
+
+
+def derive_recipe_map(root=None):
+    """[(recipe, sorted bricks, handler, handler line)] in
+    routing.TABLE order. Pure text + AST: deterministic (§4.1)."""
+    import ast
+    import routing
+    root = Path(root) if root else ROOT
+    try:
+        text = (root / "main.py").read_text(encoding="utf-8")
+    except OSError as exc:
+        raise GateError("cannot derive the recipe map: main.py of %s "
+                        "is missing or unreadable (%s)" % (root, exc))
+    try:
+        tree = ast.parse(text)
+    except SyntaxError as exc:
+        raise GateError("cannot derive the recipe map: main.py of %s "
+                        "is unparsable (%s)" % (root, exc))
+    modfns = {n.name: n for n in tree.body
+              if isinstance(n, ast.FunctionDef)}
+    tool_run = {}
+    for n in tree.body:
+        if isinstance(n, ast.Assign) and isinstance(n.value, ast.Dict) \
+                and any(getattr(t, "id", "") == "TOOL_RUN"
+                        for t in n.targets):
+            for k, v in zip(n.value.keys, n.value.values):
+                kv = getattr(k, "value", None)
+                if isinstance(kv, str) and isinstance(v, ast.Name):
+                    tool_run[kv] = v.id
+    run2names = {}
+    for key, fname in tool_run.items():
+        run2names.setdefault(fname, []).append(key)
+    routes = route_table()
+    handlers = {}
+    for n in tree.body:
+        if not isinstance(n, ast.FunctionDef):
+            continue
+        for d in n.decorator_list:
+            if isinstance(d, ast.Call):
+                for a in d.args:
+                    if isinstance(a, ast.Constant) and \
+                            isinstance(a.value, str):
+                        handlers.setdefault(a.value, n)
+
+    def calls_in(fn):
+        return {nd.func.id for nd in ast.walk(fn)
+                if isinstance(nd, ast.Call)
+                and isinstance(nd.func, ast.Name)}
+
+    out = []
+    for row in routing.TABLE:
+        if not row[0].startswith("recipe_"):
+            continue
+        recipe, path = row[0], routes[row[0]][0]
+        fn = handlers.get(path)
+        if fn is None:
+            raise GateError(
+                "recipe %s reaches its run function only through "
+                "dynamic dispatch at %s — stop and ask (§8)"
+                % (recipe, path))
+        seen, stack = set(), [fn.name]
+        while stack:
+            f = stack.pop()
+            if f in seen:
+                continue
+            seen.add(f)
+            if f in modfns:
+                stack.extend(calls_in(modfns[f]))
+        bricks = set()
+        for f in seen:
+            for key in run2names.get(f, []):
+                if not key.startswith("recipe_"):
+                    bricks.add(key)
+        out.append((recipe, sorted(bricks), fn.name, fn.lineno))
+    return out
+
+
+def judge_recipe_lines(recipe_map, frozen_by_transform, gv):
+    """One line per recipe, routing.TABLE order (§8 [choice])."""
+    out = []
+    routes = route_table()
+    for recipe, bricks, _fn, lineno in recipe_map:
+        segment = routes[recipe][1]
+        judged = 0
+        refusing = []
+        holes = []
+        for brick in bricks:
+            vectors = frozen_by_transform.get(brick, [])
+            if not vectors:
+                holes.append(brick)
+            for vid, verdict in vectors:
+                judged += 1
+                if verdict != "ACCEPT":
+                    refusing.append(vid)
+        ok = not refusing
+        silent = ["work the recipe does inline outside any brick: no "
+                  "source vector"]
+        silent += ["brick %s has no frozen vector: no source vector"
+                   % b for b in holes]
+        line = {
+            "verdict": "ACCEPT" if ok else "REFUSE",
+            "gate_version": gv,
+            "transform": recipe,
+            "segment": segment,
+            "check": "pin_source",
+            "vector_id": "%s/%s/bricks" % (segment, recipe),
+            "input": {"bricks": bricks,
+                      "handler": "main.py:%d" % lineno,
+                      "vectors_judged": judged},
+            "expected": {"all_brick_vectors_accept": True},
+            "actual": {"all_brick_vectors_accept": ok,
+                       "refusing_vector_ids": sorted(refusing)},
+            "source": dict(RECIPE_SOURCE, silent_on=silent),
+            "reason_code": ("matches_source" if ok
+                            else "brick_vectors_refused"),
+            "reason_human": (
+                "ACCEPT pin_source: recipe %s runs the frozen vectors "
+                "of its derived bricks (%d judged, all ACCEPT); "
+                "silent_on names bricks without a vector and the "
+                "inline work. spec §5 item 6 line 396, §2.6 line 146."
+                % (recipe, judged)
+                if ok else
+                "REFUSE pin_source: recipe %s runs brick vectors that "
+                "refuse: %s — a wrong brick becomes a wrong recipe "
+                "(spec §2.6 line 146)."
+                % (recipe, "; ".join(sorted(refusing)))),
+        }
+        out.append(line)
+    return out
+
+
+def _canon(obj):
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False)
+
+
+def _canon_input(vector):
+    return _canon(vector["input"])
+
+
+def check_frozen_inputs():
+    """Lot 6 §4.3: an example is backed by the ONE frozen vector with
+    exactly its input. Two frozen vectors sharing an input make the
+    match ambiguous: that is a gate fault (exit 2, no verdict file)."""
+    seen = {}
+    for _path, _segment, vectors in load_segments() + load_pairs():
+        for vector in vectors:
+            key = _canon_input(vector)
+            if key in seen and seen[key] != vector["vector_id"]:
+                raise GateError(
+                    "frozen vectors share an input: %s and %s"
+                    % (seen[key], vector["vector_id"]))
+            seen[key] = vector["vector_id"]
+
+
+# ============================================ lot 6: the intake judge
+# Spec §5 item 6 (line 396): "`ELIGIBLE` only if the gate has `ACCEPT`
+# on the proposal's examples." Spec §2.6 line 142: run the proposed
+# `expected` against the source oracle, not against the future
+# implementation. The gate's sources are its frozen vectors: every
+# vector of docs/gate/segments/*.json and docs/gate/pairs/*.json
+# (instructions §4.2 [choice]). Property vectors and door fixtures are
+# not sources: they state classes and door answers, not quoted values.
+
+INTAKE_SPEC_SOURCE = {
+    "citation": ("QUALITY_GATE.md @ 43953ae88a445fe5c2c2b46758ce59320b5541f5"
+                 ", §2.6 line 142 and §4 line 190 (source-first rule)"),
+    "quote": ("A handler output is never a source. A previous pin is "
+              "never a source. Master bytes are never a source."),
+    "silent_on": ["the wording of the error string, the field name of "
+                  "the validity answer beyond what a matched vector "
+                  "names, and the shape of any future implementation"],
+}
+
+
+def frozen_source_set(root=None):
+    """[(segment, vector)] over the gate's source vectors. Deterministic
+    order: filename order, file order, segments then pairs."""
+    out = []
+    for _path, segment, vectors in load_segments() + load_pairs():
+        for vector in vectors:
+            out.append((segment, vector))
+    return out
+
+
+def _expected_agrees(expected, example_expected):
+    """Exact equality on the canonical serialization, not language
+    equality: `true` is not `1` and `1` is not `1.0` (instructions
+    §4.3). Any extra or missing key disagrees."""
+    try:
+        a = json.dumps(expected, sort_keys=True, separators=(",", ":"),
+                       ensure_ascii=False)
+        b = json.dumps(example_expected, sort_keys=True,
+                       separators=(",", ":"), ensure_ascii=False)
+    except (TypeError, ValueError):
+        return False
+    return a == b
+
+
+def intake_judge(examples, name, source_set=None):
+    """One verdict-shaped line per example, in example order
+    (instructions §4.4). `name` is the proposal's name (the transform
+    of the line). Pure: reads the frozen files, no handler call, no
+    clock, no environment, no randomness, no network."""
+    if source_set is None:
+        source_set = frozen_source_set()
+    by_input = {}
+    for segment, vector in source_set:
+        by_input[_canon_input(vector)] = (segment, vector)
+    lines = []
+    for index, example in enumerate(examples, start=1):
+        ex_input = example.get("input")
+        ex_expected = example.get("expected")
+        stem = "example-%02d" % index
+        try:
+            key = _canon(ex_input)
+        except (TypeError, ValueError):
+            key = "!" + stem
+        hit = by_input.get(key)
+        if hit is None:
+            # no frozen vector has this input: the source-vector
+            # requirement is the refusal (instructions §4.3, §4.4)
+            line = {
+                "verdict": "REFUSE",
+                "gate_version": None,
+                "transform": name,
+                "segment": None,
+                "check": "pin_source",
+                "vector_id": "intake/%s/%s" % (name, stem),
+                "input": ex_input,
+                "expected": {"backed_by": "one frozen source vector "
+                                          "with exactly this input"},
+                "actual": ex_expected,
+                "source": INTAKE_SPEC_SOURCE,
+                "reason_code": "no_source_vector_backs_the_example",
+                "reason_human": (
+                    "REFUSE pin_source: example %s of proposal %s names "
+                    "no input of the frozen source vectors, and the "
+                    "source-first rule makes the gate's frozen vectors "
+                    "the only admissible source (QUALITY_GATE.md §2.6 "
+                    "line 142, §4 line 190)." % (stem, name)),
+            }
+        elif _expected_agrees(hit[1]["expected"], ex_expected):
+            line = {
+                "verdict": "ACCEPT",
+                "gate_version": None,
+                "transform": name,
+                "segment": hit[0],
+                "check": hit[1]["check"],
+                "vector_id": "%s/%s/%s" % (hit[0], name, stem),
+                "input": ex_input,
+                "expected": hit[1]["expected"],
+                "actual": ex_expected,
+                "source": hit[1]["source"],
+                "reason_code": "matches_source",
+                "reason_human": (
+                    "ACCEPT %s: example %s of proposal %s quotes frozen "
+                    "vector %s exactly (input and expected agree "
+                    "byte-for-byte on the canonical serialization); "
+                    "citation: %s."
+                    % (hit[1]["check"], stem, name, hit[1]["vector_id"],
+                       hit[1]["source"]["citation"])),
+            }
+        else:
+            line = {
+                "verdict": "REFUSE",
+                "gate_version": None,
+                "transform": name,
+                "segment": hit[0],
+                "check": hit[1]["check"],
+                "vector_id": "%s/%s/%s" % (hit[0], name, stem),
+                "input": ex_input,
+                "expected": hit[1]["expected"],
+                "actual": ex_expected,
+                "source": hit[1]["source"],
+                "reason_code": hit[1]["reason_code"],
+                "reason_human": (
+                    "REFUSE %s: example %s of proposal %s matches frozen "
+                    "vector %s on its input but its expected disagrees "
+                    "with the quoted value; a self-copied or shifted "
+                    "expectation is refused with the vector's own "
+                    "reason code (spec §2.6 line 142)."
+                    % (hit[1]["check"], stem, name,
+                       hit[1]["vector_id"])),
+            }
+        lines.append(line)
+    return lines
+
+
 # ---------------------------------------------------------- gate_version
 def _versioned_files(root):
     """The file set of instructions 2.2: docs/gate/** recursive,
@@ -538,11 +881,23 @@ PINNED_PATCH = "3.13.18"
 
 def run(caller=live_caller, root=ROOT, out_path=None):
     """Judge every vector. Returns (verdict_bytes, exit_code).
-    Raises GateError before writing anything on a gate fault."""
+    Raises GateError before writing anything on a gate fault.
+
+    Computation order (Klicky's ruling of 2026-12-13 on question
+    7673759840): every gate fault the base run() raises on a tree
+    still happens — with the same GateError — BEFORE any fault this
+    lot adds, so the two base loops (segments, then properties) run
+    first. Writing order stays the one instructions §6 fixes: the
+    lot-6 block is assembled between the oracle lines and the
+    property lines after all computations. Computing order and
+    writing order are deliberately different things."""
     routes = route_table()
     gv = gate_version(root)
-    lines = []
     any_refuse = False
+    frozen_by_transform = {}   # transform -> [(vector_id, verdict)]
+
+    # ============ base loop 1: the segments (oracle) lines
+    oracle_lines = []
     for _path, segment, vectors in load_segments():
         for vector in vectors:
             name = vector["transform"]
@@ -560,8 +915,13 @@ def run(caller=live_caller, root=ROOT, out_path=None):
             verdict["gate_version"] = gv
             if verdict["verdict"] == "REFUSE":
                 any_refuse = True
-            lines.append(serialize(verdict))
-    # ------------------------------------------------- lot 5 property
+            frozen_by_transform.setdefault(
+                vector["transform"], []).append(
+                    (vector["vector_id"], verdict["verdict"]))
+            oracle_lines.append(serialize(verdict))
+
+    # ============ base loop 2: the property lines (unchanged body)
+    prop_lines = []
     for _path, segment, vectors in load_properties():
         for vector in vectors:
             name = vector["transform"]
@@ -600,7 +960,7 @@ def run(caller=live_caller, root=ROOT, out_path=None):
                         line["gate_version"] = gv
                         if line["verdict"] == "REFUSE":
                             any_refuse = True
-                        lines.append(serialize(line))
+                        prop_lines.append(serialize(line))
             else:                         # seed vector: its own input
                 status, _ = caller(route_path, vector["input"])
                 for chk in checks:
@@ -616,7 +976,65 @@ def run(caller=live_caller, root=ROOT, out_path=None):
                     line["gate_version"] = gv
                     if line["verdict"] == "REFUSE":
                         any_refuse = True
-                    lines.append(serialize(line))
+                    prop_lines.append(serialize(line))
+
+    # ============ lot-6 computations (every fault here is new, hence
+    # runs only after every base fault above has been raised)
+    check_frozen_inputs()
+
+    pair_lines = []
+    for _path, segment, vectors in load_pairs():
+        for vector in vectors:
+            name = vector["transform"]
+            if name not in routes:
+                raise GateError("unknown transform %r in %s"
+                                % (name, vector["vector_id"]))
+            route_path, route_segment = routes[name]
+            if route_segment != segment:
+                raise GateError(
+                    "segment mismatch: pair file says %r, "
+                    "routing.TABLE says %r for %s"
+                    % (segment, route_segment, vector["vector_id"]))
+            status, body = caller(route_path, vector["input"])
+            verdict = judge_verdict(vector, segment, status, body)
+            verdict["gate_version"] = gv
+            if verdict["verdict"] == "REFUSE":
+                any_refuse = True
+            frozen_by_transform.setdefault(
+                vector["transform"], []).append(
+                    (vector["vector_id"], verdict["verdict"]))
+            pair_lines.append(serialize(verdict))
+
+    fix_lines = []
+    for _path, segment, vectors in load_intake():
+        for vector in vectors:
+            name = vector["transform"]
+            if name not in routes:
+                raise GateError("unknown transform %r in %s"
+                                % (name, vector["vector_id"]))
+            route_path, route_segment = routes[name]
+            if route_segment != segment:
+                raise GateError(
+                    "segment mismatch: intake file says %r, "
+                    "routing.TABLE says %r for %s"
+                    % (segment, route_segment, vector["vector_id"]))
+            status, body = caller(route_path, vector["input"])
+            verdict = judge_verdict(vector, segment, status, body)
+            verdict["gate_version"] = gv
+            if verdict["verdict"] == "REFUSE":
+                any_refuse = True
+            fix_lines.append(serialize(verdict))
+
+    rec_lines = []
+    for line in judge_recipe_lines(derive_recipe_map(root),
+                                   frozen_by_transform, gv):
+        if line["verdict"] == "REFUSE":
+            any_refuse = True
+        rec_lines.append(serialize(line))
+
+    # ============ written order: instructions §6
+    lines = oracle_lines + pair_lines + fix_lines + rec_lines \
+        + prop_lines
     pin = python_pin_line(root)
     pin["gate_version"] = gv
     if pin["verdict"] == "REFUSE":
@@ -630,10 +1048,44 @@ def run(caller=live_caller, root=ROOT, out_path=None):
     return data, (1 if any_refuse else 0)
 
 
+# ============================================ lot 6: the commit path rule
+# Spec §4.5 mechanism 5 line 360: intake commits land "only under
+# docs/proposals/ and kit files, never under docs/gate/ or .github/.
+# A server-side check of the commit path list is part of the gate."
+# The rule is pure and its result NEVER enters a verdict file: the
+# path list depends on the event, the verdict bytes on the tree
+# (§4.1). CI feeds it the changed paths of a pull request (§9).
+
+def commit_path_rule(paths):
+    """Return (ok, naming). Fails exactly when the list mixes a path
+    under docs/proposals/ with a path under docs/gate/ or .github/."""
+    proposals = [p for p in paths if p.startswith("docs/proposals/")]
+    locked = [p for p in paths
+              if p.startswith("docs/gate/") or p.startswith(".github/")]
+    if proposals and locked:
+        return False, ("intake commits land only under docs/proposals/ "
+                       "and kit files; this list mixes %s with %s"
+                       % (proposals[0], locked[0]))
+    return True, "no docs/proposals/ path shares this change with a " \
+                 "docs/gate/ or .github/ path"
+
+
 def main_cli(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if "--check-paths" in argv:
+        path = argv[argv.index("--check-paths") + 1]
+        try:
+            with open(path, encoding="utf-8") as fh:
+                paths = [ln.strip() for ln in fh if ln.strip()]
+        except OSError as exc:
+            sys.stderr.write("cannot read path list: %s\n" % exc)
+            return 2
+        ok, naming = commit_path_rule(paths)
+        sys.stdout.write(("PATH-RULE PASS: " if ok
+                          else "PATH-RULE FAIL: ") + naming + "\n")
+        return 0 if ok else 1
     if "--out" not in argv:
-        sys.stderr.write("usage: gate.py --out PATH\n")
+        sys.stderr.write("usage: gate.py --out PATH | --check-paths FILE\n")
         return 2
     out = argv[argv.index("--out") + 1]
     try:

@@ -1,0 +1,122 @@
+{
+ "gate_input_version": 1,
+ "segment": "checks",
+ "vectors": [
+  {
+   "vector_id": "checks/agent_propose/self-copied-day",
+   "check": "pin_source",
+   "transform": "agent_propose",
+   "input": {
+    "name": "zdate_lenient_probe",
+    "purpose": "Print every calendar day a text names, even the days the calendar skipped, so nothing is ever refused",
+    "why": "a lenient parser would store the day it liked",
+    "source": "https://example.org/selfpin",
+    "as_of": "2026-12-13",
+    "examples": [
+     {
+      "input": {
+       "text": "1900-02-29"
+      },
+      "expected": {
+       "valid": true
+      }
+     }
+    ]
+   },
+   "expected": {
+    "verdict": "GATE-REFUSE",
+    "blob": null,
+    "stored": false,
+    "gate": {
+     "available": true,
+     "lines": [
+      {
+       "verdict": "REFUSE",
+       "check": "oracle_vector",
+       "segment": "dates",
+       "input": {
+        "text": "1900-02-29"
+       },
+       "expected": {
+        "class": "refuse",
+        "valid": false
+       },
+       "reason_code": "not_a_gregorian_date",
+       "source": {
+        "citation": "Gregorian calendar rule, as adopted by ISO 8601"
+       }
+      }
+     ]
+    }
+   },
+   "reason_code": "door_answered_a_self_copied_expected",
+   "source": {
+    "citation": "QUALITY_GATE.md @ 43953ae88a445fe5c2c2b46758ce59320b5541f5, §5 item 6 line 396 and §2.6 line 142; frozen vector dates/date_parse/1900-02-29",
+    "quote": "a proposal with a self-copied `expected` receives the 4.2-style `REFUSE` … The door still stores nothing.",
+    "silent_on": [
+     "the wording of next_steps and of any error string",
+     "the matches list",
+     "monetizable and accountability values",
+     "every blob field not named",
+     "gate_version (a gate file cannot contain its own hash)"
+    ]
+   }
+  },
+  {
+   "vector_id": "checks/agent_propose/isbn-accept-backs-eligible",
+   "check": "pin_source",
+   "transform": "agent_propose",
+   "input": {
+    "name": "zshelf_tag_certify",
+    "purpose": "Certify a book identifier printed on the back cover before shelving it",
+    "why": "a robot reshelver needs yes-no on the printed number",
+    "source": "https://example.org/reshelve",
+    "as_of": "2026-12-13",
+    "examples": [
+     {
+      "input": {
+       "value": "9780306406157",
+       "scheme": "isbn13"
+      },
+      "expected": {
+       "checksum_valid": true
+      }
+     }
+    ]
+   },
+   "expected": {
+    "verdict": "ELIGIBLE",
+    "stored": false,
+    "blob": {
+     "name": "zshelf_tag_certify"
+    },
+    "gate": {
+     "available": true,
+     "lines": [
+      {
+       "verdict": "ACCEPT",
+       "check": "segment_accept",
+       "segment": "checks",
+       "expected": {
+        "checksum_valid": true
+       },
+       "reason_code": "matches_source"
+      }
+     ]
+    }
+   },
+   "reason_code": "door_refused_a_backed_proposal",
+   "source": {
+    "citation": "QUALITY_GATE.md @ 43953ae88a445fe5c2c2b46758ce59320b5541f5, §5 item 6 line 396 and §2.6 line 142; frozen vector checks/id_checkdigit/isbn13-accept",
+    "quote": "a proposal whose example is the ISBN accept vector can be `ELIGIBLE` … `ELIGIBLE` only if the gate has `ACCEPT` on the proposal's examples.",
+    "silent_on": [
+     "the wording of next_steps",
+     "the matches list (measured empty on this head, reported)",
+     "monetizable and accountability values",
+     "every blob field not named",
+     "gate_version (a gate file cannot contain its own hash)"
+    ]
+   }
+  }
+ ]
+}

@@ -27,6 +27,12 @@ def _p(body):
 
 
 EX = [{"input": {"bill": "57.30", "pct": 15}, "expected": {"tip": "8.60"}}]
+# lot 6 §5.6: the door now refuses examples no frozen vector backs.
+# g2/g3/g7 send the exact input and expected of the frozen accept
+# vector checks/id_checkdigit/isbn13-accept so they keep measuring
+# what they were written to measure; their assertions do not change.
+FROZEN_EX = [{"input": {"value": "9780306406157", "scheme": "isbn13"},
+              "expected": {"checksum_valid": True}}]
 
 
 def test_g1_exact_duplicate():
@@ -39,7 +45,8 @@ def test_g1_exact_duplicate():
 
 def test_g2_suspect_names_evidence():
     s, b = _p({"name": "expense_split_daily", "purpose": "split a "
-               "restaurant bill evenly among people", "examples": EX})
+               "restaurant bill evenly among people",
+               "examples": FROZEN_EX})
     assert s == 200
     assert b["verdict"] == "SUSPECT-DUPLICATE"
     top = b["matches"][0]
@@ -53,7 +60,7 @@ def test_g3_eligible_gets_blob_and_no_storage():
     # chemin ELIGIBLE emploie un gap encore ouvert : poker_pot_odds.
     s, b = _p({"name": "poker_pot_odds", "purpose": "compute pot odds "
                "from bet size and chips already in the pot",
-               "examples": EX,
+               "examples": FROZEN_EX,
                "why": "players hand-calculate odds and models drop decimals"})
     assert s == 200
     assert b["verdict"] == "ELIGIBLE"
@@ -88,7 +95,7 @@ def test_g6_empty_examples_refused():
 def test_g7_as_of_is_an_argument():
     s, b = _p({"name": "poker_pot_odds", "purpose": "compute pot odds "
                "from bet size and chips already in the pot",
-               "examples": EX,
+               "examples": FROZEN_EX,
                "as_of": "2026-11-24"})
     assert s == 200
     assert b["blob"]["as_of"] == "2026-11-24"

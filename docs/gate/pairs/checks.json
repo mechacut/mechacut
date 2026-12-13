@@ -1,0 +1,50 @@
+{
+ "gate_input_version": 1,
+ "segment": "checks",
+ "vectors": [
+  {
+   "vector_id": "checks/id_checkdigit/isbn13-accept",
+   "check": "segment_accept",
+   "transform": "id_checkdigit",
+   "input": {
+    "value": "9780306406157",
+    "scheme": "isbn13"
+   },
+   "expected": {
+    "checksum_valid": true
+   },
+   "reason_code": "isbn_check_digit_invalid",
+   "source": {
+    "citation": "ISBN Users' Manual, International Edition, 7th edition, International ISBN Agency, London 2017, Appendix 1 §A1.1 \"Calculating the Check Digit\" (registration-authority manual for ISO 2108); text opened 2026-12-13 at isbn-international.org (sites/default/files/ISBN International Users Manual - 7th edition_absolutely_final.docx)",
+    "quote": "Each of the first 12 digits of the ISBN is alternately multiplied by 1 and 3. The check digit is equal to 10 minus the remainder resulting from dividing the sum of the weighted products of the first 12 digits by 10 with one exception. If this calculation results in an apparent check digit of 10, the check digit is 0. The sum of the weighted products of the first 12 digits plus the check digit must be divisible by 10 without a remainder for the ISBN to be valid. Arithmetic for the body 978030640615: 9+21+8+0+3+0+6+12+0+18+1+15 = 93; 93 mod 10 = 3; 10 - 3 = 7; 93 + 7 = 100 is divisible by 10, so 9780306406157 is a valid ISBN-13 and 93 + 8 = 101 is not, so 9780306406158 is invalid.",
+    "silent_on": [
+     "the JSON field name carrying the validity answer",
+     "every other key of the response",
+     "the wording of any error string"
+    ]
+   }
+  },
+  {
+   "vector_id": "checks/id_checkdigit/isbn13-reject",
+   "check": "segment_reject",
+   "transform": "id_checkdigit",
+   "input": {
+    "value": "9780306406158",
+    "scheme": "isbn13"
+   },
+   "expected": {
+    "checksum_valid": false
+   },
+   "reason_code": "isbn_check_digit_invalid",
+   "source": {
+    "citation": "ISBN Users' Manual, International Edition, 7th edition, International ISBN Agency, London 2017, Appendix 1 §A1.1 \"Calculating the Check Digit\" (registration-authority manual for ISO 2108); text opened 2026-12-13 at isbn-international.org (sites/default/files/ISBN International Users Manual - 7th edition_absolutely_final.docx)",
+    "quote": "Each of the first 12 digits of the ISBN is alternately multiplied by 1 and 3. The check digit is equal to 10 minus the remainder resulting from dividing the sum of the weighted products of the first 12 digits by 10 with one exception. If this calculation results in an apparent check digit of 10, the check digit is 0. The sum of the weighted products of the first 12 digits plus the check digit must be divisible by 10 without a remainder for the ISBN to be valid. Arithmetic for the body 978030640615: 9+21+8+0+3+0+6+12+0+18+1+15 = 93; 93 mod 10 = 3; 10 - 3 = 7; 93 + 7 = 100 is divisible by 10, so 9780306406157 is a valid ISBN-13 and 93 + 8 = 101 is not, so 9780306406158 is invalid.",
+    "silent_on": [
+     "the JSON field name carrying the validity answer",
+     "every other key of the response",
+     "the wording of any error string"
+    ]
+   }
+  }
+ ]
+}

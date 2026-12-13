@@ -40,7 +40,7 @@ jobs:
         run: |
           python3 --version
           python3 -c 'import sys; assert sys.version_info[:3] == (3, 13, 18), sys.version'
-      - run: python -m pytest tests/test_gate_verdict.py tests/test_gate_freeze.py tests/test_gate_dates.py tests/test_gate_numbers.py tests/test_gate_property.py -q -p no:cacheprovider
+      - run: python -m pytest tests/test_gate_verdict.py tests/test_gate_freeze.py tests/test_gate_dates.py tests/test_gate_numbers.py tests/test_gate_property.py tests/test_gate_intake.py -q -p no:cacheprovider
       - name: second green, the independent oracle recomputes every pinned vector
         run: python scripts/gate_dates_oracle.py docs/gate/segments
       - name: second green, lot 4 - the numbers oracle recomputes its vectors
@@ -62,6 +62,29 @@ jobs:
           python scripts/gate_version_check.py "$PWD" gate-out/verdict.jsonl
       - name: second green, lot 5 — the property replay, own call path
         run: python scripts/gate_property_replay.py gate-out/verdict.jsonl
+      - name: second green, lot 6 — the intake oracle, own arithmetic and derivation
+        run: python scripts/gate_intake_oracle.py gate-out/verdict.jsonl
+      # Lot 6 §9 / spec line 360: a server-side check of the commit
+      # path list is part of the gate. The rule lives in the frozen
+      # runner; the changed-path list is the event, never the verdict.
+      - name: commit path rule on the pull request
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          if [ "$EVENT" = "pull_request" ]; then
+            git config --global --add safe.directory "$GITHUB_WORKSPACE"
+            # on a pull_request event the checkout is the synthetic merge
+            # ref: neither endpoint of the real diff is local yet — fetch
+            # both by sha (bad object d7b5dfa, run 49123884093)
+            git fetch --no-tags -q origin "$BASE_SHA" "$HEAD_SHA"
+            git diff --name-only "$BASE_SHA" "$HEAD_SHA" > /tmp/pr-paths.txt
+            python scripts/gate.py --check-paths /tmp/pr-paths.txt
+          else
+            echo "PATH-RULE SKIP: no pull request on a $EVENT event, passing"
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
           name: verdict-${{ matrix.os }}
