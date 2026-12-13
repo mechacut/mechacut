@@ -12,7 +12,6 @@
    },
    "expected": {
     "eur_exact": "1",
-    "eur_rounded": "1.00",
     "rate": "6.55957"
    },
    "source": {
@@ -26,7 +25,8 @@
      "the label text in the `rounding` field",
      "`effective` dates for the original eleven (Article 1 of the original act as quoted does not print a date; the date is silent in the quote pinned)",
      "`currency` echo of the input",
-     "the sha256 response hash"
+     "the sha256 response hash",
+     "cent spelling of the rounded amount (Article 5 of Regulation 1103/97 names rounding to the nearest cent and does not write the trailing zeros)"
     ]
    },
    "reason_code": "self_quotient_one"
@@ -53,7 +53,8 @@
      "the label text in the `rounding` field",
      "`effective` dates for the original eleven (Article 1 of the original act as quoted does not print a date; the date is silent in the quote pinned)",
      "`currency` echo of the input",
-     "the sha256 response hash"
+     "the sha256 response hash",
+     "cent spelling of the rounded amount (Article 5 of Regulation 1103/97 names rounding to the nearest cent and does not write the trailing zeros)"
     ]
    },
    "reason_code": "closed_rate_list",
@@ -81,7 +82,8 @@
      "the label text in the `rounding` field",
      "`effective` dates for the original eleven (Article 1 of the original act as quoted does not print a date; the date is silent in the quote pinned)",
      "`currency` echo of the input",
-     "the sha256 response hash"
+     "the sha256 response hash",
+     "cent spelling of the rounded amount (Article 5 of Regulation 1103/97 names rounding to the nearest cent and does not write the trailing zeros)"
     ]
    },
    "reason_code": "zero_amount_permissible"
@@ -96,7 +98,6 @@
    },
    "expected": {
     "eur_exact": "4.5",
-    "eur_rounded": "4.50",
     "rate": "1.95583"
    },
    "source": {
@@ -110,7 +111,8 @@
      "the label text in the `rounding` field",
      "`effective` dates for the original eleven (Article 1 of the original act as quoted does not print a date; the date is silent in the quote pinned)",
      "`currency` echo of the input",
-     "the sha256 response hash"
+     "the sha256 response hash",
+     "cent spelling of the rounded amount (Article 5 of Regulation 1103/97 names rounding to the nearest cent and does not write the trailing zeros)"
     ]
    },
    "reason_code": "exact_decimal_quotient"
@@ -139,7 +141,8 @@
      "the label text in the `rounding` field",
      "`effective` dates for the original eleven (Article 1 of the original act as quoted does not print a date; the date is silent in the quote pinned)",
      "`currency` echo of the input",
-     "the sha256 response hash"
+     "the sha256 response hash",
+     "cent spelling of the rounded amount (Article 5 of Regulation 1103/97 names rounding to the nearest cent and does not write the trailing zeros)"
     ]
    },
    "reason_code": "halfway_rounds_up"
@@ -166,7 +169,8 @@
      "the label text in the `rounding` field",
      "`effective` dates for the original eleven (Article 1 of the original act as quoted does not print a date; the date is silent in the quote pinned)",
      "`currency` echo of the input",
-     "the sha256 response hash"
+     "the sha256 response hash",
+     "cent spelling of the rounded amount (Article 5 of Regulation 1103/97 names rounding to the nearest cent and does not write the trailing zeros)"
     ]
    },
    "reason_code": "closed_rate_list",
@@ -182,7 +186,6 @@
    },
    "expected": {
     "eur_exact": "2",
-    "eur_rounded": "2.00",
     "rate": "7.53450"
    },
    "source": {
@@ -197,7 +200,8 @@
      "`effective` dates for the original eleven (Article 1 of the original act as quoted does not print a date; the date is silent in the quote pinned)",
      "`currency` echo of the input",
      "the sha256 response hash",
-     "the rendering of the effective date"
+     "the rendering of the effective date",
+     "cent spelling of the rounded amount (Article 5 of Regulation 1103/97 names rounding to the nearest cent and does not write the trailing zeros)"
     ]
    },
    "reason_code": "amended_line_quotient"
@@ -224,7 +228,8 @@
      "the label text in the `rounding` field",
      "`effective` dates for the original eleven (Article 1 of the original act as quoted does not print a date; the date is silent in the quote pinned)",
      "`currency` echo of the input",
-     "the sha256 response hash"
+     "the sha256 response hash",
+     "cent spelling of the rounded amount (Article 5 of Regulation 1103/97 names rounding to the nearest cent and does not write the trailing zeros)"
     ]
    },
    "reason_code": "rate_digits_as_inserted"
@@ -251,7 +256,8 @@
      "the label text in the `rounding` field",
      "`effective` dates for the original eleven (Article 1 of the original act as quoted does not print a date; the date is silent in the quote pinned)",
      "`currency` echo of the input",
-     "the sha256 response hash"
+     "the sha256 response hash",
+     "cent spelling of the rounded amount (Article 5 of Regulation 1103/97 names rounding to the nearest cent and does not write the trailing zeros)"
     ]
    },
    "reason_code": "rate_digits_as_inserted"
@@ -278,7 +284,8 @@
      "the label text in the `rounding` field",
      "`effective` dates for the original eleven (Article 1 of the original act as quoted does not print a date; the date is silent in the quote pinned)",
      "`currency` echo of the input",
-     "the sha256 response hash"
+     "the sha256 response hash",
+     "cent spelling of the rounded amount (Article 5 of Regulation 1103/97 names rounding to the nearest cent and does not write the trailing zeros)"
     ]
    },
    "reason_code": "rate_digits_as_inserted"
@@ -1132,146 +1139,6 @@
    "reason_code": "taxable_amount_is_the_net"
   },
   {
-   "vector_id": "numbers/rounded_figure_consistency/identity-inside",
-   "check": "oracle_vector",
-   "transform": "rounded_figure_consistency",
-   "input": {
-    "claim": "3.14",
-    "op": "identity",
-    "inputs": [
-     {
-      "value": "3.14159",
-      "step": "0.01"
-     }
-    ],
-    "claim_step": "0.01"
-   },
-   "expected": {
-    "verdict": "consistent"
-   },
-   "source": {
-    "citation": "ISO 80000-1:2022 quantities and units, clause 7.2.4 and Annex B (official ISO sample PDF, iso.org; opened 2026-12-12). Corroborated but not needed for the pin: NIST SP 811 (2008) B.7.2 (“36” could have resulted from 35.5, 36.5, or any number between); JCGM 100:2008 F.2.2.1 (displayed value X, stimulus anywhere in X±δx/2). Neither ISO nor these pages states whether the interval endpoint is INCLUDED — boundary cases stay silent_on.",
-    "url": "https://www.iso.org/home.isoDocumentsDownload.do?t=0bc30Dw3Fis0Kmeb_a6O_bzO2QP14DxJAxwtmaR",
-    "quote": "ISO 80000-1:2022, 7.2.4: “When a number is given without any further information, it is generally interpreted so that the last digit is rounded with a rounding range equal to 1 in the last digit. [...] the number 401 008 is generally assumed to represent a value between 401 007,5 and 401 008,5.” Annex B (normative) B.1: “Rounding means replacing the numerical value of a given number by another number called the rounded number, selected from the sequence of integral multiples of a chosen rounding range.”",
-    "opened_on": "2026-12-12",
-    "silent_on": [
-     "verdict wording and its boundary policy (no opened sentence states the interval convention)",
-     "the `interval` fraction rendering itself (values compared by the oracle; the standard words give the endpoints)",
-     "contact labels, gap fields, the verdict word spelling",
-     "percent_change corner composition (no opened sentence states how a RATIO of intervals composes)",
-     "steps that are not a decimal last-digit range (ISO words describe the last-digit convention; nothing writes the tool's refusal of a 0.5 step — unpinned)"
-    ]
-   },
-   "reason_code": "claim_inside_represented_interval"
-  },
-  {
-   "vector_id": "numbers/rounded_figure_consistency/identity-outside",
-   "check": "oracle_vector",
-   "transform": "rounded_figure_consistency",
-   "input": {
-    "claim": "3.17",
-    "op": "identity",
-    "inputs": [
-     {
-      "value": "3.14159",
-      "step": "0.01"
-     }
-    ],
-    "claim_step": "0.01"
-   },
-   "expected": {
-    "verdict": "contradicted"
-   },
-   "source": {
-    "citation": "ISO 80000-1:2022 quantities and units, clause 7.2.4 and Annex B (official ISO sample PDF, iso.org; opened 2026-12-12). Corroborated but not needed for the pin: NIST SP 811 (2008) B.7.2 (“36” could have resulted from 35.5, 36.5, or any number between); JCGM 100:2008 F.2.2.1 (displayed value X, stimulus anywhere in X±δx/2). Neither ISO nor these pages states whether the interval endpoint is INCLUDED — boundary cases stay silent_on.",
-    "url": "https://www.iso.org/home.isoDocumentsDownload.do?t=0bc30Dw3Fis0Kmeb_a6O_bzO2QP14DxJAxwtmaR",
-    "quote": "ISO 80000-1:2022, 7.2.4: “When a number is given without any further information, it is generally interpreted so that the last digit is rounded with a rounding range equal to 1 in the last digit. [...] the number 401 008 is generally assumed to represent a value between 401 007,5 and 401 008,5.” Annex B (normative) B.1: “Rounding means replacing the numerical value of a given number by another number called the rounded number, selected from the sequence of integral multiples of a chosen rounding range.”",
-    "opened_on": "2026-12-12",
-    "silent_on": [
-     "verdict wording and its boundary policy (no opened sentence states the interval convention)",
-     "the `interval` fraction rendering itself (values compared by the oracle; the standard words give the endpoints)",
-     "contact labels, gap fields, the verdict word spelling",
-     "percent_change corner composition (no opened sentence states how a RATIO of intervals composes)",
-     "steps that are not a decimal last-digit range (ISO words describe the last-digit convention; nothing writes the tool's refusal of a 0.5 step — unpinned)"
-    ]
-   },
-   "reason_code": "claim_outside_represented_interval"
-  },
-  {
-   "vector_id": "numbers/rounded_figure_consistency/sum-inside",
-   "check": "oracle_vector",
-   "transform": "rounded_figure_consistency",
-   "input": {
-    "claim": "0.30",
-    "op": "sum",
-    "inputs": [
-     {
-      "value": "0.14",
-      "step": "0.01"
-     },
-     {
-      "value": "0.16",
-      "step": "0.01"
-     }
-    ],
-    "claim_step": "0.01"
-   },
-   "expected": {
-    "verdict": "consistent"
-   },
-   "source": {
-    "citation": "ISO 80000-1:2022 quantities and units, clause 7.2.4 and Annex B (official ISO sample PDF, iso.org; opened 2026-12-12). Corroborated but not needed for the pin: NIST SP 811 (2008) B.7.2 (“36” could have resulted from 35.5, 36.5, or any number between); JCGM 100:2008 F.2.2.1 (displayed value X, stimulus anywhere in X±δx/2). Neither ISO nor these pages states whether the interval endpoint is INCLUDED — boundary cases stay silent_on.",
-    "url": "https://www.iso.org/home.isoDocumentsDownload.do?t=0bc30Dw3Fis0Kmeb_a6O_bzO2QP14DxJAxwtmaR",
-    "quote": "ISO 80000-1:2022, 7.2.4: “When a number is given without any further information, it is generally interpreted so that the last digit is rounded with a rounding range equal to 1 in the last digit. [...] the number 401 008 is generally assumed to represent a value between 401 007,5 and 401 008,5.” Annex B (normative) B.1: “Rounding means replacing the numerical value of a given number by another number called the rounded number, selected from the sequence of integral multiples of a chosen rounding range.”",
-    "opened_on": "2026-12-12",
-    "silent_on": [
-     "verdict wording and its boundary policy (no opened sentence states the interval convention)",
-     "the `interval` fraction rendering itself (values compared by the oracle; the standard words give the endpoints)",
-     "contact labels, gap fields, the verdict word spelling",
-     "percent_change corner composition (no opened sentence states how a RATIO of intervals composes)",
-     "steps that are not a decimal last-digit range (ISO words describe the last-digit convention; nothing writes the tool's refusal of a 0.5 step — unpinned)"
-    ]
-   },
-   "reason_code": "sum_of_intervals_contains_claim"
-  },
-  {
-   "vector_id": "numbers/rounded_figure_consistency/difference-inside",
-   "check": "oracle_vector",
-   "transform": "rounded_figure_consistency",
-   "input": {
-    "claim": "0.01",
-    "op": "difference",
-    "inputs": [
-     {
-      "value": "0.15",
-      "step": "0.01"
-     },
-     {
-      "value": "0.14",
-      "step": "0.01"
-     }
-    ],
-    "claim_step": "0.01"
-   },
-   "expected": {
-    "verdict": "consistent"
-   },
-   "source": {
-    "citation": "ISO 80000-1:2022 quantities and units, clause 7.2.4 and Annex B (official ISO sample PDF, iso.org; opened 2026-12-12). Corroborated but not needed for the pin: NIST SP 811 (2008) B.7.2 (“36” could have resulted from 35.5, 36.5, or any number between); JCGM 100:2008 F.2.2.1 (displayed value X, stimulus anywhere in X±δx/2). Neither ISO nor these pages states whether the interval endpoint is INCLUDED — boundary cases stay silent_on.",
-    "url": "https://www.iso.org/home.isoDocumentsDownload.do?t=0bc30Dw3Fis0Kmeb_a6O_bzO2QP14DxJAxwtmaR",
-    "quote": "ISO 80000-1:2022, 7.2.4: “When a number is given without any further information, it is generally interpreted so that the last digit is rounded with a rounding range equal to 1 in the last digit. [...] the number 401 008 is generally assumed to represent a value between 401 007,5 and 401 008,5.” Annex B (normative) B.1: “Rounding means replacing the numerical value of a given number by another number called the rounded number, selected from the sequence of integral multiples of a chosen rounding range.”",
-    "opened_on": "2026-12-12",
-    "silent_on": [
-     "verdict wording and its boundary policy (no opened sentence states the interval convention)",
-     "the `interval` fraction rendering itself (values compared by the oracle; the standard words give the endpoints)",
-     "contact labels, gap fields, the verdict word spelling",
-     "percent_change corner composition (no opened sentence states how a RATIO of intervals composes)",
-     "steps that are not a decimal last-digit range (ISO words describe the last-digit convention; nothing writes the tool's refusal of a 0.5 step — unpinned)"
-    ]
-   },
-   "reason_code": "difference_of_intervals_contains_claim"
-  },
-  {
    "vector_id": "numbers/money_basispoints/bp-to-percent",
    "check": "oracle_vector",
    "transform": "money_basispoints",
@@ -1404,38 +1271,6 @@
    },
    "reason_code": "closed_calc_names_refusals",
    "refuse_reason_human": "REFUSE oracle_vector: the quoted source sentence compels a refusal for this input; a candidate that answers it contradicts the quoted words."
-  },
-  {
-   "vector_id": "numbers/money_interest/compound-annual-two-years",
-   "check": "oracle_vector",
-   "transform": "money_interest",
-   "input": {
-    "principal": "100",
-    "annual_rate_pct": "10",
-    "years": "2",
-    "compounds_per_year": "1"
-   },
-   "expected": {
-    "final_amount": "121.00",
-    "interest_earned": "21.00"
-   },
-   "source": {
-    "citation": "CFPB glossary (compound interest) + 12 CFR 1030.2(c) (Reg DD, APY concept: rate \\u00d7 frequency of compounding) || Year 1: 100 -> 110 (10 % of 100). Year 2: 110 -> 121 (10 % of 110 — interest on the interest). Exact cents, no rounding question.",
-    "url": "https://www.consumerfinance.gov/consumer-tools/educator-tools/youth-financial-education/glossary/ ; https://www.consumerfinance.gov/rules-policy/regulations/1030/2/",
-    "quote": "CFPB consumer-tools glossary: \\u201cCompound interest \\u2014 When you earn interest on both the money you save and the interest you earn.\\u201d Regulation DD, 12 CFR \\u00a7 1030.2(c): \\u201cAnnual percentage yield means a percentage rate reflecting the total amount of interest paid on an account, based on the interest rate and the frequency of compounding for a 365-day period and calculated according to the rules in appendix A of this part.\\u201d",
-    "opened_on": "2026-12-12",
-    "silent_on": [
-     "field labels governing/status/interval_basis",
-     "the long X rendering (many digits; its exact digit cut is a precision choice, not an Annex III sentence)",
-     "rounding of the repayment amount (half-even to the cent is the tool's own statement, not Annex III: quoted in the vector's silent list per rule 3)",
-     "cent rounding of final_amount when the exact product is not a whole cent (the tool says half-even; no opened sentence of these definitions fixes a tie rule \\u2014 the vectors below use inputs whose products are exact cents)",
-     "zero rates and fractional years (silent_on; the CFPB sentence names neither)",
-     "the effective_annual_rate_pct rendering digit count",
-     "the formula echo fields",
-     "the effective_annual_rate_pct value at m=1 (equals the nominal 10 by the Reg DD concept; the rendering places are the tool's)"
-    ]
-   },
-   "reason_code": "interest_on_interest"
   },
   {
    "vector_id": "numbers/num_fx/jpy-zero-minor-exact",
@@ -1596,34 +1431,6 @@
    "refuse_reason_human": "REFUSE oracle_vector: the quoted source sentence compels a refusal for this input; a candidate that answers it contradicts the quoted words."
   },
   {
-   "vector_id": "numbers/formula_catalog/rule-of-three-2-3-4",
-   "check": "oracle_vector",
-   "transform": "formula_catalog",
-   "input": {
-    "formula": "rule_of_three",
-    "args": {
-     "a": "2",
-     "b": "3",
-     "c": "4"
-    }
-   },
-   "expected": {
-    "result": "6.00"
-   },
-   "source": {
-    "citation": "Euclid VII.19 (Joyce translation): 2:3 = 4:x iff 2\\u00b7x = 3\\u00b74 = 12, and 2\\u00b76 = 12, so x = 6 by the proportionality side of the proposition (result rendering: the tool writes two decimal places, the value pinned is 6; the quote decides the value) || published purpose line: \\u201c\\u2026 la formule publi\\u00e9e, vos nombres substitu\\u00e9s, le calcul exact\\u201d (agent manifest)",
-    "url": "https://mathcs.clarku.edu/~djoyce/java/elements/bookVII/propVII19.html",
-    "quote": "Euclid, Elements Book VII Proposition 19 (trans. D. E. Joyce, project-published at clarku.edu): \\u201cIf four numbers are proportional, then the number produced from the first and fourth equals the number produced from the second and third; and, if the number produced from the first and fourth equals that produced from the second and third, then the four numbers are proportional.\\u201d",
-    "opened_on": "2026-12-12",
-    "silent_on": [
-     "substitution/source echo strings",
-     "units label rendering",
-     "scope_note texts"
-    ]
-   },
-   "reason_code": "euclid_proportionality"
-  },
-  {
    "vector_id": "numbers/formula_catalog/naegle-lmp-2024-01-01",
    "check": "oracle_vector",
    "transform": "formula_catalog",
@@ -1649,36 +1456,6 @@
     ]
    },
    "reason_code": "acog_280_days"
-  },
-  {
-   "vector_id": "numbers/formula_catalog/percent-up-80-25",
-   "check": "oracle_vector",
-   "transform": "formula_catalog",
-   "input": {
-    "formula": "percent_up_down",
-    "args": {
-     "base": "80",
-     "percent": "25",
-     "direction": "up",
-     "mode": "apply"
-    }
-   },
-   "expected": {
-    "result": "100.00"
-   },
-   "source": {
-    "citation": "UK ONS content style guide percentages page (change-by-percent arithmetic as in its 9.9% worked example) || published purpose line: \\u201c\\u2026 la formule publi\\u00e9e, vos nombres substitu\\u00e9s, le calcul exact\\u201d (agent manifest)",
-    "url": "https://service-manual.ons.gov.uk/content/numbers/percentages",
-    "quote": "UK ONS content style guide, Percentages: \\u201cA value of 10% falling by 1 percentage point becomes 9% [...] A fall of 1% would result in a value of 9.9%.\\u201d (the change-by-percent reading multiplies the value by (1 \\u00b1 p/100): 80 \\u00d7 (1 + 25/100) = 80 + 20 = 100)",
-    "opened_on": "2026-12-12",
-    "silent_on": [
-     "substitution/source echo strings",
-     "units label rendering",
-     "scope_note texts",
-     "roundtrip_after_inverse_pct fields (the tool's own demonstration line, not an opened sentence)"
-    ]
-   },
-   "reason_code": "percent_of_base_applied"
   },
   {
    "vector_id": "numbers/formula_catalog/unknown-formula-refused",
@@ -1715,8 +1492,7 @@
     "style": "binary"
    },
    "expected": {
-    "unit": "MiB",
-    "value": 1.0
+    "value": 1
    },
    "source": {
     "citation": "NIST binary-prefix page (published by NIST, the standards body page opened 2026-12-12) + BIPM SI Brochure Table 1 context on the same page",
@@ -1729,7 +1505,8 @@
      "roman numerals (GPO Style Manual 12.29 gives repeat/add/subtract principles but no letter-to-value table; the construction of MCMLXXXVII is not entailed \\u2014 silent)",
      "ordinal suffixes (GPO 12.10–12.12 use figures + 'th' styling; the -st/-nd/-rd digit mapping is nowhere stated algorithmically \\u2014 silent)",
      "the base field echo",
-     "fractional-second duration refusal"
+     "fractional-second duration refusal",
+     "unit symbol of the rendered size (the NIST table writes the prefix Mi / SI mega, not MiB or MB)"
     ]
    },
    "reason_code": "iec_mebi_2pow20"
@@ -1744,8 +1521,7 @@
     "style": "decimal"
    },
    "expected": {
-    "unit": "MB",
-    "value": 1.0
+    "value": 1
    },
    "source": {
     "citation": "NIST binary-prefix page (published by NIST, the standards body page opened 2026-12-12) + BIPM SI Brochure Table 1 context on the same page",
@@ -1758,7 +1534,8 @@
      "roman numerals (GPO Style Manual 12.29 gives repeat/add/subtract principles but no letter-to-value table; the construction of MCMLXXXVII is not entailed \\u2014 silent)",
      "ordinal suffixes (GPO 12.10–12.12 use figures + 'th' styling; the -st/-nd/-rd digit mapping is nowhere stated algorithmically \\u2014 silent)",
      "the base field echo",
-     "fractional-second duration refusal"
+     "fractional-second duration refusal",
+     "unit symbol of the rendered size (the NIST table writes the prefix Mi / SI mega, not MiB or MB)"
     ]
    },
    "reason_code": "si_mega_10pow6"

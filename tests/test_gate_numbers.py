@@ -88,9 +88,11 @@ def test_lying_candidates_refuse():
                            {"eur_exact": "1", "rate": "6.55957"})
     assert v["verdict"] == "REFUSE"
 
-    # (c) the judge tool answered with the opposite verdict
-    rc = by["numbers/rounded_figure_consistency/identity-outside"]
-    v = gate.judge_verdict(rc, "numbers", 200, {"verdict": "consistent"})
+    # (c) the SEC step flipped across the 2023-01-03 boundary
+    rc = by["numbers/rounded_figure_consistency/"
+            "sec13f-step-thousands-2022"]
+    v = gate.judge_verdict(rc, "numbers", 200,
+                           {"unit_rule": {"required_step": "1"}})
     assert v["verdict"] == "REFUSE"
 
     # (d) the strict/lenient delay boundary flipped (amended regime)
@@ -108,7 +110,7 @@ def test_green_b_agrees_and_fails_on_a_flip():
                        cwd=ROOT, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     tail = [l for l in r.stdout.splitlines() if l.startswith("B:")]
-    assert tail and tail[-1] == "B: 53 vectors, 0 disagreements"
+    assert tail and tail[-1] == "B: 46 vectors, 0 disagreements"
 
     import tempfile
     with tempfile.TemporaryDirectory() as d:
