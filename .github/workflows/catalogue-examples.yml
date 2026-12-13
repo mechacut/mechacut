@@ -75,6 +75,7 @@ jobs:
         run: |
           set -eu
           if [ "$EVENT" = "pull_request" ]; then
+            git config --global --add safe.directory "$GITHUB_WORKSPACE"
             git fetch --no-tags -q origin "$BASE_SHA"
             git diff --name-only "$BASE_SHA" "$HEAD_SHA" > /tmp/pr-paths.txt
             python scripts/gate.py --check-paths /tmp/pr-paths.txt
