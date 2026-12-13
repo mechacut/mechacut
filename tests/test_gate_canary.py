@@ -161,20 +161,36 @@ def test_oracle_and_property_blocks_digests_unchanged():
 
 
 def test_programs_are_pure_and_independent():
-    """§11.11/§11.12 by source inspection: B imports none of the
-    forbidden files; the three programs read no clock, no environment
-    for decisions, no random source, no network."""
-    b = (ROOT / "scripts" / "gate_canary_green_b.py").read_text()
-    for banned in ("gate_promotion_check", "import gate\n",
-                   "import gate ", "from gate", "gate_version_check"):
-        assert banned not in b, banned
+    """§11.11/§11.12 by SOURCE INSPECTION at the AST level (prose in
+    docstrings is not an import): B imports none of the forbidden
+    files; the three programs import no clock/random/network module
+    and never read os.environ or os.getenv."""
+    import ast
+    forbidden_mods = {"random", "secrets", "datetime", "time", "socket",
+                      "requests", "httpx"}
+    b_forbidden_imports = {"gate", "gate_canary", "gate_promotion_check",
+                           "gate_version_check", "gate_dates_oracle",
+                           "gate_numbers_oracle", "gate_property_replay",
+                           "gate_intake_oracle"}
     for f in ("gate_canary.py", "gate_promotion_check.py",
               "gate_canary_green_b.py"):
-        src = (ROOT / "scripts" / f).read_text()
-        for banned in ("import random", "import datetime",
-                       "import time", "import socket", "import requests",
-                       "import httpx", "os.environ", "os.getenv"):
-            assert banned not in src, (f, banned)
+        tree = ast.parse((ROOT / "scripts" / f).read_text())
+        mods = set()
+        env_reads = 0
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Import):
+                mods |= {a.name.split(".")[0] for a in n.names}
+            elif isinstance(n, ast.ImportFrom):
+                mods.add((n.module or "").split(".")[0])
+            elif isinstance(n, ast.Attribute) and \
+                    isinstance(n.value, ast.Name) and \
+                    n.value.id == "os" and n.attr in ("environ",
+                                                      "getenv"):
+                env_reads += 1
+        assert not mods & forbidden_mods, (f, mods)
+        assert env_reads == 0, f
+        if f == "gate_canary_green_b.py":
+            assert not mods & b_forbidden_imports, mods
 
 
 def test_new_protected_paths_owned():
@@ -204,36 +220,53 @@ IMAGE_TAG = "localhost/mechacut-lot7:head"
 
 
 def _canary_in_image(name, mutate=None):
-    """Run the canary inside the built image (or a forked container
-    of it carrying one defect); copies only — the reviewed image and
-    tree are never edited (ruling 7677116040, condition 4)."""
+    """Run the canary AND green B inside the built image (or a forked
+    container of it carrying one defect); copies only — the reviewed
+    image and tree are never edited (ruling 7677116040, condition 4).
+    B runs there too: it recomputes from the files inside the image,
+    which is exactly where its gate_baked_version lives. The canary's
+    exit is recorded, not asserted — wrong canaries may exit non-zero
+    by construction; the promotion decision is the assertion."""
     ctr = _b(["from", IMAGE_TAG]).strip().splitlines()[-1]
     if mutate:
         _b(["run", "--isolation", "oci", "--net", "host", ctr,
             "sh", "-c", mutate])
-    _b(["run", "--isolation", "oci", "--net", "host", ctr,
-        "python3", "scripts/gate_canary.py", "/tmp/canary"])
+    rc = sh([os.environ["MECHACUT_BUILDER"], "run", "--isolation",
+             "oci", "--net", "host", ctr, "python3",
+             "scripts/gate_canary.py", "/tmp/canary"], timeout=2400)
     m = _b(["mount", ctr]).strip().splitlines()[-1]
     d = ARTIFACTS / name
     if d.exists():
         shutil.rmtree(d)
-    shutil.copytree(Path(m) / "tmp/canary", d)
+    src = Path(m) / "tmp/canary"
+    if src.is_dir():
+        shutil.copytree(src, d)
+    else:
+        d.mkdir(parents=True)
+    # the CI verdict of this tree, INTO the container, so B can
+    # compare against it from inside the image's own files
+    head_lines()                            # ARTIFACTS/verdict-head
+    _b(["copy", ctr, str(ARTIFACTS / "verdict-head.jsonl"),
+        "/tmp/ci-verdict.jsonl"])
+    gb = sh([os.environ["MECHACUT_BUILDER"], "run", "--isolation",
+             "oci", "--net", "host", ctr, "python3",
+             "scripts/gate_canary_green_b.py",
+             "/tmp/canary/result.json", "/tmp/ci-verdict.jsonl",
+             "/tmp/canary/verdict.jsonl", "."], timeout=600)
     _b(["umount", ctr])
     _b(["rm", ctr])
-    return d
+    return d, gb
 
 
-def _decide(d):
-    """(promotion-check stdout+exit, B stdout+exit) against the CI
-    verdict recomputed on this tree by the in-tree runner."""
-    head_lines()
-    ci = str(ARTIFACTS / "verdict-head.jsonl")
+def _decide(d, gb):
+    """(promotion-check stdout+exit recomputed on the host against
+    the CI verdict, plus B's in-image run). B is judged on ITS OWN
+    output; the check on the four §6 conditions."""
     v = str(d / "verdict.jsonl") if (d / "verdict.jsonl").is_file() \
         else str(d / "absent.jsonl")
     pc = sh([sys.executable, "scripts/gate_promotion_check.py",
-             str(d / "result.json"), ci, v])
-    gb = sh([sys.executable, "scripts/gate_canary_green_b.py",
-             str(d / "result.json"), ci, v, str(ROOT)])
+             str(d / "result.json"),
+             str(ARTIFACTS / "verdict-head.jsonl"), v])
     return pc, gb
 
 
@@ -263,12 +296,12 @@ def test_image_carries_gate_and_baked_hash():
 def test_equal_hashes_promote():
     """§11.4 + §11.9 determinism + §11.10 no fallback (files read are
     the image's own): two canary runs on the same image, same bytes,
-    same decision."""
-    d1 = _canary_in_image("test-real-1")
-    d2 = _canary_in_image("test-real-2")
+    same decision; B agrees from inside the image."""
+    d1, gb1 = _canary_in_image("test-real-1")
+    d2, _ = _canary_in_image("test-real-2")
     assert (d1 / "verdict.jsonl").read_bytes() == \
            (d2 / "verdict.jsonl").read_bytes()
-    pc, gb = _decide(d1)
+    pc, gb = _decide(d1, gb1)
     assert pc.stdout.strip() == "promote", pc.stdout + pc.stderr
     assert gb.returncode == 0, gb.stdout + gb.stderr
     r = json.loads((d1 / "result.json").read_text())
@@ -279,32 +312,30 @@ def test_equal_hashes_promote():
 def test_wrong_canaries_do_not_promote():
     """§11.5/§11.6/§11.7: one edited pin, one altered baked hash, one
     missing hashed file — each answers do-not-promote naming the
-    failed condition, and B names the disagreement. Made from copies;
-    the reviewed image is untouched."""
-    d = _canary_in_image(
+    failed condition, and B names the disagreement from inside the
+    copy. Made from container copies; the reviewed image is untouched
+    (ruling condition 4)."""
+    d, gb = _canary_in_image(
         "test-edited",
         "sed -i 's/\"checksum_valid\": true/\"checksum_valid\": "
         "false/' docs/gate/pairs/checks.json")
-    pc, gb = _decide(d)
+    pc, gb = _decide(d, gb)
     assert "do not promote" in pc.stdout and "condition-2" in pc.stdout
     assert gb.returncode != 0 and "disagreement" in gb.stdout
 
-    d = _canary_in_image(
+    d, gb = _canary_in_image(
         "test-baked",
         "python3 -c \"open('gate_baked_version','w').write('0'*40)\"")
-    pc, gb = _decide(d)
+    pc, gb = _decide(d, gb)
     assert "do not promote" in pc.stdout and "condition-3" in pc.stdout
     assert gb.returncode != 0 and "baked-hash-disagrees" in gb.stdout
 
-    d = _canary_in_image("test-missing",
-                         "rm docs/gate/pairs/checks.json")
-    pc, gb = _decide(d)
+    d, gb = _canary_in_image("test-missing",
+                             "rm docs/gate/pairs/checks.json")
+    pc, gb = _decide(d, gb)
     assert "do not promote" in pc.stdout
-    assert json.loads((d / "result.json").read_text())[
-        "hashed_file_count"] < json.loads(
-        (ARTIFACTS / "test-real-1/result.json").read_text()
-        )["hashed_file_count"] if (
-        ARTIFACTS / "test-real-1/result.json").is_file() else True
+    res = json.loads((d / "result.json").read_text())
+    assert res["hashed_file_count"] <= 15 and res["lines"] == 437, res
     assert gb.returncode != 0
 
 
@@ -323,7 +354,8 @@ def test_door_inside_the_image():
         "rb=proposekit.propose(**b['input']);"
         "existing=[n for n,p,pk,pu,tg in routing.TABLE if n=='date_parse'];"
         "rd=proposekit.propose('date_parse', a['input']['purpose'], "
-        "None, a['input']['examples'], a['input']['source']);"
+        "None, a['input']['examples'], a['input']['source'], "
+        "a['input']['as_of']);"
         "print(json.dumps([ra['verdict'],ra['gate']['available'],"
         "ra['stored'],rb['verdict'],rb['gate']['available'],"
         "rb['stored'],rd['verdict'],rd['stored'],len(existing)]))")
@@ -340,7 +372,7 @@ def test_door_inside_the_image():
 def test_service_unchanged():
     """§11.14: the image's start command, port and ENV are the base
     ones; the module-list tests pass in-tree."""
-    raw = _b(["inspect", IMAGE_TAG]).stdout
+    raw = _b(["inspect", IMAGE_TAG])
     dj = json.loads(raw[raw.find("{"):])
     conf = dj["OCIv1"]["config"]
     assert conf.get("Cmd") == ["sh", "-c", "uvicorn main:app --host "
