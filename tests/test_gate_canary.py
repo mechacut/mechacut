@@ -74,10 +74,23 @@ def base_lines():
 
 
 def norm(obj):
-    return json.dumps({k: v for k, v in obj.items()
-                       if k != "gate_version"}, sort_keys=True,
+    """Strip EVERY gate_version, at any depth: the line-level field,
+    and the door line's nested echo of it in actual.gate — §11.1
+    says the file differs from base ONLY by gate_version; the door
+    carries the live gv, so its echo moves with it (gv itself is
+    asserted equal across all lines separately)."""
+    return json.dumps(_strip(obj), sort_keys=True,
                       separators=(",", ":"),
                       ensure_ascii=False).encode("utf-8") + b"\n"
+
+
+def _strip(obj):
+    if isinstance(obj, dict):
+        return {k: _strip(v) for k, v in obj.items()
+                if k != "gate_version"}
+    if isinstance(obj, list):
+        return [_strip(v) for v in obj]
+    return obj
 
 
 # ------------------------------------------------------ §11.1 in-tree
@@ -304,9 +317,8 @@ def test_door_inside_the_image():
         "import json;"
         "fx=json.load(open('docs/gate/intake/checks.json'))['vectors'];"
         "import proposekit, routing;"
-        "a=[x for x in fx if x['vector_id'].endswith('isbn13-accept')][0];"
-        "b=[x for x in fx if not x['vector_id'].endswith"
-        "('isbn13-accept')][0];"
+        "a=[x for x in fx if 'isbn-accept' in x['vector_id']][0];"
+        "b=[x for x in fx if 'self-copied' in x['vector_id']][0];"
         "ra=proposekit.propose(**a['input']);"
         "rb=proposekit.propose(**b['input']);"
         "existing=[n for n,p,pk,pu,tg in routing.TABLE if n=='date_parse'];"
@@ -328,11 +340,13 @@ def test_door_inside_the_image():
 def test_service_unchanged():
     """§11.14: the image's start command, port and ENV are the base
     ones; the module-list tests pass in-tree."""
-    cfg = _b(["inspect", "--format", "{{json .DockerConfigJson}}",
-              IMAGE_TAG]).strip().splitlines()[-1]
-    dj = json.loads(cfg)
-    conf = dj.get("config", dj)
-    cmd = " ".join(conf.get("Cmd") or [])
-    assert "uvicorn main:app" in cmd
-    assert "8080" in json.dumps(conf.get("ExposedPorts") or {})
+    raw = _b(["inspect", IMAGE_TAG]).stdout
+    dj = json.loads(raw[raw.find("{"):])
+    conf = dj["OCIv1"]["config"]
+    assert conf.get("Cmd") == ["sh", "-c", "uvicorn main:app --host "
+                               "0.0.0.0 --port ${PORT:-8080} "
+                               "--proxy-headers --forwarded-allow-ips "
+                               "\"*\""]
+    assert "8080/tcp" in (conf.get("ExposedPorts") or {})
     assert "PYTHONUNBUFFERED=1" in (conf.get("Env") or [])
+    assert conf.get("WorkingDir") == "/app"
