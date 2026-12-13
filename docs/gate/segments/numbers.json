@@ -710,8 +710,7 @@
      "letter": "a"
     },
     "owed": {
-     "amount": "220",
-     "currency": "GBP"
+     "amount": "220"
     }
    },
    "source": {
