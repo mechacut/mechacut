@@ -27,6 +27,27 @@ COPY docs/proposals/ ./docs/proposals/
 COPY docs/launch/ ./docs/launch/
 COPY locales/ ./locales/
 
+# lot 7 — the gate in the image (spec 43953ae8 §4.5 mechanism 6,
+# line 362). The runner reads these paths relative to /app; they are
+# copied at the same relative paths so the image's files hash the
+# same bytes as the tree. Nothing else about the service changes:
+# the COPY list above, the ENV, the EXPOSE and the CMD are the base
+# ones, verbatim.
+COPY docs/gate/ ./docs/gate/
+COPY .github/workflows/catalogue-examples.yml .github/workflows/catalogue-examples.yml
+COPY Dockerfile ./Dockerfile
+COPY scripts/gate.py scripts/gate_canary.py scripts/gate_promotion_check.py scripts/gate_canary_green_b.py ./scripts/
+
+# The baked gate hash (§4): computed at build time, from the tree
+# being built, by the runner's own gate_version rule — never typed
+# by hand, never committed. It lives outside the hashed set
+# (/app/gate_baked_version), so baking it cannot move the hash it
+# stores (§4 point 3).
+RUN python3 -c "import sys; from pathlib import Path; \
+sys.path.insert(0, 'scripts'); import gate; \
+sys.stdout.write(gate.gate_version(Path('.')) + '\n')" \
+> ./gate_baked_version
+
 ENV PYTHONUNBUFFERED=1
 EXPOSE 8080
 CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8080} --proxy-headers --forwarded-allow-ips \"*\""]
