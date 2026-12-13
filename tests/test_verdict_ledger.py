@@ -153,7 +153,10 @@ def test_inbox_readme_matches_the_doors_promise():
     out = proposekit.propose(
         "verdict_probe_contract",
         "probe that keeps the inbox convention pinned to the door",
-        None, [{"input": {"a": 1}, "expected": {"a": 1}}], None, None)
+        None, [{"input": {"value": "9780306406157", "scheme": "isbn13"},
+                # lot 6 §5.6: backed by the frozen accept vector; the
+                # ELIGIBLE and next_steps assertions are unchanged.
+                "expected": {"checksum_valid": True}}], None, None)
     assert out["verdict"] == "ELIGIBLE"
     assert "docs/proposals/verdict_probe_contract.json" in out["next_steps"][0]
 
