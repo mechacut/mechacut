@@ -1028,10 +1028,44 @@ def run(caller=live_caller, root=ROOT, out_path=None):
     return data, (1 if any_refuse else 0)
 
 
+# ============================================ lot 6: the commit path rule
+# Spec §4.5 mechanism 5 line 360: intake commits land "only under
+# docs/proposals/ and kit files, never under docs/gate/ or .github/.
+# A server-side check of the commit path list is part of the gate."
+# The rule is pure and its result NEVER enters a verdict file: the
+# path list depends on the event, the verdict bytes on the tree
+# (§4.1). CI feeds it the changed paths of a pull request (§9).
+
+def commit_path_rule(paths):
+    """Return (ok, naming). Fails exactly when the list mixes a path
+    under docs/proposals/ with a path under docs/gate/ or .github/."""
+    proposals = [p for p in paths if p.startswith("docs/proposals/")]
+    locked = [p for p in paths
+              if p.startswith("docs/gate/") or p.startswith(".github/")]
+    if proposals and locked:
+        return False, ("intake commits land only under docs/proposals/ "
+                       "and kit files; this list mixes %s with %s"
+                       % (proposals[0], locked[0]))
+    return True, "no docs/proposals/ path shares this change with a " \
+                 "docs/gate/ or .github/ path"
+
+
 def main_cli(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if "--check-paths" in argv:
+        path = argv[argv.index("--check-paths") + 1]
+        try:
+            with open(path, encoding="utf-8") as fh:
+                paths = [ln.strip() for ln in fh if ln.strip()]
+        except OSError as exc:
+            sys.stderr.write("cannot read path list: %s\n" % exc)
+            return 2
+        ok, naming = commit_path_rule(paths)
+        sys.stdout.write(("PATH-RULE PASS: " if ok
+                          else "PATH-RULE FAIL: ") + naming + "\n")
+        return 0 if ok else 1
     if "--out" not in argv:
-        sys.stderr.write("usage: gate.py --out PATH\n")
+        sys.stderr.write("usage: gate.py --out PATH | --check-paths FILE\n")
         return 2
     out = argv[argv.index("--out") + 1]
     try:
