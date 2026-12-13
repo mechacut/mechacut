@@ -1,0 +1,143 @@
+{
+ "gate_input_version": 1,
+ "segment": "checks",
+ "expansion_rule": "expansion: input i of a fuzz vector derives from the digest D=SHA-256(ascii(seed + ':' + decimal i)); kind = mutation_kinds[D[0] mod len(kinds)]; val = big-endian uint32 of D[1..4]. money: kind exp_pos_beyond -> field '1e' + (16 + val mod 999999984), exp_neg_beyond -> '1e-' + the same, exp_at_bound -> '1e15' or '1e-15' (val%2), exp_inside -> '1e' + (val mod 14) or its negated exponent (bit 16 of val). seats: seats_huge -> seats = 10000 + val mod 9990000, seats_at_bound -> 50000 // len(votes), seats_inside -> 1 + val mod 200; relation from seats x lists vs the bound. regex: catastrophic -> pattern '((a|aa)+)+b' text 'a' x (40 + val mod 1000) + '!'; alt_nested -> '(?:(?:x|xx)+)+y' text 'x' x (36 + val mod 2000) + 'z'; text_at_cap -> 65536 x 'x'; text_beyond_cap -> 65537 + val mod 1024 x 'x'; plain_literal -> 'abc' on 'z' x (1 + val mod 4096). redlines: catastrophic -> '(?:(?:x|xx)+)+y' on 'x' x (36 + val mod 1200) + 'z'; backref -> '(a)\\1' + 'b' x (val mod 20); lookaround -> '(?=a)' + 'x' x (val mod 50); product_beyond -> '(?:ab)+c' + 'd' x (150 + val mod 40) on 65 536 chars (product above the 10M bound, text under the framework body cap); plain -> 'needle' + (val mod 8) on 'hay ' x (1 + val mod 400). The relation is the mutated quantity vs the vector's bound; the seed request is deep-copied and the named field replaced.",
+ "vectors": [
+  {
+   "vector_id": "checks/check_redlines/alt-nested-catastrophic",
+   "transform": "check_redlines",
+   "check": [
+    "property_status",
+    "property_deadline"
+   ],
+   "input": {
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxz",
+    "rules": {
+     "forbid_regex": [
+      "(?:(?:x|xx)+)+y"
+     ]
+    }
+   },
+   "expected": {
+    "class": "accept",
+    "allowed_statuses": [
+     200,
+     400
+    ],
+    "quantity": "len(text) x len(pattern) against the fixed product",
+    "bound": 10000000,
+    "relation": "inside"
+   },
+   "reason_code": "linear_engine_answers",
+   "seed_declaration": "the §3 request named by this vector id",
+   "source": {
+    "citation": "QUALITY_GATE.md @ 43953ae8, §2.3 line 112 (the missing check) and §4.1 line 196 (deterministic budget), with §3.1/§3.3 as the named seed requests",
+    "url": "docs/research/QUALITY_GATE.md@43953ae8",
+    "quote": "a property test — hostile and huge inputs, status must be 400 or a documented 2xx, and the call must return before a fixed deadline … The property deadline is not a wall-clock read: it is a deterministic budget (for example a fixed operation/step count or a fixed input-size bound checked before execution), so a busy and an idle runner give the same verdict. Fuzzing uses a fixed seed stored in the vector file.",
+    "opened_on": "2026-12-13",
+    "silent_on": [
+     "the error wording",
+     "numeric bound: product limit, no source decides it (rule 3 sources opened: Python decimal docs context Emax/Emin; ISO 4217 minor units; LOREG art. 163; Code électoral art. 165bis/167/168; RE2 syntax+guarantees pages — none fixes a magnitude or list-size cap for this input)",
+     "which documented 200 fields the successful response carries (§4.1 words the status, not the body)",
+     "the base's non-return (killed from outside after 100 s on the route, measured off-gate)"
+    ]
+   }
+  },
+  {
+   "vector_id": "checks/check_redlines/backreference-refused",
+   "transform": "check_redlines",
+   "check": [
+    "property_status",
+    "property_deadline"
+   ],
+   "input": {
+    "text": "aab",
+    "rules": {
+     "forbid_regex": [
+      "(a)\\1"
+     ]
+    }
+   },
+   "expected": {
+    "class": "refuse",
+    "allowed_statuses": [
+     200,
+     400
+    ],
+    "quantity": "len(text) x len(pattern) against the fixed product",
+    "bound": 10000000,
+    "relation": "inside"
+   },
+   "reason_code": "closed_refuses_unrunnable",
+   "seed_declaration": "the §3 request named by this vector id",
+   "source": {
+    "citation": "QUALITY_GATE.md @ 43953ae8, §2.3 line 112 (the missing check) and §4.1 line 196 (deterministic budget), with §3.1/§3.3 as the named seed requests",
+    "url": "docs/research/QUALITY_GATE.md@43953ae8",
+    "quote": "a property test — hostile and huge inputs, status must be 400 or a documented 2xx, and the call must return before a fixed deadline … The property deadline is not a wall-clock read: it is a deterministic budget (for example a fixed operation/step count or a fixed input-size bound checked before execution), so a busy and an idle runner give the same verdict. Fuzzing uses a fixed seed stored in the vector file.",
+    "opened_on": "2026-12-13",
+    "silent_on": [
+     "the error wording",
+     "numeric bound: product limit, no source decides it (rule 3 sources opened: Python decimal docs context Emax/Emin; ISO 4217 minor units; LOREG art. 163; Code électoral art. 165bis/167/168; RE2 syntax+guarantees pages — none fixes a magnitude or list-size cap for this input)",
+     "which documented 200 fields the successful response carries (§4.1 words the status, not the body)",
+     "whether refusal comes from the named gate or RE2's parser — both are 400, wording silent"
+    ]
+   }
+  },
+  {
+   "vector_id": "checks/check_redlines/fuzz",
+   "transform": "check_redlines",
+   "check": [
+    "property_status",
+    "property_deadline"
+   ],
+   "input": {
+    "text": "hay needle1",
+    "rules": {
+     "forbid_regex": [
+      "needle1"
+     ]
+    }
+   },
+   "seed": "1e2f3a4b5c6d7e8f90a1b2c3d4e5f607",
+   "family": "redlines",
+   "seed_request": {
+    "text": "hay needle1",
+    "rules": {
+     "forbid_regex": [
+      "needle1"
+     ]
+    }
+   },
+   "mutation_kinds": [
+    "catastrophic",
+    "backref",
+    "lookaround",
+    "product_beyond",
+    "plain"
+   ],
+   "count": 12,
+   "quantity": "len(text) x len(pattern) against the fixed product",
+   "bound": 10000000,
+   "expected": {
+    "class": "per generated input",
+    "allowed_statuses": [
+     200,
+     400
+    ]
+   },
+   "reason_code": "fuzz_expansion",
+   "source": {
+    "citation": "QUALITY_GATE.md @ 43953ae8, §2.3 line 112 (the missing check) and §4.1 line 196 (deterministic budget), with §3.1/§3.3 as the named seed requests",
+    "url": "docs/research/QUALITY_GATE.md@43953ae8",
+    "quote": "a property test — hostile and huge inputs, status must be 400 or a documented 2xx, and the call must return before a fixed deadline … The property deadline is not a wall-clock read: it is a deterministic budget (for example a fixed operation/step count or a fixed input-size bound checked before execution), so a busy and an idle runner give the same verdict. Fuzzing uses a fixed seed stored in the vector file.",
+    "opened_on": "2026-12-13",
+    "silent_on": [
+     "the error wording",
+     "numeric bound: product limit, no source decides it (rule 3 sources opened: Python decimal docs context Emax/Emin; ISO 4217 minor units; LOREG art. 163; Code électoral art. 165bis/167/168; RE2 syntax+guarantees pages — none fixes a magnitude or list-size cap for this input)",
+     "which documented 200 fields the successful response carries (§4.1 words the status, not the body)",
+     "which generated inputs land on which side of the bound (the expansion decides it; a reader rebuilds it from the stored seed)"
+    ]
+   }
+  }
+ ]
+}
