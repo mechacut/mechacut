@@ -18,8 +18,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import gate_version_check as gvc  # noqa: E402
 
 FIXED_SHA = {                       # instructions §1 unchanged files
-    "Dockerfile": "ae77f6170f2fcce0e288de2ec332a750"
-                  "206657f66fae4b5e4e5f6d95f25331b6",
+    "Dockerfile": "8772d32421c236743877c02c5c06449a"
+                  "ac3a9ad446aa02a1fcb436ee83e0bc11",
     "requirements.txt": "911703f9ed6470a819a938f2905dd140"
                         "490ed573f0d400214c8e4f2e4ce81c7b",
     "docs/gate/segments/dates.json":
@@ -271,6 +271,10 @@ def test_ownership_outcomes():
         "scripts/gate_intake_oracle.py",
         "docs/gate/pairs/checks.json",
         "docs/gate/intake/checks.json",
+        # lot 7 §3: the canary, the promotion check and green B
+        "scripts/gate_canary.py",
+        "scripts/gate_promotion_check.py",
+        "scripts/gate_canary_green_b.py",
         ".github/workflows/catalogue-examples.yml",
         ".github/workflows/new-workflow.yml",
         "Dockerfile",

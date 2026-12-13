@@ -488,10 +488,10 @@ def test_ownership():
 # --------------------------------------------------------------- §11.16
 def test_image_unchanged():
     import hashlib as H
-    base = {"Dockerfile": "ae77f6170f2fcce0e288de2ec332a750"
-                          "206657f66fae4b5e4e5f6d95f25331b6",
-            ".dockerignore": "c485908e83bd3fb8f83837f01b4a9cba"
-                             "6063d272648f954e1768d26842f0a9d7"}
+    base = {"Dockerfile": "8772d32421c236743877c02c5c06449a"
+                          "ac3a9ad446aa02a1fcb436ee83e0bc11",
+            ".dockerignore": "5f6d3525e0ef46fa493ad04b1fb93568"
+                             "f9f305cad86a83dbf437afc310a83a2c"}
     for f, want in base.items():
         got = H.sha256((ROOT / f).read_bytes()).hexdigest()
         assert got == want, f

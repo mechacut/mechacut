@@ -7,5 +7,9 @@ deploy/
 tests/
 corpus/
 golden.json
-scripts/
+scripts/*
+!scripts/gate.py
+!scripts/gate_canary.py
+!scripts/gate_promotion_check.py
+!scripts/gate_canary_green_b.py
 *.tar.gz
