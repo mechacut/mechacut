@@ -495,3 +495,59 @@ def test_image_unchanged():
     for f, want in base.items():
         got = H.sha256((ROOT / f).read_bytes()).hexdigest()
         assert got == want, f
+
+
+# ------------------------------------------- ruling on 7673759840
+def test_base_property_fault_before_new_faults(tmp_path):
+    """A tree with a foreign-segment property vector and NO main.py:
+    the base GateError of the property segment check must still be
+    what raises."""
+    g = load_gate()
+    g.GATE_DIR = tmp_path
+    (tmp_path / "property").mkdir()
+    (tmp_path / "segments").mkdir()
+    doc = json.loads((ROOT / "docs" / "gate" / "property" /
+                      "numbers.json").read_text(encoding="utf-8"))
+    doc["vectors"] = [v for v in doc["vectors"]
+                      if v["vector_id"] ==
+                      "numbers/money_split/extreme-positive-exponent"]
+    doc["vectors"][0]["transform"] = "date_parse"    # foreign segment
+    (tmp_path / "property" / "numbers.json").write_text(
+        json.dumps(doc), encoding="utf-8")
+    assert not (tmp_path / "main.py").exists()
+    with pytest.raises(g.GateError) as ei:
+        g.run(caller=lambda p, b: (400, {}), root=tmp_path)
+    assert "property file says" in str(ei.value)
+
+
+def test_missing_main_py_is_gate_fault(tmp_path):
+    """Every base check passes, root has no main.py: GateError, no
+    verdict file, never a raw FileNotFoundError."""
+    g = load_gate()
+    gate_dir = tmp_path / "docs" / "gate"
+    (gate_dir / "segments").mkdir(parents=True)
+    (gate_dir / "property").mkdir()
+    g.GATE_DIR = gate_dir
+    out = tmp_path / "verdict.jsonl"
+    assert not (tmp_path / "main.py").exists()
+    with pytest.raises(g.GateError) as ei:
+        g.run(caller=lambda p, b: (200, {}), root=tmp_path,
+              out_path=out)
+    assert "main.py" in str(ei.value)
+    assert not out.exists()
+
+
+def test_unparsable_main_py_is_gate_fault(tmp_path):
+    g = load_gate()
+    gate_dir = tmp_path / "docs" / "gate"
+    (gate_dir / "segments").mkdir(parents=True)
+    (gate_dir / "property").mkdir()
+    g.GATE_DIR = gate_dir
+    (tmp_path / "main.py").write_text("def (unparsable\n",
+                                      encoding="utf-8")
+    out = tmp_path / "verdict.jsonl"
+    with pytest.raises(g.GateError) as ei:
+        g.run(caller=lambda p, b: (200, {}), root=tmp_path,
+              out_path=out)
+    assert "unparsable" in str(ei.value)
+    assert not out.exists()

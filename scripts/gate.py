@@ -123,7 +123,16 @@ def derive_recipe_map(root=None):
     import ast
     import routing
     root = Path(root) if root else ROOT
-    tree = ast.parse((root / "main.py").read_text(encoding="utf-8"))
+    try:
+        text = (root / "main.py").read_text(encoding="utf-8")
+    except OSError as exc:
+        raise GateError("cannot derive the recipe map: main.py of %s "
+                        "is missing or unreadable (%s)" % (root, exc))
+    try:
+        tree = ast.parse(text)
+    except SyntaxError as exc:
+        raise GateError("cannot derive the recipe map: main.py of %s "
+                        "is unparsable (%s)" % (root, exc))
     modfns = {n.name: n for n in tree.body
               if isinstance(n, ast.FunctionDef)}
     tool_run = {}
@@ -872,13 +881,23 @@ PINNED_PATCH = "3.13.18"
 
 def run(caller=live_caller, root=ROOT, out_path=None):
     """Judge every vector. Returns (verdict_bytes, exit_code).
-    Raises GateError before writing anything on a gate fault."""
+    Raises GateError before writing anything on a gate fault.
+
+    Computation order (Klicky's ruling of 2026-12-13 on question
+    7673759840): every gate fault the base run() raises on a tree
+    still happens — with the same GateError — BEFORE any fault this
+    lot adds, so the two base loops (segments, then properties) run
+    first. Writing order stays the one instructions §6 fixes: the
+    lot-6 block is assembled between the oracle lines and the
+    property lines after all computations. Computing order and
+    writing order are deliberately different things."""
     routes = route_table()
     gv = gate_version(root)
-    check_frozen_inputs()
-    lines = []
     any_refuse = False
     frozen_by_transform = {}   # transform -> [(vector_id, verdict)]
+
+    # ============ base loop 1: the segments (oracle) lines
+    oracle_lines = []
     for _path, segment, vectors in load_segments():
         for vector in vectors:
             name = vector["transform"]
@@ -899,67 +918,10 @@ def run(caller=live_caller, root=ROOT, out_path=None):
             frozen_by_transform.setdefault(
                 vector["transform"], []).append(
                     (vector["vector_id"], verdict["verdict"]))
-            lines.append(serialize(verdict))
-    # ------------------------------------------------- lot 6: pairs
-    # The segment accept/reject pair of §4.3, judged live by the same
-    # two-outcome judge, unchanged (instructions §7.1). Files in
-    # filename order, vectors in file order; the block sits after the
-    # oracle lines and before the property lines (instructions §6).
-    for _path, segment, vectors in load_pairs():
-        for vector in vectors:
-            name = vector["transform"]
-            if name not in routes:
-                raise GateError("unknown transform %r in %s"
-                                % (name, vector["vector_id"]))
-            route_path, route_segment = routes[name]
-            if route_segment != segment:
-                raise GateError(
-                    "segment mismatch: pair file says %r, "
-                    "routing.TABLE says %r for %s"
-                    % (segment, route_segment, vector["vector_id"]))
-            status, body = caller(route_path, vector["input"])
-            verdict = judge_verdict(vector, segment, status, body)
-            verdict["gate_version"] = gv
-            if verdict["verdict"] == "REFUSE":
-                any_refuse = True
-            frozen_by_transform.setdefault(
-                vector["transform"], []).append(
-                    (vector["vector_id"], verdict["verdict"]))
-            lines.append(serialize(verdict))
-    # --------------------------------------- lot 6: door fixtures
-    # §7.2: each fixture posts a full proposal body to the door in
-    # process and states only what spec §5 item 6 (line 396) and the
-    # frozen vector it uses entail; judged by the same two-outcome
-    # judge, unchanged. A kit-only pull request that removes the
-    # door's gate call turns this protected line red.
-    for _path, segment, vectors in load_intake():
-        for vector in vectors:
-            name = vector["transform"]
-            if name not in routes:
-                raise GateError("unknown transform %r in %s"
-                                % (name, vector["vector_id"]))
-            route_path, route_segment = routes[name]
-            if route_segment != segment:
-                raise GateError(
-                    "segment mismatch: intake file says %r, "
-                    "routing.TABLE says %r for %s"
-                    % (segment, route_segment, vector["vector_id"]))
-            status, body = caller(route_path, vector["input"])
-            verdict = judge_verdict(vector, segment, status, body)
-            verdict["gate_version"] = gv
-            if verdict["verdict"] == "REFUSE":
-                any_refuse = True
-            lines.append(serialize(verdict))
-    # --------------------------------------------- lot 6: recipes
-    # §8: one line per recipe, routing.TABLE order, judged from the
-    # same run's frozen verdicts of its derived bricks. No new live
-    # call: the bricks' vectors already ran above.
-    for line in judge_recipe_lines(derive_recipe_map(root),
-                                   frozen_by_transform, gv):
-        if line["verdict"] == "REFUSE":
-            any_refuse = True
-        lines.append(serialize(line))
-    # ------------------------------------------------- lot 5 property
+            oracle_lines.append(serialize(verdict))
+
+    # ============ base loop 2: the property lines (unchanged body)
+    prop_lines = []
     for _path, segment, vectors in load_properties():
         for vector in vectors:
             name = vector["transform"]
@@ -998,7 +960,7 @@ def run(caller=live_caller, root=ROOT, out_path=None):
                         line["gate_version"] = gv
                         if line["verdict"] == "REFUSE":
                             any_refuse = True
-                        lines.append(serialize(line))
+                        prop_lines.append(serialize(line))
             else:                         # seed vector: its own input
                 status, _ = caller(route_path, vector["input"])
                 for chk in checks:
@@ -1014,7 +976,65 @@ def run(caller=live_caller, root=ROOT, out_path=None):
                     line["gate_version"] = gv
                     if line["verdict"] == "REFUSE":
                         any_refuse = True
-                    lines.append(serialize(line))
+                    prop_lines.append(serialize(line))
+
+    # ============ lot-6 computations (every fault here is new, hence
+    # runs only after every base fault above has been raised)
+    check_frozen_inputs()
+
+    pair_lines = []
+    for _path, segment, vectors in load_pairs():
+        for vector in vectors:
+            name = vector["transform"]
+            if name not in routes:
+                raise GateError("unknown transform %r in %s"
+                                % (name, vector["vector_id"]))
+            route_path, route_segment = routes[name]
+            if route_segment != segment:
+                raise GateError(
+                    "segment mismatch: pair file says %r, "
+                    "routing.TABLE says %r for %s"
+                    % (segment, route_segment, vector["vector_id"]))
+            status, body = caller(route_path, vector["input"])
+            verdict = judge_verdict(vector, segment, status, body)
+            verdict["gate_version"] = gv
+            if verdict["verdict"] == "REFUSE":
+                any_refuse = True
+            frozen_by_transform.setdefault(
+                vector["transform"], []).append(
+                    (vector["vector_id"], verdict["verdict"]))
+            pair_lines.append(serialize(verdict))
+
+    fix_lines = []
+    for _path, segment, vectors in load_intake():
+        for vector in vectors:
+            name = vector["transform"]
+            if name not in routes:
+                raise GateError("unknown transform %r in %s"
+                                % (name, vector["vector_id"]))
+            route_path, route_segment = routes[name]
+            if route_segment != segment:
+                raise GateError(
+                    "segment mismatch: intake file says %r, "
+                    "routing.TABLE says %r for %s"
+                    % (segment, route_segment, vector["vector_id"]))
+            status, body = caller(route_path, vector["input"])
+            verdict = judge_verdict(vector, segment, status, body)
+            verdict["gate_version"] = gv
+            if verdict["verdict"] == "REFUSE":
+                any_refuse = True
+            fix_lines.append(serialize(verdict))
+
+    rec_lines = []
+    for line in judge_recipe_lines(derive_recipe_map(root),
+                                   frozen_by_transform, gv):
+        if line["verdict"] == "REFUSE":
+            any_refuse = True
+        rec_lines.append(serialize(line))
+
+    # ============ written order: instructions §6
+    lines = oracle_lines + pair_lines + fix_lines + rec_lines \
+        + prop_lines
     pin = python_pin_line(root)
     pin["gate_version"] = gv
     if pin["verdict"] == "REFUSE":
