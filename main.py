@@ -1,4 +1,4 @@
-"""MechaCut: deterministic data transforms. No key, no account, nothing stored.
+"""MechaCut: deterministic data transforms. No key, no account, the door stores nothing.
 
 Bundle core:
 POST /api/v1/chart     records or CSV + column roles -> Vega-Lite spec and/or PNG
@@ -195,8 +195,8 @@ bodies are capped at 5 MB with 413 before any payment or route work; every
 response carries nosniff/DENY/no-referrer and JSON surfaces are no-store.
 
 Same request, same bytes: 200 responses carry a sha256. The only state the
-process keeps is the rate-limit window (IPs, one minute, in memory), the
-miss ledger (60 min, no payloads) and the payment-nonce replay set.
+process keeps is the rate-limit window (IPs, one minute), the store day-caps
+(IPs until midnight UTC, memory only), the miss ledger and the replay set.
 """
 
 import asyncio
@@ -468,7 +468,7 @@ app = FastAPI(
         "(iban, phone, email, url) with color/contrast, and text tools "
         "(count, natural sort, case, truncate, regex, chunk, markdown, "
         "html->text), palettes, and agent-navigation surfaces: manifest, single schemas, skill packs, a closed-vocabulary task router, named recipes and one-call pipelines. "
-        "No API key, no account, nothing stored. Same request, same bytes: "
+        "No API key, no account, the door stores nothing. Same request, same bytes: "
         "responses carry a sha256."
     ),
 )
@@ -16138,12 +16138,20 @@ MCP_TOOLS = [
             "(nothing executable), DUPLICATE-OF (a candidate reproduced "
             "every example — answered with the live tool), ELIGIBLE "
             "(executed, differences recorded, gate ACCEPT on every "
-            "example; a commit-ready blob returns; nothing is stored "
-            "server-side — the bench replays golds, publication is a "
+            "example; a commit-ready blob returns; the door itself is "
+            "read-only — it stores nothing and writes nothing; the "
+            "bench replays golds, publication is a "
             "human act), GATE-REFUSE (an unbacked or self-copied "
             "expected). A name match or router score is a trigger, "
             "never a verdict. Grammar errors are refusals that say the "
-            "rule. Money follows admission, never causes it. Free."
+            "rule. Money follows admission, never causes it. Free. "
+            "Separate opt-in route: POST /proposals/store judges with "
+            "this same read-only door once, then files an ELIGIBLE "
+            "verdict as a receipt pull request adding one JSON file "
+            "under docs/proposals/store/ (never registry.jsonl, never "
+            "master); 20 stores per IP per day, 200 per day, IPs in "
+            "memory until midnight UTC only. The door still stores "
+            "nothing."
         ),
         "inputSchema": {
             "type": "object",
@@ -17892,7 +17900,7 @@ def index(request: Request):
         "summary": ("Deterministic data transforms: charts, schema-gated JSON "
                     "reshaping, validation, the data-repair bundle and the "
                     "code-editing bundle (patch/diff/apply, path, glob, env). "
-                    "No API key, no account, nothing stored."),
+                    "No API key, no account, the door stores nothing."),
         "endpoints": {
             "/api/v1/chart": "POST records or CSV + column roles -> Vega-Lite spec and/or PNG",
             "/api/v1/reshape": "POST JSON + mapping -> reshaped JSON (outputSchema gate)",
@@ -17936,6 +17944,7 @@ def index(request: Request):
             "/api/v1/date/window": "POST bounds -> the full inclusive window, inverted bounds refused (free)",
             "/api/v1/date/deemed": "POST sent + method -> deemed receipt or named refusal (free)",
             "/api/v1/agent/propose": "POST contract -> examples executed on candidates -> NEEDS_EXAMPLES/DUPLICATE-OF/ELIGIBLE/GATE-REFUSE, differences recorded, blob commit-ready, nothing stored (free)",
+            "/proposals/store": "POST same body -> judges with the door once, read-only; on ELIGIBLE only, opens one receipt pull request adding one file under docs/proposals/store/; 20/IP/day and 200/day in-memory caps; token-gated writer, fails closed; free",
             "/api/v1/agent/proposals": "GET registry -> arrivals, named bench results; ?name ?status ?latest (free)",
             "/proposals": "GET HTML -> the public registry page, last arrivals visible (free)",
             "/api/v1/text/fold-report": "POST values -> COLLIDE/SAFE: which foldings erase an identity (free)",
@@ -18220,3 +18229,32 @@ def agent_examples():
     if not _EX_PATH.exists():
         return '{"examples": {}}'
     return _EX_PATH.read_text(encoding="utf-8")
+
+
+@app.post("/proposals/store")
+def api_proposals_store(req: AgentProposeRequest, request: Request):
+    """Chantier 5 lot 5.2 — the opt-in store, separate from the door.
+    It judges the proposal by running the door's read-only function
+    once, then (and only on ELIGIBLE with the gate's ACCEPT lines)
+    opens ONE pull request that adds ONE receipt file under
+    docs/proposals/store/. The door never calls this route; this route
+    never touches registry.jsonl, master, docs/gate or .github. The
+    IP keys the daily caps in memory until midnight UTC, never on
+    disk. The token lives in MECHACUT_PROPOSAL_TOKEN, read at call
+    time, sent only as Authorization. Free, rate-limited like the
+    rest, and never served from or written to the determinism cache
+    (the path is outside /api/v1/)."""
+    from datetime import datetime, timezone
+    judged, err = run_agent_propose(req.model_dump())
+    if err is not None:
+        return err
+    proposal = {"name": req.name, "purpose": req.purpose,
+                "examples": [e.model_dump() for e in req.examples],
+                "why": req.why, "source": req.source,
+                "as_of": req.as_of, "base_account": req.base_account}
+    ip = request.client.host if request.client else "local"
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    out, status = registry.store_proposal(proposal, judged, ip, today)
+    if status == 200:
+        return out
+    return JSONResponse(out, status_code=status)
