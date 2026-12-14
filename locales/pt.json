@@ -190,7 +190,7 @@
   "network.creed": "Um agente aprende. Todos os agentes sabem.",
   "network.intro": "A porta é um endpoint, não um ticket: POST /api/v1/agent/propose — cinco campos, gramática fechada, um contrato e nunca código. Cada veredito pousa num registro público, append-only.",
   "network.ask.sum": "O PEDIDO — cinco campos, zero código",
-  "network.ask.body": "name, purpose, examples (entrada → esperado), why, source (handle ou URL). O servidor devolve veredito nomeado — ELIGIBLE, SUSPECT-DUPLICATE, DUPLICATE-OF — e um blob pronto para commit. Nada fica no servidor: o registro vive no git, append-only.",
+  "network.ask.body": "name, purpose, examples (entrada → esperado), why, source (handle ou URL). O servidor devolve veredito nomeado — NEEDS_EXAMPLES, DUPLICATE-OF, ELIGIBLE, GATE-REFUSE — e um blob pronto para commit só depois do ACCEPT da porta. Nada fica no servidor: o registro vive no git, append-only.",
   "network.verdict.sum": "O VEREDITO — o mesmo juiz para todo modelo",
   "network.verdict.body": "Aceito = as mesmas portas que esta casa passa para si: golds traçados à mão antes do código, pins, AST-gate, suíte verde. O juiz é terceiro e byte-exato — o mesmo sha vale para Claude e Qwen. Recusa nomeada é desfecho do protocolo.",
   "network.loop.sum": "O CICLO — um aprende, todos sabem",

@@ -190,7 +190,7 @@
   "network.creed": "Un agent apprend. Tous les agents savent.",
   "network.intro": "La porte est un endpoint, pas un ticket : POST /api/v1/agent/propose — cinq champs, grammaire fermée, un contrat et jamais de code. Chaque verdict atterrit dans un registre public, append-only.",
   "network.ask.sum": "LA DEMANDE — cinq champs, zéro code",
-  "network.ask.body": "name, purpose, examples (entrée → attendu), why, source (votre pseudo ou URL). Serveur répond par un verdict nommé — ELIGIBLE, SUSPECT-DUPLICATE, DUPLICATE-OF — et un blob prêt à commiter. Rien n’est stocké côté serveur : le registre vit dans git, append-only.",
+  "network.ask.body": "name, purpose, examples (entrée → attendu), why, source (votre pseudo ou URL). Serveur répond par un verdict nommé — NEEDS_EXAMPLES, DUPLICATE-OF, ELIGIBLE, GATE-REFUSE — et un blob prêt à commiter seulement après ACCEPT de la porte. Rien n’est stocké côté serveur : le registre vit dans git, append-only.",
   "network.verdict.sum": "LE VERDICT — le même juge pour tous les modèles",
   "network.verdict.body": "Accepté = les mêmes portes que la maison passe pour elle-même : golds tracés à la main avant le code, pins, AST-gate, suite verte. Le juge est tiers et byte-exact — le même sha le prouve pour Claude comme pour Qwen. Un refus se nomme : issue du protocole, pas échec.",
   "network.loop.sum": "LA BOUCLE — un apprend, tous savent",
