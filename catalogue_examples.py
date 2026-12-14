@@ -89,22 +89,34 @@ def _page(title, body):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%s</title>
 <style>
-  :root { --bg:#0a0a0a; --fg:#ececec; --muted:#8f8f8f; --gold:#d4af37; --line:#232323; --card:#121212; }
+  /* C3 quiet ledger — same language as the landing (12-14). Markup
+     contract untouched: only this embedded style block moved to light. */
+  :root { --bg:#ffffff; --fg:#141311; --muted:#8a867d; --gold:#a57d1c;
+    --line:#e8e5dd; --card:#f8f7f4; --ink2:#403d38; }
+  @font-face { font-family:'Space Grotesk'; font-weight:400 700; font-display:swap;
+    src:url('/static/fonts/SpaceGrotesk-var.woff2') format('woff2') }
+  @font-face { font-family:'IBM Plex Mono'; font-weight:400 500; font-display:swap;
+    src:url('/static/fonts/IBMPlexMono-400.woff2') format('woff2') }
   body { margin:0; background:var(--bg); color:var(--fg);
-    font:16px/1.55 Inter, system-ui, sans-serif; }
-  main { max-width:880px; margin:0 auto; padding:32px 20px 64px; }
-  a { color:var(--gold); }
-  h1 { font-size:1.8rem; letter-spacing:-.03em; }
-  .tip { border-left:3px solid var(--gold); background:var(--card);
-    padding:10px 14px; margin:18px 0 28px; }
-  article { border-top:1px solid var(--line); padding:18px 0; }
-  h2 { font-size:1.05rem; margin:0 0 6px; }
-  code, pre { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; }
-  p { margin:6px 0; color:var(--muted); }
-  pre { white-space:pre-wrap; word-break:break-word; background:#0d0d0d;
-    border:1px solid var(--line); border-radius:8px; padding:10px 12px;
-    color:#d8d8d8; font-size:12.5px; }
-  .src { color:var(--fg); }
+    font:16px/1.7 Inter, system-ui, sans-serif; }
+  body { -webkit-font-smoothing:antialiased; }
+  main { max-width:880px; margin:0 auto; padding:40px 20px 64px; }
+  a { color:var(--gold); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  h1 { font-family:'Space Grotesk',sans-serif; font-size:1.9rem;
+    letter-spacing:-.02em; margin:0 0 4px; }
+  .tip { border:1px solid var(--fg); background:var(--card); border-radius:2px;
+    box-shadow:6px 6px 0 rgba(20,19,17,.06); padding:12px 16px; margin:18px 0 28px;
+    font-family:Georgia,serif; font-style:italic; color:var(--ink2); }
+  article { border-top:1px solid var(--fg); padding:20px 0; }
+  h2 { font-family:'Space Grotesk',sans-serif; font-size:1.05rem; margin:0 0 6px; }
+  code { font-family:'IBM Plex Mono',ui-monospace,monospace; color:var(--gold); }
+  pre { font-family:'IBM Plex Mono',ui-monospace,monospace; }
+  p { margin:6px 0; color:var(--ink2); }
+  pre { white-space:pre-wrap; word-break:break-word; background:var(--card);
+    border:1px solid var(--line); border-radius:2px; padding:10px 12px;
+    color:var(--ink2); font-size:12.5px; }
+  .src { color:var(--muted); font-size:12px; }
 </style>
 </head>
 <body>

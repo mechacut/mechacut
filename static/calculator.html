@@ -3,70 +3,105 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://mechacut.studio/calculator">
+<link rel="icon" type="image/png" href="/static/brand/favicon-512.png">
 <title>Mechacalculator — exact calculator</title>
 <style>
-  :root {
-    --bg: #0f1115; --bg2: #171a20; --panel: #1c2027; --key: #232833;
-    --key2: #2b3240; --txt: #e8ebf0; --muted: #8b93a3; --accent: #4f8cff;
-    --accent2: #6aa2ff; --dang: #ff6b6b; --ok: #4ec27a; --border: #2b3240;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: var(--bg); color: var(--txt); min-height: 100vh;
-    display: flex; align-items: center; justify-content: center; padding: 20px;
-  }
-  .calc {
-    width: 100%; max-width: 380px; background: var(--bg2);
-    border: 1px solid var(--border); border-radius: 18px;
-    padding: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.5);
-  }
-  .head {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0 4px 12px;
-  }
-  .head .brand { font-weight: 600; font-size: 14px; letter-spacing: .2px; }
-  .head .brand small { display: block; color: var(--muted); font-weight: 400; font-size: 11px; }
-  .mode-btn {
-    background: var(--key); border: 1px solid var(--border); color: var(--txt);
-    padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 12px;
-    font-weight: 500; transition: all .15s;
-  }
-  .mode-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .screen {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-    padding: 14px; margin-bottom: 14px; min-height: 96px;
-  }
-  .screen .expr { color: var(--muted); font-size: 14px; min-height: 20px; word-break: break-all; }
-  .screen .result { font-size: 28px; font-weight: 600; margin-top: 4px; word-break: break-all; line-height: 1.2; }
-  .screen .result.err { color: var(--dang); font-size: 16px; }
-  .screen .decimal { color: var(--muted); font-size: 13px; margin-top: 2px; word-break: break-all; }
-  .screen .badge { display: inline-block; font-size: 10px; color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; margin-top: 6px; }
-  .sci { display: none; gap: 8px; margin-bottom: 8px; }
-  .sci.show { display: grid; grid-template-columns: repeat(5, 1fr); }
-  .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  button.key {
-    background: var(--key); border: 1px solid var(--border); color: var(--txt);
-    padding: 15px 0; border-radius: 10px; font-size: 17px; cursor: pointer;
-    transition: all .1s; user-select: none;
-  }
-  button.key:hover { background: var(--key2); }
-  button.key:active { transform: scale(.96); }
-  button.key.op { color: var(--accent2); font-weight: 600; }
-  button.key.eq { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
-  button.key.eq:hover { background: var(--accent2); }
-  button.key.fn { font-size: 13px; color: var(--ok); }
-  button.key.clr { color: var(--dang); }
-  .hist { margin-top: 12px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 10px; }
-  .hist div { margin: 2px 0; word-break: break-all; cursor: pointer; }
-  .hist div:hover { color: var(--txt); }
-  a.foot { display: block; text-align: center; margin-top: 10px; font-size: 11px; color: var(--muted); text-decoration: none; }
+/* ===== CALCULATOR IN C3 — port + the two special ideas =====
+   1. C3 tokens replace the orphan slate/blue widget (white, ink border,
+      offset shadow, Grotesk results, Plex Mono keys). Gold only on =
+      and on the seal.
+   2. The exact badge becomes the landing's seal (ring + sha256 receipt).
+   3. History is a ledger. Behavior is identical to the live calculator:
+      same free route, same keyboard, same sci mode, click-to-reuse. */
+:root{
+  --paper:#ffffff; --soft:#f8f7f4; --card:#ffffff;
+  --ink:#141311; --ink-2:#403d38; --muted:#8a867d;
+  --gold:#a57d1c; --gold-hi:#c8a032;
+  --rule:#e8e5dd; --dang:#9a3b2f;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --disp:'Space Grotesk',system-ui,sans-serif;
+  --body:'Inter',system-ui,sans-serif;
+}
+@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:400 700;
+  font-display:swap;src:url('/static/fonts/SpaceGrotesk-var.woff2') format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:400;
+  font-display:swap;src:url('/static/fonts/IBMPlexMono-400.woff2') format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;
+  font-display:swap;src:url('/static/fonts/IBMPlexMono-500.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400 500;
+  font-display:swap;src:url('/static/fonts/Inter-var.woff2') format('woff2')}
+
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:400 15px/1.7 var(--body);
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:48px 20px 64px;-webkit-font-smoothing:antialiased}
+::selection{background:var(--gold-hi);color:#fff}
+.folio{font:500 10.5px/1 var(--mono);letter-spacing:.24em;color:var(--muted);text-transform:uppercase}
+.mast{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.mast .tile{width:34px;height:34px;border-radius:8px;overflow:hidden}
+.mast .tile svg{width:100%;height:100%;display:block}
+.mast b{font:700 21px/1 var(--disp)}
+.mast small{font:400 11px/1 var(--mono);color:var(--muted);align-self:flex-end;padding-bottom:2px}
+h1{font:700 26px/1.2 var(--disp);margin:10px 0 2px;text-align:center}
+.dek{font:400 italic 14px/1.6 Georgia,serif;color:var(--ink-2);margin-bottom:30px;text-align:center}
+.dek b{font-style:normal;color:var(--gold)}
+/* ---- the machine ---- */
+.calc{width:100%;max-width:400px;background:var(--card);border:1px solid var(--ink);
+  box-shadow:10px 10px 0 rgba(20,19,17,.07);padding:18px}
+.head{display:flex;align-items:center;justify-content:space-between;padding:0 2px 14px;border-bottom:1px solid var(--rule)}
+.head .brand{font:600 13px/1.5 var(--mono);letter-spacing:.06em}
+.head .brand small{display:block;font:400 10px/1.6 var(--mono);color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+.mode-btn{font:600 10.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;background:#fff;color:var(--ink-2);
+  border:1px solid var(--rule);border-radius:999px;padding:8px 12px;cursor:pointer;transition:all .15s}
+.mode-btn:hover{border-color:var(--gold);color:var(--gold)}
+.mode-btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.screen{background:var(--soft);border-bottom:1px dashed var(--rule);padding:18px 16px 14px;margin-bottom:16px;min-height:110px}
+.expr{font:400 13px/1.7 var(--mono);color:var(--muted);min-height:20px;word-break:break-all}
+.result{font:700 34px/1.15 var(--disp);margin-top:6px;word-break:break-all}
+.result.err{color:var(--dang);font:italic 400 16px/1.6 Georgia,serif}
+.decimal{font:400 13px/1.7 var(--mono);color:var(--ink-2);margin-top:2px;word-break:break-all}
+/* the seal — the special bit: the landing's promise, 400 px wide */
+.seal{display:none;align-items:center;gap:12px;padding:14px 2px 2px}
+.seal.show{display:flex}
+.seal .ring{width:40px;height:40px;border:2px solid var(--gold);border-radius:50%;display:grid;place-items:center;
+  font:700 13px/1 var(--disp);color:var(--gold);transform:rotate(-8deg);flex:none}
+.seal p{font:400 10.5px/1.7 var(--mono);color:var(--muted);word-break:break-all}
+.seal p b{display:block;font:600 11px/1.7 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.seal.refused .ring{color:var(--dang);border-color:var(--dang);transform:none}
+.seal.refused p b{color:var(--dang)}
+.sci{display:none;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
+.sci.show{display:grid}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+button.key{background:#fff;border:1px solid var(--rule);color:var(--ink);height:52px;border-radius:3px;
+  font:500 17px/1 var(--mono);cursor:pointer;transition:all .1s;user-select:none}
+button.key:hover{background:var(--soft);border-color:var(--muted)}
+button.key:active{transform:scale(.96)}
+button.key.op{color:var(--gold);font-weight:600}
+button.key.fn{font-size:12px;color:var(--ink-2)}
+button.key.clr{color:var(--dang)}
+button.key.eq{background:linear-gradient(180deg,#dcb652,var(--gold-hi) 45%,#a87e17);border:1px solid #8a6a14;
+  color:#241a04;font-weight:700;letter-spacing:.08em}
+button.key.eq:hover{transform:translateY(-1px)}
+/* the ledger */
+.hist{margin-top:16px;border-top:1px solid var(--rule);padding-top:6px;min-height:8px}
+.hist .folio{display:block;padding:6px 2px}
+.hist div.line{display:flex;justify-content:space-between;gap:14px;padding:6px 2px;border-bottom:1px dotted var(--rule);
+  font:400 12px/1.7 var(--mono);color:var(--ink-2);cursor:pointer}
+.hist div.line:hover{color:var(--ink)}
+.hist div.line b{color:var(--gold);font-weight:600;white-space:nowrap}
+a.foot{margin-top:26px;font:500 10.5px/1.8 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);text-decoration:none}
+a.foot:hover{color:var(--gold)}
 </style>
 </head>
 <body>
+<div class="mast"><span class="tile"><svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#141414"/><stop offset="1" stop-color="#0a0a0a"/></linearGradient></defs><rect width="400" height="400" fill="url(#bg)"/><circle cx="200" cy="200" r="150" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="2"/><polyline points="90,260 150,190 200,235 250,150 310,210" fill="none" stroke="#d4af37" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+<b>Mechacut</b><small>exact math — mechacut</small></div>
+<h1>Mechacalculator</h1>
+<p class="dek">Exact math, served by the machine. <b>Nothing is computed on this page.</b></p>
+
 <div class="calc">
   <div class="head">
-    <div class="brand">Mechacalculator <small>exact math — mechacut</small></div>
+    <div class="brand">POST /mecha/scientific-calc<small>keyless · free route · 30/min</small></div>
     <button class="mode-btn" id="modeBtn" onclick="toggleSci()">scientific</button>
   </div>
 
@@ -74,10 +109,10 @@
     <div class="expr" id="expr">&nbsp;</div>
     <div class="result" id="result">&nbsp;</div>
     <div class="decimal" id="decimal"></div>
-    <div class="badge" id="badge"></div>
+    <div class="seal" id="seal"><div class="ring" id="sealRing">✓</div>
+      <p><b id="sealTitle">exact — sealed</b><span id="sealSha"></span></p></div>
   </div>
 
-  <!-- scientific row (hidden by default) -->
   <div class="sci" id="sci">
     <button class="key fn" onclick="fn('sin(')">sin</button>
     <button class="key fn" onclick="fn('cos(')">cos</button>
@@ -101,68 +136,48 @@
     <button class="key" onclick="del()">DEL</button>
     <button class="key op" onclick="fn('%')">%</button>
     <button class="key op" onclick="fn(' / ')">÷</button>
-
     <button class="key" onclick="fn('7')">7</button>
     <button class="key" onclick="fn('8')">8</button>
     <button class="key" onclick="fn('9')">9</button>
     <button class="key op" onclick="fn(' * ')">×</button>
-
     <button class="key" onclick="fn('4')">4</button>
     <button class="key" onclick="fn('5')">5</button>
     <button class="key" onclick="fn('6')">6</button>
     <button class="key op" onclick="fn(' - ')">−</button>
-
     <button class="key" onclick="fn('1')">1</button>
     <button class="key" onclick="fn('2')">2</button>
     <button class="key" onclick="fn('3')">3</button>
     <button class="key op" onclick="fn(' + ')">+</button>
-
     <button class="key" onclick="fn('0')">0</button>
     <button class="key" onclick="fn('.')">.</button>
     <button class="key" onclick="fn('(')">(</button>
     <button class="key" onclick="fn(')')">)</button>
-
     <button class="key eq" style="grid-column: span 4" onclick="compute()">=</button>
   </div>
 
   <div class="hist" id="hist"></div>
-  <a class="foot" href="/agent/manifest" target="_blank">mechacut.studio · exact math, nothing stored</a>
 </div>
 
+<a class="foot" href="/agent/manifest" target="_blank">mechacut.studio · exact math, nothing stored</a>
+
+
 <script>
-  let expr = "";
-  let hist = [];
-
-  function fn(s) {
-    expr += s;
-    renderExpr();
+  const API = "/api/v1/mecha/scientific-calc";
+  let expr = "", hist = [];
+  function fn(s){ expr += s; renderExpr(); }
+  function del(){ expr = expr.slice(0,-1); renderExpr(); }
+  function clearAll(){
+    expr = ""; renderExpr();
+    result.innerHTML = "&nbsp;"; result.className = "result";
+    decimal.textContent = ""; seal.className = "seal";
   }
-  function del() {
-    expr = expr.slice(0, -1);
-    renderExpr();
+  function renderExpr(){ expr_el.textContent = expr || "\u00a0"; }
+  const expr_el = document.getElementById("expr");
+  function toggleSci(){
+    sci.classList.toggle("show"); modeBtn.classList.toggle("on");
+    modeBtn.textContent = sci.classList.contains("show") ? "simple" : "scientific";
   }
-  function clearAll() {
-    expr = "";
-    renderExpr();
-    document.getElementById("result").innerHTML = "&nbsp;";
-    document.getElementById("decimal").textContent = "";
-    document.getElementById("badge").textContent = "";
-    document.getElementById("result").className = "result";
-  }
-  function renderExpr() {
-    const el = document.getElementById("expr");
-    el.textContent = expr || "\u00a0";
-  }
-  function toggleSci() {
-    const sci = document.getElementById("sci");
-    const btn = document.getElementById("modeBtn");
-    sci.classList.toggle("show");
-    btn.classList.toggle("on");
-    btn.textContent = sci.classList.contains("show") ? "simple" : "scientific";
-  }
-
-  // keyboard shortcuts
-  document.addEventListener("keydown", function(e) {
+  document.addEventListener("keydown", function(e){
     const k = e.key;
     if (/^[0-9]$/.test(k)) { fn(k); e.preventDefault(); }
     else if (k === ".") { fn("."); e.preventDefault(); }
@@ -176,64 +191,59 @@
     else if (k === "Backspace") { del(); e.preventDefault(); }
     else if (k === "Escape") { clearAll(); e.preventDefault(); }
   });
-
-  async function compute() {
+  async function compute(){
     const subject = expr.trim();
     if (!subject) return;
-    const resEl = document.getElementById("result");
-    const decEl = document.getElementById("decimal");
-    const badgeEl = document.getElementById("badge");
-    // normalize display symbols into the parseable expression
-    let body = subject.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
+    let body = subject.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-");
     try {
-      const r = await fetch("/api/v1/mecha/scientific-calc", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ expr: body })
-      });
+      const r = await fetch(API, { method:"POST",
+        headers:{ "Content-Type":"application/json" },
+        body: JSON.stringify({ expr: body }) });
       const j = await r.json();
       if (r.ok && !j.error) {
-        resEl.className = "result";
-        resEl.textContent = j.value;
-        decEl.textContent = j.decimal && j.decimal !== j.value ? "≈ " + j.decimal : "";
-        badgeEl.textContent = (j.kind || "") + (j.exact === false ? " · approximate" : " · exact");
-        pushHist(subject + " = " + j.value);
+        result.className = "result";
+        result.textContent = j.value;
+        decimal.textContent = j.decimal && j.decimal !== j.value ? "≈ " + j.decimal : "";
+        seal.className = "seal show";
+        document.getElementById("sealRing").textContent = "✓";
+        document.getElementById("sealTitle").textContent =
+          (j.exact === false ? "approximate — measured" : (j.kind || "exact") + " — sealed");
+        document.getElementById("sealSha").textContent =
+          "sha256 " + (j.sha256 || "").slice(0,16) + "…" + (j.sha256 || "").slice(-6);
+        pushHist(subject + " = " + j.value, j.value);
       } else {
-        resEl.className = "result err";
+        result.className = "result err";
         const msg = j.errors && j.errors[0] ? j.errors[0].message : (j.error || "error");
-        resEl.textContent = shortErr(msg);
-        decEl.textContent = "";
-        badgeEl.textContent = "";
+        result.textContent = shortErr(msg);
+        decimal.textContent = "";
+        seal.className = "seal refused show";
+        document.getElementById("sealRing").textContent = "✗";
+        document.getElementById("sealTitle").textContent = "refused — named, as promised";
+        document.getElementById("sealSha").textContent = "field: " + (j.errors && j.errors[0] && j.errors[0].field || "expr") + " · a 400 costs nothing";
       }
     } catch (e) {
-      resEl.className = "result err";
-      resEl.textContent = "network / service unavailable";
+      result.className = "result err";
+      result.textContent = "network / service unavailable";
+      decimal.textContent = ""; seal.className = "seal";
     }
   }
-
-  function shortErr(m) {
-    // strip the redundant prefix, keep the refusal name
-    const s = String(m).replace(/^mecha_scientific_calc:\s*/, "");
-    const map = { parse_error: "invalid expression", division_by_zero: "division by zero",
-                  domain_error: "out of domain", check_failed: "check failed" };
-    for (const [k, v] of Object.entries(map)) {
-      if (s.includes(k)) return v;
-    }
+  function shortErr(m){
+    const s = String(m).replace(/^mecha_scientific_calc:\s*/,"");
+    const map = { parse_error:"invalid expression", division_by_zero:"division by zero",
+                  domain_error:"out of domain", check_failed:"check failed" };
+    for (const [k,v] of Object.entries(map)) if (s.includes(k)) return v;
     return s;
   }
-
-  function pushHist(line) {
-    hist.unshift(line);
+  function pushHist(line, val){
+    hist.unshift({t:line, v:val});
     if (hist.length > 6) hist.pop();
     const h = document.getElementById("hist");
-    h.innerHTML = hist.map(x => "<div onclick=\"reuse('" + x.replace(/'/g, "\\'") + "')\">" + escapeHtml(x) + "</div>").join("");
+    h.innerHTML = '<span class="folio">the ledger — click a line to replay</span>' + hist.map(x =>
+      '<div class="line" onclick="reuse(\'' + x.t.replace(/'/g,"\\'") + '\')"><span>' +
+      escapeHtml(x.t.split(" = ")[0]) + '</span><b>' + escapeHtml(x.v) + "</b></div>").join("");
   }
-  function escapeHtml(s) { return s.replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c])); }
-  function reuse(line) {
-    expr = line.split(" = ")[0];
-    renderExpr();
-    compute();
-  }
+  function escapeHtml(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+  function reuse(line){ expr = line.split(" = ")[0]; renderExpr(); compute(); }
 </script>
 </body>
 </html>

@@ -71,7 +71,10 @@ def test_v15_summary_matches_raw():
 def test_no_stale_scroll_structure():
     # le contrat « pas des heures de scroll » : la section bench doit
     # tenir dans les cartes, pas en tableaux dépliés par défaut.
-    bench = HTML[HTML.index('id="bench"'):HTML.index('id="build"')]
+    # refonte C3 12-14 : le sentinel de fin etait id="build" — la section
+    # build a quitte la landing lors de la refonte home/dev du 02-12 ;
+    # la section suivante est desormais vision.
+    bench = HTML[HTML.index('id="bench"'):HTML.index('id="vision"')]
     assert bench.count("<table>") == 8          # 8 bancs tabulaires
     assert bench.count('open>') == 1            # seule la v23 est ouverte
     assert re.search(r'<details class="bcard" open>\s*<summary>'
