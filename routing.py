@@ -283,8 +283,10 @@ TABLE = (
      "standard mail email delivery date reception reputee envoi "
      "recomendado correio Entrega empfang"),
     ("agent_propose", "/api/v1/agent/propose", "checks",
-     "network door: contract proposal judged against the live catalogue — "
-     "DUPLICATE-OF, SUSPECT with evidence, ELIGIBLE with commit-ready blob",
+     "network door: contract proposal judged against the live catalogue "
+     "— examples EXECUTED on triggered candidates; NEEDS_EXAMPLES, "
+     "DUPLICATE-OF only on full reproduction, differences recorded, "
+     "ELIGIBLE with commit-ready blob only after gate ACCEPT",
      "propose proposal contract network submit tool new duplicate "
      "eligible suspect blob inbox proposition contrat soumettre "
      "propuesta contrato submissão"),

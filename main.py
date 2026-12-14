@@ -8905,9 +8905,14 @@ POST /api/v1/agent/propose — a CONTRACT, never code:
    "why": "the pain quote, <=300 chars",
    "source": "where the pain lives (URL)",
    "as_of": "optional — dates are arguments here"}
-Verdicts, named: DUPLICATE-OF (answered, not punished), SUSPECT-DUPLICATE
-(evidence shown: score >= 8 and >= 2 matched tags), ELIGIBLE (you get a
-commit-ready blob). Nothing is stored server-side — the blob goes to git, the bench
+Verdicts, named: NEEDS_EXAMPLES (nothing executable — a 200 that says
+the rule), DUPLICATE-OF (an existing candidate, EXECUTED on your own
+examples, reproduces EVERY one — answered, not punished), ELIGIBLE
+(every example executed on the triggered candidates, the differences
+recorded, and the quality gate ACCEPTs each — you get a commit-ready
+blob), GATE-REFUSE (the gate refuses: an unbacked or self-copied
+expected). A name match or a router score (>= 8 and >= 2 matched tags)
+is a trigger, never a verdict. Nothing is stored server-side — the blob goes to git, the bench
 replays your golds; the registry lives in
 (docs/proposals/registry.jsonl, append-only); the public registry at
 /proposals shows arrivals and the bench's named result (shipped /
@@ -16133,13 +16138,17 @@ MCP_TOOLS = [
         "description": (
             "The SKILL-NETWORK door: an agent proposes a tool as a "
             "CONTRACT (name, purpose, 1..10 hand-traced examples), never "
-            "code. Verdicts named: DUPLICATE-OF (answered with the live "
-            "tool), SUSPECT-DUPLICATE (router evidence shown, thresholds "
-            "echoed, a human decides), ELIGIBLE (a commit-ready corpus "
-            "blob returns; nothing is stored server-side — the bench "
-            "replays golds, publication is a human act). Grammar errors "
-            "are refusals that say the rule. Money follows admission, "
-            "never causes it. Free."
+            "code. The judge EXECUTES each example on every triggered "
+            "candidate in-process. Verdicts named: NEEDS_EXAMPLES "
+            "(nothing executable), DUPLICATE-OF (a candidate reproduced "
+            "every example — answered with the live tool), ELIGIBLE "
+            "(executed, differences recorded, gate ACCEPT on every "
+            "example; a commit-ready blob returns; nothing is stored "
+            "server-side — the bench replays golds, publication is a "
+            "human act), GATE-REFUSE (an unbacked or self-copied "
+            "expected). A name match or router score is a trigger, "
+            "never a verdict. Grammar errors are refusals that say the "
+            "rule. Money follows admission, never causes it. Free."
         ),
         "inputSchema": {
             "type": "object",
@@ -17931,7 +17940,7 @@ def index(request: Request):
             "/api/v1/number/words-pair": "POST text -> spelled vs digit forms checked, never chosen (free)",
             "/api/v1/date/window": "POST bounds -> the full inclusive window, inverted bounds refused (free)",
             "/api/v1/date/deemed": "POST sent + method -> deemed receipt or named refusal (free)",
-            "/api/v1/agent/propose": "POST contract -> DUPLICATE-OF/SUSPECT/ELIGIBLE, blob commit-ready, nothing stored (free)",
+            "/api/v1/agent/propose": "POST contract -> examples executed on candidates -> NEEDS_EXAMPLES/DUPLICATE-OF/ELIGIBLE/GATE-REFUSE, differences recorded, blob commit-ready, nothing stored (free)",
             "/api/v1/agent/proposals": "GET registry -> arrivals, named bench results; ?name ?status ?latest (free)",
             "/proposals": "GET HTML -> the public registry page, last arrivals visible (free)",
             "/api/v1/text/fold-report": "POST values -> COLLIDE/SAFE: which foldings erase an identity (free)",
