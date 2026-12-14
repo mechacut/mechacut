@@ -8905,14 +8905,9 @@ POST /api/v1/agent/propose — a CONTRACT, never code:
    "why": "the pain quote, <=300 chars",
    "source": "where the pain lives (URL)",
    "as_of": "optional — dates are arguments here"}
-Verdicts, named: NEEDS_EXAMPLES (nothing executable — a 200 that says
-the rule), DUPLICATE-OF (an existing candidate, EXECUTED on your own
-examples, reproduces EVERY one — answered, not punished), ELIGIBLE
-(every example executed on the triggered candidates, the differences
-recorded, and the quality gate ACCEPTs each — you get a commit-ready
-blob), GATE-REFUSE (the gate refuses: an unbacked or self-copied
-expected). A name match or a router score (>= 8 and >= 2 matched tags)
-is a trigger, never a verdict. Nothing is stored server-side — the blob goes to git, the bench
+Verdicts, named: NEEDS_EXAMPLES (nothing executable), DUPLICATE-OF (an EXECUTED
+candidate reproduces EVERY example — answered, not punished; name or score triggers
+only), ELIGIBLE (executed, differences recorded, gate ACCEPT — commit-ready blob), GATE-REFUSE. Nothing is stored server-side — the blob goes to git, the bench
 replays your golds; the registry lives in
 (docs/proposals/registry.jsonl, append-only); the public registry at
 /proposals shows arrivals and the bench's named result (shipped /
