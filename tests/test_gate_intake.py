@@ -222,7 +222,12 @@ def test_scout_is_an_attachment():
 
 
 # ---------------------------------------------------------------- §11.6
-def test_duplicate_of_unchanged():
+def test_duplicate_of_requires_reproduction():
+    # lot 5.1 §4.5: DUPLICATE-OF only when a candidate reproduces
+    # EVERY example. This payload's name is taken but its examples do
+    # not reproduce, so the trigger records differences and the gate —
+    # unbacked gold — refuses. Byte equality against the refreshed
+    # examples.json entry is pinned here and by the catalogue test.
     ex = json.loads((ROOT / "docs" / "launch" /
                      "examples.json").read_text(encoding="utf-8"))
     entry = ex["examples"]["agent_propose"]
@@ -230,8 +235,8 @@ def test_duplicate_of_unchanged():
     r = c.post("/api/v1/agent/propose", json=entry["body"])
     assert r.status_code == 200
     j = r.json()
-    assert j["verdict"] == "DUPLICATE-OF"
-    assert "gate" not in j, "DUPLICATE-OF never consults the gate"
+    assert j["verdict"] == "GATE-REFUSE"
+    assert "gate" in j, "the gate is consulted on non-duplicates"
     assert j == json.loads(entry["result"])
 
 
