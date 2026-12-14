@@ -1,10 +1,17 @@
-"""proposekit — bundle 87. La porte du SKILL-NETWORK, en sept grammes fermés.
+"""proposekit — bundle 87 + chantier 5 lot 5.1. La porte du SKILL-NETWORK,
+jugée en exécutant.
 
-Un agent propose un CONTRAT (jamais du code) ; le juge le route contre
-l'existant et rend un verdict nommé. Rien n'est stocké ici : le blob est
-pour git, le banc décide, l'humain publie. Les seuils sont dans la réponse,
-jamais cachés sous un silence.
+Un agent propose un CONTRAT (jamais du code) ; le juge route contre
+l'existant ET exécute chaque exemple sur chaque candidat executable (in
+process, TOOL_RUN, jamais HTTP, jamais le limiter, jamais le réseau).
+DUPLICATE-OF seulement si un candidat reproduit CHAQUE exemple (§4.5) ;
+sinon le record des différences dit qui a répondu quoi (§4.6) ; la gate
+du chantier 4 reste le dernier mot avant ELIGIBLE (§4.7, inchangée).
+Zero exemple ou expected tous vides -> NEEDS_EXAMPLES, 200, sans gate ni
+exécution (§4.1). Rien n'est stocké : `stored` reste false sur chaque
+chemin. Les seuils sont dans la réponse, jamais cachés sous un silence.
 """
+import copy
 import hashlib
 import json
 import re
@@ -20,6 +27,24 @@ class ProposeError(ValueError):
 
 GATE_REFUSE = "GATE-REFUSE"  # lot 6 §5.1: the verdict token that names
 #                              a gate refusal — never HTTP 500 (§5.5)
+NEEDS_EXAMPLES = "NEEDS_EXAMPLES"  # lot 5.1 §4.1: nothing executable was
+#                                   # offered; a 200 that says the rule,
+#                                   # not a 400 that hides it
+
+# §4.2 [choice]: candidates that are NEVER executed, with the evidence for
+# each. Recursion and the recipe forbidden pair mirror main.py; the
+# network set is the static transitive closure of the TOOL_RUN handlers
+# over httpx/socket leaves (auditor.py:206, rates.py:67 — payments.py:293
+# is the x402 middleware, reachable from no TOOL_RUN handler). The
+# delivery note repeats the chain and §6.6 proves it with the network
+# denied.
+NEVER_EXECUTORS = {
+    "agent_propose": "recursion_guard",           # the door itself
+    "batch": "recipe_forbidden",                  # main.py:7504
+    "pipeline": "recipe_forbidden",               # main.py:7504
+    "integrity_verify": "network_tool",           # main.run_verify->auditor.py:206
+    "money_rates": "network_tool",                # main.run_rates->rates.money_rates->rates.py:67
+}
 
 
 def _gate_module():
@@ -33,7 +58,7 @@ def _gate_module():
         path = os.path.join(here, "scripts", "gate.py")
         import importlib.util
         spec = importlib.util.spec_from_file_location("mechacut_gate",
-                                                     path)
+                                                      path)
         if spec is None or spec.loader is None:
             return None
         mod = importlib.util.module_from_spec(spec)
@@ -67,6 +92,98 @@ def _norm(s):
     return re.sub(r"[^a-z0-9]", "", s.lower())
 
 
+def _canon(obj):
+    """The canonical serialization of gate.py:249-256, applied here to
+    tool bodies and agreement: sorted keys, compact separators,
+    ensure_ascii=False. Duplicated on purpose — the gate file is
+    frozen (§1.5) and never imports the door."""
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False).encode("utf-8")
+
+
+def _tool_body(v):
+    """Unwrap a TOOL_RUN result the way run_batch does (main.py:7507):
+    success is a dict body; the error is a JSONResponse whose body bytes
+    carry the named 400 payload."""
+    raw = getattr(v, "body", None)
+    if isinstance(raw, (bytes, bytearray)):
+        try:
+            return json.loads(raw.decode("utf-8")), True
+        except Exception:
+            return {"unparsed_error_body": True}, True
+    return v, False
+
+
+def _exec_example(runner, example):
+    """Run one example through one candidate's TOOL_RUN function.
+    Never raises; never returns a 500 to the door (§4.3)."""
+    ex_in = example.get("input")
+    ex_ex = example.get("expected") or {}
+    try:
+        out, err = runner(copy.deepcopy(ex_in))
+    except Exception as e:  # noqa: BLE001 — §4.3 names the class, the
+        #                    # door survives, the item is recorded dead
+        return {"reproduced": False,
+                "error_token": "tool_exception:%s" % type(e).__name__,
+                "disagreements": [{"key": k, "expected": v,
+                                   "observed": None}
+                                  for k, v in ex_ex.items()],
+                "body_sha256": None}
+    if err is not None:
+        ebody, _ = _tool_body(err)
+        errs = (ebody.get("errors") or [{}]) if isinstance(ebody, dict) \
+            else [{}]
+        first = errs[0] if errs else {}
+        token = "tool_error:%s:%s" % (ebody.get("error", "unspecified")
+                                      if isinstance(ebody, dict)
+                                      else "unspecified",
+                                      first.get("field", "?"))
+        return {"reproduced": False, "error_token": token,
+                "disagreements": [{"key": k, "expected": v,
+                                   "observed": None}
+                                  for k, v in ex_ex.items()],
+                "body_sha256": hashlib.sha256(_canon(ebody)).hexdigest()}
+    body, was_resp = _tool_body(out)
+    if not isinstance(body, dict):
+        body = {"_non_object_body": True}
+    disagreements = []
+    for k, v in ex_ex.items():
+        # true is not 1, 1 is not 1.0 — the canonical bytes decide,
+        # exactly as the gate's _expected_agrees does (gate.py:303-314).
+        if k not in body or _canon(body[k]) != _canon(v):
+            disagreements.append({"key": k, "expected": v,
+                                  "observed": body.get(k)})
+    return {"reproduced": not disagreements,
+            "error_token": None,
+            "disagreements": disagreements,
+            "body_sha256": hashlib.sha256(_canon(body)).hexdigest()}
+
+
+def _candidates(name, purpose, why):
+    """§4.2: exact normalized-name rows first (the trigger today keeps
+    its shape), then router suspects with today's thresholds in router
+    order, without repeats."""
+    import routing
+    exact = _norm(name)
+    dupes = [n for n, p, pk, pu, tg in routing.TABLE if _norm(n) == exact]
+    hits = routing.route((purpose + " " + (why or "")).strip(), top=5)
+    suspects = [h for h in hits
+                if h["score"] >= SUSPECT_MIN_SCORE
+                and len(h["matched"]) >= SUSPECT_MIN_MATCHED]
+    cand, seen = [], set()
+    for d in dupes:
+        if _norm(d) not in seen:
+            seen.add(_norm(d))
+            cand.append({"tool": d, "score": None,
+                         "matched": ["exact-name"]})
+    for h in suspects:
+        if _norm(h["tool"]) not in seen:
+            seen.add(_norm(h["tool"]))
+            cand.append({"tool": h["tool"], "score": h["score"],
+                         "matched": h["matched"]})
+    return cand
+
+
 def propose(name, purpose, why, examples, source,
               as_of, base_account=None):
     if not NAME_RE.match(name or ""):
@@ -78,7 +195,7 @@ def propose(name, purpose, why, examples, source,
                            "factual sentence of 20..140 characters — it "
                            "becomes the catalogue card and the router's "
                            "prey")
-    if not isinstance(examples, list) or not 1 <= len(examples) <= 10:
+    if not isinstance(examples, list) or len(examples) > 10:
         raise ProposeError("examples_grammar: 1..10 traced examples, each "
                            "{input: object, expected: object} — golds "
                            "before code, always")
@@ -113,85 +230,162 @@ def propose(name, purpose, why, examples, source,
                 "chain": "base", "asset": "USDC",
                 "verified": "format EIP-55 (not custody, not solvency)"}
 
-    import routing
-    exact = _norm(name)
-    dupes = [n for n, p, pk, pu, tg in routing.TABLE if _norm(n) == exact]
-    hits = routing.route((purpose + " " + (why or "")).strip(), top=5)
-    suspects = [h for h in hits
-                if h["score"] >= SUSPECT_MIN_SCORE
-                and len(h["matched"]) >= SUSPECT_MIN_MATCHED]
-
+    # §4.1: nothing executable — zero examples, or every expected an
+    # empty object. A 200 that says the rule; no candidate is routed,
+    # no tool executed, the gate never consulted.
     checks = {"name_grammar": True, "purpose_grammar": True,
               "examples_count": len(examples),
               "suspect_min_score": SUSPECT_MIN_SCORE,
               "suspect_min_matched": SUSPECT_MIN_MATCHED}
-    matches = dupes + [h["tool"] for h in suspects]
-    matches_detail = [{"tool": h["tool"], "score": h["score"],
-                       "matched": h["matched"]} for h in suspects[:3]]
+    thresholds = {"suspect_min_score": SUSPECT_MIN_SCORE,
+                  "suspect_min_matched": SUSPECT_MIN_MATCHED}
+    accountability = (
+        "the Base account is the proposer's own; mechacut never "
+        "custodies it and takes no responsibility for a "
+        "well-formed but wrong address — a contract pays or it "
+        "does not, it never guesses" if acct else
+        "no account given: the contract is network-eligible but "
+        "not monetizable — provide base_account (EIP-55 on Base) "
+        "and re-propose")
+    executable = [ex for ex in examples if ex["expected"]]
+    if not executable:
+        return {"verdict": NEEDS_EXAMPLES,
+                "matches": [],
+                "checks": checks,
+                "thresholds": thresholds,
+                "blob": None,
+                "monetizable": acct is not None,
+                "accountability": accountability,
+                "next_steps": [
+                    "not executable: 1..10 examples {input, expected}, "
+                    "each expected a non-empty object, hand-traced from "
+                    "a primary source; the gate accepts only what a "
+                    "frozen vector backs exactly (spec §4 line 190, "
+                    "chantier 5 §4.1)"],
+                "stored": False}
 
-    if dupes:
-        verdict = "DUPLICATE-OF"
-    elif suspects:
-        verdict = "SUSPECT-DUPLICATE"
+    cand = _candidates(name, purpose, why)
+    base_out = {"matches": [{"tool": c["tool"], "score": c["score"],
+                             "matched": c["matched"]} for c in cand],
+                "checks": checks,
+                "thresholds": thresholds}  # type: dict
+
+    # §4.3: execute every example on every executable candidate,
+    # in-process through TOOL_RUN — the way run_batch already does.
+    try:
+        import main as _main
+        tool_run = getattr(_main, "TOOL_RUN", {})
+    except Exception:
+        tool_run = {}
+    records = []
+    reproducers = []
+    for c in cand:
+        never = NEVER_EXECUTORS.get(c["tool"])
+        runner = tool_run.get(c["tool"])
+        if never:
+            reason = never
+        elif runner is None:
+            reason = "no_tool_run_entry"
+        else:
+            reason = None
+        ex_records = []
+        if reason is None:
+            for i, ex in enumerate(examples):
+                if not ex["expected"]:
+                    ex_records.append({"example_index": i,
+                                       "executed": False,
+                                       "reason": "empty_expected",
+                                       "reproduced": False,
+                                       "disagreements": [],
+                                       "error_token": None,
+                                       "body_sha256": None})
+                    continue
+                r = _exec_example(runner, ex)
+                r.update({"example_index": i, "executed": True})
+                ex_records.append(r)
+        else:
+            for i, ex in enumerate(examples):
+                ex_records.append({"example_index": i,
+                                   "executed": False,
+                                   "reason": reason,
+                                   "reproduced": False,
+                                   "disagreements": [],
+                                   "error_token": None,
+                                   "body_sha256": None})
+        all_reproduced = all(r["reproduced"] for r in ex_records
+                             if r.get("executed") and
+                             examples[r["example_index"]]["expected"]) \
+            and any(r.get("executed") for r in ex_records)
+        rec = {"tool": c["tool"], "score": c["score"],
+               "matched": c["matched"], "examples": ex_records,
+               "reproduces_all": all_reproduced}
+        if c["score"] is None:
+            rec["name_in_catalogue"] = True
+        records.append(rec)
+        if all_reproduced:
+            reproducers.append(rec)
+
+    if reproducers:
+        # §4.5: DUPLICATE-OF iff one executable candidate reproduced
+        # every example. The gate is not consulted; no blob.
+        names = ", ".join(r["tool"] for r in reproducers)
+        out = {"verdict": "DUPLICATE-OF",
+               "matches": [{"tool": r["tool"], "score": r["score"],
+                            "matched": r["matched"],
+                            "agreement": [
+                                {"example_index": x["example_index"],
+                                 "reproduced": True}
+                                for x in r["examples"]]}
+                           for r in reproducers],
+               "checks": checks,
+               "thresholds": thresholds,
+               "blob": None,
+               "monetizable": acct is not None,
+               "accountability": accountability,
+               "next_steps": [
+                   "live with the existing tool: %s — a duplicate "
+                   "proposal is not punished, it is answered; divergent "
+                   "duplicates, though, publish their diff to the bench"
+                   % names],
+               "stored": False}
+        return out
+
+    # §4.6: the difference record; every response after execution that
+    # is not DUPLICATE-OF carries it.
+    if not records:
+        differences = {"note": "no existing tool was triggered",
+                       "candidates": []}
     else:
-        verdict = "ELIGIBLE"
+        differences = {"candidates": records}
+    out = dict(base_out)
+    out["verdict"] = None  # decided below
+    out["blob"] = {"name": name, "purpose": purpose,
+                   "examples": examples,
+                   "why": why or "", "source": source or "",
+                   "as_of": as_of or None,
+                   "undated": not as_of,
+                   "base_account": (acct or {}).get("account")}
+    out["monetizable"] = acct is not None
+    out["accountability"] = accountability
+    out["next_steps"] = [
+        "commit the blob verbatim as docs/proposals/%s.json in "
+        "github.com/Davincc77/mechacut" % name,
+        "the bench replays its examples against any existing "
+        "candidate; golds stay hand-traced — an accepted proposal "
+        "ships as a bundle or is refused by name",
+        "money follows admission, never causes it",
+        "to make this contract payable: re-propose with base_account — "
+        "a checksummed Base address of YOURS; a human-held key is never "
+        "asked for and never stored"]
+    out["stored"] = False
+    out["differences"] = differences
 
-    # lot 6 §5.1: DUPLICATE-OF is answered as today, byte for byte,
-    # without consulting the gate. On the other two paths the gate
-    # speaks first: ELIGIBLE and SUSPECT-DUPLICATE both hand out a
-    # commit-ready blob, and spec §5 item 6 (line 396) forbids
-    # ELIGIBLE — or an unbacked commit-ready blob — without a gate
-    # ACCEPT on every example (spec §2.6 line 142).
-    gate_obj = None
-    if verdict != "DUPLICATE-OF":
-        gate_obj, accepted = _gate_assess(examples, name)
-        if not accepted:
-            verdict = GATE_REFUSE
-
-    blob = {"name": name, "purpose": purpose,
-            "examples": examples,
-            "why": why or "", "source": source or "",
-            "as_of": as_of or None,
-            "undated": not as_of,
-            "base_account": (acct or {}).get("account")}
-    out = {"verdict": verdict,
-           "matches": matches_detail or
-           [{"tool": d, "score": None, "matched": ["exact-name"]}
-            for d in dupes],
-           "checks": checks,
-           "thresholds": {"suspect_min_score": SUSPECT_MIN_SCORE,
-                          "suspect_min_matched": SUSPECT_MIN_MATCHED},
-           "blob": blob,
-           "monetizable": acct is not None,
-           "accountability": (
-               "the Base account is the proposer's own; mechacut never "
-               "custodies it and takes no responsibility for a "
-               "well-formed but wrong address — a contract pays or it "
-               "does not, it never guesses" if acct else
-               "no account given: the contract is network-eligible but "
-               "not monetizable — provide base_account (EIP-55 on Base) "
-               "and re-propose"),
-           "next_steps": [
-               "commit the blob verbatim as docs/proposals/%s.json in "
-               "github.com/Davincc77/mechacut" % name,
-               "the bench replays its examples against any existing "
-               "candidate; golds stay hand-traced — an accepted proposal "
-               "ships as a bundle or is refused by name",
-               "money follows admission, never causes it",
-                "to make this contract payable: re-propose with base_account — a checksummed Base address of YOURS; a human-held key is never asked for and never stored" ],
-           "stored": False}
-    if verdict == "DUPLICATE-OF":
-        out["blob"] = None
-        out["next_steps"] = ["live with the existing tool: %s — a "
-                             "duplicate proposal is not punished, it is "
-                             "answered; divergent duplicates, though, "
-                             "publish their diff to the bench" % dupes[0]]
-    if gate_obj is not None:
-        # lot 6 §5.2: the gate result rides on every response that
-        # consulted the gate; every existing key keeps its value.
-        out["gate"] = gate_obj
-    if verdict == GATE_REFUSE and gate_obj is not None:
-        # §5.1: no commit-ready blob on a refusal; §5.5: never 500.
+    # §4.7: the gate stays the last word before ELIGIBLE, exactly as
+    # lot 6 — unchanged loading, unchanged fail-closed.
+    gate_obj, accepted = _gate_assess(examples, name)
+    out["gate"] = gate_obj
+    if not accepted:
+        out["verdict"] = GATE_REFUSE
         out["blob"] = None
         if gate_obj["available"]:
             naming = "; ".join("%s: %s (%s)"
@@ -212,8 +406,10 @@ def propose(name, purpose, why, examples, source,
                 "the gate is unavailable — the runner or its frozen "
                 "files cannot be read, so nothing can be admitted "
                 "against it; the door fails closed (never ELIGIBLE, "
-                "never SUSPECT-DUPLICATE, never a 500)",
+                "never a 500)",
                 "an example is backed only when it quotes a frozen "
                 "vector exactly from docs/gate/segments/ or "
                 "docs/gate/pairs/ (spec §4 line 190)."]
+    else:
+        out["verdict"] = "ELIGIBLE"
     return out
