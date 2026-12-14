@@ -1,21 +1,8 @@
-"""registry — bundle 90; chantier 5 lot 5.2. Le registre public des
-propositions d'outils, et l'écrivain opt-in des récépissés.
-
-Doctrine : le registre vit dans GIT (docs/proposals/registry.jsonl,
-append-only), pas dans une base. La PORTE (/api/v1/agent/propose) lit
-et n'écrit jamais : stored:false sur chaque chemin, rien sous /app.
-Depuis le lot 5.2, un CHEMIN SÉPARÉ, /proposals/store, peut stocker un
-récépissé : il juge avec la porte (lecture seule, une fois), puis ouvre
-un pull request qui AJOUTE un seul fichier sous
-docs/proposals/store/<name>--<record sha>.json — jamais registry.jsonl,
-jamais master, jamais une autre arborescence (check de chemins serveur
-avant tout réseau). Le banc humain reste seul à commiter la ligne de
-registre et la ligne VERDICTS.md : un récépissé stocké n'est jamais une
-admission. Les compteurs du cap quotidien gardent l'IP en mémoire
-uniquement, jusqu'à minuit UTC, jamais sur disque. Les états sont un
-vocabulaire fermé : proposed | en-banc | accepted | shipped | refuse.
-Les dates sont DITES par les lignes (arrival) ; l'horloge serveur n'est
-lue qu'ici, à l'arrivée d'un store, une fois par requête.
+"""registry — bundle 90; lot 5.2. Public proposal registry plus the
+opt-in receipt writer: /proposals/store judges with the read-only door
+once and files one ELIGIBLE verdict as a receipt pull request under
+docs/proposals/store/ — never registry.jsonl, never master; the door stores
+nothing. Receipts are not admissions; dates are DITES by lines; caps in RAM.
 """
 import base64
 import hashlib
