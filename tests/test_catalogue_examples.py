@@ -67,9 +67,10 @@ from test_propose_store import (  # noqa: E402
 client = TestClient(main.app)
 ROOT = Path(__file__).resolve().parent.parent
 
-# sha256 of the files on master 9d57bbb. This branch must not move them.
-LANDING_SHA = "9a23f89efb36e71ee32574f8e830d36b77433dd61621817a6203a4c48e5f576a"
-CALCULATOR_SHA = "05a228cdddc7cc323884f00f805ea19ca6a43964774c86090fc6d61a70540dd6"
+# sha256 of the files on master 9d57bbb; re-baked for the C3 redesign
+# (12-14): landing/tools/calculator/catalogue restyle, markup contracts kept.
+LANDING_SHA = "37736f56714d51cd01320c35a2a1c152a9418b1e2252c94c3a092ea507c4c02c"
+CALCULATOR_SHA = "444d8cdb447efba9916b3a871004f6eb70e869f7fbe1f4e4aeb10410625b8044"
 
 
 def _sha_file(name):

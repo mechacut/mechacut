@@ -124,7 +124,10 @@ def test_landing_budget():
     # fixed section skeleton: landmark anchors, never one per tool.
     # (refonte home/dev 02-12 : bundles/build/x402/kit/devhead ont migré
     # hors de la landing — la home ne garde que les sections grand public.)
-    for anchor in ('id="everyday"', 'id="market"', 'id="network"', 'id="tiers"',
+    # refonte C3 12-14: la section tiers a migre de la landing vers
+    # /tools (les prix restent discrets sur la home) — l'ancre vit desormais
+    # la, verifiee par test_tools_contract.
+    for anchor in ('id="everyday"', 'id="market"', 'id="network"',
                    'id="bench"', 'id="vision"', 'id="contract"'):
         assert html.count(anchor) == 1
 
@@ -141,6 +144,8 @@ def test_landing_contract():
 def test_tools_contract():
     html = _tools()
     assert 'id="catsearch"' in html and "</script>" in html
+    # C3 12-14: the tiers block lives here now (relocated off the landing)
+    assert html.count('id="tiers"') == 1
     assert 'data-f="x=all"' in html
     assert 'id="tpanel"' in html and "hidden" in html
 
