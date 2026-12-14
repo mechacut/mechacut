@@ -69,8 +69,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # sha256 of the files on master 9d57bbb; re-baked for the C3 redesign
 # (12-14): landing/tools/calculator/catalogue restyle, markup contracts kept.
-LANDING_SHA = "37736f56714d51cd01320c35a2a1c152a9418b1e2252c94c3a092ea507c4c02c"
-CALCULATOR_SHA = "444d8cdb447efba9916b3a871004f6eb70e869f7fbe1f4e4aeb10410625b8044"
+LANDING_SHA = "684afb847b787239b8143974ec37ca9d9ec420f7e54b117d5a39d0719d0c9312"
+CALCULATOR_SHA = "9d50dd573e30998a9f3adbac2eaf0ce7849fcd795c6008a5a81c6f9cd503a0a2"
 
 
 def _sha_file(name):

@@ -42,14 +42,20 @@
   body { background: var(--bg); color: var(--fg);
     font-family: "Inter", system-ui, -apple-system, sans-serif;
     line-height: 1.7; -webkit-font-smoothing: antialiased; }
+  /* C3-M3 synapse wash: the neural field as pale ink on paper. Asset is
+     pre-cropped (baked wordmark zone wiped) + pre-faded at static/brand/
+     bg-hero-wash.jpg; these two fixed layers keep the page below paper-white. */
+  body::before { content:""; position:absolute; top:0; left:8px; height:780px;
+    width:calc(50vw + 494px); max-width:calc(100vw - 16px); z-index:-1;
+    background:url(/static/brand/bg-hero-wash.jpg) no-repeat center top / cover; }
   ::selection { background: var(--gold-hi); color: #fff; }
   a { color: var(--gold); }
   a:hover { color: var(--fg); }
   .wrap { max-width: 980px; margin: 0 auto; padding: 0 28px; }
   main > section:first-of-type { padding-top: 84px; }
   .brandmark { position: fixed; top: 14px; left: max(16px, calc(50vw - 726px)); z-index: 60; }
-  .brandmark img { display: block; border-radius: 10px; height: 96px; width: auto;
-    box-shadow: 0 2px 14px rgba(20,19,17,.22); }
+  .brandmark img { display: block; border-radius: 9px; height: 40px; width: auto;
+    box-shadow: 0 2px 10px rgba(20,19,17,.18); }
   header.top { display: flex; align-items: center; justify-content: flex-end;
     padding: 20px 18px; border-bottom: 1px solid var(--fg);
     position: sticky; top: 0; z-index: 50;
@@ -283,6 +289,7 @@
 </head>
 <body>
 <div id="prog"></div>
+<div class="brandmark"><a href="/"><img src="/static/brand/logo-mark-square.svg" alt="Mechacut"></a></div>
 <div class="wrap">
 
   <header class="top">
