@@ -241,8 +241,9 @@ def check_pr_only_never_master(monkeypatch):
 
 
 # §5.6 --------------------------------------------------------------------
-def check_pr_text_has_no_free_text_or_ip():
+def check_pr_text_has_no_free_text_or_ip(monkeypatch):
     _reset_caps()
+    monkeypatch.setenv(registry.TOKEN_ENV, "ghp_fake_for_test")
     mock = MockGH()
     evil = "@eviluser pinged me, see 203.0.113.9 and split a restaurant " \
            "bill evenly among people @owner"
@@ -252,8 +253,9 @@ def check_pr_text_has_no_free_text_or_ip():
     proposal["source"] = "https://example/@eviluser"
     judged = dict(JUDGED_ELIGIBLE)
     judged["checks"] = ["@eviluser"]
-    registry.store_proposal(proposal, judged, "203.0.113.9",
-                            "2026-12-14", client=mock)
+    out, status = registry.store_proposal(proposal, judged, "203.0.113.9",
+                                          "2026-12-14", client=mock)
+    assert status == 200 and out["stored"] is True and mock.calls
     texts = []
     for method, url, kw in mock.calls:
         j = kw.get("json") or {}
@@ -374,6 +376,7 @@ def check_daily_caps(monkeypatch):
         "2026-12-15",
         client=MockGH(fails=[("POST", "/git/refs", 500)]))
     assert status == 502
+    assert registry._store_total == before
     # global ceiling
     _reset_caps()
     registry._store_today = "2026-12-15"

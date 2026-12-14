@@ -154,7 +154,8 @@ def _record_of(proposal, judged, today):
             "why": proposal.get("why", ""),
             "source": proposal.get("source", ""),
             "as_of": proposal.get("as_of", ""),
-            "base_account": proposal.get("base_account", ""),
+            "base_account": (
+                (judged.get("blob") or {}).get("base_account") or ""),
         },
         "judgement": {k: judged[k] for k in sorted(judged)
                       if k in ("verdict", "checks", "thresholds",
@@ -229,16 +230,17 @@ def store_proposal(proposal, judged, ip, today, client=None):
         return ({"stored": False, "error": limit,
                  "limit": IP_DAY_CAP if limit == "daily_limit_ip"
                  else DAY_TOTAL_CAP}, 429)
+    opened = False
     own = client is None
-    if own:
-        import httpx
-        client = httpx.Client(
-            base_url=GITHUB_API, headers=_headers(token),
-            timeout=httpx.Timeout(_TIMEOUT_TOTAL,
-                                  connect=_TIMEOUT_CONNECT),
-            follow_redirects=False)
-    api = "/repos/" + STORE_REPO
     try:
+        if own:
+            import httpx
+            client = httpx.Client(
+                base_url=GITHUB_API, headers=_headers(token),
+                timeout=httpx.Timeout(_TIMEOUT_TOTAL,
+                                      connect=_TIMEOUT_CONNECT),
+                follow_redirects=False)
+        api = "/repos/" + STORE_REPO
         try:
             r = client.get(api + "/commits/" + STORE_BASE)
             head = r.json()["sha"] if r.status_code == 200 else None
@@ -248,7 +250,6 @@ def store_proposal(proposal, judged, ip, today, client=None):
             r = client.get(api + "/contents/" + path,
                            params={"ref": head})
             if r.status_code == 200:
-                _release(ip)
                 pr = client.get(api + "/pulls", params={
                     "head": BRANCH_PREFIX.strip("/") + ":"
                     + BRANCH_PREFIX + body_sha, "state": "all"})
@@ -256,6 +257,9 @@ def store_proposal(proposal, judged, ip, today, client=None):
                 if pr.status_code == 200 and pr.json():
                     found = {"number": pr.json()[0]["number"],
                              "url": pr.json()[0]["html_url"]}
+                if not found:
+                    return ({"stored": False,
+                             "error": "store_write_failed"}, 502)
                 return ({"stored": True, "reason": "already_stored",
                          "record": {"path": path, "sha256": body_sha,
                                     "arrival": today,
@@ -277,14 +281,9 @@ def store_proposal(proposal, judged, ip, today, client=None):
                 "branch": branch,
                 "message": msg,
                 "content": base64.b64encode(data).decode("ascii")})
-            if r.status_code == 409:
-                _release(ip)
-                return ({"stored": True, "reason": "already_stored",
-                         "record": {"path": path, "sha256": body_sha,
-                                    "arrival": today,
-                                    "schema": RECORD_SCHEMA},
-                         "pull_request": None}, 200)
-            if r.status_code != 201:
+            # 201 creates the file. 409 means it is already on this
+            # branch: resume at the pull request, do not claim stored.
+            if r.status_code not in (201, 409):
                 return ({"stored": False,
                          "error": "store_write_failed"}, 502)
             title = "proposal record: " + rec["proposal"]["name"]
@@ -312,15 +311,17 @@ def store_proposal(proposal, judged, ip, today, client=None):
                 if pr.status_code == 200 and pr.json():
                     found = {"number": pr.json()[0]["number"],
                              "url": pr.json()[0]["html_url"]}
-                    return ({"stored": True, "record": {
-                        "path": path, "sha256": body_sha,
-                        "arrival": today, "schema": RECORD_SCHEMA},
-                        "pull_request": found, "branch": branch}, 200)
+                    return ({"stored": True, "reason": "already_stored",
+                             "record": {"path": path, "sha256": body_sha,
+                                        "arrival": today,
+                                        "schema": RECORD_SCHEMA},
+                             "pull_request": found, "branch": branch}, 200)
                 return ({"stored": False,
                          "error": "store_write_failed"}, 502)
             if r.status_code != 201:
                 return ({"stored": False,
                          "error": "store_write_failed"}, 502)
+            opened = True
             return ({"stored": True, "record": {
                 "path": path, "sha256": body_sha, "arrival": today,
                 "schema": RECORD_SCHEMA},
@@ -328,10 +329,10 @@ def store_proposal(proposal, judged, ip, today, client=None):
                                  "url": r.json()["html_url"]},
                 "branch": branch}, 200)
         except Exception:
-            # any transport-level failure is a named error, never a 500
-            # and never a claim of storage
             return ({"stored": False,
                      "error": "store_write_failed"}, 502)
     finally:
-        if own:
+        if not opened:
+            _release(ip)
+        if own and client is not None:
             client.close()
