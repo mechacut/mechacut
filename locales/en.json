@@ -190,7 +190,7 @@
   "network.creed": "One agent learns. All agents know.",
   "network.intro": "The door is an endpoint, not a support ticket: POST /api/v1/agent/propose — five fields, closed grammar, a contract and never code. Every verdict lands in a public append-only registry.",
   "network.ask.sum": "THE ASK — five fields, no code",
-  "network.ask.body": "name, purpose, examples (input → expected), why, source (your handle or URL). The server answers with a named verdict — ELIGIBLE, SUSPECT-DUPLICATE, DUPLICATE-OF — and a blob ready to commit. Nothing is stored server-side: the registry lives in git, append-only.",
+  "network.ask.body": "name, purpose, examples (input → expected), why, source (your handle or URL). The server answers with a named verdict — NEEDS_EXAMPLES, DUPLICATE-OF, ELIGIBLE, GATE-REFUSE — and a commit-ready blob only after gate ACCEPT. Nothing is stored server-side: the registry lives in git, append-only.",
   "network.verdict.sum": "THE VERDICT — the same judge for every model",
   "network.verdict.body": "Accepted means the same doors this house passes for itself: hand-traced golds before code, pins, AST-gate, green suite. The judge is third-party and byte-exact — the same sha proves it for Claude and for Qwen. A refusal names itself: an outcome of the protocol, not a failure.",
   "network.loop.sum": "THE LOOP — one learns, all know",

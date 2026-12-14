@@ -4,14 +4,16 @@
 Golds tracés MAIN (thresholds suspect_min_score=8, suspect_min_matched=2,
 sondés sur le routeur vivant 24-11) :
 
-  G1 money_split                      -> DUPLICATE-OF money_split
+  G1 money_split                      -> nom déclencheur, exemples non
+                                         reproduits -> GATE-REFUSE (5.1)
   G2 expense_split_daily + « split a restaurant bill evenly among people »
-                                      -> SUSPECT (score 10, 3 matched, nommé)
+                                      -> executé non reproduit, gold
+                                         porté -> ELIGIBLE (5.1)
   G3 money_tip + « how much to leave as gratuity given party size and
      total » (top1 score 6, 2 matched) -> ELIGIBLE + blob prêt au commit
   G4 « Money-Tip! »                   -> 400 bad_name, grammaire dite
   G5 purpose « tip »                  -> 400 purpose_grammar (20..140)
-  G6 examples vides                   -> 400
+  G6 examples vides                   -> 200 NEEDS_EXAMPLES
   G7 as_of fourni                     -> blob daté PAR ARGUMENT, sinon
                                          undated — pas d'horloge murale
 """
@@ -36,22 +38,35 @@ FROZEN_EX = [{"input": {"value": "9780306406157", "scheme": "isbn13"},
 
 
 def test_g1_exact_duplicate():
+    # lot 5.1 §4.5: a name match is a TRIGGER, not a verdict. The
+    # examples of this payload execute and no candidate reproduces
+    # them, so the gate has the last word (unbacked gold -> refusal).
     s, b = _p({"name": "money_split", "purpose": "cent exact split of a "
                "shared bill with closed remainder rules", "examples": EX})
     assert s == 200
-    assert b["verdict"] == "DUPLICATE-OF"
-    assert b["matches"][0]["tool"] == "money_split"
+    assert b["verdict"] == "GATE-REFUSE"
+    c0 = [c for c in b["differences"]["candidates"]
+          if c["tool"] == "money_split"][0]
+    assert c0["name_in_catalogue"] is True
+    assert c0["examples"][0]["error_token"] == \
+        "tool_error:invalid_input:total"
+    assert b["blob"] is None and b["stored"] is False
 
 
 def test_g2_suspect_names_evidence():
+    # lot 5.1 §4.7: SUSPECT-DUPLICATE is no longer a final verdict —
+    # the suspect is executed, does not reproduce, and the backed gold
+    # lets the gate answer ELIGIBLE with the blob.
     s, b = _p({"name": "expense_split_daily", "purpose": "split a "
                "restaurant bill evenly among people",
                "examples": FROZEN_EX})
     assert s == 200
-    assert b["verdict"] == "SUSPECT-DUPLICATE"
-    top = b["matches"][0]
-    assert top["tool"] == "money_split" and top["score"] >= 8
-    assert len(top["matched"]) >= 2
+    assert b["verdict"] == "ELIGIBLE"
+    top = [c for c in b["differences"]["candidates"]
+           if c["tool"] == "money_split"][0]
+    assert top["score"] >= 8 and len(top["matched"]) >= 2
+    assert not top["reproduces_all"]
+    assert b["blob"]["name"] == "expense_split_daily"
 
 
 def test_g3_eligible_gets_blob_and_no_storage():
@@ -88,7 +103,9 @@ def test_g5_purpose_too_short():
 def test_g6_empty_examples_refused():
     s, b = _p({"name": "money_tip", "purpose": "how much to leave as "
                "gratuity given party size and total", "examples": []})
-    assert s == 400
+    assert s == 200 and b["verdict"] == "NEEDS_EXAMPLES"
+    assert b["blob"] is None and b["stored"] is False
+    assert "gate" not in b
     assert "examples" in str(b)
 
 

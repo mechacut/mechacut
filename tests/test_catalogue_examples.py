@@ -15,6 +15,30 @@ from fastapi.testclient import TestClient
 import catalogue_examples as cat
 import main
 import routing
+# lot 5.1 (instruction 7688949246): the gate workflow lists test files
+# by path and must not be touched (§1.5); this single import line brings
+# the executing-judge behaviour tests into THIS module's namespace so
+# the `examples` job — one of the four required check names — collects
+# and runs them in CI. Functions live in tests/test_propose_judge.py
+# named check_* so they are never collected twice. No line below this
+# one changes.
+from test_propose_judge import (  # noqa: E402
+    check_needs_examples_zero as test_needs_examples_zero,
+    check_needs_examples_empty_expected as test_needs_examples_empty_expected,
+    check_needs_examples_executes_nothing as test_needs_examples_executes_nothing,
+    check_duplicate_by_execution as test_duplicate_by_execution,
+    check_same_name_different_behaviour as test_same_name_different_behaviour,
+    check_suspect_not_reproduced_then_gate as test_suspect_not_reproduced_then_gate,
+    check_no_candidates_recorded_as_such as test_no_candidates_recorded_as_such,
+    check_error_and_exception_tokens as test_error_and_exception_tokens,
+    check_http_error_is_a_named_token as test_http_error_is_a_named_token,
+    check_execution_never_touches_network as test_execution_never_touches_network,
+    check_network_tools_are_never_executed as test_network_tools_are_never_executed,
+    check_determinism_bytes as test_determinism_bytes,
+    check_recursion_and_recipes_never_executed as test_recursion_and_recipes_never_executed,
+    check_stored_false_every_path as test_stored_false_every_path,
+    check_self_copied_still_refused_by_gate as test_self_copied_still_refused_by_gate,
+)
 
 client = TestClient(main.app)
 ROOT = Path(__file__).resolve().parent.parent
