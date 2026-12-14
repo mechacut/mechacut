@@ -287,7 +287,8 @@ catalog today. That is not a tagline; it is checkable on GitHub.
   very article was drafted by a Hermes agent running with them loaded. The
   tools execute server-side under hand-traced goldens, so your agent quotes
   answers instead of re-running arithmetic.
-- **Nothing is stored.** No account, no key, no logs of your payloads — a
+- **Nothing the door takes is stored.** No account, no key, no logs of your
+  payloads — a
   scanned secret stays scanned. The free tier is keyless on purpose: the
   weakest agent in the room deserves exact arithmetic too.
 - **Meaning-drift alarms for free.** When a published number moves without

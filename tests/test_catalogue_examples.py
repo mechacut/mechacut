@@ -39,6 +39,30 @@ from test_propose_judge import (  # noqa: E402
     check_stored_false_every_path as test_stored_false_every_path,
     check_self_copied_still_refused_by_gate as test_self_copied_still_refused_by_gate,
 )
+# lot 5.2 (instruction 7695060887 §1.3): second and last import block,
+# added below the lot 5.1 one — no existing line changes. It brings the
+# proposal-store behaviour tests into THIS module's namespace so the
+# `examples` job collects them; the functions live in
+# tests/test_propose_store.py named check_*, never collected twice.
+from test_propose_store import (  # noqa: E402
+    check_stores_only_on_accept as test_stores_only_on_accept,
+    check_no_store_other_verdicts as test_no_store_other_verdicts,
+    check_door_unchanged_and_read_only as test_door_unchanged_and_read_only,
+    check_path_check_table as test_path_check_table,
+    check_pr_only_never_master as test_pr_only_never_master,
+    check_pr_text_has_no_free_text_or_ip as test_pr_text_has_no_free_text_or_ip,
+    check_token_fail_closed as test_token_fail_closed,
+    check_writer_needs_no_sockets as test_writer_needs_no_sockets,
+    check_daily_caps as test_daily_caps,
+    check_ip_never_persisted as test_ip_never_persisted,
+    check_clock_only_for_arrival as test_clock_only_for_arrival,
+    check_record_is_rerunnable as test_record_is_rerunnable,
+    check_append_only_idempotent as test_append_only_idempotent,
+    check_nothing_written_locally as test_nothing_written_locally,
+    check_writer_unreachable_from_tools as test_writer_unreachable_from_tools,
+    check_not_cached_and_free as test_not_cached_and_free,
+    check_record_path_depth as test_record_path_depth,
+)
 
 client = TestClient(main.app)
 ROOT = Path(__file__).resolve().parent.parent

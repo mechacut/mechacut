@@ -12,7 +12,7 @@ nommé (avec la raison)**. Le refus est une livrable comme les autres.
 
 | suggestion du marché | notre position | preuve ou contrat |
 |---|---|---|
-| automatisation de navigateur (Playwright/MCP) | **REFUSÉ nommé** | mechacut ne touchera pas le web réel : pas de session, pas de clic, pas de tiers de confiance implicite. Contrat du produit : « no account, nothing stored ». Une route navigateur serait un autre produit. |
+| automatisation de navigateur (Playwright/MCP) | **REFUSÉ nommé** | mechacut ne touchera pas le web réel : pas de session, pas de clic, pas de tiers de confiance implicite. Contrat du produit : « no account, the door stores nothing ». Une route navigateur serait un autre produit. |
 | orchestration durable (Temporal-like) | **REFUSÉ nommé** | le sans-état est un choix, pas une limite : la chaîne vit dans `/pipeline` et sa réponse, pas dans une file. La durée appartient aux clients de la suite, pas à la suite. |
 | évaluation déterministe (DeepEval-like) | **CANDIDAT n°1** | nous avons déjà le juge : `bench/harness/judge.py` (verdicts OK/WRONG/PARSE/REFUSAL sur golds canoniques, auto-testé). En faire une route `eval/compare` (prévu vs attendu + score par classe + sha), c'est du dogfooding pur — le banc devient l'API. Douleur adressée : « M » arm à 15/50 = les gens paient pour deviner si c'est juste. |
 | mémoire persistante | **REFUSÉ nommé (pour cette suite)** | une suite qui répond « le même octet demain » ne peut pas stocker l'état du client. C'est le métier d'un autre projet de la maison — hors périmètre de ce repo. |

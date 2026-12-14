@@ -29,12 +29,21 @@
 The free tier requires no sign-up, no account, and no API key.</p>
 <p>We do <strong>not</strong> collect, store, or retain:</p>
 <ul>
-  <li>the content of any request you send (expressions, documents, tables, text);</li>
+  <li>the content of any transform or door request you send (expressions, documents, tables, text);</li>
   <li>any personal data, name, or email address from API callers;</li>
   <li>any call history, logs of your inputs, or responses.</li>
 </ul>
-<p>Nothing is stored server-side. The public proposal registry lives in <strong>git</strong>
+<p>Nothing a door call receives is stored server-side. The public proposal
+registry lives in <strong>git</strong>
 (append-only), not in any customer database.</p>
+<p>One opt-in exception, by name: <code>POST /proposals/store</code> exists to
+do the storing — and only when you call it. It files your proposal, plus the
+gate's full judgement, as a public receipt pull request under
+<code>docs/proposals/store/</code> in git: kept forever, never edited in
+place, never merged automatically. Your IP address keys a daily abuse cap
+held in memory until midnight UTC — never on disk, never in the receipt,
+never in any pull request. The ordinary door,
+<code>POST /api/v1/agent/propose</code>, stores nothing.</p>
 
 <h2>What a transform call actually is</h2>
 <p>Each call is a single HTTP request answered by a pure, deterministic function:

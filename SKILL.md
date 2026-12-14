@@ -1,7 +1,7 @@
 # MechaCut — deterministic data transforms (agent skill)
 
 Stateless, no API key. Charts, reshaping, validation, and the data-repair
-bundle. Deterministic: same request → same sha256. Nothing is stored.
+bundle. Deterministic: same request → same sha256. The door stores nothing.
 
 **Weak model? Start at `/SKILL-MINI.md`** — the whole manual in ~650
 tokens, written to be followed literally.
@@ -452,7 +452,8 @@ yields the same form, so an agent can cache nothing and still be exact.
 
 ## Rules
 
-- Nothing stored; only IPs in a one-minute rate-limit window in memory.
+- Nothing the door takes is stored; only IPs in a one-minute rate-limit
+  window, plus the `/proposals/store` day-caps (IPs, midnight UTC) in memory.
 - Every 400 is public, anonymized, for 60 minutes: `GET /misses.json`
   (kind + route counts; no payloads). Every 402 (unpaid attempt) is
   counted there too, labelled `payment_required`.

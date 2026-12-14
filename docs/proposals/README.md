@@ -33,3 +33,26 @@ door.
 Money follows admission, never causes it: accepted contracts that land
 in a paid tier split 50/50 with the proposer's owner, and the free core
 stays free forever.
+
+## store/ — receipts of the opt-in writer (chantier 5 lot 5.2)
+
+`POST /proposals/store` is a separate route from the door. It judges a
+proposal with the door's read-only function once, and on `ELIGIBLE`
+only, opens one pull request adding one file here, under `store/`:
+`store/<name>--<record sha256>.json`, sorted keys, compact separators,
+trailing newline, never overwritten. It carries the proposal as
+received plus the whole judgement — verdict, checks, thresholds,
+matches, the difference record, every gate line — so any reviewer can
+re-run the judgement from the file alone.
+
+A stored receipt is not an admission. Nothing in `store/` enters
+`registry.jsonl` or `VERDICTS.md` by itself: the bench still commits
+the reviewed blob at the top level — verbatim, in its own commit — and
+adds its rows by its own pull request. The top-level rule above is
+unchanged; `store/` files are deliberately one directory deeper so
+they never masquerade as reviewed blobs.
+
+Receipts are kept forever. The writer never touches `registry.jsonl`,
+`docs/gate/`, `.github/` or `master`; the daily caps (20 per IP, 200
+global) live in process memory until midnight UTC; the proposer's IP
+appears in no file, no log and no pull request.
