@@ -13,7 +13,7 @@ sondés sur le routeur vivant 24-11) :
      total » (top1 score 6, 2 matched) -> ELIGIBLE + blob prêt au commit
   G4 « Money-Tip! »                   -> 400 bad_name, grammaire dite
   G5 purpose « tip »                  -> 400 purpose_grammar (20..140)
-  G6 examples vides                   -> 400
+  G6 examples vides                   -> 200 NEEDS_EXAMPLES
   G7 as_of fourni                     -> blob daté PAR ARGUMENT, sinon
                                          undated — pas d'horloge murale
 """
@@ -103,7 +103,9 @@ def test_g5_purpose_too_short():
 def test_g6_empty_examples_refused():
     s, b = _p({"name": "money_tip", "purpose": "how much to leave as "
                "gratuity given party size and total", "examples": []})
-    assert s == 400
+    assert s == 200 and b["verdict"] == "NEEDS_EXAMPLES"
+    assert b["blob"] is None and b["stored"] is False
+    assert "gate" not in b
     assert "examples" in str(b)
 
 

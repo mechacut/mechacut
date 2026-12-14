@@ -281,13 +281,17 @@ def test_fail_closed(tmp_path):
         assert j["gate"] == {"available": False, "gate_version": None,
                              "lines": []}
         assert j["blob"] is None and j["stored"] is False
-        # a duplicate is still answered as before (gate never consulted)
+        # a taken name is no longer answered as a duplicate: the body's
+        # example cannot be reproduced, so the gate decides — refused
+        # here, and the gate was never available (7689861411)
         ex = json.loads((ROOT / "docs" / "launch" /
                          "examples.json").read_text(encoding="utf-8"))
         entry = ex["examples"]["agent_propose"]
         j2 = c.post("/api/v1/agent/propose",
                     json=entry["body"]).json()
-        assert j2["verdict"] == "DUPLICATE-OF"
+        assert j2["verdict"] == "GATE-REFUSE"
+        assert j2["gate"]["available"] is False
+        assert j2["blob"] is None and j2["stored"] is False
     finally:
         proposekit._gate_module = real
 
