@@ -366,7 +366,7 @@ caller's context, and the response is just the last step's body. The 400 respons
 the repair prompt: `field` + `expected` + `example`, every time — including
 from inside a recipe, where a failing step returns its own prompt untouched.
 
-No API key, no account, nothing stored. Same request → same bytes: every
+No API key, no account, the door stores nothing. Same request → same bytes: every
 response carries a `sha256`.
 
 ## Why
@@ -416,8 +416,15 @@ carries `nosniff`, `DENY`, `no-referrer`; JSON surfaces are `no-store`.
 
 ## Rules
 
-- Nothing is stored. Only IPs in a one-minute rate-limit window, the 60-minute
+- Nothing the door receives is stored. Only IPs in a one-minute rate-limit
+  window, the store day-caps (20/IP/day, 200/day, midnight UTC, memory only),
+  the 60-minute
   miss ledger and payment nonces — all in memory.
+- `POST /proposals/store` — separate, opt-in: judges with the read-only door,
+  then files an ELIGIBLE verdict as a receipt pull request adding one file
+  under `docs/proposals/store/`. Receipts are forever; they are not admissions
+  (the bench commits registry and `VERDICTS.md` rows itself). Token-gated
+  writer; without it the route answers `store_unavailable` and nothing happens.
 - `/misses.json` — public anonymized rejection/refusal ledger: kind and route
   per 400, plus "payment_required" per 402 (unpaid attempt), rolling 60-minute
   window, in-memory only. No payloads, no IPs.

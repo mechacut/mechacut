@@ -78,7 +78,7 @@ and how to propose a tool the network's own verified way.
   GET /route?q=…, POST /api/v1/*). These are ordinary HTTPS requests:
   the harness does not prompt before each one — the skills state, up
   front, what text leaves the machine.
-- Free tier: keyless, 30 requests/min, no account, nothing stored —
+- Free tier: keyless, 30 requests/min, no account, the door stores nothing —
   an API key would contradict the product.
 - Paid routes: x402 v1 (USDC on Base). The skill instructs the agent
   to ASK THE HUMAN before paying anything; a payment is a human
