@@ -12,28 +12,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 EXAMPLES_PATH = ROOT / "docs" / "launch" / "examples.json"
 
-# Money transforms whose results fix2-money changes. That branch is not
-# in master, so this branch does not publish an example for them.
-PENDING = frozenset({
-    "money_basispoints",
-    "money_vatnetgross",
-    "money_prorate",
-    "money_aging",
-    "money_split",
-    "money_split_basket",
-    "money_settle",
-    "money_interest",
-    "math_calc",
-    "money_flight_comp",
-    "num_fx",
-    "weighted_mean_exact",
-    "fx_cross_named_direction",
-    "euro_legacy_convert",
-    "formula_catalog",
-    "num_human",
-    "rounded_figure_consistency",
-})
-
 REMINDER = "Agent: read this description and example before calling."
 TIP = ("Tip: make sure your agent reads each transform's description "
        "and example before calling it.")
@@ -56,8 +34,6 @@ def agent_description(name, base):
     """Append the exact example when one is published, and the agent
     reminder on every transform."""
     base = base or ""
-    if name in PENDING:
-        return base.rstrip() + "\n" + REMINDER
     ex = load().get(name)
     if not ex:
         return base.rstrip() + "\n" + REMINDER
@@ -156,7 +132,7 @@ def render_segment(pack, rows):
         parts.append("<h2><code>%s</code></h2>" % html.escape(name))
         parts.append("<p><code>%s</code></p>" % html.escape(path))
         parts.append("<p>%s</p>" % html.escape(purpose))
-        ex = None if name in PENDING else examples.get(name)
+        ex = examples.get(name)
         if ex:
             parts.append("<p>Example: <code>%s</code></p>"
                          % html.escape(_call_text(ex)))
