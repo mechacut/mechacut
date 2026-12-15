@@ -4,6 +4,7 @@ Writes docs/launch/examples.json. Results are the response body bytes
 decoded as UTF-8. Nothing in the result text is typed by hand.
 """
 
+import csv
 import json
 import re
 import sys
@@ -119,9 +120,32 @@ def _index_code():
     return {api: (rec[1], rec[2], rec[3]) for api, rec in by_path.items()}
 
 
+_SOURCES = None
+
+
+def _sources_table():
+    """transform name -> official source(s) named in SOURCES_TABLE.tsv."""
+    global _SOURCES
+    if _SOURCES is None:
+        _SOURCES = {}
+        with open(ROOT / "SOURCES_TABLE.tsv", encoding="utf-8",
+                  newline="") as fh:
+            for row in csv.DictReader(fh, delimiter="\t"):
+                cite = (row.get("short_cite") or "").strip()
+                if not cite:
+                    continue
+                cites = _SOURCES.setdefault(row["transform"], [])
+                if cite not in cites:
+                    cites.append(cite)
+    return _SOURCES
+
+
 def _source_for(name, path, purpose, description, payload, response_text):
-    # Only text this transform itself emits or is introduced with.
-    # A citation in a neighbouring module is not this transform's rule.
+    # The official source is the one SOURCES_TABLE.tsv names for this
+    # transform. It is the catalogue's source of truth for every name.
+    cites = _sources_table().get(name)
+    if cites:
+        return "; ".join(cites), "sources_table"
     cite = _first_cite(response_text or "")
     if cite:
         return cite, "response"
@@ -206,6 +230,35 @@ def _install_hands():
     _hand("money_interest", "POST", "/api/v1/money/interest",
           {"principal": "1000", "annual_rate_pct": "5", "years": "1",
            "compounds_per_year": 1})
+    _hand("money_basispoints", "POST", "/api/v1/num/basis-points",
+          {"op": "diff", "from_rate": "10", "to_rate": "11"})
+    _hand("money_vatnetgross", "POST", "/api/v1/money/vat-net-gross",
+          {"amount": "120", "rate": "20", "direction": "gross_to_net"})
+    _hand("money_split_basket", "POST", "/api/v1/money/split-basket",
+          {"total_charged": "454.00",
+           "baskets": [{"id": "A", "subtotal": "200.00"},
+                       {"id": "B", "subtotal": "327.00"}]})
+    _hand("money_settle", "POST", "/api/v1/money/settle",
+          {"advances": [{"who": "A", "paid": "100.00",
+                          "split_between": ["A", "B"]},
+                         {"who": "C", "paid": "100.00",
+                          "split_between": ["C", "D"]}],
+           "participants": ["A", "B", "C", "D"], "mode": "net"})
+    _hand("money_flight_comp", "POST", "/api/v1/money/flight_comp",
+          {"delay_min": "250", "distance_km": "7000", "event": "delay",
+           "flight_date": "2027-11-05", "intra_eu": "yes",
+           "regime": "EU"})
+    # seat_allocation_es/be have no corpus file for their own paths;
+    # the bodies below are the exact requests of the previously
+    # published examples, re-captured fresh by this run.
+    _hand("seat_allocation_es", "POST", "/api/v1/vote/seats-es",
+          {"seats": 8,
+           "votes": {"A": 168000, "B": 104000, "C": 72000,
+                     "D": 64000, "E": 40000, "F": 32000},
+           "valid_votes": 480000})
+    _hand("seat_allocation_be", "POST", "/api/v1/vote/seats-be",
+          {"seats": 1, "votes": {"A": 100, "B": 100},
+           "valid_votes": 200})
     _hand("money_interest_eu", "POST", "/api/v1/money/interest-eu",
           {"drawdowns": [{"amount": "1000", "t_years": "0"}],
            "repayments": [{"amount": "1120", "t_years": "1"}],
@@ -344,20 +397,21 @@ def main_cli():
     broken = []
     missing = []
     for name, path, pack, purpose, _tags in routing.TABLE:
-        if name in cat.PENDING:
-            continue
         description = specs.get(name, "")
         chosen = None
         if path in by_path:
             chosen, errors = _pick_corpus(by_path[path], purpose, description)
             broken.extend(errors)
-        if name in HAND and (chosen is None or chosen[4] != 200):
+        # A hand pins the exact request this lot asked for: when it
+        # answers 200 it wins over a corpus pick; it stays the fallback
+        # when the corpus has nothing for the path.
+        if name in HAND:
             h = HAND[name]
             status, text, payload = _call(
                 h["method"], h["path"], h["body"], h["query"])
             if status >= 500:
                 broken.append("%s %s" % (name, status))
-            elif chosen is None or status == 200:
+            elif status == 200 or chosen is None:
                 chosen = ((0 if status == 200 else 1, len(text)),
                           h["method"], h["body"], h["query"],
                           status, text, payload)
@@ -381,7 +435,6 @@ def main_cli():
                     encoding="utf-8")
     stats = {
         "captured": len(examples),
-        "pending": sorted(cat.PENDING),
         "missing": missing,
         "broken": broken,
         "source_none": sorted(
