@@ -113,6 +113,122 @@ def _refuse(code, message, position=None):
     return {"error": code, "message": message, "position": position}
 
 
+# --- LIMITES DE RESSOURCES (incident prod 15 Dec 2026 : 9**9**9 gelait le
+# service entier 3 min). Deux étages : garde textuelle/AST AVANT sympy, et
+# mur d'horloge dans un processus enfant TUEUR (signal.alarm ne suffit pas :
+# sympy réévalue des boucles C non interruptibles proprement). ---
+import multiprocessing as _mp
+
+EVAL_TIMEOUT_S = 2.0            # mur d'horloge dur par évaluation
+MAX_EXPR_LEN = 2000             # longueur d'expression avant tout parsing
+_MAX_LITERAL = 10 ** 4000       # littéraux entiers sous la limite str() de CPython
+                                # (le danger est dans les OPÉRATIONS, pas les nombres)
+_MAX_POW_EXP = 10 ** 4          # exposant constant maximal d'une puissance
+_MAX_COMB_ARG = 10 ** 4         # argument de factorial/binomial
+_MAX_POLY_DEGREE = 24           # degré dans solve/roots
+_MAX_MATRIX_CELLS = 100         # cellules d'une matrice littérale
+
+_RESOURCE_MSG = ("demande au-delà des limites de ressources du moteur "
+                 "(longueur, taille de calcul ou temps d'évaluation)")
+
+
+def _refuse_resource():
+    return _refuse("resource_limit", _RESOURCE_MSG, 0)
+
+
+def _const_int(node, budget=10 ** 18):
+    """Plie un sous-arbre arithmétique de constantes entières, borné.
+    Renvoie None si non constant OU au-delà du budget (=> refusant)."""
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
+        return _const_int(node.operand, budget)
+    if isinstance(node, ast.Constant) and isinstance(node.value, int):
+        v = abs(node.value)
+        return v if v <= budget else None
+    if isinstance(node, ast.BinOp) and isinstance(
+            node.op, (ast.Add, ast.Sub, ast.Mult, ast.Pow, ast.BitXor)):
+        a = _const_int(node.left, budget)
+        b = _const_int(node.right, budget)
+        if a is None or b is None:
+            return None
+        if isinstance(node.op, ast.Add):
+            v = a + b
+        elif isinstance(node.op, ast.Sub):
+            v = abs(a - b)
+        elif isinstance(node.op, ast.Mult):
+            v = a * b
+        else:  # Pow / BitXor (la syntaxe '^' est repliée en puissance par sympy)
+            if a in (0, 1):
+                v = a
+            elif b > 64:
+                return None
+            else:
+                v = a ** b
+        return v if v <= budget else None
+    return None
+
+
+def _matrix_cells(node):
+    """Compte les feuilles d'un littéral de matrice Matrix([[...],[...]])."""
+    def _count(x):
+        if isinstance(x, ast.List):
+            return sum(_count(e) for e in x.elts)
+        return 1
+    if node.args and isinstance(node.args[0], ast.List):
+        return _count(node.args[0])
+    return 0
+
+
+def _max_degree(node):
+    """Plus haut exposant constant trouvé dans un arbre (Pow et '^')."""
+    worst = 0
+    for n in ast.walk(node):
+        if isinstance(n, ast.BinOp) and isinstance(n.op, (ast.Pow, ast.BitXor)):
+            e = _const_int(n.right)
+            if e is not None and e > worst:
+                worst = e
+    return worst
+
+
+def _resource_guard(expr):
+    """Refus nommé AVANT que sympy touche l'expression. Renvoie None si OK."""
+    if not isinstance(expr, str) or len(expr) > MAX_EXPR_LEN:
+        return _refuse_resource()
+    pre = expr.replace(" deg", " *pi/180").replace("deg", "pi/180")
+    try:
+        tree = ast.parse(pre, mode="eval")
+    except SyntaxError:
+        return None  # la voie existante rendra parse_error, inchangée
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Constant) and isinstance(n.value, int) \
+                and abs(n.value) > _MAX_LITERAL:
+            return _refuse_resource()
+        if isinstance(n, ast.BinOp) and isinstance(n.op, (ast.Pow, ast.BitXor)):
+            expo = n.right
+            fold = _const_int(expo)
+            if fold is not None and fold > _MAX_POW_EXP:
+                return _refuse_resource()
+            tower = isinstance(expo, ast.BinOp) and isinstance(
+                expo.op, (ast.Pow, ast.BitXor))
+            if tower and fold is None:
+                # tour de puissances d'ampleur non pliable bornée -> refus
+                return _refuse_resource()
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name):
+            fname = n.func.id
+            if fname in ("factorial", "binomial"):
+                for a in n.args:
+                    fold = _const_int(a)
+                    if fold is not None and fold > _MAX_COMB_ARG:
+                        return _refuse_resource()
+            elif fname in ("solve", "roots"):
+                if n.args and _max_degree(n.args[0]) > _MAX_POLY_DEGREE:
+                    return _refuse_resource()
+            elif fname in ("det", "inv", "rref", "transpose", "trans",
+                           "eigenvals", "Matrix"):
+                if _matrix_cells(n) > _MAX_MATRIX_CELLS:
+                    return _refuse_resource()
+    return None
+
+
 # --- namespace de fonctions supplémentaires (matrices, équations, combinatoire) ---
 import ast
 
@@ -528,11 +644,143 @@ def _parse_value(s):
             return None
 
 
+_worker_lock = __import__("threading").Lock()
+_WORKER = None  # singleton paresseux : un seul processus de calcul sympy
+
+
+def _worker_main(conn):
+    """Boucle du processus de calcul : sympy n'est JAMAIS touché dans le
+    worker HTTP lui-même — un dépassement tue et remplace ce child, le
+    requesteur reste vif (leçon de l'incident 9**9**9 du 15 Dec 2026)."""
+    conn.send(("ready", None))
+    while True:
+        try:
+            job = conn.recv()
+        except (EOFError, OSError):
+            return
+        if job is None:
+            return
+        expr, decimal_places, verify, complex_mode = job
+        try:
+            conn.send(("ok", _compute_contract(expr, decimal_places, verify,
+                                               complex_mode)))
+        except BaseException as e:
+            msg = str(e)
+            if ("int string conversion" in msg
+                    or "set_int_max_str_digits" in msg
+                    or "Exceeds the limit" in msg):
+                conn.send(("err", _refuse_resource()))
+            else:
+                conn.send(("err", _refuse("parse_error",
+                                          f"expression invalide : {e}", 0)))
+    conn.close()
+
+
+class _SciWorker:
+    def __init__(self):
+        self.proc = None
+        self.conn = None
+
+    def _spawn(self):
+        ctx = _mp.get_context("spawn")
+        self.conn, child_conn = ctx.Pipe(duplex=True)
+        self.proc = ctx.Process(target=_worker_main, args=(child_conn,),
+                                daemon=True)
+        self.proc.start()
+        child_conn.close()
+        # prêt = sympy importé dans le child ; attendu une fois, hors cap
+        if not self.conn.poll(30.0):
+            self._kill()
+            raise RuntimeError("worker scientifique jamais prêt")
+        kind, _ = self.conn.recv()
+        if kind != "ready":
+            self._kill()
+            raise RuntimeError("worker scientifique corrompu au demarrage")
+
+    def _kill(self):
+        p, c = self.proc, self.conn
+        self.proc, self.conn = None, None
+        try:
+            if c is not None:
+                c.close()
+        except OSError:
+            pass
+        if p is not None:
+            if p.is_alive():
+                p.terminate()
+                p.join(1.0)
+                if p.is_alive():
+                    p.kill()
+                    p.join(1.0)
+
+    def call(self, expr, decimal_places, verify, complex_mode, timeout):
+        global _WORKER
+        with _worker_lock:
+            if _WORKER is None:
+                _WORKER = _SciWorker()
+            w = _WORKER
+            try:
+                if w.proc is None or not w.proc.is_alive():
+                    w._kill()
+                    w._spawn()
+                conn = w.conn
+                if conn is None:
+                    return "timeout", None
+                conn.send((expr, decimal_places, verify, complex_mode))
+                if not conn.poll(timeout):
+                    w._kill()  # dépassement : le worker est LIBERE, pas attendu
+                    return "timeout", None
+                try:
+                    kind, payload = conn.recv()
+                except (EOFError, OSError):
+                    w._kill()
+                    return "timeout", None
+                return kind, payload
+            except (BrokenPipeError, OSError):
+                w._kill()
+                return "timeout", None
+
+
+def _worker_call(expr, decimal_places, verify, complex_mode, timeout):
+    return _SciWorker().call(expr, decimal_places, verify, complex_mode,
+                             timeout)
+
+
 def mechacalculator(expr, decimal_places=20, verify=False, complex_mode=False):
+    """Point d'entrée public : garde de ressources AVANT sympy (texte/AST,
+    instantanée), puis calcul complet dans un processus child tuer au mur
+    d'horloge — incident 9**9**9 du 15 Dec 2026 : le worker HTTP doit être
+    libéré, jamais gelé ; signal.alarm ne suffit pas contre les boucles
+    sympy, et fork sous uvicorn multi-thread est proscrit (spawn only).
+    Note spawn : le child re-importe __mp_main__ — les points d'entrée
+    réels du projet (uvicorn/pytest) sont gardés « if __name__ ==
+    '__main__' », donc seul ce module est rechargé, jamais l'app."""
+    if not isinstance(expr, str):
+        return _refuse("parse_error",
+                       "expression invalide : expr doit être une chaîne", 0)
+    guard = _resource_guard(expr)
+    if guard is not None:
+        return guard
+    kind, payload = _worker_call(expr, decimal_places, verify, complex_mode,
+                                 EVAL_TIMEOUT_S)
+    if kind in ("ok", "err"):
+        return payload
+    return _refuse_resource()
+
+
+def _compute_contract(expr, decimal_places=20, verify=False, complex_mode=False):
     """Calcule `expr`, rend le contrat JSON strict de Mechalculator."""
     try:
         result = _evaluate(expr, complex_mode)
     except (sympy.SympifyError, SyntaxError, ValueError, TypeError) as e:
+        msg = str(e)
+        # le « Exceeds the limit (4300 digits) for integer string conversion »
+        # de CPython est une limite de RESSOURCE, pas une erreur de syntaxe :
+        # refus nommé, jamais de message Python brut (spec item 3, 15 Dec 2026).
+        if ("int string conversion" in msg
+                or "set_int_max_str_digits" in msg
+                or "Exceeds the limit" in msg):
+            return _refuse_resource()
         return _refuse("parse_error", f"expression invalide : {e}", 0)
     except ZeroDivisionError:
         return _refuse("division_by_zero", "division par zéro", 0)
