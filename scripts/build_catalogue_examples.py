@@ -4,6 +4,7 @@ Writes docs/launch/examples.json. Results are the response body bytes
 decoded as UTF-8. Nothing in the result text is typed by hand.
 """
 
+import csv
 import json
 import re
 import sys
@@ -119,9 +120,32 @@ def _index_code():
     return {api: (rec[1], rec[2], rec[3]) for api, rec in by_path.items()}
 
 
+_SOURCES = None
+
+
+def _sources_table():
+    """transform name -> official source(s) named in SOURCES_TABLE.tsv."""
+    global _SOURCES
+    if _SOURCES is None:
+        _SOURCES = {}
+        with open(ROOT / "SOURCES_TABLE.tsv", encoding="utf-8",
+                  newline="") as fh:
+            for row in csv.DictReader(fh, delimiter="\t"):
+                cite = (row.get("short_cite") or "").strip()
+                if not cite:
+                    continue
+                cites = _SOURCES.setdefault(row["transform"], [])
+                if cite not in cites:
+                    cites.append(cite)
+    return _SOURCES
+
+
 def _source_for(name, path, purpose, description, payload, response_text):
-    # Only text this transform itself emits or is introduced with.
-    # A citation in a neighbouring module is not this transform's rule.
+    # The official source is the one SOURCES_TABLE.tsv names for this
+    # transform. It is the catalogue's source of truth for every name.
+    cites = _sources_table().get(name)
+    if cites:
+        return "; ".join(cites), "sources_table"
     cite = _first_cite(response_text or "")
     if cite:
         return cite, "response"

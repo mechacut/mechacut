@@ -8,6 +8,7 @@ on master 9d57bbb.
 
 import hashlib
 import html
+import json
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -131,6 +132,20 @@ def test_every_route_in_the_table_has_an_example():
     missing = [row[0] for row in routing.TABLE if row[0] not in examples]
     assert not missing, "transforms without a catalogue example: %s" % (
         missing,)
+
+
+def test_every_example_names_its_official_source():
+    import csv
+    root = Path(__file__).resolve().parent.parent
+    with open(root / "SOURCES_TABLE.tsv", encoding="utf-8", newline="") as fh:
+        named = {r["transform"] for r in csv.DictReader(fh, delimiter="\t")
+                 if (r.get("short_cite") or "").strip()}
+    examples = json.loads(cat.EXAMPLES_PATH.read_text(encoding="utf-8"))["examples"]
+    missing = sorted(set(examples) - named)
+    assert not missing, "not named in SOURCES_TABLE.tsv: %s" % missing
+    bad = sorted(n for n, ex in examples.items()
+                 if ex["source_kind"] != "sources_table")
+    assert not bad, "example source not taken from SOURCES_TABLE.tsv: %s" % bad
 
 
 def test_catalogue_shows_examples_without_the_agent_reminder():
