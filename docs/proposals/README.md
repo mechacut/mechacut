@@ -7,6 +7,11 @@ edited after receipt, because the bench replays the golds as received.
 Hand-traced golds before code, always; the file is evidence of what was
 asked, not of what was built.
 
+A new transform is not mergeable until it has its catalogue example
+captured by `scripts/build_catalogue_examples.py` — the guard in
+`tests/test_catalogue_examples.py` fails the build on any
+`routing.TABLE` route without one.
+
 Lifecycle of a blob:
 
 1. An agent proposes a contract (never code) at the door; the verdict is

@@ -102,7 +102,7 @@ def test_manifest_instruction_fits_the_budget():
 
 def test_every_example_matches_live_output():
     examples = cat.load()
-    names = [row[0] for row in routing.TABLE if row[0] not in cat.PENDING]
+    names = [row[0] for row in routing.TABLE]
     assert set(examples) == set(names)
     for name in names:
         ex = examples[name]
@@ -123,14 +123,14 @@ def test_descriptions_carry_the_example_the_source_and_the_reminder():
         assert cat.REMINDER in spec["schema"]["description"], name
 
 
-def test_pending_money_transforms_have_no_example():
-    for name in cat.PENDING:
-        assert name not in cat.load()
-        spec = client.get("/tools/%s.json" % name).json()
-        assert "<<out:" not in spec["purpose"]
-        assert cat.REMINDER in spec["purpose"]
-        assert "<<out:" not in spec["schema"]["description"]
-        assert cat.REMINDER in spec["schema"]["description"]
+def test_every_route_in_the_table_has_an_example():
+    # The guard. No exemption list: a transform ships with its captured
+    # example or this job fails. If an example cannot be published,
+    # the route must not be in routing.TABLE either.
+    examples = cat.load()
+    missing = [row[0] for row in routing.TABLE if row[0] not in examples]
+    assert not missing, "transforms without a catalogue example: %s" % (
+        missing,)
 
 
 def test_catalogue_shows_examples_without_the_agent_reminder():
@@ -148,8 +148,6 @@ def test_catalogue_shows_examples_without_the_agent_reminder():
                 continue
             assert name in page
             ex = cat.load().get(name)
-            if name in cat.PENDING:
-                continue
             assert html.escape(ex["result"]) in page, name
             assert html.escape(ex["source"]) in page, name
 
