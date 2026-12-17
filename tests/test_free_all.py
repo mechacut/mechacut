@@ -170,10 +170,32 @@ def test_agent_docs_free_only_when_payments_off():
         for claim in ("PRICING (x402", "paid calls from", "USDC on Base"):
             assert claim not in li, claim
         assert "every endpoint free and keyless" in li
+        for u in ("/SKILL-MINI.md", "/openapi.json", "/tools/caip.json"):
+            s = client.get(u).text
+            for claim in ("x402", "paid pins", "requires_payment",
+                          "price_atomic", "paid mirror"):
+                assert claim not in s, (u, claim)
+        # /integrity.json: claims are gone from how_to_verify and every pin's
+        # fields; the receipt NAME json_bigint_x402_pin stays — pin ids are
+        # the additions-only history (and the name cites the allowed
+        # json_bigint audit, same class as README:127).
+        ig = client.get("/integrity.json").json()
+        assert "x402" not in ig["how_to_verify"]
+        assert "paid pins" not in ig["how_to_verify"]
+        for pin in ig["pins"]:
+            assert "requires_payment" not in pin and "price_atomic" not in pin
+            body = json.dumps({k: v for k, v in pin.items() if k != "name"})
+            assert "x402" not in body, pin["name"]
     finally:
         monkey_on.stop()
     # flag OFF: the dormant wording is intact, byte for byte
-    li_off = client.get("/agent/listing.txt").text
-    assert "PRICING (x402 v1, USDC on Base" in li_off
-    mp_off = client.get("/tools/money_prorate.json").json()
-    assert "Paid route (x402 from first call)." in json.dumps(mp_off)
+    monkey_off = __import__("unittest.mock", fromlist=["mock"]).patch.object(
+        payments, "disabled", lambda: False)
+    monkey_off.start()
+    try:
+        li_off = client.get("/agent/listing.txt").text
+        assert "PRICING (x402 v1, USDC on Base" in li_off
+        mp_off = client.get("/tools/money_prorate.json").json()
+        assert "Paid route (x402 from first call)." in json.dumps(mp_off)
+    finally:
+        monkey_off.stop()

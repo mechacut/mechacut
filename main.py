@@ -9096,8 +9096,8 @@ def skill_network_md():
 @app.get("/SKILL-MINI.md", response_class=PlainTextResponse)
 def skill_mini_md():
     """The one-page skill: written so a 0.5B model can follow it
-    literally. ~1,000 tokens, no hidden rules, byte-stable."""
-    return (Path(__file__).parent / "SKILL-MINI.md").read_text()
+    literally, byte-stable, free-switch aware."""
+    return _skill_mini_free((Path(__file__).parent / "SKILL-MINI.md").read_text())
 
 
 @app.get("/SKILL-{pack}.md", response_class=PlainTextResponse)
@@ -12486,7 +12486,7 @@ MCP_TOOLS = [
                        "eip155:8453 or eip155:8453:0x… (and format them) "
                        "with published chain tables, EIP-55 checksummed "
                        "addresses, base58 solana gates. The exact strings "
-                       "x402 payments speak — validated without a node. "
+                       "on-chain payments speak — validated without a node. "
                        "Free.",
         "inputSchema": {"type": "object", "properties": {
             "value": {"type": "string"},
@@ -17808,7 +17808,7 @@ def traffic_json():
 
 @app.get("/usage.json")
 def api_usage():
-    """Ephemeral settlement counters — the paid mirror of /misses.json.
+    """Ephemeral usage counters — the usage mirror of /misses.json.
     Lives in RAM only, dies with the redeploy: same doctrine as the
     misses ledger (nothing user-shaped, nothing persisted)."""
     return JSONResponse({
@@ -17831,7 +17831,7 @@ def api_integrity():
     if not _INTEGRITY.exists():
         return JSONResponse(status_code=501,
                             content={"error": "integrity not built"})
-    return JSONResponse(json.loads(_INTEGRITY.read_text(encoding="utf-8")))
+    return JSONResponse(_integrity_free(json.loads(_INTEGRITY.read_text(encoding="utf-8"))))
 
 
 @app.get("/misses.json")
@@ -18244,8 +18244,8 @@ def skill_md():
                  " — POST /api/v1/money/prorate"),
                 ("Every 402 (unpaid attempt) is",
                  "Every refused attempt is"),
-                ("counted there too, labelled `payment_required`.",
-                 "counted there too, labelled by kind.")):
+                ("counted there too, labelled `payment_required`.", "counted there too, labelled by kind."),
+                ("A 402 is never served.", "Every route answers free.")):
             assert claim in text, claim[:40]
             text = text.replace(claim, truth)
     return text
@@ -18288,3 +18288,26 @@ def api_proposals_store(req: AgentProposeRequest, request: Request):
     if status == 200:
         return out
     return JSONResponse(out, status_code=status)
+
+
+def _integrity_free(data):
+    """fix/agent-docs-freeall C1, placed at EOF so the byte-for-byte
+    gate canary pins above (line-addressed) never shift: kill-switch ON
+    removes the x402 clause and the payment fields from the served
+    checklist; flag OFF output is the file itself."""
+    if payments.disabled():
+        data["how_to_verify"] = data["how_to_verify"].replace(
+            " (free pins as-is; paid pins need one x402 call)", "")
+        for pin in data.get("pins", []):
+            pin.pop("requires_payment", None)
+            pin.pop("price_atomic", None)
+    return data
+
+
+def _skill_mini_free(text):
+    """C3 line-neutral helper, EOF placement (see _integrity_free)."""
+    if not payments.disabled():
+        return text
+    claim = "- A 402 is never served: tell the human, do not guess a workaround."
+    assert claim in text
+    return text.replace(claim, "- Every route answers free: no workaround to guess.")
