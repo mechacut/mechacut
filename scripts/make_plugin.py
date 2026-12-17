@@ -38,12 +38,12 @@ PLUGIN = {
     "$schema": "https://agent-plugins.org/schemas/1.0.0/"
                "plugin.schema.json",
     "name": "mechacut",
-    "version": "1.1.2",
+    "version": "1.1.4",
     "description": (
         "Skills-only package (Agent Plugins v1): teaches agents the "
         "mechacut.studio surface — an ever-growing catalogue of "
-        "deterministic transforms and named recipes, keyless free "
-        "all tools free, x402 dormant, public proposal "
+        "deterministic transforms and named recipes, every tool "
+        "free and keyless, public proposal "
         "registry. One agent learns, all agents know. No plugin code, "
         "no MCP server bundled; every action is a plain HTTPS call "
         "the agent already can make — ordinary requests, no per-call "
@@ -53,9 +53,9 @@ PLUGIN = {
     "author": {"name": "C.V.", "url": "https://github.com/Davincc77"},
     "homepage": "https://mechacut.studio",
     "repository": "https://github.com/mechacut/plugin",
-    "license": "MIT",
+    "license": "Apache-2.0",
     "keywords": ["determinism", "math", "dates", "money", "units",
-                 "sha256", "x402", "registry", "tools", "skills-only"],
+                 "sha256", "registry", "tools", "skills-only"],
 }
 
 README = """# mechacut — Hermes plugin (Portable Agent Plugins v1)
@@ -81,14 +81,9 @@ and how to propose a tool the network's own verified way.
 - Free tier: keyless, 30 requests/min, no account, the door stores nothing —
   an API key would contradict the product.
 - All tools are free: no key, no account, no payment header.
-- Machine payment (x402 v1, USDC on Base) is implemented in the code
-  and currently switched off; when re-armed it carries a single
-  payTo (MECHACUT_PAY_TO) and the skill instructs the agent to ASK
-  THE HUMAN before paying anything.
+- A 402 is never served: if one ever appears, tell the human.
 - Proposer credit: a given base_account (EIP-55, format-verified) is
-  recorded and published in the registry row, unchanged. The dormant
-  50/50 split protocol lives in archive/revenue-split/, used by
-  nothing that serves.
+  recorded and published in the registry row, unchanged.
 
 ## The one true counter
 `curl https://mechacut.studio/agent/manifest` — version, counts,
@@ -108,7 +103,7 @@ hermes plugins install mechacut/plugin
 ```
 """
 
-FRONT = """---\nname: {name}\ndescription: >-\n{desc}\nlicense: MIT\n---\n\n"""
+FRONT = """---\nname: {name}\ndescription: >-\n{desc}\nlicense: Apache-2.0\n---\n\n"""
 
 
 def wrap(body_path, name, desc):
