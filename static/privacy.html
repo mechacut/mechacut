@@ -22,16 +22,16 @@
 <body>
 <main>
 <h1>Privacy Policy — mechacut.studio</h1>
-<div class="date">Last updated: 02 December 2026</div>
+<div class="date">Last updated: 17 December 2026</div>
 
 <h2>What we do not collect</h2>
 <p>mechacut.studio is a <strong>keyless, account-free network of deterministic transforms</strong>.
-The free tier requires no sign-up, no account, and no API key.</p>
+Nothing requires a sign-up, an account, or an API key.</p>
 <p>We do <strong>not</strong> collect, store, or retain:</p>
 <ul>
   <li>the content of any transform or door request you send (expressions, documents, tables, text);</li>
   <li>any personal data, name, or email address from API callers;</li>
-  <li>any call history, logs of your inputs, or responses.</li>
+  <li>any call history tied to you, logs of your inputs, or responses.</li>
 </ul>
 <p>Nothing a door call receives is stored server-side. The public proposal
 registry lives in <strong>git</strong>
@@ -48,7 +48,11 @@ never in any pull request. The ordinary door,
 <h2>What a transform call actually is</h2>
 <p>Each call is a single HTTP request answered by a pure, deterministic function:
 same inputs → same bytes. The response carries a <code>sha256</code> of its own content and,
-where relevant, a named refusal. We do not log the payload, the caller, or the result.</p>
+where relevant, a named refusal. Mechacut's own logs never contain the payload, the caller, or the result.</p>
+
+<h2>Usage counting</h2>
+<p>Mechacut writes one log line per call with only the kind of call (e.g. <code>tools/call</code>), the tool name or route, and whether it succeeded. No IP address, no user agent, no inputs, no outputs, nothing that identifies the caller. Used only to know which tools are used.</p>
+<p>Our hosting and network providers keep their own standard access logs (such as IP address and user agent) under their own policies: <a href="https://railway.com/legal/privacy">Railway</a> and <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>. Mechacut does not export or combine them with usage lines.</p>
 
 <h2>Payments</h2>
 <p>Every tool on mechacut.studio is free: no key, no account, no payment.
