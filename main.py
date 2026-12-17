@@ -737,10 +737,8 @@ async def browser_door(request: Request, call_next):
         # that read a door yesterday must not be able to touch a
         # payment surface today. Capped routes (free under 32 KB) may
         # open; the 402 strip below closes them per-response.
-        if payments.disabled():
-            return known
-        return known and p not in payments.PRICES \
-            and not payments.enabled(p, None)
+        return known and (payments.disabled() or (p not in payments.PRICES
+                                                  and not payments.enabled(p, None)))
 
     if request.method == "OPTIONS":
         known = any(t[1] == path for t in routing.TABLE) \
