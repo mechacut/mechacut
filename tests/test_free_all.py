@@ -105,3 +105,21 @@ def test_flag_unset_restores_paywall(monkeypatch):
     r = client.post("/api/v1/chart", json=CHART)
     assert r.status_code == 402          # today's behaviour, unchanged
     assert routing.tier("/api/v1/chart").startswith("paid")
+
+
+def test_single_payto_no_splitter_when_payments_on(monkeypatch):
+    """Klicky 7799590875 reduced bundle91: with payments ON (flag unset),
+    every priced route's challenge carries payTo == MECHACUT_PAY_TO —
+    no splitter lookup exists in the running code anymore."""
+    monkeypatch.setenv("MECHACUT_PAY_TO", PAY_TO)
+    monkeypatch.setenv("MECHACUT_NETWORK", "base-sepolia")
+    monkeypatch.delenv("MECHACUT_PAYMENTS_DISABLED", raising=False)
+    monkeypatch.setattr(main, "RATE_LIMIT", 10_000)
+    main.HITS.clear()
+    payments._seen.clear()
+    assert not hasattr(payments, "pay_to_for")
+    assert not hasattr(payments, "splitter_note")
+    for path in payments.PRICES:
+        r = client.post(path, json={})
+        assert r.status_code == 402, (path, r.status_code)
+        assert r.json()["accepts"][0]["payTo"] == PAY_TO, path

@@ -433,12 +433,10 @@ carries `nosniff`, `DENY`, `no-referrer`; JSON surfaces are `no-store`.
 
 - **Free** (most of Bundle 1): keyless, 30 req/min/IP. A 402 never sits on an
   agent's core loop — the free tier is the product, not a trial.
-- **Capped** (`json/patch`, `csv/fix`, `csv/types`, `format/convert`): free
-  while the request is under 32 KB; above, x402 per call.
-- **Priced** (`chart` $0.001; `reshape`, `validate`, `csv/join`, `table/pivot`
-  $0.0005): when `MECHACUT_PAY_TO` is set, every call answers
-  `402 Payment Required` until a valid x402 payment is attached (USDC on Base
-  via EIP-3009, verified and settled by the facilitator).
+- **All 263 online tools are free** — no key, no account, no payment
+  header. The x402 path (USDC on Base, EIP-3009, facilitator-verified)
+  is implemented and kept dormant: set `MECHACUT_PAYMENTS_DISABLED` to
+  nothing and `MECHACUT_PAY_TO` to re-arm it with a single payTo.
 
 400s are always free; settlement runs only after a successful response. A
 valid `X-PAYMENT` header lets the call through — `x402-fetch` wraps fetch and
@@ -527,3 +525,8 @@ same utterance -> same card -> same sha256.
   comprehension mirror (/intent/reflect)
 - Still open from earlier plans: jq passthrough for power users,
   streamable MCP transport
+
+## License
+
+Apache License 2.0 — see LICENSE. The Mechacut name and logo are not
+licensed for reuse (Apache-2.0 section 6).

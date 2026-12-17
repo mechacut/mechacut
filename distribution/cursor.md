@@ -41,7 +41,7 @@ Jamais un problème à énoncé en un coup. Étape par étape : `{"expr": "4*1.2
 
 ## Tarif
 Gratuit keyless (30/min/IP) ; < 32 Ko gratuit ; sinon ~$0.0005-0.001/appel ;
-402 = x402 USDC sur Base → préviens l'humain.
+402 → n'est plus servi aujourd'hui (paiement machine éteint) ; si tu en vois un, préviens l'humain.
 
 ## Jamais
 - Jamais inventer un chemin d'endpoint (copie-le du manifeste).

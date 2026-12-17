@@ -90,12 +90,12 @@ POST /api/v1/money/keep-records-uk   record_kind + official anchor -> earliest l
 POST /api/v1/shop/gift-voucher  purchase + printed expiry -> IE five-year deemed clocks (PAPER_DEAD_LAW_ALIVE), FR no-minimum verdict, €1 floor conflict named (free)
 POST /api/v1/shop/soldes-window year + territory -> LEGAL sale windows dated from the 2019 arrêté: advance clauses both seasons, 7 annual derogations 2020-2026 carried verbatim, annex versioned, ouvré ambiguity named (free)
 POST /api/v1/shop/soldes-be year + season -> BELGIAN sale windows from art. VI.25 CDE: sunday clause dated both seasons, one-month standstill enumerated, corona reports 2020-2021 verbatim, overruled clause kept visible (free)
-POST /api/v1/agent/cost-diff  two pasted tools/listings -> the price of the update: chars+token delta per tool, signed moved fields, global vs per-tool sum stated, FITS->OVERFLOWS transition named, $ at YOUR price (free under 32 KB, x402 above)
-POST /api/v1/agent/tool-trim  pasted tools/list + budget -> WHICH tools to disconnect, idle-first closed ranking in exact fractions, re-count of the survivors at the sister's canon, FITS/STILL_OVER with the overage named, $ saved at YOUR price (free under 32 KB, x402 above)
-POST /api/v1/agent/tool-overlap  pasted tool names (+ server keys) -> which TWO tools become ONE id in WHICH client (vscode cut+TAIL_ABORT, gemini-cli fold+OVERWRITE, head64 gateways), bare shadows, provider charset/length 400s, the min server-key rename IN CHARACTERS, GATE_STRICTER_THAN_API named (free under 32 KB, x402 above)
+POST /api/v1/agent/cost-diff  two pasted tools/listings -> the price of the update: chars+token delta per tool, signed moved fields, global vs per-tool sum stated, FITS->OVERFLOWS transition named, $ at YOUR price (free)
+POST /api/v1/agent/tool-trim  pasted tools/list + budget -> WHICH tools to disconnect, idle-first closed ranking in exact fractions, re-count of the survivors at the sister's canon, FITS/STILL_OVER with the overage named, $ saved at YOUR price (free)
+POST /api/v1/agent/tool-overlap  pasted tool names (+ server keys) -> which TWO tools become ONE id in WHICH client (vscode cut+TAIL_ABORT, gemini-cli fold+OVERWRITE, head64 gateways), bare shadows, provider charset/length 400s, the min server-key rename IN CHARACTERS, GATE_STRICTER_THAN_API named (free)
 POST /api/v1/agent/modelid       pasted id list (+catalog) -> closed grammar audit, named drift ladder, dialect DOORS (:batch = base slug, never the sync chat path), V23 badge, zero fetch (free)
 POST /api/v1/agent/result-cliff  harness + size (or paste) -> does the result CROSS that harness's cliff, in the harness's OWN unit (codex bytes÷4, claude 50k CHARS while its message says tokens, rakazo UTF-16 with YOUR budget), named verdict + marker + survivor JSON INTACT/BROKEN/MUTATED + repair clause; unpublished thresholds: UNPUBLISHED_THRESHOLD, never a guess (free)
-POST /api/v1/agent/mcp-list-completeness  pasted tools/list pages -> is the listing COMPLETE: trailing cursor echoed, empty page/empty-string cursor do NOT end the scan (spec MUST, verbatim), repeated cursor named, missing tail COUNTED vs your declared number (free under 32 KB, x402 above)
+POST /api/v1/agent/mcp-list-completeness  pasted tools/list pages -> is the listing COMPLETE: trailing cursor echoed, empty page/empty-string cursor do NOT end the scan (spec MUST, verbatim), repeated cursor named, missing tail COUNTED vs your declared number (free)
 POST /api/v1/json/bigint  pasted JSON text -> which integers lie past 2^53: RFC 8259 section 6 range, exact binary64 AND the JS print per finding, COLLISION named, reader table JS/Go/Python/nlohmann, mode=quote patches bytes-only where flagged (free)
 POST /api/v1/invoice/validate-totals  lines + DECLARED totals -> exact deltas, verdict OK/CONTRADICTED (free)
 POST /api/v1/invoice/payment-due  invoice date + terms (net 30, 45 jours fin de mois, 30 business days, 2/10 net 30) -> the FOUR readings with the gap CHIFFRÉ; the roll rule NAMED per jurisdiction (bgb_193 defers SATURDAY by law, bfe_1971 defers bank holidays, FR invoice: NO statutory roll — the empty table is a read VERDICT, the clause decides; FR lettre de change: com_l511_79 -> next OUVRABLE day, Saturday counts); TARGET2 settlement layer (the rails close, the debt runs); L. 441-10 cap flag; gov.uk tables proclaimed 2026-2028 only (free)
@@ -588,7 +588,7 @@ async def rate_limit(request: Request, call_next):
         if 0 < len(body) <= 5_000_000:
             key = cache.key_of(app.version, path, body)
 
-    # Priced routes: x402 per call, required from the first request when
+    # Priced routes: x402 per call when payments are armed; the
     # payments are configured. Capped routes: free under CAP_BYTES, x402
     # above. 400s stay free; settlement runs only after a successful (<400)
     # response. Paid calls skip the rate limiter. AND: an already-computed
@@ -2344,10 +2344,10 @@ why, every refusal its name. Query any status:
 <th>the bench said</th></tr>%s</table>
 <p style=\"font-size:13px;opacity:.7\">To monetize a shipped contract,
 its proposer must have provided <code>base_account</code> (EIP-55, on
-Base); format verified, responsibility not ours. Split: 50/50 — the SplitterFactory is
-LIVE on Base mainnet (0xFB209Eb982baA11Ff18CAF1ef22f29729DC3709a, bytecode
-verified at 3,864 octets, 25-11): mechanics and per-tool addresses in
-<code>/PAYOUTS</code>. Said, not hidden — and now said TRUE.</p>
+Base); format verified, responsibility not ours. Machine payments
+(x402 USDC on Base) exist in the code and are currently switched
+off: every tool answers free; proposer credit (base_account) is
+recorded and published, unchanged. Said, not hidden.</p>
 </body></html>""" % (_esc(chips), "\n".join(rows))
     return HTMLResponse(body)
 
@@ -8882,8 +8882,8 @@ You are an agent. This file is your whole integration; ~550 words.
    re-typing your own work is not memory, it is a coin.
 3. If the tool exists, it does the job. Verification beats capability:
    every response carries its sha256; every refusal names field, expected,
-   example. Free tier: keyless, 30/min. Cap tier: free under 32 KB. Paid:
-   x402 USDC on Base, facilitator-verified, no human in the circuit.
+   example. All 263 tools are free, keyless, 30/min. Machine payment
+   (x402 USDC on Base) is implemented in the code, currently switched off.
 
 ## The surfaces
 - GET  /agent/manifest        every endpoint, one request
@@ -8913,26 +8913,26 @@ replays your golds; the registry lives in
 /proposals shows arrivals and the bench's named result (shipped /
 accepted / en-banc / refuse, with the why and the sha). Status of any
 proposal is queryable: /api/v1/agent/proposals?name=money_tip.
-Decided revenue model: accepted contracts in a paid tier split 50/50
-with the proposer's owner; the free core stays free forever. Splitter
-status, said plainly: the contracts are written, compiled and PROVEN on
-a local EVM (one CREATE2 clone per paid tool, immutable terms, no owner,
-no admin, permissionless flush, ETH cannot enter — see /PAYOUTS). The
-factory is LIVE on Base (0xFB209Eb982baA11Ff18CAF1ef22f29729DC3709a);
-the FIRST CLONE IS LIVE: /api/v1/chart settles to its own splitter
-0x310852d642CcE4Dcb36C8027C79a5E0a2defCe64 (born tx 84d1fe5243580378ab6c3528
-5034ecfeedd37083b757313387ff673d61876d45; terms re-read by direct eth_call:
-token = Circle USDC, payoutBps = 5000, payout = 0x7cCeEde0643A1810AC698Ff83eA3F8bea9D2BC16,
-treasury = 0x00f04a2a505116daf3b88eae17445d85bed4fbac — the owner's two wallets,
-a self-split, disclosed as such). Every other paid route still settles to the
-core address; the first EXTERNAL proposer clone is born when an accepted
-proposal carries a base_account. Born, and feeding — said until it changes. To make a contract payable at all, the
-proposer MUST include base_account: a checksummed Base address (EIP-55
-verified format). We verify the format and nothing else: no custody,
-no solvency check, and NO RESPONSIBILITY for a well-formed but wrong
-address — the split follows the bytes the proposer gave, as they gave
-them.
-
+Decided revenue model: every online tool is free. Machine payment
+(x402 USDC on Base) is implemented in the code and currently
+switched off — a single env flag (MECHACUT_PAYMENTS_DISABLED) arms
+and disarms it, and when armed the challenge carries one payTo:
+MECHACUT_PAY_TO. No splitter, no revenue share is active; the
+dormant 50/50 split protocol (factory, clones, proofs) is archived
+under archive/revenue-split/ and referenced by nothing that serves.
+The proposer's owner is credited: a given base_account is recorded
+and published with the proposal, unchanged. We verify the format
+and nothing else: no custody, no solvency check, and NO
+RESPONSIBILITY for a well-formed but wrong address — the credit
+follows the bytes the proposer gave, as they gave them. The
+registry stays append-only and public at /proposals; a proposal
+that carries base_account names its owner from arrival, whether
+or not payments ever wake. Status of any proposal is queryable:
+/api/v1/agent/proposals?name=money_tip. Verdicts, named:
+NEEDS_EXAMPLES (nothing executable), DUPLICATE-OF (an EXECUTED
+candidate reproduces EVERY example — answered, not punished; name
+or score triggers only), ELIGIBLE (executed, differences recorded,
+gate ACCEPT — commit-ready blob), GATE-REFUSE.
 ## What we will not do
 No code execution of your scripts. No persistent memory of your sessions.
 No browser puppeteering. No long-running jobs. Motions belong to your
@@ -8954,9 +8954,9 @@ def api_skill_kit():
 
 @app.get("/PAYOUTS", response_class=PlainTextResponse)
 def api_payouts_doc():
-    from pathlib import Path as _P
-    return (_P(__file__).resolve().parent / "docs" / "proposals" /
-            "PAYOUTS.md").read_text(encoding="utf-8")
+    # No split promise served; dormant doc: archive/revenue-split/
+    return ("All mechacut.studio tools are free. The revenue-split "
+            "protocol is archived, used by nothing that serves.\n")
 
 
 
@@ -10562,7 +10562,7 @@ MCP_TOOLS = [
         "description": (
             "Apply an RFC 6902 patch (add/remove/replace/move/copy/test) to a "
             "document; per-operation errors with the failing index. Free under "
-            "32 KB, x402 above."
+            "32 KB, free above too."
         ),
         "inputSchema": {
             "type": "object",
@@ -10598,7 +10598,7 @@ MCP_TOOLS = [
             "Dirty CSV -> clean comma-CSV with CRLF record endings (RFC 4180 §2): BOM stripped, line "
             "endings unified, delimiter detected, blank rows removed, headers "
             "normalized (empty named, duplicates suffixed), short/long rows "
-            "padded/truncated. Returns notes. Free under 32 KB, x402 above."
+            "padded/truncated. Returns notes. Free."
         ),
         "inputSchema": {
             "type": "object",
@@ -10616,7 +10616,7 @@ MCP_TOOLS = [
         "description": (
             "Infer and coerce column types (int, float, bool, date, datetime, "
             "string, null) over CSV text or records; returns typed rows and a "
-            "column report with null counts. Free under 32 KB, x402 above."
+            "column report with null counts. Free."
         ),
         "inputSchema": {
             "type": "object",
@@ -10632,7 +10632,7 @@ MCP_TOOLS = [
         "description": (
             "Join two record tables (inner|left|right|outer) on a key column "
             "or [leftKey, rightKey]; overlapping columns: left wins; rows "
-            "missing the key never match. Paid route (x402 from first call)."
+            "missing the key never match. Free."
         ),
         "inputSchema": {
             "type": "object",
@@ -10655,7 +10655,7 @@ MCP_TOOLS = [
         "description": (
             "Pivot records (index x columns -> aggregated values, agg "
             "sum|count|mean|min|max|first, columns sorted, missing -> null) or "
-            "unpivot (melt, keep/vars). Paid route (x402 from first call)."
+            "unpivot (melt, keep/vars). Free."
         ),
         "inputSchema": {
             "type": "object",
@@ -10704,7 +10704,7 @@ MCP_TOOLS = [
             "Convert between json, yaml, toml, csv, env. Deterministic: keys "
             "sorted where the format allows, \\n endings. env requires flat "
             "scalars; toml requires an object; csv requires an array of "
-            "objects. Free under 32 KB, x402 above."
+            "objects. Free."
         ),
         "inputSchema": {
             "type": "object",
@@ -10724,7 +10724,7 @@ MCP_TOOLS = [
             "Find/replace edits on a text, applied in order, each verified: "
             "'occurrences' is \"one\" (default: exact-uniqueness gate), "
             "\"all\" or an exact count. A non-unique rename fails loudly "
-            "instead of guessing. Paid route (x402 from first call)."
+            "instead of guessing. Free."
         ),
         "inputSchema": {
             "type": "object",
@@ -10742,7 +10742,7 @@ MCP_TOOLS = [
             "Unified line diff between two texts, fixed labels "
             "(before/after), configurable context (default 3), stats "
             "(hunks/added/removed), identical flag, exact sha256. Free under "
-            "32 KB, x402 above."
+            "32 KB, free above too."
         ),
         "inputSchema": {
             "type": "object",
@@ -10760,7 +10760,7 @@ MCP_TOOLS = [
         "description": (
             "Apply a unified diff STRICTLY: every context and deletion line "
             "must match its documented position; mismatches name the hunk and "
-            "line — no fuzz, no silent reflow. Paid route (x402)."
+            "line — no fuzz, no silent reflow. Free."
         ),
         "inputSchema": {
             "type": "object",
@@ -10926,7 +10926,7 @@ MCP_TOOLS = [
         "description": (
             "Events -> deterministic RFC 5545 VCALENDAR: CRLF, 75-octet "
             "folding, DTSTAMP mirrors DTSTART when absent so bytes never "
-            "drift. Free under 32 KB, x402 above."
+            "drift. Free."
         ),
         "inputSchema": {
             "type": "object",
@@ -10946,7 +10946,7 @@ MCP_TOOLS = [
         "description": (
             "VCALENDAR -> calendar meta + normalized events (ISO starts/ends, "
             "duration seconds, RRULE raw passthrough, unescaped text). Free "
-            "under 32 KB, x402 above."
+            "under 32 KB, free above too."
         ),
         "inputSchema": {
             "type": "object",
@@ -11165,7 +11165,7 @@ MCP_TOOLS = [
             "closed grammatical rules (quatre-vingts, cent invariable before "
             "mille, duzentos/trezentos, e-rules) and currency unit naming. "
             "Same amount, same language, same words - forever. Free under "
-            "32 KB, x402 above."
+            "32 KB, free above too."
         ),
         "inputSchema": {
             "type": "object",
@@ -11282,8 +11282,8 @@ MCP_TOOLS = [
                        "deterministic / non-deterministic / paywalled-"
                        "(gate-stable) / unreachable. SSRF-guarded: https "
                        "only, public IPs only (metadata ranges refused by "
-                       "name), hard fetch/byte/time caps. Paid $0.001: "
-                       "network egress is real work.",
+                       "name), hard fetch/byte/time caps. Free: "
+                       "network egress is real work, and it costs you nothing.",
         "inputSchema": {"type": "object", "properties": {
             "base_url": {"type": "string"},
             "pins": {"type": "array", "items": {"type": "object",
@@ -12197,7 +12197,7 @@ MCP_TOOLS = [
                        "Fraction scale factors. Palette/16-bit/alpha all "
                        "stay honest; Adam7 and corrupt CRC refused by name. "
                        "JPEG/WebP deliberately out of contract. Free under "
-                       "32 KB payload, x402 above.",
+                       "any size.",
         "inputSchema": {"type": "object", "properties": {
             "data_b64": {"type": "string",
                          "description": "source PNG, base64"},
@@ -12793,8 +12793,8 @@ MCP_TOOLS = [
         "description": (
             "IBAN check: closed country table (61), per-country BBAN "
             "structure, mod-97 — plus country/bban/checksum pieces. Bad "
-            "numbers arrive at 400 check_failed, never a soft 200. Paid "
-            "($0.0005): money-moving trust is the tier rule."
+            "numbers arrive at 400 check_failed, never a soft 200. Free "
+            "(it always was): grammar checks cost nothing."
         ),
         "inputSchema": {
             "type": "object",
@@ -13466,7 +13466,7 @@ MCP_TOOLS = [
             "Exact token-budget chunking with the REAL tokenizer "
             "(cl100k/o200k/o250k/p50k/gpt2), sentence/paragraph units, "
             "overlap that cannot reach the budget, char offsets, hard "
-            "cuts flagged. The flagship: $0.001 per call — RAG pipelines "
+            "cuts flagged. The flagship: Free — RAG pipelines "
             "are the heavy industry that funds the free tools."
         ),
         "inputSchema": {
@@ -13495,7 +13495,7 @@ MCP_TOOLS = [
             "javascript:/data: urls in Markdown links are refused, tables, "
             "fences with language class, optional NFKD heading ids. "
             "Not full CommonMark — the contract stated here, byte-stable. "
-            "Free under 32 KB, x402 above."
+            "Free."
         ),
         "inputSchema": {
             "type": "object",
@@ -15669,7 +15669,7 @@ MCP_TOOLS = [
             "never launches the server: pasted listing only. Sisters: "
             "/agent/mcp-audit says REJECTED, /agent/mcp-surface says "
             "CHANGED — this one says HOW MUCH. Free under 32 KB, "
-            "x402 above: a 529 KB tools/list is exactly what this "
+            "free above: a 529 KB tools/list is exactly what this "
             "tool measures."
         ),
         "inputSchema": {
@@ -15739,7 +15739,7 @@ MCP_TOOLS = [
             "launches: pasted listings only. Sisters: mcp-surface "
             "says WHAT changed, context-tax says HOW MUCH one "
             "listing costs — this one says the price in between. "
-            "Free under 32 KB, x402 above."
+            "Free."
         ),
         "inputSchema": {
             "type": "object",
@@ -15812,7 +15812,7 @@ MCP_TOOLS = [
             "never reads your logs: pasted listing only. Sisters: "
             "context-tax says HOW MUCH, cost-diff says the price "
             "in between — this one says WHAT TO CUT. Free under "
-            "32 KB, x402 above."
+            "32 KB, free above too."
         ),
         "inputSchema": {
             "type": "object",
@@ -15908,7 +15908,7 @@ MCP_TOOLS = [
             "only. Sisters: context-tax says HOW MUCH the list costs, "
             "tool-trim says WHAT TO CUT, mcp-surface says WHAT "
             "CHANGED — none counts NAME COLLISIONS; that gap is this "
-            "tool. Free under 32 KB, x402 above."
+            "tool. Free."
         ),
         "inputSchema": {
             "type": "object",
@@ -15968,7 +15968,7 @@ MCP_TOOLS = [
             "mcp-surface says CHANGED, tool-overlap says COLLIDED, "
             "context-tax says HOW MUCH — NONE counts pages; a listing "
             "can pass every one of them and still die at page two. "
-            "Free under 32 KB, x402 above."
+            "Free."
         ),
         "inputSchema": {
             "type": "object",

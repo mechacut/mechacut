@@ -2,15 +2,17 @@
 
 The public marketplace (bankr.bot/x402/discover) lists only **Bankr-hosted**
 endpoints, so mechacut ships twice: mechacut.studio stays the independent base
-(full service, PNG rendering, MCP, own x402 paywall from the first call), and
+(full service, PNG rendering, MCP), and
 this directory ports the three transforms as TypeScript handlers for Bankr's
 cloud — same contract, same prices, same error shapes.
 
 ## Prices
 
-- chart_from_data: $0.001/req — Vega-Lite spec (PNG on mechacut.studio)
-- reshape_json: $0.0005/req
-- validate_json: $0.0005/req
+- chart_from_data — Vega-Lite spec (PNG on mechacut.studio)
+- reshape_json
+- validate_json
+All three are FREE on mechacut.studio. The Bankr x402 port below is kept
+for later; it is not deployed (404 on both wallets as of 2026-12-17).
 
 Bankr terms: first 1,000 settled requests/month fee-free, then 5% at
 settlement; earnings go straight to your Bankr wallet.

@@ -210,7 +210,7 @@ restricted → day matches if EITHER. Pin `after` for byte-stable answers.
 Events → RFC 5545 VCALENDAR: CRLF, 75-octet folded lines, deterministic
 DTSTAMP (mirrors DTSTART; never wall-clock now unless given). Parse side
 normalizes to ISO + duration seconds, RRULE raw passthrough. Round-trip
-stable by construction. Free under 32 KB, x402 above.
+stable by construction. Free.
 
 ## Bundle 4 — numbers & money (lot 4.1)
 
@@ -265,8 +265,7 @@ true, "capital": false}` → `{"words", "lang", "currency", "amount",
 "sha256"}`. The invoice mention no model gets right twice: quatre-vingts
 takes its s only at the end, cent stays singular before mille, duzentos /
 trezentos / quinhentos are words, not formulas. Closed currency table per
-language; more than 2 decimals refused (the law speaks in cents). Free
-under 32 KB, x402 above.
+language; more than 2 decimals refused (the law speaks in cents). Free.
 
 ## Bundle 5 — hashes, encodings & identity (all free)
 
@@ -305,11 +304,11 @@ the re-call everywhere.
 
 ## Bundle 6 — validators & color
 
-### validate_iban — POST /api/v1/validate/iban  ($0.0005)
+### validate_iban — POST /api/v1/validate/iban  (free)
 `{"iban": "FR76 3000 …"}` → valid + country/length/checksum/bban pieces.
 Closed 61-country structure table + mod-97; spaces tolerated, anything
-else refused with the exact failing rule (`check_failed`). Paid tier by
-the money rule: a bot sending funds pays without blinking.
+else refused with the exact failing rule (`check_failed`). Free, like
+every route here: a grammar check costs nothing to serve.
 
 ### validate_phone — POST /api/v1/validate/phone
 `{"phone": "01 23 45 67 89", "default_country": "FR"}` → `e164`, country,
@@ -354,7 +353,7 @@ replace, "template"?, "count"?}` → match+span / all matches+spans /
 named+numbered groups / template result+replacement count. Inputs over
 64 KB refused (ReDoS blast-radius rule).
 
-### text_chunk — POST /api/v1/text/chunk  ($0.001)
+### text_chunk — POST /api/v1/text/chunk  (free)
 `{"text", "budget": 512, "overlap": 0, "encoding": "cl100k_base",
 "unit": "sentence|paragraph"}` → chunks with `tokens` counted by the
 REAL BPE tokenizer, char offsets, `hard_cut` flags. Overlap must stay
@@ -368,7 +367,7 @@ CLOSED SUBSET, not CommonMark: headings, bold/italic/code, links/images
 blockquotes, hr. HTML blocks (CommonMark 0.30 §4.6) and raw inline HTML
 tags (§6.6) pass through unescaped, so the output is not safe to embed
 without a sanitizer; the same markdown renders the same bytes forever.
-Free under 32 KB, x402 above.
+Free.
 
 ### html_text — POST /api/v1/html/text  ($0.001)
 `{"html", "keep_links": false, "max_bytes": 1048576}` → canonical text:
@@ -402,15 +401,11 @@ closed lists, case-insensitive, word-boundary — no model, no scoring:
 
 ## Paying (x402, per call) — three tiers
 
-- **Free routes** (most Bundle 1 tools, chart…): no key, no account,
-  30 req/min/IP. A 402 never sits on your core loop.
-- **Capped routes** (`json/patch`, `csv/fix`, `csv/types`,
-  `format/convert`): free while the request is under 32 KB; above, x402 per
-  call ($0.0005). Small jobs never see a payment wall.
-- **Priced routes** (`chart` $0.001; `reshape`, `validate`, `csv/join`,
-  `table/pivot` $0.0005): 402 from the first request, with x402 requirements
-  (USDC on Base, EIP-3009). Retry with an `X-PAYMENT` header — x402 clients
-  (x402-fetch) pay automatically. Failed (400) calls are always free.
+- **All 263 tools are free**: no key, no account, no payment header,
+  30 req/min/IP on every route. A 402 is never served.
+- Machine payment (x402 USDC on Base) exists in the code and is
+  currently switched off; when armed it carries a single payTo and
+  400s stay free. Failed (400) calls are always free.
 
 ## Verify what you OUTPUT (the verdict gates)
 

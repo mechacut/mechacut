@@ -41,7 +41,7 @@ Never answer a word problem in one shot. Work step by step: `{"expr": "4*1.25"}`
 ## Pricing
 - Most tools free, keyless (30/min per IP).
 - Under 32 KB: free; bigger: $0.0005-0.001/call.
-- 402 → x402 USDC on Base: tell the human, don't guess a workaround.
+- 402 → not served today (machine payment is switched off); if one ever appears, tell the human.
 
 ## Never
 - Never invent an endpoint path — copy it from the manifest.
