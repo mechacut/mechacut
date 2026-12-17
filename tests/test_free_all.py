@@ -2,6 +2,7 @@
 with the flag set every online tool answers free; with it unset the
 payment behaviour of a3e9ca09 is byte-faithful (covered by
 test_payments/test_tiers/test_pipeline, re-asserted minimally here)."""
+import json
 import os
 
 import pytest
@@ -123,3 +124,21 @@ def test_single_payto_no_splitter_when_payments_on(monkeypatch):
         r = client.post(path, json={})
         assert r.status_code == 402, (path, r.status_code)
         assert r.json()["accepts"][0]["payTo"] == PAY_TO, path
+
+
+def test_machine_surfaces_have_no_tier_labels():
+    """fix/tier-endpoints (Vince 7811500941): /agent/manifest lines are
+    bare name+path (no paid/cap column); the JSON index descriptions
+    carry no '(paid)' suffix. Code/flags/comments stay dormant-intact."""
+    r = client.get("/agent/manifest")
+    assert r.status_code == 200
+    lines = [l for l in r.text.splitlines() if l.strip()][1:]
+    assert len(lines) == 263, len(lines)
+    for l in lines:
+        assert not l.endswith(" paid"), l
+        assert not l.endswith(" cap"), l
+        assert l.split()[-1].startswith("/api/"), l
+    j = client.get("/", headers={"Accept": "application/json"})
+    assert j.status_code == 200
+    assert "(paid)" not in j.text
+    assert " paid" not in json.dumps(j.json())

@@ -1813,10 +1813,12 @@ def manifest_text(version):
                 # leur separateur — precedent b110 (le drapeau se nomme
                 # lui-meme) et b107 (les lignes vides rendues). Les deux
                 # lectures qui testaient l'espace ont-syncronees avec.
-                ls.append("%s %s %s %s" % (name, path, t, purpose)
+                # fix/tier-endpoints (Vince 7811500941): free-all means
+                # the machine surfaces stop labelling tiers — every line
+                # is name + path (+ purpose when carried), nothing else.
+                ls.append("%s %s %s" % (name, path, purpose)
                           if with_purpose else
-                          ("%s %s" % (name, path) if t == "free"
-                           else "%s %s %s" % (name, path, t)))
+                          "%s %s" % (name, path))
         return "\n".join(ls) + "\n"
     body = render(True, None)
     if len(body.encode()) > MANIFEST_FOLD_BUDGET:
