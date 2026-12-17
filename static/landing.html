@@ -288,6 +288,13 @@
     header.top nav.open { display: flex; }
     .tpanel { width: 100vw; max-width: 100vw; border-left: none; }
   }
+  /* pitch-order lot 17-12: narrative cards */
+  .pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;max-width:920px}
+  .pcard{border:1px solid var(--line);border-radius:2px;padding:16px 20px;background:#fff}
+  .pcard h3{font-size:15.5px;margin:0 0 6px;font-weight:600}
+  .pcard p{font-size:14.5px;color:var(--ink-2);margin:0}
+  .pbig{font-family:"IBM Plex Mono",monospace;font-size:23px;color:var(--gold);font-weight:500;margin:0 0 4px}
+  .pfoot{margin-top:9px!important;font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--muted);letter-spacing:.05em}
 </style>
 </head>
 <body>
@@ -300,12 +307,16 @@
       <details class="navgroup">
         <summary>{{nav.product}}</summary>
         <div class="navdrop">
+          <a href="#problem">{{nav.problem}}</a>
           <a href="#everyday">{{nav.everyday}}</a>
-          <a href="#bench">{{nav.numbers}}</a>
+          <a href="#who">{{nav.who}}</a>
           <a href="#market">{{nav.market}}</a>
-          <a href="#network">{{nav.network}}</a>
+          <a href="#bench">{{nav.numbers}}</a>
+          <a href="#hood">{{nav.hood}}</a>
           <a href="#vision">{{nav.vision}}</a>
           <a href="#contract">{{nav.api}}</a>
+          <a href="#network">{{nav.network}}</a>
+          <a href="#start">{{nav.start}}</a>
         </div>
       </details>
       <details class="navgroup">
@@ -338,8 +349,6 @@
       <h1>{{hero1}}<br><span class="dim">{{hero2}}</span></h1>
       <p class="creed">{{hero3}}<span class="sig"> — C.V.</span></p>
       <p class="lede">{{lede}}</p>
-      <p class="plain">{{hero.plain}}</p>
-      <p class="why">{{hero.why}}</p>
       <div class="thesis">
         <p class="th2">{{network.h2}}</p>
         <p class="tcreed">{{network.creed}}</p>
@@ -355,6 +364,8 @@
       </div>
     </section>
 
+    {{problem_grid}}
+
     {{everyday_grid}}
 
     <aside class="tpanel" id="tpanel" hidden>
@@ -367,29 +378,16 @@
       <pre id="tpbody"></pre>
     </aside>
 
+    {{product_grid}}
+
+    {{different_grid}}
+
+    {{who_grid}}
+
     <section class="section" id="market">
       <h2>{{market.h2}}</h2>
       <p class="quote">{{market.creed}}</p>
 {{market_grid}}
-    </section>
-
-    <section class="section" id="network">
-      <h2>{{network.h2}}</h2>
-      <p class="quote">{{network.creed}}</p>
-      <p class="tiers" style="color: var(--muted); max-width: 720px; margin-bottom: 26px;">{{network.intro}}</p>
-      <details class="bcard">
-        <summary>{{network.ask.sum}}</summary>
-        <div class="bbody"><p class="tiers" style="color: var(--muted);">{{network.ask.body}}</p></div>
-      </details>
-      <details class="bcard">
-        <summary>{{network.verdict.sum}}</summary>
-        <div class="bbody"><p class="tiers" style="color: var(--muted);">{{network.verdict.body}}</p></div>
-      </details>
-      <details class="bcard">
-        <summary>{{network.loop.sum}}</summary>
-        <div class="bbody"><p class="tiers" style="color: var(--muted);">{{network.loop.body}}</p></div>
-      </details>
-      <p class="tiers" style="margin-top: 14px;"><a href="/proposals">{{network.proof}}</a></p>
     </section>
 
     <section class="section" id="bench">
@@ -563,6 +561,8 @@
             </div></details>
           </section>
 
+    {{hood_grid}}
+
     <section class="section vision" id="vision">
       <h2>{{vision.h2}}</h2>
       <details class="bcard">
@@ -596,6 +596,30 @@
         </div>
       </details>
     </section>
+
+        <section class="section" id="network">
+      <h2>{{network.h2}}</h2>
+      <p class="quote">{{network.creed}}</p>
+      <p class="tiers" style="color: var(--muted); max-width: 720px; margin-bottom: 26px;">{{network.intro}}</p>
+      <details class="bcard">
+        <summary>{{network.ask.sum}}</summary>
+        <div class="bbody"><p class="tiers" style="color: var(--muted);">{{network.ask.body}}</p></div>
+      </details>
+      <details class="bcard">
+        <summary>{{network.verdict.sum}}</summary>
+        <div class="bbody"><p class="tiers" style="color: var(--muted);">{{network.verdict.body}}</p></div>
+      </details>
+      <details class="bcard">
+        <summary>{{network.loop.sum}}</summary>
+        <div class="bbody"><p class="tiers" style="color: var(--muted);">{{network.loop.body}}</p></div>
+      </details>
+      <p class="tiers" style="margin-top: 14px;"><a href="/proposals">{{network.proof}}</a></p>
+    </section>
+
+    {{team_grid}}
+
+    {{start_grid}}
+
   </main>
 
   <footer>
