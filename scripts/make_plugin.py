@@ -103,7 +103,7 @@ hermes plugins install mechacut/plugin
 ```
 """
 
-FRONT = """---\nname: {name}\ndescription: >-\n{desc}\nlicense: MIT\n---\n\n"""
+FRONT = """---\nname: {name}\ndescription: >-\n{desc}\nlicense: Apache-2.0\n---\n\n"""
 
 
 def wrap(body_path, name, desc):
