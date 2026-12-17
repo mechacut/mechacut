@@ -17,6 +17,8 @@ import unicodedata
 
 import payments
 
+SCRUB_PAY_CLAIM = ' Paid route (x402 from first call).'
+
 PACKS = ("core", "repair", "code", "dates", "numbers", "identity",
          "checks", "text", "design", "extract", "logic", "time", "web")
 
@@ -1844,6 +1846,9 @@ def tool_spec(name, mcp_schema):
     row = next(t for t in TABLE if t[0] == name)
     schema = copy.deepcopy(mcp_schema)
     if isinstance(schema, dict) and isinstance(schema.get("description"), str):
+        if payments.disabled():
+            schema["description"] = schema["description"].replace(
+                SCRUB_PAY_CLAIM, "")
         schema["description"] = catalogue_examples.agent_description(
             name, schema["description"])
     purpose = catalogue_examples.agent_description(name, row[3])
@@ -1890,8 +1895,8 @@ def pack_markdown(pack, mcp_tools):
         "%s. Stateless POST at mechacut.studio, no key, no account."
         % PACK_NOTES[pack],
         "Responses carry sha256; 400s carry field+expected.",
-        "Tiers: free=keyless; cap=free under 32 KB then x402; "
-        "paid=x402 per call.",
+        ("All tools free, keyless." if payments.disabled() else
+         "Tiers: free=keyless; cap=free under 32 KB then x402; paid=x402 per call."),
         "",
     ]
     for name, path, pk, purpose, _tags in TABLE:

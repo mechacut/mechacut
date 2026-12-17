@@ -17699,6 +17699,9 @@ async def mcp_rpc(request: Request):
         for spec in MCP_TOOLS:
             copied = dict(spec)
             if isinstance(copied.get("description"), str):
+                if payments.disabled():
+                    copied["description"] = copied["description"].replace(
+                        routing.SCRUB_PAY_CLAIM, "")
                 copied["description"] = catalogue_examples.agent_description(
                     spec["name"], copied["description"])
             tools.append(copied)
@@ -17735,14 +17738,20 @@ def build_listing_text():
         " or the sha256 says so." % (app.version, n_tools,
                                      len(RECIPE_SPECS)),
         "",
-        "PRICING (x402 v1, USDC on Base, settled per call — no keys, no",
-        "accounts, no stored data):",
-        "  free  : %d endpoints, forever" % len(
-            [t for t in routing.TABLE if t[1] not in payments.PRICES]),
-        "  paid  : from $%.4f to $%.4f (cheapest call: %s)" % (
-            priced[0][1] / 1e6, priced[-1][1] / 1e6,
-            priced[0][0].replace("/api/v1/", "")),
-        "  big payloads (>32 KB) auto-price on the capped routes",
+        *([
+            "PRICING (x402 v1, USDC on Base, settled per call — no keys, no",
+            "accounts, no stored data):",
+            "  free  : %d endpoints, forever" % len(
+                [t for t in routing.TABLE if t[1] not in payments.PRICES]),
+            "  paid  : from $%.4f to $%.4f (cheapest call: %s)" % (
+                priced[0][1] / 1e6, priced[-1][1] / 1e6,
+                priced[0][0].replace("/api/v1/", "")),
+            "  big payloads (>32 KB) auto-price on the capped routes",
+        ] if not payments.disabled() else [
+            "PRICING: every endpoint free, keyless — no accounts, no",
+            "stored data, nothing billed.",
+            "  free  : %d endpoints, forever" % len(routing.TABLE),
+        ]),
         "",
         "DISCOVERY (all keyless):",
         "  GET  /agent/manifest      whole catalogue in one request",
@@ -17766,13 +17775,19 @@ def build_listing_text():
         "  POST /api/v1/check/*      the output gates: agree/redlines/refs",
 
         "",
-        "PAYLOAD (one line, honest): mechacut.studio — %d deterministic"
-        " transforms + %d recipes, free tier %d endpoints, paid calls from"
-        " $%.4f USDC on Base, x402 v1. Manifest: /agent/manifest." % (
-            n_tools, len(RECIPE_SPECS),
-            len([t for t in routing.TABLE
-                 if t[1] not in payments.PRICES]),
-            priced[0][1] / 1e6),
+        *([
+            "PAYLOAD (one line, honest): mechacut.studio — %d deterministic"
+            " transforms + %d recipes, free tier %d endpoints, paid calls from"
+            " $%.4f USDC on Base, x402 v1. Manifest: /agent/manifest." % (
+                n_tools, len(RECIPE_SPECS),
+                len([t for t in routing.TABLE
+                     if t[1] not in payments.PRICES]),
+                priced[0][1] / 1e6),
+        ] if not payments.disabled() else [
+            "PAYLOAD (one line, honest): mechacut.studio — %d deterministic"
+            " transforms + %d recipes, every endpoint free and keyless."
+            " Manifest: /agent/manifest." % (n_tools, len(RECIPE_SPECS)),
+        ]),
     ]
     text = "\n".join(lines)
     return text, hashlib.sha256(text.encode()).hexdigest()
@@ -18218,7 +18233,22 @@ def privacy_page():
 
 @app.get("/SKILL.md", response_class=PlainTextResponse)
 def skill_md():
-    return (Path(__file__).parent / "SKILL.md").read_text()
+    text = (Path(__file__).parent / "SKILL.md").read_text()
+    if payments.disabled():
+        for claim, truth in (
+                ("Free tools + capped tools",
+                 "Every tool here is free"),
+                ("under 32 KB only; paid steps answer 402 with the direct route.",
+                 "to chain, keyless, at any size the door takes."),
+                (" — POST /api/v1/money/prorate  (paid)",
+                 " — POST /api/v1/money/prorate"),
+                ("Every 402 (unpaid attempt) is",
+                 "Every refused attempt is"),
+                ("counted there too, labelled `payment_required`.",
+                 "counted there too, labelled by kind.")):
+            assert claim in text, claim[:40]
+            text = text.replace(claim, truth)
+    return text
 
 
 @app.get("/agent/examples.json", response_class=PlainTextResponse)

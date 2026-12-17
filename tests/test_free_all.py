@@ -142,3 +142,38 @@ def test_machine_surfaces_have_no_tier_labels():
     assert j.status_code == 200
     assert "(paid)" not in j.text
     assert " paid" not in json.dumps(j.json())
+
+
+def test_agent_docs_free_only_when_payments_off():
+    """fix/agent-docs-freeall (Klicky 7812236840): with the kill-switch
+    ON, every agent-facing surface reads free-only — pack SKILLs, SKILL.md,
+    the /tools spec, the marketplace listing. With it OFF the pricing text
+    returns verbatim (the code is dormant, not deleted)."""
+    import routing
+    packs = sorted({pk for (_n, _pa, pk, _pu, _t) in routing.TABLE})
+    assert len(packs) == 13, len(packs)
+    monkey_on = __import__("unittest.mock", fromlist=["mock"]).patch.object(
+        payments, "disabled", lambda: True)
+    monkey_on.start()
+    try:
+        for pk in packs:
+            r = client.get("/SKILL-%s.md" % pk)
+            assert r.status_code == 200
+            assert "Tiers:" not in r.text and "x402" not in r.text, pk
+            assert "All tools free, keyless." in r.text, pk
+        s = client.get("/SKILL.md").text
+        assert "paid steps" not in s and "(paid)" not in s
+        assert "Every 402 (unpaid" not in s
+        tp = client.get("/tools/money_prorate.json").json()
+        assert "Paid route" not in json.dumps(tp)
+        li = client.get("/agent/listing.txt").text
+        for claim in ("PRICING (x402", "paid calls from", "USDC on Base"):
+            assert claim not in li, claim
+        assert "every endpoint free and keyless" in li
+    finally:
+        monkey_on.stop()
+    # flag OFF: the dormant wording is intact, byte for byte
+    li_off = client.get("/agent/listing.txt").text
+    assert "PRICING (x402 v1, USDC on Base" in li_off
+    mp_off = client.get("/tools/money_prorate.json").json()
+    assert "Paid route (x402 from first call)." in json.dumps(mp_off)
