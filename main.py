@@ -17681,15 +17681,62 @@ def _rpc_error(rid, code, message, data=None):
     return {"jsonrpc": "2.0", "id": rid, "error": err}
 
 
+def _mcp_method_san(m):
+    if isinstance(m, str) and (m in _MCP_METHODS
+                               or m.startswith("notifications/")):
+        return m
+    return "invalid"
+
+
+def _mcp_name_san(method, body):
+    if method != "tools/call":
+        return None
+    params = body.get("params") or {}
+    name = params.get("name")
+    return name if isinstance(name, str) and name in TOOL_RUN else "invalid"
+
+
+def _usage_emit(surface, method=None, name=None, route=None, status="ok"):
+    """feat/usage-log (7816740935): ONE structured stdout line per handled
+    call — kind of call, tool name or route template, outcome class. Never
+    IP, UA, headers, query, body, args, results, ids. A broken log must
+    never break the request, hence the bare except."""
+    try:
+        rec = {"event": "usage", "surface": surface}
+        if method is not None:
+            rec["method"] = method
+        if name is not None:
+            rec["name"] = name
+        if route is not None:
+            rec["route"] = route
+        rec["status"] = status
+        print(json.dumps(rec, sort_keys=True), flush=True)
+    except Exception:
+        pass
+
+
+_MCP_METHODS = ("initialize", "tools/list", "tools/call")
+
+
 @app.post("/mcp")
 async def mcp_rpc(request: Request):
     try:
         body = await request.json()
     except Exception:
+        _usage_emit("mcp", method="invalid", status="error")
         return _rpc_error(None, -32700, "parse error")
+    if isinstance(body, list):
+        # batches are not served today; log one line per call anyway, then
+        # let the existing (unchanged) code path react exactly as before.
+        for _item in body:
+            _usage_emit("mcp", method=_mcp_method_san(
+                _item.get("method") if isinstance(_item, dict) else None))
     method = body.get("method")
     rid = body.get("id")
+    _mlog = _mcp_method_san(method)
+    _mname = _mcp_name_san(method, body) if _mlog == "tools/call" else None
     if method == "initialize":
+        _usage_emit("mcp", method=_mlog, status="ok")
         return _rpc({"protocolVersion": "2024-11-05",
                      "capabilities": {"tools": {}},
                      "serverInfo": {"name": "mechacut", "version": app.version}}, rid)
@@ -17705,6 +17752,7 @@ async def mcp_rpc(request: Request):
                 copied["description"] = catalogue_examples.agent_description(
                     spec["name"], copied["description"])
             tools.append(copied)
+        _usage_emit("mcp", method=_mlog, status="ok")
         return _rpc({"tools": tools}, rid)
     if method == "tools/call":
         params = body.get("params") or {}
@@ -17712,15 +17760,20 @@ async def mcp_rpc(request: Request):
         args = params.get("arguments") or {}
         runner = TOOL_RUN.get(name)
         if runner is None:
+            _usage_emit("mcp", method=_mlog, name="invalid", status="refused")
             return _rpc_error(rid, -32602, f"unknown tool: {name}")
         result, err = runner(args)
         if err is not None:
             data = json.loads(err.body)
+            _usage_emit("mcp", method=_mlog, name=_mname, status="refused")
             return _rpc_error(rid, -32000, data.get("error", "bad_request"), data)
+        _usage_emit("mcp", method=_mlog, name=_mname, status="ok")
         return _rpc({"content": [{"type": "text",
                                   "text": json.dumps(result, sort_keys=True)}]}, rid)
     if isinstance(method, str) and method.startswith("notifications/"):
+        _usage_emit("mcp", method=_mlog, status="ok")
         return PlainTextResponse(status_code=202)
+    _usage_emit("mcp", method="invalid", status="refused")
     return _rpc_error(rid, -32601, f"method not found: {method}")
 
 
@@ -18311,3 +18364,27 @@ def _skill_mini_free(text):
     claim = "- A 402 is never served: tell the human, do not guess a workaround."
     assert claim in text
     return text.replace(claim, "- Every route answers free: no workaround to guess.")
+
+
+@app.middleware("http")
+async def usage_log_rest(request: Request, call_next):
+    """feat/usage-log: one usage line per REST call, route TEMPLATE only
+    (matched path pattern, never the query string). POST /mcp answers via
+    mcp_rpc's own per-call lines. Status classes: ok / refused / error."""
+    if request.url.path == "/mcp" and request.method == "POST":
+        return await call_next(request)
+    try:
+        response = await call_next(request)
+    except Exception:
+        _usage_emit("rest", route="unmatched", status="error")
+        raise
+    try:
+        _rt = request.scope.get("route")
+        template = _rt.path if _rt is not None else "unmatched"
+    except Exception:
+        template = "unmatched"
+    code = response.status_code
+    _usage_emit("rest", route=template,
+                status="ok" if code < 400 else ("refused" if code < 500
+                                                else "error"))
+    return response
