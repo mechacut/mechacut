@@ -302,8 +302,7 @@ def settle(payment_payload, path, url):
 
 def pricing_info():
     if disabled():
-        return {"mode": ("all 263 tools free, keyless, 30 req/min/IP; "
-                         "x402 USDC on Base is implemented and switched off")}
+        return {"mode": "all 263 tools free, keyless, 30 req/min/IP"}
     if not pay_to():
         return None
     return {

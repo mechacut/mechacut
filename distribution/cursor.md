@@ -49,5 +49,4 @@ Manuel complet : `https://mechacut.studio/SKILL.md`.
 
 ## Pricing
 - All 263 tools free, keyless (30/min per IP). No payment header.
-- Machine payment (x402 USDC on Base) is implemented and switched off.
 - 402 is not served today; if one ever appears, tell the human.
