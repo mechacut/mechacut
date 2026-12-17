@@ -424,9 +424,11 @@ def test_everyday_chip_baked_three_languages():
     # « Nineteen » datait de e19 ; e20-e23 avaient dérivé le compte —
     # dérive mesurée, corrigée avec e24, précédent b73).
     # resize 24-11 bundle100 : VINGT-CINQ (e25 keep-records-uk).
-    assert "Twenty-eight" in en["everyday.intro"]  # b115 : e28 settle — 28 ; b107 : fusion e26, retrait e27 — 27
-    assert "Vingt-huit" in fr["everyday.intro"]
-    assert "Vinte e oito" in pt["everyday.intro"]
+    # free-all locales part 1/2+2/2 : the grid grew to 30 cards — count
+    # follows the grid, the battery follows the text (b112).
+    assert "Thirty" in en["everyday.intro"]
+    assert "Trente" in fr["everyday.intro"]
+    assert "Trinta" in pt["everyday.intro"]
 
 
 def test_golden_contains_eleven_new_pins():
