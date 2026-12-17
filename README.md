@@ -2,7 +2,7 @@
 
 Deterministic mechanical tools for AI agents — the machine that answers
 **the same bytes to the same request, forever**. One stateless API, an MCP
-endpoint, x402 USDC micropayments on Base, and zero storage of what you send.
+endpoint, every tool free and keyless, and zero storage of what you send.
 
 **Live catalog: [mechacut.studio/agent/manifest](https://mechacut.studio/agent/manifest)**
 — 240 transforms + 16 named recipes as of 1.85.0, each with its tool card
@@ -428,23 +428,6 @@ carries `nosniff`, `DENY`, `no-referrer`; JSON surfaces are `no-store`.
 - `/misses.json` — public anonymized rejection/refusal ledger: kind and route
   per 400, plus "payment_required" per 402 (unpaid attempt), rolling 60-minute
   window, in-memory only. No payloads, no IPs.
-
-## Payments (x402) — switched off
-
-- **All 263 online tools are free** — no key, no account, no payment
-  header. The x402 path (USDC on Base, EIP-3009, facilitator-verified)
-  is implemented and kept dormant: set `MECHACUT_PAYMENTS_DISABLED` to
-  nothing and `MECHACUT_PAY_TO` to re-arm it with a single payTo.
-
-400s are always free; settlement runs only after a successful response. A
-valid `X-PAYMENT` header lets the call through — `x402-fetch` wraps fetch and
-pays automatically. The server holds no private key (the facilitator settles
-on-chain to `MECHACUT_PAY_TO`); it keeps only payment nonces in memory for
-replay protection. Test the loop on `base-sepolia` with faucet USDC, switch
-to mainnet (`base`) by changing one env var.
-
-Server env: `MECHACUT_PAY_TO` (unset = payments off), `MECHACUT_NETWORK`,
-`MECHACUT_ASSET`, `MECHACUT_FACILITATOR`.
 
 ## The industry question: what does a correct answer cost?
 

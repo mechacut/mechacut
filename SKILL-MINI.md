@@ -68,8 +68,7 @@ A 400's "expected" field IS the contract — follow it, never improvise twice.
 ## Pricing, so nothing surprises you
 - 🟢 most tools: free, keyless (rate-limited: 30/min per IP)
 - 🟢 every tool free, any size up to the 5 MB request limit
-- A 402 is never served today (x402 exists in code, switched off): tell the
-  human, do not guess a workaround.
+- A 402 is never served: tell the human, do not guess a workaround.
 
 ## Chain problems: never decompose
 "du reste" / "of the rest" marks the 0/28 zone (v15: naked AND

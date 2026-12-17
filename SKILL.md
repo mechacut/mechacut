@@ -399,13 +399,10 @@ closed lists, case-insensitive, word-boundary — no model, no scoring:
   "error").
 - output names the rule that fired (`marker:<m>` / `negation:<n>`).
 
-## Paying — everything free (x402 switched off)
+## Paying — everything is free
 
 - **All 263 tools are free**: no key, no account, no payment header,
   30 req/min/IP on every route. A 402 is never served.
-- Machine payment (x402 USDC on Base) exists in the code and is
-  currently switched off; when armed it carries a single payTo and
-  400s stay free. Failed (400) calls are always free.
 
 ## Verify what you OUTPUT (the verdict gates)
 
