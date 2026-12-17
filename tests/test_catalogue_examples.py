@@ -72,7 +72,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # (12-14): landing/tools/calculator/catalogue restyle, markup contracts kept.
 # re-baked lot/free-all (7800871132): brandmark = transparent mark +
 # "Mechacut" wordmark; only those lines moved from the 6d48eff pins.
-LANDING_SHA = "60f090bdce964d3940b0b569dc4d808ea9559fc12a22155f87f5d163ba346bfd"
+LANDING_SHA = "57da929fa64fb2add824533a8f1f7fc989852ad8ca2d95115bfc23dff17641e7"
 CALCULATOR_SHA = "388bfd1571cbc48b91bc9a96f70aaf2fd09c7197d6a68d95fdf40addf6ae6deb"
 
 

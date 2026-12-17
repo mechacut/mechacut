@@ -271,6 +271,6 @@ def test_e15_landing_card_baked_three_languages():
     # resize 23-11 bundle73 : e19 (ovenschedule) — dix-neuf, compte
     # recalé sur le nombre réel de cartes (e17/e18 avaient dérivé).
     # resize 24-11 bundle100 : la grille compte vingt-cinq cartes.
-    for doc, word in ((en, "Twenty-eight"), (fr, "Vingt-huit"),
-                      (pt, "Vinte e oito")):
+    for doc, word in ((en, "Thirty"), (fr, "Trente"),
+                      (pt, "Trinta")):
         assert word in doc["everyday.intro"]

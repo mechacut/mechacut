@@ -328,6 +328,20 @@ def test_landing_catalog_card_present_three_languages():
             assert "MENTEM" in tp, tp
 
 
+def test_no_tier_surface_freeall():
+    """lot free-all addendum (Vince 7809973179): served copy shows no tier
+    at all — no filter chips, no data-tier attributes, no tierdot CSS."""
+    import json as _json
+    root = os.path.dirname(os.path.abspath(main.__file__))
+    for page in ("locales/en.json", "locales/fr.json", "locales/pt.json"):
+        body = _json.load(open(os.path.join(root, page)))
+        grid = body["bundles_grid"]
+        assert "tier=" not in grid and "data-tier" not in grid, page
+    for page in ("static/landing.html", "static/tools.html"):
+        html = open(os.path.join(root, page), encoding="utf-8").read()
+        assert "data-tier" not in html, page
+
+
 def test_manifest_line_and_fold():
     body = client.get("/agent/manifest").text
     line = [l for l in body.splitlines()
