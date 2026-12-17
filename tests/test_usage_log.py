@@ -62,3 +62,31 @@ def test_usage_lines_shape_and_leaks(capsys):
     for d in us:
         assert set(d) <= {"event", "surface", "method", "name", "route",
                           "status"}, d
+
+
+def test_notifications_allowlisted(capsys):
+    r = client.post("/mcp", json={"jsonrpc": "2.0",
+                                  "method": "notifications/" + MARK})
+    assert r.status_code == 202
+    try:  # batches end 500 on master too; TestClient re-raises
+        client.post("/mcp", json=[{"jsonrpc": "2.0",
+                                   "method": "notifications/" + MARK}])
+    except Exception:
+        pass
+    r = client.post("/mcp", json={"jsonrpc": "2.0",
+                                  "method": "notifications/initialized"})
+    assert r.status_code == 202
+    us = _lines(capsys)
+    blob = "\n".join(json.dumps(d, sort_keys=True) for d in us)
+    assert MARK not in blob
+    inv = [d for d in us if d.get("method") == "invalid"]
+    assert len(inv) == 2
+    okn = [d for d in us if d.get("method") == "notifications/initialized"]
+    assert okn and okn[0]["status"] in ("ok", "error")
+
+
+def test_railway_link_live():
+    html = open("/opt/data/repos/mechacut/static/privacy.html",
+                encoding="utf-8").read() if False else         client.get("/privacy").text
+    assert "https://railway.com/legal/privacy" in html
+    assert "www.railway.com/privacy" not in html

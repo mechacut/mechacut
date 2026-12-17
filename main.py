@@ -17683,7 +17683,7 @@ def _rpc_error(rid, code, message, data=None):
 
 def _mcp_method_san(m):
     if isinstance(m, str) and (m in _MCP_METHODS
-                               or m.startswith("notifications/")):
+                               or m in _MCP_NOTIFICATIONS):
         return m
     return "invalid"
 
@@ -17716,6 +17716,16 @@ def _usage_emit(surface, method=None, name=None, route=None, status="ok"):
 
 
 _MCP_METHODS = ("initialize", "tools/list", "tools/call")
+_MCP_NOTIFICATIONS = (
+    "notifications/initialized",
+    "notifications/cancelled",
+    "notifications/progress",
+    "notifications/roots/list_changed",
+    "notifications/tools/list_changed",
+    "notifications/prompts/list_changed",
+    "notifications/resources/list_changed",
+    "notifications/resources/updated",
+)
 
 
 @app.post("/mcp")
@@ -17730,7 +17740,8 @@ async def mcp_rpc(request: Request):
         # let the existing (unchanged) code path react exactly as before.
         for _item in body:
             _usage_emit("mcp", method=_mcp_method_san(
-                _item.get("method") if isinstance(_item, dict) else None))
+                _item.get("method") if isinstance(_item, dict) else None),
+                status="error")
     method = body.get("method")
     rid = body.get("id")
     _mlog = _mcp_method_san(method)
@@ -18378,12 +18389,14 @@ async def usage_log_rest(request: Request, call_next):
     except Exception:
         _usage_emit("rest", route="unmatched", status="error")
         raise
+    code = response.status_code
     try:
         _rt = request.scope.get("route")
-        template = _rt.path if _rt is not None else "unmatched"
+        template = _rt.path if _rt is not None else (
+            "/openapi.json" if request.url.path == "/openapi.json"
+            and code < 400 else "unmatched")
     except Exception:
         template = "unmatched"
-    code = response.status_code
     _usage_emit("rest", route=template,
                 status="ok" if code < 400 else ("refused" if code < 500
                                                 else "error"))
