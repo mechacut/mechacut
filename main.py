@@ -125,9 +125,9 @@ POST /api/v1/sort/natural     file2 before file10, + exact permutation
 POST /api/v1/text/case        snake/kebab/camel/pascal/title/... 
 POST /api/v1/text/truncate    to N units at a real boundary
 POST /api/v1/regex/test       test/findall/groups/replace, sandboxed
-POST /api/v1/text/chunk       token-exact RAG chunking            ($0.001)
+POST /api/v1/text/chunk       token-exact RAG chunking            (free)
 POST /api/v1/md/render        closed-subset markdown -> HTML  (free < 32 KB)
-POST /api/v1/html/text        HTML -> canonical text, links optional ($0.001)
+POST /api/v1/html/text        HTML -> canonical text, links optional (free)
 
 Bundle 8 — palette (TOOLS-50 #50):
 POST /api/v1/color/palette    closed-scheme palettes + ramps         (free)
@@ -12234,7 +12234,7 @@ MCP_TOOLS = [
                        "image-only says 'no text layer', encrypted says "
                        "decryption is out of scope, never a confident "
                        "garbage. Same bytes in, same text out, forever. "
-                       "Free under 32 KB, $0.001 above (x402 on Base).",
+                       "Free.",
         "inputSchema": {"type": "object", "properties": {
             "pdf_b64": {"type": "string"},
             "page": {"type": "integer", "minimum": 1}},
@@ -13518,8 +13518,7 @@ MCP_TOOLS = [
             "structure as newlines, whitespace collapsed by a closed "
             "rule, entities decoded exactly once, optional link labels "
             "with hrefs (javascript:/data: refused and counted). The "
-            "anti-hallucination tool for scraping agents. $0.001 per "
-            "call: industrial volume funds the free half."
+            "Free."
         ),
         "inputSchema": {
             "type": "object",
@@ -17971,7 +17970,7 @@ def index(request: Request):
             "/api/v1/file/identify": "POST base64 blob -> true type from closed magic table, or honest unknown (free)",
             "/api/v1/geo/distance": "POST two points or an ordered route -> exact great-circle metres/km (free)",
             "/api/v1/geo/geohash": "POST lat+lon -> geohash, or geohash -> centre + bounding box (free)",
-            "/api/v1/integrity/verify": "POST base_url + pins (or integrity_url) -> replay N times, per-pin determinism verdict, guarded egress ($0.001)",
+            "/api/v1/integrity/verify": "POST base_url + pins (or integrity_url) -> replay N times, per-pin determinism verdict, guarded egress (free)",
             "/api/v1/math/calc": "POST (expr digits) -> closed-language exact Decimal calculator: model writes, machine counts (free)",
             "/api/v1/money/discount": "POST (price steps qty currency) -> chained discounts as exact factors: 44% not 50%, order impact computed, formula returned (free)",
             "/api/v1/formula": "POST (formula args) -> the published formula, your numbers substituted, exact Fractions rendered to declared decimals — 12 rational formulas, zero constants; GET lists the closed catalog (free)",
@@ -17997,7 +17996,7 @@ def index(request: Request):
             "/api/v1/id/checkdigit": "POST (mode check/generate/repair/scan) -> 15 published check-digit schemes: ISBN/EAN/UPC/GTIN/ISSN/ISIN/CUSIP/SEDOL/ABA/LEI/ORCID/CAS/Verhoeff/Damm, ambiguity reported (free)",
             "/api/v1/image/rightsize": "POST (data_b64 width height mode resample) -> deterministic PNG resize, integer resampling, free <32 KB (🟡)",
             "/api/v1/money/rates": "GET (+date from to amount) -> ECB official reference rates, live day or 90d archive (free)",
-            "/api/v1/doc/text": "POST base64 PDF -> per-page text + verdicts (free under 32 KB, $0.001 above)",
+            "/api/v1/doc/text": "POST base64 PDF -> per-page text + verdicts (free)",
             "/api/v1/money/amortize": "POST principal rate months -> exact annuity schedule summing to balance 0.00 (free)",
             "/api/v1/money/interest": "POST principal rate years compounds -> compound amount + EAR + the formula itself (free)",
             "/api/v1/ics/validate": "POST VCALENDAR text -> errors (MUST) + warnings (SHOULD), components counted (free)",
@@ -18041,7 +18040,7 @@ def index(request: Request):
             "/api/v1/regex/test": "POST pattern + text -> match/spans/groups/replace",
             "/api/v1/text/chunk": "POST text + budget -> exact token chunks (tiktoken)",
             "/api/v1/md/render": "POST markdown -> closed-subset HTML, raw HTML passes through (free < 32 KB)",
-            "/api/v1/html/text": "POST html -> canonical readable text ($0.001)",
+            "/api/v1/html/text": "POST html -> canonical readable text (free)",
             "/api/v1/color/palette": "POST color + scheme -> palette + ramps (free)",
             "/api/v1/check/constraints": "POST text + closed constraints -> per-rule verdicts (free)",
             "/api/v1/check/refs": "POST text + sources -> unknown cited refs (free)",

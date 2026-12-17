@@ -369,7 +369,7 @@ tags (§6.6) pass through unescaped, so the output is not safe to embed
 without a sanitizer; the same markdown renders the same bytes forever.
 Free.
 
-### html_text — POST /api/v1/html/text  ($0.001)
+### html_text — POST /api/v1/html/text
 `{"html", "keep_links": false, "max_bytes": 1048576}` → canonical text:
 script/style/head/svg/noscript dropped, blocks become lines, whitespace
 collapsed by the closed rule, entities decoded exactly once, img alt in
