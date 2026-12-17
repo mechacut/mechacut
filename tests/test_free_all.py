@@ -1,0 +1,125 @@
+"""lot/free-all — MECHACUT_PAYMENTS_DISABLED. Spec Klicky 7799536070 pt 5:
+with the flag set every online tool answers free; with it unset the
+payment behaviour of a3e9ca09 is byte-faithful (covered by
+test_payments/test_tiers/test_pipeline, re-asserted minimally here)."""
+import os
+
+import pytest
+from fastapi.testclient import TestClient
+
+import main
+import payments
+import routing
+
+client = TestClient(main.app)
+
+PAY_TO = "0x1234000000000000000000000000000000000006"
+ROWS = [
+    {"month": "Jan", "revenue": 1200, "product": "moovicut"},
+    {"month": "Feb", "revenue": 1810, "product": "moovicut"},
+]
+CHART = {"kind": "bar", "x": "month", "y": "revenue", "data": ROWS}
+# representative bodies for the other 9 paid routes: the assertion is
+# "the paywall never fires" (status != 402); 400s are always free and
+# prove the request reached validation, which is the point.
+PAID_BODIES = {
+    "/api/v1/chart": CHART,
+    "/api/v1/csv/join": {"a": [], "b": []},
+    "/api/v1/html/text": {"html": "<p>x</p>"},
+    "/api/v1/integrity/verify": {"pins": []},
+    "/api/v1/money/prorate": {"amount": "1000", "cycle_start": "2018-11-01",
+                                    "cycle_end": "2018-11-30",
+                                    "service_start": "2018-11-01",
+                                    "service_end": "2018-11-18"},
+    "/api/v1/reshape": {"data": ROWS, "ops": []},
+    "/api/v1/table/pivot": {"data": ROWS},
+    "/api/v1/text/apply-diff": {"text": "a", "diff": "u"},
+    "/api/v1/text/chunk": {"text": "hello"},
+    "/api/v1/text/patch": {"text": "a", "patch": []},
+}
+CAPPED_BIG = {"payload": {"a": 1, "pad": "x" * 40000}, "schema": {}}
+
+
+@pytest.fixture
+def freeall(monkeypatch):
+    monkeypatch.setenv("MECHACUT_PAY_TO", PAY_TO)
+    monkeypatch.setenv("MECHACUT_NETWORK", "base-sepolia")
+    monkeypatch.setenv("MECHACUT_PAYMENTS_DISABLED", "1")
+    monkeypatch.setattr(main, "RATE_LIMIT", 10_000)
+    main.HITS.clear()
+    payments._seen.clear()
+    yield
+    main.HITS.clear()
+
+
+def test_ten_paid_routes_answer_without_402(freeall):
+    for path, body in PAID_BODIES.items():
+        r = client.post(path, json=body)
+        assert r.status_code != 402, (path, r.status_code)
+    # the two routes with known-valid payloads must actually WORK
+    assert client.post("/api/v1/chart", json=CHART).status_code == 200
+    assert client.post("/api/v1/money/prorate",
+                       json=PAID_BODIES["/api/v1/money/prorate"]
+                       ).status_code == 200
+
+
+def test_capped_route_over_32k_is_free(freeall):
+    r = client.post("/api/v1/validate", json=CAPPED_BIG)
+    assert r.status_code != 402, r.text
+
+
+def test_pipeline_paid_tool_not_refused(freeall):
+    steps = [{"tool": "money_prorate", "args": PAID_BODIES["/api/v1/money/prorate"]}]
+    r = client.post("/api/v1/pipeline", json={"steps": steps})
+    assert r.status_code != 402, r.text
+    assert not (isinstance(r.json(), dict)
+                and r.json().get("error") == "payment_required"), r.text
+
+
+def test_tier_free_for_every_served_path(freeall):
+    tiers = {routing.tier(p) for p in routing.PATHS.values()}
+    assert tiers == {"free"}, sorted(tiers)[:4]
+    assert len(routing.TOOL_NAMES) == 263
+
+
+def test_manifest_has_no_paid_or_cap_tags(freeall):
+    r = client.get("/agent/manifest")
+    assert r.status_code == 200
+    # at this size the manifest renders its dense fold: header says
+    # "line=free" and tool lines are `name path` pairs
+    lines = [l for l in r.text.splitlines() if l.strip()]
+    tool_lines = [l for l in lines if l.split()[-1].startswith("/api/")]
+    assert len(tool_lines) == 263, len(tool_lines)
+    assert "line=free" in lines[0]
+    assert "paid" not in r.text.lower()
+    assert " cap" not in r.text
+
+
+def test_flag_unset_restores_paywall(monkeypatch):
+    monkeypatch.setenv("MECHACUT_PAY_TO", PAY_TO)
+    monkeypatch.setenv("MECHACUT_NETWORK", "base-sepolia")
+    monkeypatch.delenv("MECHACUT_PAYMENTS_DISABLED", raising=False)
+    monkeypatch.setattr(main, "RATE_LIMIT", 10_000)
+    main.HITS.clear()
+    payments._seen.clear()
+    r = client.post("/api/v1/chart", json=CHART)
+    assert r.status_code == 402          # today's behaviour, unchanged
+    assert routing.tier("/api/v1/chart").startswith("paid")
+
+
+def test_single_payto_no_splitter_when_payments_on(monkeypatch):
+    """Klicky 7799590875 reduced bundle91: with payments ON (flag unset),
+    every priced route's challenge carries payTo == MECHACUT_PAY_TO —
+    no splitter lookup exists in the running code anymore."""
+    monkeypatch.setenv("MECHACUT_PAY_TO", PAY_TO)
+    monkeypatch.setenv("MECHACUT_NETWORK", "base-sepolia")
+    monkeypatch.delenv("MECHACUT_PAYMENTS_DISABLED", raising=False)
+    monkeypatch.setattr(main, "RATE_LIMIT", 10_000)
+    main.HITS.clear()
+    payments._seen.clear()
+    assert not hasattr(payments, "pay_to_for")
+    assert not hasattr(payments, "splitter_note")
+    for path in payments.PRICES:
+        r = client.post(path, json={})
+        assert r.status_code == 402, (path, r.status_code)
+        assert r.json()["accepts"][0]["payTo"] == PAY_TO, path

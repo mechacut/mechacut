@@ -70,8 +70,10 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # sha256 of the files on master 9d57bbb; re-baked for the C3 redesign
 # (12-14): landing/tools/calculator/catalogue restyle, markup contracts kept.
-LANDING_SHA = "684afb847b787239b8143974ec37ca9d9ec420f7e54b117d5a39d0719d0c9312"
-CALCULATOR_SHA = "9d50dd573e30998a9f3adbac2eaf0ce7849fcd795c6008a5a81c6f9cd503a0a2"
+# re-baked lot/free-all (7800871132): brandmark = transparent mark +
+# "Mechacut" wordmark; only those lines moved from the 6d48eff pins.
+LANDING_SHA = "0e0ceb40080832c1cc75f19c74fa7287922ead0f726cd537ad9584ea29260930"
+CALCULATOR_SHA = "388bfd1571cbc48b91bc9a96f70aaf2fd09c7197d6a68d95fdf40addf6ae6deb"
 
 
 def _sha_file(name):

@@ -1575,6 +1575,8 @@ PACK_OF = {t[0]: t[2] for t in TABLE}
 
 
 def tier(path):
+    if payments.disabled():
+        return "free"
     if path in payments.PRICES:
         return "paid " + payments.PRICE_LABELS[path]
     if path in payments.CAP_ROUTES:

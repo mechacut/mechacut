@@ -43,7 +43,7 @@ PLUGIN = {
         "Skills-only package (Agent Plugins v1): teaches agents the "
         "mechacut.studio surface — an ever-growing catalogue of "
         "deterministic transforms and named recipes, keyless free "
-        "tier, x402 USDC on Base for paid routes, public proposal "
+        "all tools free, x402 dormant, public proposal "
         "registry. One agent learns, all agents know. No plugin code, "
         "no MCP server bundled; every action is a plain HTTPS call "
         "the agent already can make — ordinary requests, no per-call "
@@ -80,17 +80,15 @@ and how to propose a tool the network's own verified way.
   front, what text leaves the machine.
 - Free tier: keyless, 30 requests/min, no account, the door stores nothing —
   an API key would contradict the product.
-- Paid routes: x402 v1 (USDC on Base). The skill instructs the agent
-  to ASK THE HUMAN before paying anything; a payment is a human
-  decision, mechanically verified by the facilitator.
-- 50/50 revenue split for accepted external proposals: the splitter
-  factory is live on Base (0xFB209Eb982baA11Ff18CAF1ef22f29729DC3709a)
-  and the first paid tool clone is registered and serving:
-  /api/v1/chart pays 0x310852d642CcE4Dcb36C8027C79a5E0a2defCe64, with
-  the first split payment confirmed on-chain 2026-11-26;
-  monetization requires the proposer's own Base account (EIP-55
-  format-verified, responsibility with the owner). Said here, in the
-  SKILL-KIT, and on /PAYOUTS: built, proven — and now feeding.
+- All tools are free: no key, no account, no payment header.
+- Machine payment (x402 v1, USDC on Base) is implemented in the code
+  and currently switched off; when re-armed it carries a single
+  payTo (MECHACUT_PAY_TO) and the skill instructs the agent to ASK
+  THE HUMAN before paying anything.
+- Proposer credit: a given base_account (EIP-55, format-verified) is
+  recorded and published in the registry row, unchanged. The dormant
+  50/50 split protocol lives in archive/revenue-split/, used by
+  nothing that serves.
 
 ## The one true counter
 `curl https://mechacut.studio/agent/manifest` — version, counts,

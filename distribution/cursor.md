@@ -39,9 +39,6 @@ Jamais un problème à énoncé en un coup. Étape par étape : `{"expr": "4*1.2
 - `num/parse "1,234"` → 400 est la BONNE réponse : resoumets avec `prefer`.
 - Le champ `expected` d'un 400 EST le contrat — suis-le, n'improvise jamais deux fois.
 
-## Tarif
-Gratuit keyless (30/min/IP) ; < 32 Ko gratuit ; sinon ~$0.0005-0.001/appel ;
-402 = x402 USDC sur Base → préviens l'humain.
 
 ## Jamais
 - Jamais inventer un chemin d'endpoint (copie-le du manifeste).
@@ -49,3 +46,8 @@ Gratuit keyless (30/min/IP) ; < 32 Ko gratuit ; sinon ~$0.0005-0.001/appel ;
 - Jamais envoyer de credentials. En Python, mets un `User-Agent`.
 
 Manuel complet : `https://mechacut.studio/SKILL.md`.
+
+## Pricing
+- All 263 tools free, keyless (30/min per IP). No payment header.
+- Machine payment (x402 USDC on Base) is implemented and switched off.
+- 402 is not served today; if one ever appears, tell the human.

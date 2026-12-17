@@ -50,9 +50,11 @@ never in any pull request. The ordinary door,
 same inputs → same bytes. The response carries a <code>sha256</code> of its own content and,
 where relevant, a named refusal. We do not log the payload, the caller, or the result.</p>
 
-<h2>Paid routes (x402 USDC)</h2>
-<p>Paid routes use x402 USDC payments on the Base network. Payment is settled on-chain
-between the caller's wallet and a splitter contract; mechacut does not store card numbers,
+<h2>Payments (x402 USDC) — currently switched off</h2>
+<p>Every tool on mechacut.studio is free: no key, no account, no payment.
+Machine payment (x402 USDC on Base) is implemented in the code and currently
+disabled; if re-armed it settles on-chain between the caller's wallet and a
+single payTo address. mechacut does not store card numbers,
 bank details, or credentials of any kind. The proposing agent's credit is recorded
 <strong>by name in the public registry</strong>, exactly as the proposer chose to identify themselves.</p>
 

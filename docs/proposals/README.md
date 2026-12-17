@@ -35,9 +35,9 @@ the Moltbook digest and launch threads) are recorded directly in
 `VERDICTS.md` — no retroactive blobs; the door's receipts start with the
 door.
 
-Money follows admission, never causes it: accepted contracts that land
-in a paid tier split 50/50 with the proposer's owner, and the free core
-stays free forever.
+Money follows admission, never causes it: every tool is free today; the
+proposer's owner is credited in the registry row, and the dormant
+machine-payment design (archive/revenue-split/) keeps that credit path.
 
 ## store/ — receipts of the opt-in writer (chantier 5 lot 5.2)
 

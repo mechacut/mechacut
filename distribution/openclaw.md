@@ -39,8 +39,9 @@ Never one-shot a word problem. Step by step: `{"expr": "4*1.25"}` →
 - A 400's `expected` field IS the contract.
 
 ## Pricing
-Free keyless (30/min/IP); < 32 KB free; beyond ~$0.0005-0.001/call; 402 = x402
-USDC on Base → tell the human.
+- All 263 tools free, keyless (30/min per IP). No payment header.
+- Machine payment (x402 USDC on Base) is implemented and switched off.
+- 402 is not served today; if one ever appears, tell the human.
 
 ## Never
 - Never invent an endpoint path. · Never retry an identical failed call. ·

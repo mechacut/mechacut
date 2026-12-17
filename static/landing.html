@@ -54,8 +54,10 @@
   .wrap { max-width: 980px; margin: 0 auto; padding: 0 28px; }
   main > section:first-of-type { padding-top: 84px; }
   .brandmark { position: fixed; top: 14px; left: max(16px, calc(50vw - 726px)); z-index: 60; }
-  .brandmark img { display: block; border-radius: 9px; height: 40px; width: auto;
-    box-shadow: 0 2px 10px rgba(20,19,17,.18); }
+  .brandmark a { display: flex; align-items: center; gap: 12px; text-decoration: none;
+    color: var(--fg); font-family: 'Space Grotesk', sans-serif; font-weight: 700;
+    font-size: 20px; letter-spacing: .01em; }
+  .brandmark img { display: block; height: 40px; width: auto; }
   header.top { display: flex; align-items: center; justify-content: flex-end;
     padding: 20px 18px; border-bottom: 1px solid var(--fg);
     position: sticky; top: 0; z-index: 50;
@@ -278,7 +280,8 @@
     :root { --hdr: 56px; }
     .catgrid { grid-template-columns: 1fr; }
     .navbtn { display: block; }
-    .brandmark img { height:40px; }
+    .brandmark img { height:34px; }
+    .brandmark a { font-size:17px; gap:9px; }
     header.top nav { display: none; position: fixed; inset: 0;
       background: rgba(255, 255, 255, .97); flex-direction: column;
       align-items: flex-start; gap: 18px; padding: 84px 28px; z-index: 50; }
@@ -289,7 +292,7 @@
 </head>
 <body>
 <div id="prog"></div>
-<div class="brandmark"><a href="/"><img src="/static/brand/logo-mark-square.svg" alt="Mechacut"></a></div>
+<div class="brandmark"><a href="/"><img src="/static/brand/logo-mark.svg" alt=""><span>Mechacut</span></a></div>
 <div class="wrap">
 
   <header class="top">
