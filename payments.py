@@ -190,10 +190,21 @@ def price(path):
     return PRICES.get(path) or CAP_ROUTES.get(path)
 
 
+def disabled():
+    """MECHACUT_PAYMENTS_DISABLED truthy = every route answers free.
+    The payment CODE (PRICES, x402 verify/settle, splitter) stays in
+    the tree, dormant — removing the flag restores it exactly."""
+    return os.environ.get("MECHACUT_PAYMENTS_DISABLED", "").strip().lower() \
+        in ("1", "true", "yes", "on")
+
+
 def enabled(path, size=None):
     """Payments are live only when MECHACUT_PAY_TO is set, and:
     always on priced routes; on capped routes only when the payload
-    exceeds CAP_BYTES (size=None = unknown = treated as under cap)."""
+    exceeds CAP_BYTES (size=None = unknown = treated as under cap).
+    The kill-switch flag overrides everything: no 402 anywhere."""
+    if disabled():
+        return False
     if not pay_to():
         return False
     if path in PRICES:
