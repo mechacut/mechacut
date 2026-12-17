@@ -41,7 +41,7 @@
     font-size: 20px; letter-spacing: .01em; }
   .brandmark img { display: block; height: 40px; width: auto; }
   header.top { display: flex; align-items: center; justify-content: flex-end;
-    gap: 6px; padding: 20px 18px; border-bottom: 1px solid var(--fg);
+    gap: 4px; padding: 20px 18px; border-bottom: 1px solid var(--fg);
     position: sticky; top: 0; z-index: 50;
     background: rgba(255,255,255,.93); backdrop-filter: blur(8px); }
   #prog { position: fixed; top: 0; left: 0; height: 2px;
@@ -262,7 +262,7 @@
   @media (max-width: 700px) {
     header.top { padding: 8px 12px; gap: 0; }
     header.top nav { display: none; }
-    header.top nav.open { display: flex; position: absolute; inset: auto;
+    header.top nav.open { display: flex; flex-wrap: nowrap; position: absolute; inset: auto;
       top: 100%; left: 0; right: 0; flex-direction: column;
       align-items: stretch; gap: 2px; padding: 10px 20px 22px; margin: 0;
       background: rgba(255, 255, 255, .98); border-bottom: 1px solid var(--fg);
