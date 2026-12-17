@@ -17852,7 +17852,8 @@ _BRAND_TYPES = {"banner-16x9.jpg": "image/jpeg", "banner-ultrawide.jpg": "image/
                 "banner-2560.jpg": "image/jpeg", "bg-hero.jpg": "image/jpeg",
                 "wordmark.jpg": "image/jpeg",
                 "bg-hero-wash.jpg": "image/jpeg",
-                "logo-mark-square.svg": "image/svg+xml"}
+                "logo-mark-square.svg": "image/svg+xml",
+                "logo-mark.svg": "image/svg+xml"}
 
 
 _FONT_DIR = Path(__file__).resolve().parent / "static" / "fonts"
