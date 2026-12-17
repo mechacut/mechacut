@@ -399,7 +399,7 @@ closed lists, case-insensitive, word-boundary — no model, no scoring:
   "error").
 - output names the rule that fired (`marker:<m>` / `negation:<n>`).
 
-## Paying (x402, per call) — three tiers
+## Paying — everything free (x402 switched off)
 
 - **All 263 tools are free**: no key, no account, no payment header,
   30 req/min/IP on every route. A 402 is never served.

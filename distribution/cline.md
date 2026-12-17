@@ -38,9 +38,6 @@ Jamais de one-shot sur un problème à énoncé. Étape par étape :
 - `num/parse "1,234"` → 400 est juste ; `prefer:"decimal"` ou `"group"`.
 - Le champ `expected` d'un 400 EST le contrat.
 
-## Tarif
-Gratuit keyless (30/min/IP) ; < 32 Ko gratuit ; sinon ~$0.0005-0.001/appel ;
-402 → n'est plus servi aujourd'hui (paiement machine éteint) ; si tu en vois un, préviens l'humain.
 
 ## Jamais
 - Jamais inventer un chemin d'endpoint. · Jamais retenter un appel identique

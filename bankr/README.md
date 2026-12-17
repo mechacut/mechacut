@@ -4,7 +4,7 @@ The public marketplace (bankr.bot/x402/discover) lists only **Bankr-hosted**
 endpoints, so mechacut ships twice: mechacut.studio stays the independent base
 (full service, PNG rendering, MCP), and
 this directory ports the three transforms as TypeScript handlers for Bankr's
-cloud — same contract, same prices, same error shapes.
+cloud — same contract and the same error shapes. These tools are free on mechacut.studio; this x402 port is kept for later and is not deployed.
 
 ## Prices
 

@@ -429,10 +429,8 @@ carries `nosniff`, `DENY`, `no-referrer`; JSON surfaces are `no-store`.
   per 400, plus "payment_required" per 402 (unpaid attempt), rolling 60-minute
   window, in-memory only. No payloads, no IPs.
 
-## Payments (x402) — three tiers
+## Payments (x402) — switched off
 
-- **Free** (most of Bundle 1): keyless, 30 req/min/IP. A 402 never sits on an
-  agent's core loop — the free tier is the product, not a trial.
 - **All 263 online tools are free** — no key, no account, no payment
   header. The x402 path (USDC on Base, EIP-3009, facilitator-verified)
   is implemented and kept dormant: set `MECHACUT_PAYMENTS_DISABLED` to

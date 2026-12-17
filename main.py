@@ -126,7 +126,7 @@ POST /api/v1/text/case        snake/kebab/camel/pascal/title/...
 POST /api/v1/text/truncate    to N units at a real boundary
 POST /api/v1/regex/test       test/findall/groups/replace, sandboxed
 POST /api/v1/text/chunk       token-exact RAG chunking            (free)
-POST /api/v1/md/render        closed-subset markdown -> HTML  (free < 32 KB)
+POST /api/v1/md/render        closed-subset markdown -> HTML  (free)
 POST /api/v1/html/text        HTML -> canonical text, links optional (free)
 
 Bundle 8 — palette (TOOLS-50 #50):
@@ -781,8 +781,8 @@ async def hardening(request: Request, call_next):
                          "repair": f"b64 payloads: source file max "
                                    f"{(MAX_BODY_BYTES - 32) * 3 // 4} bytes "
                                    "(base64 expands 4/3); batch: <=100 "
-                                   "payloads; tier caps may bind earlier "
-                                   "(free <=32 KB) — /tools/<name>.json "
+                                   "payloads — "
+                                   "/tools/<name>.json "
                                    "states each."},
             )
     response = await call_next(request)
@@ -11955,7 +11955,7 @@ MCP_TOOLS = [
                        "surface zero), mysql doubles backslashes, all "
                        "three double ''. NUL bytes refused by name. "
                        "Oracle: the sqlite dump reloads into sqlite3 and "
-                       "re-queries equal to the input. 🟡 above 32 KB.",
+                       "re-queries equal to the input. Free.",
         "inputSchema": {"type": "object", "properties": {
             "csv": {"type": "string"},
             "rows": {"type": "array", "items": {"type": "object"}},
@@ -12045,8 +12045,7 @@ MCP_TOOLS = [
                        "across lines (csv.Sniffer semantics), thousands "
                        "commas rejoined only when declared, real "
                        "qty,price tables left untouched. Reports "
-                       "max_reading_gap_x — how big the trap was. Free "
-                       "under 32 KB (🟡).",
+                       "max_reading_gap_x — how big the trap was. Free.",
         "inputSchema": {"type": "object", "properties": {
             "csv": {"type": "string"},
             "columns": {"type": "array",
@@ -12110,7 +12109,7 @@ MCP_TOOLS = [
                        "Namespace prefixes kept raw; DTD refused by name "
                        "(no XXE surface ever); coerce=true converts only "
                        "unambiguous numbers — 00713 stays a string, "
-                       "because it is an identifier. Free under 32 KB (🟡).",
+                       "because it is an identifier. Free.",
         "inputSchema": {"type": "object", "properties": {
             "xml": {"type": "string", "description": "document text"},
             "force_array": {"type": "array", "items": {"type": "string"},
@@ -12130,8 +12129,7 @@ MCP_TOOLS = [
                        "Time is an argument: pass as_of and the verdict "
                        "replays forever; omit it and the chosen instant is "
                        "echoed in evaluated_at. Parsed, NOT "
-                       "signature-verified — the response says so. Free "
-                       "under 32 KB (🟡).",
+                       "signature-verified — the response says so. Free.",
         "inputSchema": {"type": "object", "properties": {
             "pem": {"type": "string",
                     "description": "PEM block(s), one or a chain"},
@@ -13518,7 +13516,7 @@ MCP_TOOLS = [
             "structure as newlines, whitespace collapsed by a closed "
             "rule, entities decoded exactly once, optional link labels "
             "with hrefs (javascript:/data: refused and counted). The "
-            "Free."
+            "anti-hallucination tool for scraping agents. Free."
         ),
         "inputSchema": {
             "type": "object",
@@ -13559,7 +13557,7 @@ MCP_TOOLS = [
             "Solidity ABI calldata encoder, closed type set (uintM/intM "
             "bytesM address bool string bytes + one-level arrays): "
             "types + values -> exact 0x calldata. No invented calldata. "
-            "Capped: free under 32 KB."
+            "Free."
         ),
         "inputSchema": {"type": "object", "required": ["types", "values"],
                         "properties": {
@@ -13570,7 +13568,7 @@ MCP_TOOLS = [
         "name": "eth_abi_decode",
         "description": (
             "Decode calldata back to readable values against a type list. "
-            "Blind signing dies here: see exactly what you sign. Capped."
+            "Blind signing dies here: see exactly what you sign. Free."
         ),
         "inputSchema": {"type": "object", "required": ["types", "data"],
                         "properties": {
@@ -13701,7 +13699,7 @@ MCP_TOOLS = [
             "One tool over up to 100 payloads in a single call: the loop "
             "an agent used to walk one item at a time, with context decay "
             "and drift between steps. Per-item ok/error, aggregate sha256. "
-            "Capped: free under 32 KB."
+            "Free."
         ),
         "inputSchema": {
             "type": "object",
@@ -13833,7 +13831,7 @@ MCP_TOOLS = [
             "percent, url, email, uuid, hex id and IBAN-like token in the "
             "text, with byte offsets and a context window. Recall by "
             "construction — an LLM summarizer drops facts by chance, this "
-            "cannot. Capped: free under 32 KB."
+            "cannot. Free."
         ),
         "inputSchema": {
             "type": "object",
@@ -17910,16 +17908,16 @@ def index(request: Request):
             "/api/v1/validate": "POST payload + JSON Schema -> valid or precise errors",
             "/api/v1/json/repair": "POST broken JSON text -> parsed + repairs applied",
             "/api/v1/json/diff": "POST two JSON values -> sorted changes (JSON Pointer)",
-            "/api/v1/json/patch": "POST document + RFC 6902 patch -> patched document (free < 32 KB)",
+            "/api/v1/json/patch": "POST document + RFC 6902 patch -> patched document (free)",
             "/api/v1/json/canonical": "POST JSON -> canonical bytes (sorted keys) + sha256",
-            "/api/v1/csv/fix": "POST dirty CSV -> clean CSV + notes (free < 32 KB)",
-            "/api/v1/csv/types": "POST CSV or records -> typed rows + column report (free < 32 KB)",
+            "/api/v1/csv/fix": "POST dirty CSV -> clean CSV + notes (free)",
+            "/api/v1/csv/types": "POST CSV or records -> typed rows + column report (free)",
             "/api/v1/csv/join": "POST two tables + key -> joined rows, left wins (paid)",
             "/api/v1/table/pivot": "POST records -> pivot/unpivot with aggregation (paid)",
             "/api/v1/list/dedupe": "POST items + mode -> deduped, first-seen order kept",
-            "/api/v1/format/convert": "POST text, from/to among json|yaml|toml|csv|env (free < 32 KB)",
+            "/api/v1/format/convert": "POST text, from/to among json|yaml|toml|csv|env (free)",
             "/api/v1/text/patch": "POST text + edits [{find,replace,occurrences}] -> patched text (paid)",
-            "/api/v1/text/diff": "POST two texts -> unified diff + stats (free < 32 KB)",
+            "/api/v1/text/diff": "POST two texts -> unified diff + stats (free)",
             "/api/v1/text/apply-diff": "POST text + unified diff -> patched text, strict context (paid)",
             "/api/v1/path/normalize": "POST path -> lexical POSIX normalization + parts",
             "/api/v1/glob/match": "POST pattern + paths -> deterministic match, input order",
@@ -17929,8 +17927,8 @@ def index(request: Request):
             "/api/v1/date/calc": "POST base + op -> add/business_days/diff/boundary/age",
             "/api/v1/cron/next": "POST cron + after -> next N fire times (wall clock)",
             "/api/v1/cron/humanize": "POST cron -> plain reading + field sets",
-            "/api/v1/ics/generate": "POST events -> deterministic VCALENDAR (free < 32 KB)",
-            "/api/v1/ics/parse": "POST VCALENDAR -> normalized events (free < 32 KB)",
+            "/api/v1/ics/generate": "POST events -> deterministic VCALENDAR (free)",
+            "/api/v1/ics/parse": "POST VCALENDAR -> normalized events (free)",
             "/api/v1/num/format": "POST value + locale/style/currency -> formatted text",
             "/api/v1/num/parse": "POST human number -> canonical decimal, never guessed",
             "/api/v1/num/round": "POST value + places/mode -> exact Decimal rounding",
@@ -17959,7 +17957,7 @@ def index(request: Request):
             "/api/v1/agent/mcp-surface": "POST pasted tools/list (+baseline) -> per-tool + surface SHA-256 fingerprints, named drift CLEAN/DRIFT/REORDERED, annotations spec-defaulted, no fetch no subprocess (free)",
             "/api/v1/shop/discount-audit": "POST price history + announced cut -> Omnibus 30-day legality verdict (free)",
             "/api/v1/money/split": "POST total + participants -> cent-exact split",
-            "/api/v1/number/spell": "POST amount -> words FR/EN/PT for legal mentions (free < 32 KB)",
+            "/api/v1/number/spell": "POST amount -> words FR/EN/PT for legal mentions (free)",
             "/api/v1/hash/digest": "POST data + algo -> hex digest (a model cannot hash)",
             "/api/v1/hash/hmac": "POST message+key -> hmac digest; with signature -> constant-time match (free)",
             "/api/v1/id/ulid": "POST make (deterministic from seed/timestamp), parse or sort ULIDs (free)",
@@ -17985,16 +17983,16 @@ def index(request: Request):
             "/api/v1/csv/excel_damage": "POST (csv locale en|eu as_of) -> what Excel silently REWRITES at open, per column with published vectors (02134->2134, 4111111111111111->4111111111111110, 1E5->100000, SEPT2/MARCH1->dates, '3-4' = March 4 in en / April 3 in eu), Microsoft's three Automatic Data Conversion toggles named, formula shapes and full-width digits flagged, column-as-Text import prescribed, unrecoverability stated; detection lot — the numFmt RENDER lives at /api/v1/csv/excel_display (free)",
             "/api/v1/money/crossover": "POST (currency a_unit_rate a_unit_per a_fixed a_fixed_per b_* [+ days_per_year usage_per_period usage_period km_per_unit exit_fee_a exit_fee_b sign_up_a sign_up_b]) -> EXACT crossover of two fixed+unit tariffs as a Fraction plus decimal, day convention NAMED (x12 for monthly, never 30-day months; x365 or 366), domination rendered as 'never' with reason, immediate-crossover when fixeds tie, costs at your usage, fees as payback months separate from the crossover, EV km only if efficiency supplied, zero fetch, no tariff advice (free)",
             "/api/v1/csv/excel_display": "POST (value format [locale]) -> what Excel DISPLAYS from the stored value under a numFmt code, the arXiv-2611.05806 divergence closed: '$#,##0,' scales by 1000 (B9: stored 1000000 shows $1,000), Microsoft symbol-table examples replayed ('#.0,,' 12200000 -> 12.2, '(000)' 12 -> (012), '0%' 0.5 -> 50%, '#.##' 8.9 -> 8.9, '0.00 \"dollars\"'), display rounding half-away-from-zero said, locale as SYMBOLS argument (de-DE renders 1.234.567,89), General/E-notation/date-codes/colours/fill/text refused BY NAME, stored value never changes (free)",
-            "/api/v1/table/sql_dump": "POST (csv|rows table dialect types) -> CREATE TABLE + INSERT with types DEDUCED and DIT (type+reason+sample), dialect-exact quoting, identifiers outside closed grammar refused by name, sqlite round-trip verified (🟡 above 32 KB)",
+            "/api/v1/table/sql_dump": "POST (csv|rows table dialect types) -> CREATE TABLE + INSERT with types DEDUCED and DIT (type+reason+sample), dialect-exact quoting, identifiers outside closed grammar refused by name, sqlite round-trip verified (free)",
             "/api/v1/table/scale": "POST (items factor|servings) -> recipe scaling with THREE answers per line: exact fraction, measurable amount at the class rounding step (rule named), delta — silent rounding impossible, pinch refused by name (free)",
             "/api/v1/check/format": "POST (payload formats) -> closed-set format validation for fields JSON Schema cannot describe (free)",
-            "/api/v1/csv/money_columns": "POST (csv columns delimiter) -> per-column money convention PROVEN by the column's own values; ambiguous-without-proof refused with both readings (🟡)",
+            "/api/v1/csv/money_columns": "POST (csv columns delimiter) -> per-column money convention PROVEN by the column's own values; ambiguous-without-proof refused with both readings (free)",
             "/api/v1/date/relative": "POST (phrase now tz) -> relative-date words EN/FR/PT to exact ISO, now-argument determinism, ambiguities reported (free)",
             "/api/v1/text/url_canonical": "POST (url strip_tracking sort_params drop_fragment) -> RFC 3986 §6.2.2 canonical URL, every transformation named (free)",
-            "/api/v1/xml/to_json": "POST (xml force_array coerce) -> XML to JSON with rules_applied printed in the response, force_array kills the one-item bug, DTD refused (🟡)",
-            "/api/v1/web/cert": "POST (pem as_of) -> X.509 lint: names, SANs, validity, deprecation flags, chain shape (🟡)",
+            "/api/v1/xml/to_json": "POST (xml force_array coerce) -> XML to JSON with rules_applied printed in the response, force_array kills the one-item bug, DTD refused (free)",
+            "/api/v1/web/cert": "POST (pem as_of) -> X.509 lint: names, SANs, validity, deprecation flags, chain shape (free)",
             "/api/v1/id/checkdigit": "POST (mode check/generate/repair/scan) -> 15 published check-digit schemes: ISBN/EAN/UPC/GTIN/ISSN/ISIN/CUSIP/SEDOL/ABA/LEI/ORCID/CAS/Verhoeff/Damm, ambiguity reported (free)",
-            "/api/v1/image/rightsize": "POST (data_b64 width height mode resample) -> deterministic PNG resize, integer resampling, free <32 KB (🟡)",
+            "/api/v1/image/rightsize": "POST (data_b64 width height mode resample) -> deterministic PNG resize, integer resampling (free)",
             "/api/v1/money/rates": "GET (+date from to amount) -> ECB official reference rates, live day or 90d archive (free)",
             "/api/v1/doc/text": "POST base64 PDF -> per-page text + verdicts (free)",
             "/api/v1/money/amortize": "POST principal rate months -> exact annuity schedule summing to balance 0.00 (free)",
@@ -18039,7 +18037,7 @@ def index(request: Request):
             "/api/v1/text/truncate": "POST text + max -> boundary-exact truncation",
             "/api/v1/regex/test": "POST pattern + text -> match/spans/groups/replace",
             "/api/v1/text/chunk": "POST text + budget -> exact token chunks (tiktoken)",
-            "/api/v1/md/render": "POST markdown -> closed-subset HTML, raw HTML passes through (free < 32 KB)",
+            "/api/v1/md/render": "POST markdown -> closed-subset HTML, raw HTML passes through (free)",
             "/api/v1/html/text": "POST html -> canonical readable text (free)",
             "/api/v1/color/palette": "POST color + scheme -> palette + ramps (free)",
             "/api/v1/check/constraints": "POST text + closed constraints -> per-rule verdicts (free)",
@@ -18090,10 +18088,9 @@ def index(request: Request):
             "/api/v1/pipeline": "POST {steps:[{tool,args}], $from refs} -> one chain, intermediates never leave the server",
             "/misses.json": "GET anonymized rolling rejection/refusal ledger (no payloads)",
         },
-        "pricing_model": ("free tools: 30 req/min/IP keyless; capped tools: "
-                          "free under 32 KB then x402 per call; priced tools: "
-                          "x402 from the first call. The free tier is the "
-                          "product's core loop, not a trial."),
+        "pricing_model": ("all 263 tools free, keyless, 30 req/min/IP, "
+                          "up to the 5 MB body limit. x402 USDC on Base "
+                          "is implemented and switched off."),
         "limits": f"{RATE_LIMIT} requests per minute per IP; bodies up to "
                   f"{MAX_BODY_BYTES} bytes",
         "payments": payments.pricing_info(),
