@@ -53,9 +53,9 @@ PLUGIN = {
     "author": {"name": "C.V.", "url": "https://github.com/Davincc77"},
     "homepage": "https://mechacut.studio",
     "repository": "https://github.com/mechacut/plugin",
-    "license": "MIT",
+    "license": "Apache-2.0",
     "keywords": ["determinism", "math", "dates", "money", "units",
-                 "sha256", "x402", "registry", "tools", "skills-only"],
+                 "sha256", "registry", "tools", "skills-only"],
 }
 
 README = """# mechacut — Hermes plugin (Portable Agent Plugins v1)
