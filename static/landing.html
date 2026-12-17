@@ -59,7 +59,7 @@
     font-size: 20px; letter-spacing: .01em; }
   .brandmark img { display: block; height: 40px; width: auto; }
   header.top { display: flex; align-items: center; justify-content: flex-end;
-    padding: 20px 18px; border-bottom: 1px solid var(--fg);
+    gap: 6px; padding: 20px 18px; border-bottom: 1px solid var(--fg);
     position: sticky; top: 0; z-index: 50;
     background: rgba(255,255,255,.93); backdrop-filter: blur(8px); }
   #prog { position: fixed; top: 0; left: 0; height: 2px;
@@ -72,8 +72,13 @@
     font-family: "IBM Plex Mono", monospace; letter-spacing: .08em;
     text-transform: uppercase; margin-left: 18px; transition: color .15s; }
   nav a:hover { color: var(--gold); }
-  nav .lang { font-family: "IBM Plex Mono", monospace; font-size: 12px; letter-spacing: 1px; }
-  nav .lang.cur { color: var(--gold); }
+  .langsw { display: contents; }
+  .langsw a { color: var(--ink-2); text-decoration: none;
+    font-family: "IBM Plex Mono", monospace; font-size: 12px;
+    letter-spacing: 1px; text-transform: uppercase; margin-left: 18px;
+    transition: color .15s; }
+  .langsw a:hover { color: var(--gold); }
+  .langsw .lang.cur { color: var(--gold); }
   .navgroups { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .navgroup { position: relative; }
   .navgroup summary { list-style: none; cursor: pointer; color: var(--ink-2);
@@ -272,16 +277,32 @@
 .bgroupd>summary::after{content:'+';font-family:'IBM Plex Mono',monospace;font-size:18px;color:var(--gold)}
 .bgroupd[open]>summary::after{content:'\2212'}
 .bgroupd .bin{padding:0 4px 12px}
+  @media (max-width: 700px) {
+    header.top { padding: 8px 12px; gap: 0; }
+    header.top nav { display: none; }
+    header.top nav.open { display: flex; position: absolute; inset: auto;
+      top: 100%; left: 0; right: 0; flex-direction: column;
+      align-items: stretch; gap: 2px; padding: 10px 20px 22px; margin: 0;
+      background: rgba(255, 255, 255, .98); border-bottom: 1px solid var(--fg);
+      z-index: 45; max-height: calc(100vh - 64px); overflow-y: auto; }
+    header.top nav.open > details, header.top nav.open > a { min-height: 48px; }
+    header.top .navgroup summary { display: flex; align-items: center;
+      min-height: 48px; }
+    .navdrop { position: static; right: auto; top: auto; box-shadow: none;
+      border: none; background: transparent; padding: 0; }
+    header.top nav.open .navdrop a { display: block; margin: 0;
+      padding: 12px 12px 12px 28px; min-height: 44px; box-sizing: border-box; }
+    .langsw { gap: 0; margin-left: 0; }
+    .langsw a { margin-left: 0; min-width: 44px; min-height: 44px;
+      display: flex; align-items: center; justify-content: center; }
+    .navbtn { display: block; min-width: 44px; min-height: 44px;
+      position: relative; z-index: 55; }
+  }
   @media (max-width: 480px) {
     :root { --hdr: 56px; }
     .catgrid { grid-template-columns: 1fr; }
-    .navbtn { display: block; }
-    .brandmark img { height:34px; }
-    .brandmark a { font-size:17px; gap:9px; }
-    header.top nav { display: none; position: fixed; inset: 0;
-      background: rgba(255, 255, 255, .97); flex-direction: column;
-      align-items: flex-start; gap: 18px; padding: 84px 28px; z-index: 50; }
-    header.top nav.open { display: flex; }
+    .brandmark img { height:30px; }
+    .brandmark a { font-size:15px; gap:7px; }
     .tpanel { width: 100vw; max-width: 100vw; border-left: none; }
   }
   /* pitch-order lot 17-12: narrative cards */
@@ -332,10 +353,8 @@
         </div>
       </details>
       <a class="devlink" href="/dev">Dev</a>
-      <a class="lang{{cur.en}}" href="?lang=en">EN</a>
-      <a class="lang{{cur.fr}}" href="?lang=fr">FR</a>
-      <a class="lang{{cur.pt}}" href="?lang=pt">PT</a>
     </nav>
+    <span class="langsw"><a class="lang{{cur.en}}" href="?lang=en">EN</a><a class="lang{{cur.fr}}" href="?lang=fr">FR</a><a class="lang{{cur.pt}}" href="?lang=pt">PT</a></span>
     <button class="navbtn" id="navbtn" aria-label="{{nav.menu}}">&#9776;</button>
   </header>
 
