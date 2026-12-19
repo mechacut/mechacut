@@ -17963,6 +17963,7 @@ def font_asset(name: str):
 
 
 @app.get("/static/brand/{name}")
+@app.head("/static/brand/{name}", include_in_schema=False)
 def brand_asset(name: str):
     """Brand kit — closed allowlist: no path, no traversal, unknown name = 404."""
     if name not in _BRAND_TYPES or not (_BRAND_DIR / name).is_file():
@@ -17971,10 +17972,53 @@ def brand_asset(name: str):
                     media_type=_BRAND_TYPES[name])
 
 
+_OVERVIEW_PDF = Path(__file__).resolve().parent / "static" / "overview.pdf"
+
+
+@app.get("/overview.pdf")
+@app.head("/overview.pdf", include_in_schema=False)
+def overview_pdf(request: Request):
+    """General overview PDF — shared by direct link only: never linked from
+    a page, absent from the sitemap, noindex for crawlers."""
+    if not _OVERVIEW_PDF.is_file():
+        return JSONResponse(status_code=404, content={"error": "not_found"})
+    data = _OVERVIEW_PDF.read_bytes()
+    headers = {"content-disposition": 'inline; filename="Mechacut_overview.pdf"',
+               "x-robots-tag": "noindex, nofollow, noarchive",
+               "cache-control": "public, max-age=3600"}
+    if request.method == "HEAD":
+        headers["content-length"] = str(len(data))
+        return Response(content=b"", media_type="application/pdf",
+                        headers=headers)
+    return Response(content=data, media_type="application/pdf",
+                    headers=headers)
+
+
+_PREVIEW_BOTS = ("whatsapp", "twitterbot", "facebookexternalhit", "facebot",
+                 "linkedinbot", "slackbot", "discordbot", "telegrambot",
+                 "applebot", "mastodon", "bluesky", "skypeuripreview",
+                 "embedly", "pinterest", "vkshare", "quora link preview",
+                 "outbrain", "rogerbot", "meta-externalagent", "snapchat",
+                 "line-poker", "kakaotalk")
+
+
+def _wants_landing(request: Request) -> bool:
+    """Browsers ask for text/html; link-preview crawlers often send */* or
+    nothing, so a known preview UA gets the page too, unless it explicitly
+    asked for JSON. Every other caller keeps the JSON door."""
+    accept = request.headers.get("accept", "").lower()
+    if "text/html" in accept:
+        return True
+    if "application/json" in accept:
+        return False
+    ua = request.headers.get("user-agent", "").lower()
+    return any(b in ua for b in _PREVIEW_BOTS)
+
+
 @app.get("/")
+@app.head("/", include_in_schema=False)
 def index(request: Request):
-    accept = request.headers.get("accept", "")
-    if LANDING and "text/html" in accept:
+    if LANDING and _wants_landing(request):
         return HTMLResponse(LANDING[_pick_lang(request)])
     return {
         "service": "mechacut",
