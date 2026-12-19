@@ -72,8 +72,8 @@ ROOT = Path(__file__).resolve().parent.parent
 # (12-14): landing/tools/calculator/catalogue restyle, markup contracts kept.
 # re-baked lot/free-all (7800871132): brandmark = transparent mark +
 # "Mechacut" wordmark; only those lines moved from the 6d48eff pins.
-LANDING_SHA = "0633a3bdab9fb856ee6a449cf5fc1ebb01877a84440962b2967610ec5bebaead"  # mobile header D3: flex-shrink 0
-CALCULATOR_SHA = "388bfd1571cbc48b91bc9a96f70aaf2fd09c7197d6a68d95fdf40addf6ae6deb"
+LANDING_SHA = "c570d78a5aeab4313ae11dbcbeda009eed18508deb7c10532e50f6e83e46c373"  # og/twitter card -> og-home-v2.png (Vince order 19/12 via #650)
+CALCULATOR_SHA = "5e315722dc90b53285a3ffb804ec9db4a176ab52db6988be3da5c24aad1da2e6"  # OG/Twitter preview meta added (Vince order 19/12 via #650)
 
 
 def _sha_file(name):

@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://mechacut.studio/</loc><lastmod>2026-11-26</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>
-  <url><loc>https://mechacut.studio/proposals</loc><lastmod>2026-11-26</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://mechacut.studio/PAYOUTS</loc><lastmod>2026-11-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://mechacut.studio/route</loc><lastmod>2026-11-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://mechacut.studio/recipes</loc><lastmod>2026-11-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://mechacut.studio/SKILL-KIT.md</loc><lastmod>2026-11-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://mechacut.studio/SKILL-NETWORK.md</loc><lastmod>2026-11-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://mechacut.studio/SKILL-MINI.md</loc><lastmod>2026-11-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://mechacut.studio/SKILL.md</loc><lastmod>2026-11-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://mechacut.studio/agent/manifest</loc><lastmod>2026-11-26</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://mechacut.studio/</loc><lastmod>2026-12-19</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>https://mechacut.studio/calculator</loc><lastmod>2026-12-19</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://mechacut.studio/proposals</loc><lastmod>2026-12-19</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://mechacut.studio/PAYOUTS</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://mechacut.studio/route</loc><lastmod>2026-12-19</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://mechacut.studio/recipes</loc><lastmod>2026-12-19</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://mechacut.studio/SKILL-KIT.md</loc><lastmod>2026-12-19</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://mechacut.studio/SKILL-NETWORK.md</loc><lastmod>2026-12-19</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://mechacut.studio/SKILL-MINI.md</loc><lastmod>2026-12-19</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://mechacut.studio/SKILL.md</loc><lastmod>2026-12-19</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://mechacut.studio/agent/manifest</loc><lastmod>2026-12-19</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
 </urlset>

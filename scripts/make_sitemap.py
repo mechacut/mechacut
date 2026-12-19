@@ -15,6 +15,7 @@ BASE = "https://mechacut.studio"
 # surfaces a searcher may legitimately want (the registry, the payouts).
 PAGES = [
     ("/", "daily"),
+    ("/calculator", "weekly"),
     ("/proposals", "daily"),
     ("/PAYOUTS", "monthly"),
     ("/route", "weekly"),

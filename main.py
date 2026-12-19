@@ -17928,6 +17928,7 @@ def misses():
 _BRAND_DIR = Path(__file__).resolve().parent / "static" / "brand"
 _BRAND_TYPES = {"banner-16x9.jpg": "image/jpeg", "banner-ultrawide.jpg": "image/jpeg",
                 "logo-mark.png": "image/png", "favicon-512.png": "image/png",
+                "calculator.png": "image/png", "og-home-v2.png": "image/png",
                 "banner-2560.jpg": "image/jpeg", "bg-hero.jpg": "image/jpeg",
                 "wordmark.jpg": "image/jpeg",
                 "bg-hero-wash.jpg": "image/jpeg",
@@ -18250,6 +18251,7 @@ def tools_page(request: Request):
 
 
 @app.get("/calculator", response_class=HTMLResponse)
+@app.head("/calculator", include_in_schema=False)
 def calculator_page():
     # la calculatrice humaine : un seul HTML auto-contenu ; le calcul exact
     # partage LE MÊME endpoint /api/v1/mecha/scientific-calc que les agents.
