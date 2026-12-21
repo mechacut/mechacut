@@ -25,6 +25,8 @@ from decimal import (Decimal, InvalidOperation, ROUND_HALF_UP,
 
 MAX_EXPR = 512
 MAX_DIGITS = 1000
+QUANT_MAX_DIGITS = 4096     # ceiling of a digits= rounding result; above
+                            # it math/calc refuses (400), never 500.
 MAX_EXP = 64
 
 OPS = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*", ast.Div: "/",
@@ -172,7 +174,23 @@ def calc(expr, digits=None):
             raise CalcError("digits must be an integer 0..30")
         if not 0 <= d <= 30:
             raise CalcError("digits must be 0..30")
-        out["value"] = str(Decimal(raw).quantize(
-            Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP))
+        q = Decimal(raw)
+        # quantize needs (integer digits after HALF_UP carry + 1) + d
+        # significant digits; the declared 50-digit context was blown by
+        # big magnitudes (10**64 with digits=30 -> 95) and the escaping
+        # InvalidOperation answered 500. One law: exact local context
+        # under a named cap, refusal is a 400 with its reason.
+        need = max(q.adjusted() + 2, 1) + d
+        if need > QUANT_MAX_DIGITS:
+            raise CalcError("rounding at digits needs over %d digits — "
+                            "refused" % QUANT_MAX_DIGITS)
+        try:
+            with localcontext() as ctx:
+                ctx.prec = need
+                rounded = q.quantize(Decimal(1).scaleb(-d),
+                                      rounding=ROUND_HALF_UP)
+        except InvalidOperation:
+            raise CalcError("rounding refused at this magnitude")
+        out["value"] = str(rounded)
         out["rounded_to"] = d
     return out
