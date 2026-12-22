@@ -36,6 +36,9 @@ def test_sci_notation_exact():
     j2 = _value("1.6E-19 * 2", decimal_places=20)  # uppercase E identique
     assert j2["decimal"] == "3.2000000000000000000e-19", j2
     assert _value("2e3 + 1")["value"] == "2001"
+    # §3 addendum: le mantissa à point leading '.5e3' passe AVANT _SCI_RE
+    j = _value(".5e3", decimal_places=4)
+    assert j["value"] == "500" and j["exact"] is True, j
 
 
 def test_sci_never_clobbers_euler():
@@ -87,11 +90,15 @@ def test_stem_primitives():
     assert j["value"] == "true", j
     j = _value("simplify((x + y)**2 - x**2 - 2*x*y - y**2)")
     assert j["decimal"] == "0", j
-    # Eq librement symbolique -> refus nommé ; arithmétique -> bool
+    # Eq librement symbolique -> refus NOMMÉ (tous les symboles libres)
     r = _post("Eq(x + a, b)")
-    assert r.status_code == 400 and "a" in r.text, r.text
+    assert r.status_code == 400, r.text
+    assert "x" in r.text and "a" in r.text and "b" in r.text, r.text
     j = _value("Eq(2 + 2, 4)")
     assert j["value"] == "true", j
+    # régression §2 (Klicky): solve accepte la forme Equation directe
+    j = _value("solve(Eq(x**2 - 5*x + 6, 0), x)")
+    assert j["value"] == "[2, 3]", j
     r = _post("Sum(k, (k, 1, n))")
     assert r.status_code == 400 and "n" in r.text, r.text
     j = _value("doit(Sum(k, (k, 1, 100)))", decimal_places=0)

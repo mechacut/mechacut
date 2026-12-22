@@ -81,7 +81,13 @@ def _canonical(v, decimal_places=20):
     if v.is_Rational:
         n, d = v.p, v.q
         frac = f"{n}/{d}"
-        dec = str(sympy.N(v, decimal_places)).rstrip("0").rstrip(".")
+        if decimal_places == 0:
+            # dp=0 est une demande LÉGITIME (arrondi à l'unité), pas un
+            # faux 20 : N(v, 0) rendait "0.e+" et v.round(0) rend un FLOAT
+            # "3.00000000000000" -> int(rounding) exact, propre, sans float.
+            dec = str(int(v.round(0)))
+        else:
+            dec = str(sympy.N(v, decimal_places)).rstrip("0").rstrip(".")
         # fraction mixte si |n|>d
         return {"value": frac, "decimal": dec, "kind": "rational",
                 "exact": True, "note": None}
@@ -587,9 +593,11 @@ _SCI_RE = re.compile(r"(?<![\w.])(\d+\.\d+|\d+)[eE]([-+]?\d+)(?![\w.])")
 
 def _exactify(s):
     """Normalisation exacte partagée pipeline + côtés de '==' :
-    sci -> Rational*10**k, décimaux -> Rational, .03 -> 0.03, e isolé -> E."""
-    s = _SCI_RE.sub(_sci_to_exact, s)
+    .5e3 -> 0.5e3 (LEADING-DOT D'ABORD, Klicky 7946606923 §3: sinon le
+    mantissa '.5' est aveugle à _SCI_RE et '0.5e3' part en float),
+    sci -> Rational*10**k, décimaux -> Rational, e isolé -> E."""
     s = re.sub(r"(?<![\d.])\.(\d+)", r"0.\1", s)
+    s = _SCI_RE.sub(_sci_to_exact, s)
     s = re.sub(r"\d+\.\d+",
                lambda mm: "Rational(%s)" % _dec_to_frac(mm.group(0)), s)
     s = re.sub(r"\be\b", "E", s)
@@ -614,7 +622,7 @@ LOCALS = {
     "expand": sympy.expand, "factor": sympy.factor, "nsolve": sympy.nsolve,
     "Sum": sympy.Sum, "Product": sympy.Product,
     "doit": lambda e_: sympy.sympify(e_).doit(),
-    "Eq": lambda l, r: bool(sympy.Eq(l, r)),
+    "Eq": sympy.Eq,
     "oo": sympy.oo, "zoo": sympy.zoo,
     "dec": _dec_str,
     # variables symboliques simples : a-z hors constantes réservées
@@ -847,13 +855,29 @@ class _SciWorker:
         self._pending = False      # spawné, 'ready' pas encore consommé
 
     def _spawn_lazy(self):
-        ctx = _mp.get_context("spawn")
-        self.conn, child_conn = ctx.Pipe(duplex=True)
-        self.proc = ctx.Process(target=_worker_main, args=(child_conn,),
-                                daemon=True)
-        self.proc.start()
+        """Klicky 7946606923 §4: un échec de fork/pipe/start lève OSError
+        (table des process pleine), pas seulement RuntimeError — JAMAIS
+        propagé: la slot se déclare refusée, l'appelant rend 503/400 nommé,
+        jamais un 500. Retourne None au succès, le message sinon."""
+        self.conn = None
+        self.proc = None
+        try:
+            ctx = _mp.get_context("spawn")
+            self.conn, child_conn = ctx.Pipe(duplex=True)
+            self.proc = ctx.Process(target=_worker_main,
+                                    args=(child_conn,), daemon=True)
+            self.proc.start()
+        except (RuntimeError, OSError) as exc:
+            if self.conn is not None:
+                try:
+                    self.conn.close()
+                except OSError:
+                    pass
+            self.conn, self.proc, self._pending = None, None, False
+            return str(exc)
         child_conn.close()
         self._pending = True
+        return None
 
     def _kill(self):
         p, c = self.proc, self.conn
@@ -878,10 +902,12 @@ class _SciWorker:
         import time as _t
         with self._lock:
             if self.proc is None:
-                self._spawn_lazy()
+                if self._spawn_lazy() is not None:
+                    return "starting"     # spawn en échec -> busy nommé
             elif not self.proc.is_alive():
                 self._kill()
-                self._spawn_lazy()
+                if self._spawn_lazy() is not None:
+                    return "starting"
             if self._pending:
                 if self.conn is None:
                     return "starting"

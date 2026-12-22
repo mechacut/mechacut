@@ -67,6 +67,38 @@ def test_unknown_extra_param_is_loud():
         "expected" in json.dumps(r.json())
 
 
+# --------- §5 addendum Klicky: la DISPATCH normalise, pas la porte --------
+def test_batch_items_validated_by_helpers():
+    # batch passe par run_calc/run_sci avec des dicts bruts: un item au
+    # paramètre inconnu est refusé, un item alias est normalisé.
+    r = client.post(BATCH, json={
+        "tool": "math_calc",
+        "payloads": [{"expr": "1+1", "junk": 1},
+                     {"expression": "2+2"}]})
+    assert r.status_code == 200, r.text
+    results = r.json()["results"]
+    assert results[0]["ok"] is False, results[0]
+    assert results[0]["error"]["error"] == "invalid_input", results[0]
+    assert "junk" in json.dumps(results[0]), results[0]
+    assert results[1]["ok"] is True, results[1]
+    assert results[1]["result"]["value"] == "4", results[1]
+
+
+def test_batch_level_extra_key_rejected():
+    r = client.post(BATCH, json={"tool": "math_calc",
+                                 "payloads": [{"expr": "1+1"}],
+                                 "bogus_top_key": True})
+    assert r.status_code == 400, r.text
+    assert "bogus_top_key" in json.dumps(r.json())
+
+
+def test_decimal_places_zero_is_real_zero():
+    # l'ancien `or 20` transformait 0 en 20; le modèle normalise -> 0
+    r = client.post(SCI, json={"expr": "2.7", "decimal_places": 0})
+    assert r.status_code == 200, r.text
+    assert r.json()["decimal"] == "3", r.json()
+
+
 # ---------------- §6 : double sortie exact + decimal (contrat) ----------
 def test_exact_and_decimal_dual_output():
     r = client.post(SCI, json={"expr": "sqrt(2)/2",
