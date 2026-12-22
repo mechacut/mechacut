@@ -218,7 +218,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError, UnknownType
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, StrictBool, StrictInt, ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 import chart
@@ -3697,19 +3697,22 @@ def api_rates(date: Optional[str] = None,
     return err if err else body
 
 
-class CalcRequest(BaseModel):
-    expr: str
-    digits: Optional[int] = None
+class _Req(BaseModel):  # §5 (7946606923): base des requetes — une cle INCONNUE est un 400 nomme, jamais un silence.
+    model_config = ConfigDict(extra="forbid")
+
+class CalcRequest(_Req):  # §5: alias naturels, normalisation deterministe avant eval; le nom canonique garde la priorite.
+    expr: str = Field(validation_alias=AliasChoices("expr", "expression"))
+    digits: Optional[int] = Field(None, validation_alias=AliasChoices("digits", "precision"))
 
 
-def run_calc(args: dict):
+def run_calc(args: dict):  # §5: le modele normalise ICI, pas seulement a la porte HTTP (batch/MCP passent par le helper avec des dicts bruts).
     try:
-        out = calckit.calc(args.get("expr"), args.get("digits"))
+        req = CalcRequest(**args)
+        out = calckit.calc(req.expr, req.digits)
+    except ValidationError as e: return None, bad_request(_pyd_errors(e))
     except calckit.CalcError as e:
-        return None, bad_request([{"field": "expr",
-                                   "message": "math/calc: %s" % e}])
-    out["sha256"] = canon(out)
-    return out, None
+        return None, bad_request([{"field": "expr", "message": "math/calc: %s" % e}])
+    out["sha256"] = canon(out); return out, None
 
 
 @app.post("/api/v1/math/calc")
@@ -3718,27 +3721,24 @@ def api_calc(req: CalcRequest):
     return err if err else body
 
 
-class SciCalcRequest(BaseModel):
-    expr: str
+class SciCalcRequest(_Req):  # §5: dp=0 est legitime (plus de `or 20`).
+    expr: str = Field(validation_alias=AliasChoices("expr", "expression"))
     complex_mode: Optional[bool] = False
-    decimal_places: Optional[int] = 20
+    decimal_places: int = Field(20, validation_alias=AliasChoices("decimal_places", "precision", "digits"))
 
 
-def run_mecha_scientific_calc(args: dict):
+def run_mecha_scientific_calc(args: dict):  # §5 + §1 (7945560485/7946606923): SciCalcRequest normalise ici; RuntimeError du worker = 400 nomme jamais 500; saturation = 503 + Retry-After.
     try:
-        out = mecha_scientific.mechacalculator(
-            expr=args.get("expr"),
-            complex_mode=bool(args.get("complex_mode")),
-            decimal_places=args.get("decimal_places") or 20)
-    except (ValueError, SyntaxError, TypeError) as e:
-        return None, bad_request([{"field": "expr",
-                                   "message": "mecha_scientific_calc: %s" % e}])
+        sci = SciCalcRequest(**args)
+        out = mecha_scientific.mechacalculator(expr=sci.expr, complex_mode=bool(sci.complex_mode), decimal_places=sci.decimal_places)
+    except ValidationError as e: return None, bad_request(_pyd_errors(e))
+    except (ValueError, SyntaxError, TypeError, RuntimeError) as e:  # §1: le worker ne monte plus jamais en 500.
+        return None, bad_request([{"field": "expr", "message": "mecha_scientific_calc: %s" % e}])
+    if isinstance(out, dict) and out.get("error") == "worker_busy":
+        return None, JSONResponse(status_code=503, content={"error": "worker_busy", "errors": [{"field": "expr", "message": str(out.get("message", "")), "expected": "réessayer dans quelques secondes"}]}, headers={"Retry-After": "2"})
     if isinstance(out, dict) and "error" in out:
-        return None, bad_request([{"field": "expr",
-                                   "message": "mecha_scientific_calc: %s (%s)"
-                                   % (out["error"], out.get("message", ""))}])
-    out["sha256"] = canon(out)
-    return out, None
+        return None, bad_request([{"field": "expr", "message": "mecha_scientific_calc: %s (%s)" % (out["error"], out.get("message", ""))}])
+    out["sha256"] = canon(out); return out, None
 
 
 @app.post("/api/v1/mecha/scientific-calc")
@@ -7495,18 +7495,18 @@ def api_json_query(req: JsonQueryRequest):
 
 # ------------------------------------------- bundle 16: volume & recipes
 
-class BatchRequest(BaseModel):
-    tool: str
-    payloads: List[Dict[str, Any]]
+class BatchRequest(_Req):  # §5 (7946606923): tool<-name, payloads<-inputs/items/vars/variables.
+    tool: str = Field(validation_alias=AliasChoices("tool", "name"))
+    payloads: List[Dict[str, Any]] = Field(validation_alias=AliasChoices("payloads", "inputs", "items", "vars", "variables"))
     stop_on_error: bool = False
 
 
 RECIPE_FORBIDDEN = {"batch", "pipeline"}
 
-
+# §5 (7946606923): BatchRequest normalise avant dispatch (chemins bruts MCP/batch).
 def run_batch(args: dict):
-    tool = args.get("tool")
-    payloads = args.get("payloads")
+    try: batch = BatchRequest(**args); tool, payloads = batch.tool, batch.payloads
+    except ValidationError as e: return None, bad_request(_pyd_errors(e))
     if not isinstance(tool, str) or tool not in TOOL_RUN:
         names = sorted(set(TOOL_RUN) - {"recipe_clean_table",
                                         "recipe_clean_json",

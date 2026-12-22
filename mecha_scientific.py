@@ -81,7 +81,13 @@ def _canonical(v, decimal_places=20):
     if v.is_Rational:
         n, d = v.p, v.q
         frac = f"{n}/{d}"
-        dec = str(sympy.N(v, decimal_places)).rstrip("0").rstrip(".")
+        if decimal_places == 0:
+            # dp=0 est une demande LÉGITIME (arrondi à l'unité), pas un
+            # faux 20 : N(v, 0) rendait "0.e+" et v.round(0) rend un FLOAT
+            # "3.00000000000000" -> int(rounding) exact, propre, sans float.
+            dec = str(int(v.round(0)))
+        else:
+            dec = str(sympy.N(v, decimal_places)).rstrip("0").rstrip(".")
         # fraction mixte si |n|>d
         return {"value": frac, "decimal": dec, "kind": "rational",
                 "exact": True, "note": None}
@@ -119,7 +125,11 @@ def _refuse(code, message, position=None):
 # sympy réévalue des boucles C non interruptibles proprement). ---
 import multiprocessing as _mp
 
-EVAL_TIMEOUT_S = 2.0            # mur d'horloge dur par évaluation
+EVAL_TIMEOUT_S = 6.0            # mur d'horloge dur par évaluation
+                                # (Klicky 7945560485 §1 : 2.0 faisait de
+                                # l'auto-correction longue un timeout; la
+                                # limite dure reste stricte, le budget
+                                # symbolique est 5-8 s)
 MAX_EXPR_LEN = 2000             # longueur d'expression avant tout parsing
 _MAX_LITERAL = 10 ** 4000       # littéraux entiers sous la limite str() de CPython
                                 # (le danger est dans les OPÉRATIONS, pas les nombres)
@@ -245,26 +255,37 @@ ALLOWED_NAMES = {
     'phi', 'GoldenRatio', 'gamma', 'EulerGamma', 'Catalan',
     'c', 'h', 'k_B', 'N_A', 'G', 'e_charge', 'mu_0',
     'deg', 'rad', 'x', 'y', 'z',
+    # élargissements Klicky 7945560485 §3 — le même jeu que LOCALS :
+    'floor', 'ceil', 'Mod', 'mod', 'comb', 'perm', 'log10', 'log2',
+    'atan2', 'isprime', 'factorint', 'divisors', 'totient', 'diff',
+    'integrate', 'limit', 'series', 'simplify', 'expand', 'factor',
+    'nsolve', 'Sum', 'Product', 'Eq', 'oo', 'zoo', 'doit', 'subs',
+    'a', 'b', 'd', 'f', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r',
+    's', 't', 'u', 'v', 'w',
 }
 
 
 def _ast_allowed(expr):
-    """Filtre AST STRICT : expire sinon les expressions pures (pas d'import, pas
-    d'accès attribut, pas de nom hors whitelist). C'est la barrière anti-exec-code
-    AVANT tout appel sympify (sympify est UNSAFE sur entrée non fiable)."""
+    """Filtre AST STRICT : refuser toute expression non pure (injection de
+    code). sympify est UNSAFE sur entrée non fiable ; on filtre l'AST AVANT.
+    Klicky 7945560485 §3 : retourne la LISTE des symboles rejetés (message
+    actionnable, plus de refus aveugle) — [] = autorisé, None = SyntaxError
+    (laissé au parser sympy, comme avant)."""
     expr = expr.replace(" deg", " *pi/180").replace("deg", "pi/180")
+    expr = re.sub(r"(\d+(?:\.\d+)?)\s*rad\b", r"\1", expr)  # rad = unité canonique
+    rejected = []
     try:
         tree = ast.parse(expr, mode='eval')
     except SyntaxError:
         return None  # sera traité par sympify -> parse_error
     for n in ast.walk(tree):
         if isinstance(n, ast.Name) and n.id not in ALLOWED_NAMES:
-            return False
+            rejected.append(n.id)
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute):
-            return False
+            return ["<attribut-appel>"]
         if isinstance(n, ast.Attribute):
-            return False  # aucun obj.attr (ex. os.system)
-    return True
+            return ["<attribut>"]
+    return rejected
 
 
 def _mk_matrix(obj):
@@ -533,7 +554,90 @@ def _transpose(obj):
     return _mk_matrix(obj).T
 
 
+def _as_sympy(x):
+    """Contrat-safe : listes/dicts python -> structures sympy sérialisables."""
+    if isinstance(x, dict):
+        return sympy.Tuple(*[sympy.Tuple(sympy.sympify(k), sympy.sympify(v))
+                             for k, v in sorted(x.items(), key=str)])
+    if isinstance(x, (list, tuple)):
+        return sympy.Tuple(*[sympy.sympify(v) for v in x])
+    return sympy.sympify(x)
+
+
+def _dec_str(s):
+    """dec('101101') / dec(101101) : littéral base 2 -> entier -> chaîne."""
+    try:
+        n = int(str(s).strip("'\""), 2)
+    except ValueError:
+        try:
+            n = int(str(s).strip("'\""))
+        except ValueError:
+            raise ValueError("dec attend un littéral binaire ou décimal")
+    return str(n)
+
+
+def _perm(n, k):
+    return sympy.factorial(n) / sympy.factorial(n - k)
+
+
+def _sci_to_exact(mm):
+    """'6.022e23' / '1.6e-19' / '5E3' -> rationnel exact * puissance de 10."""
+    mant, exp = mm.group(1), int(mm.group(2))
+    if "." in mant:
+        return "Rational(%s)*10**(%d)" % (_dec_to_frac(mant), exp)
+    return "%s*10**(%d)" % (mant, exp)
+
+
+_SCI_RE = re.compile(r"(?<![\w.])(\d+\.\d+|\d+)[eE]([-+]?\d+)(?![\w.])")
+
+
+def _exactify(s):
+    """Normalisation exacte partagée pipeline + côtés de '==' :
+    .5e3 -> 0.5e3 (LEADING-DOT D'ABORD, Klicky 7946606923 §3: sinon le
+    mantissa '.5' est aveugle à _SCI_RE et '0.5e3' part en float),
+    sci -> Rational*10**k, décimaux -> Rational, e isolé -> E."""
+    s = re.sub(r"(?<![\d.])\.(\d+)", r"0.\1", s)
+    s = _SCI_RE.sub(_sci_to_exact, s)
+    s = re.sub(r"\d+\.\d+",
+               lambda mm: "Rational(%s)" % _dec_to_frac(mm.group(0)), s)
+    s = re.sub(r"\be\b", "E", s)
+    return s
+
+
 LOCALS = {
+    # --- primitives STEM élargies (Klicky 7945560485 §3) ---
+    "floor": sympy.floor, "ceil": sympy.ceiling, "Mod": sympy.Mod,
+    "mod": sympy.Mod, "comb": sympy.binomial, "perm": _perm,
+    "log10": lambda v: sympy.log(v, 10),
+    "log2": lambda v: sympy.log(v, 2),
+    "atan2": sympy.atan2, "isprime": lambda n: bool(
+        sympy.ntheory.primetest.isprime(int(n))),
+    "factorint": lambda n: sympy.factorint(int(n)),
+    "divisors": lambda n: [int(d) for d in sympy.divisors(int(n))],
+    "totient": sympy.totient, "diff": sympy.diff,
+    "subs": lambda e_, old, new: sympy.sympify(e_).subs(
+        sympy.sympify(old, locals=LOCALS), sympy.sympify(new, locals=LOCALS)),
+    "integrate": sympy.integrate, "limit": sympy.limit,
+    "series": sympy.series, "simplify": sympy.simplify,
+    "expand": sympy.expand, "factor": sympy.factor, "nsolve": sympy.nsolve,
+    "Sum": sympy.Sum, "Product": sympy.Product,
+    "doit": lambda e_: sympy.sympify(e_).doit(),
+    "Eq": sympy.Eq,
+    "oo": sympy.oo, "zoo": sympy.zoo,
+    "dec": _dec_str,
+    # variables symboliques simples : a-z hors constantes réservées
+    # (e=Euler/c, i=I, g? -> minuscules sûres ; c/h/G/k_B/N_A/mu_0 = CODATA)
+    "a": sympy.Symbol("a"), "b": sympy.Symbol("b"),
+    "d": sympy.Symbol("d"), "f": sympy.Symbol("f"),
+    "j": sympy.Symbol("j"), "k": sympy.Symbol("k"),
+    "l": sympy.Symbol("l"), "m": sympy.Symbol("m"),
+    "n": sympy.Symbol("n"), "o": sympy.Symbol("o"),
+    "p": sympy.Symbol("p"), "q": sympy.Symbol("q"),
+    "r": sympy.Symbol("r"), "s": sympy.Symbol("s"),
+    "t": sympy.Symbol("t"), "u": sympy.Symbol("u"),
+    "v": sympy.Symbol("v"), "w": sympy.Symbol("w"),
+    # PAS de majuscules symboliques : E/I/O/N/S/Q sont des globaux sympy
+    # (constantes/fonctions) — les shadow-erait casserait Euler et cie.
     "det": _det,
     "inv": _inv,
     "rref": _rref,
@@ -586,9 +690,19 @@ LOCALS = {
 def _evaluate(expr, complex_mode=False):
     """Évalue une expression sympy en gérant deg/rad, fractions, comparaison."""
     # BARRIÈRE DE SÉCURITÉ : refuser toute expression non pure (injection de code).
-    # sympify est UNSAFE sur entrée non fiable ; on filtre l'AST AVANT.
-    if _ast_allowed(expr) is False:
-        return _refuse("parse_error", "expression non autorisée (appel hors whitelist)", 0)
+    rejected = _ast_allowed(expr)
+    if rejected:
+        return _refuse(
+            "parse_error",
+            "expression non autorisée : symboles hors whitelist %s — "
+            "fonctions disponibles : sqrt sin cos tan log ln exp solve "
+            "floor ceil Mod comb perm binomial factorial isprime factorint "
+            "divisors totient diff integrate limit series simplify expand "
+            "factor nsolve Sum Product Eq det Matrix mean median stdev hex "
+            "bin oct dec tobase frombase fv pv npv irr pmt nper rate amort, "
+            "constantes pi e E I phi gamma Catalan c h k_B N_A G mu_0 oo, "
+            "variables a-z ; voir /tools/mecha_scientific_calc.json"
+            % ", ".join(sorted(set(rejected))), 0)
 
     # comparaison d'équivalence : "a == b"  (equiv 0.5 == 1/2)
     m = re.search(r"(.+?)\s*==\s*(.+)", expr)
@@ -602,22 +716,11 @@ def _evaluate(expr, complex_mode=False):
     # résoudre la syntaxe 'deg' : sin(30 deg) -> sin(pi/6)
     expr2 = re.sub(r"(\d+(?:\.\d+)?)\s*deg", r"(\1)*pi/180", expr)
     expr2 = re.sub(r"deg", "pi/180", expr2)
+    expr2 = re.sub(r"(\d+(?:\.\d+)?)\s*rad\b", r"\1", expr2)  # rad canonique
 
-    # parser DÉCIMAL EXACT : remplacer les littéraux flottants par des fractions exactes
-    # (0.1 -> 1/10, 0.5 -> 1/2) pour éviter le flottant sale 0.1+0.2=0.3000...04
-    # CAS LIMITE : un point sans chiffre devant (`.03`) n'est PAS capté par `\d+\.\d+`
-    # et tomberait en float binaire — on le normalise `.03` -> `0.03` AVANT.
-    expr2 = re.sub(r"(?<![\d.])\.(\d+)", r"0.\1", expr2)
-
-    def _decimal_to_exact(mm):
-        s = mm.group(0)
-        return f"Rational({_dec_to_frac(s)})"
-
-    expr2 = re.sub(r"\d+\.\d+", _decimal_to_exact, expr2)
-
-    # 'e' minuscule -> constante d'Euler (E) ; ne pas confondre avec la notation e-23
-    # (déjà traitée plus haut car '6.022e23' n'est pas un décimal '\.\d+' simple)
-    expr2 = re.sub(r"\be\b", "E", expr2)
+    # NOTATION SCIENTIFIQUE EXACTE + décimaux exacts + e->E : normalisation
+    # partagée avec les côtés de '==' (_exactify), Klicky §2/§3.
+    expr2 = _exactify(expr2)
 
     return sympy.sympify(expr2, locals=LOCALS)
 
@@ -633,8 +736,16 @@ def _dec_to_frac(s):
 
 
 def _parse_value(s):
-    """Parse un littéral (nombre, fraction, pi, e, sqrt) en sympy."""
+    """Parse un littéral (nombre, fraction, pi, e, sqrt) en sympy.
+    Klicky §3 : locals=LOCALS d'abord — ln/det/binomial/CODATA marchent
+    dans les égalités comme dans le corps des expressions."""
     s = s.strip()
+    try:
+        v = sympy.sympify(_exactify(s), locals=LOCALS)
+        if v is not None:
+            return v
+    except Exception:
+        pass
     try:
         return nsimplify(s, [pi, E, sqrt])
     except Exception:
@@ -645,7 +756,62 @@ def _parse_value(s):
 
 
 _worker_lock = __import__("threading").Lock()
-_WORKER = None  # singleton paresseux : un seul processus de calcul sympy
+# Klicky 7945560485 §1 : plus de singleton global sérialisé — un POOL borné
+# de workers sympy (défaut 4, env MC_SCICLEAN_WORKERS). Une évaluation lente
+# ne bloque plus les appelants concurrently ; l'ancienne file sérialisait
+# TOUT et un spawn à 30 s sous la lock globale produisait les 500/30.8 s.
+_POOL_SIZE = None
+_POOL = None
+_POOL_LOCK = __import__("threading").Lock()
+
+
+class _SciPool:
+    """Pool borné + warmup. Klicky §1 (7945560485) : warmup lancé hors lock
+    (threads daemon), file d'attente plafonnée à EVAL_TIMEOUT_S (pas
+    N×0,5 s), worker 'starting' jamais bloquant, et 'busy' en saturation
+    totale → 503 structuré côté endpoint, JAMAIS un 500 nu."""
+
+    def __init__(self, n):
+        self.workers = [_SciWorker() for _ in range(n)]
+        self.busy = [__import__("threading").Lock() for _ in range(n)]
+        self.next = 0
+        self.next_lock = __import__("threading").Lock()
+        for w in self.workers:             # warmup non bloquant
+            __import__("threading").Thread(target=w._ensure_started,
+                                           daemon=True).start()
+
+    def call(self, expr, decimal_places, verify, complex_mode, timeout):
+        import time as _t
+        deadline = _t.monotonic() + timeout
+        while True:
+            with self.next_lock:
+                i = self.next
+                self.next = (i + 1) % len(self.workers)
+            lk = self.busy[i]
+            got = lk.acquire(True, 0.05)
+            if got:
+                try:
+                    kind, payload = self.workers[i].call(
+                        expr, decimal_places, verify, complex_mode, timeout)
+                finally:
+                    lk.release()
+                if kind != "busy":
+                    return kind, payload
+            if _t.monotonic() >= deadline:
+                return "busy", None        # saturation -> 503, jamais 500
+            _t.sleep(0.005)
+
+
+def _pool():
+    global _POOL, _POOL_SIZE
+    if _POOL is None:
+        with _POOL_LOCK:
+            if _POOL is None:
+                _POOL_SIZE = max(1, int(__import__("os").environ.get(
+                    "MC_SCICLEAN_WORKERS", "4")))
+                _POOL = _SciPool(_POOL_SIZE)
+    return _POOL
+
 
 
 def _worker_main(conn):
@@ -677,29 +843,46 @@ def _worker_main(conn):
 
 
 class _SciWorker:
+    """Un worker sympy. Klicky §1 (7945560485) : le cycle de vie ne bloque
+    JAMAIS plus de 0,5 s — spawn paresseux, 'ready' consommé par petits
+    coups ; un worker qui démarre rend 'starting' et l'appelant passe à la
+    next slot au lieu d'immobiliser la file."""
+
     def __init__(self):
         self.proc = None
         self.conn = None
+        self._lock = __import__("threading").Lock()
+        self._pending = False      # spawné, 'ready' pas encore consommé
 
-    def _spawn(self):
-        ctx = _mp.get_context("spawn")
-        self.conn, child_conn = ctx.Pipe(duplex=True)
-        self.proc = ctx.Process(target=_worker_main, args=(child_conn,),
-                                daemon=True)
-        self.proc.start()
+    def _spawn_lazy(self):
+        """Klicky 7946606923 §4: un échec de fork/pipe/start lève OSError
+        (table des process pleine), pas seulement RuntimeError — JAMAIS
+        propagé: la slot se déclare refusée, l'appelant rend 503/400 nommé,
+        jamais un 500. Retourne None au succès, le message sinon."""
+        self.conn = None
+        self.proc = None
+        try:
+            ctx = _mp.get_context("spawn")
+            self.conn, child_conn = ctx.Pipe(duplex=True)
+            self.proc = ctx.Process(target=_worker_main,
+                                    args=(child_conn,), daemon=True)
+            self.proc.start()
+        except (RuntimeError, OSError) as exc:
+            if self.conn is not None:
+                try:
+                    self.conn.close()
+                except OSError:
+                    pass
+            self.conn, self.proc, self._pending = None, None, False
+            return str(exc)
         child_conn.close()
-        # prêt = sympy importé dans le child ; attendu une fois, hors cap
-        if not self.conn.poll(30.0):
-            self._kill()
-            raise RuntimeError("worker scientifique jamais prêt")
-        kind, _ = self.conn.recv()
-        if kind != "ready":
-            self._kill()
-            raise RuntimeError("worker scientifique corrompu au demarrage")
+        self._pending = True
+        return None
 
     def _kill(self):
         p, c = self.proc, self.conn
         self.proc, self.conn = None, None
+        self._pending = False
         try:
             if c is not None:
                 c.close()
@@ -713,37 +896,60 @@ class _SciWorker:
                     p.kill()
                     p.join(1.0)
 
+    def _ensure_started(self):
+        """Jamais plus de 0,5 s sous la lock — 'ready' consommé par petits
+        blocs, sinon 'starting' et l'appelant saute à la slot suivante."""
+        import time as _t
+        with self._lock:
+            if self.proc is None:
+                if self._spawn_lazy() is not None:
+                    return "starting"     # spawn en échec -> busy nommé
+            elif not self.proc.is_alive():
+                self._kill()
+                if self._spawn_lazy() is not None:
+                    return "starting"
+            if self._pending:
+                if self.conn is None:
+                    return "starting"
+                if self.conn.poll(0.5):
+                    try:
+                        kind, _ = self.conn.recv()
+                    except (EOFError, OSError):
+                        self._kill()
+                        return "starting"
+                    if kind != "ready":
+                        self._kill()
+                        return "starting"
+                    self._pending = False
+                    return "ready"
+                return "starting"          # import sympy en cours : 0,5 s max
+            return "ready"
+
     def call(self, expr, decimal_places, verify, complex_mode, timeout):
-        global _WORKER
-        with _worker_lock:
-            if _WORKER is None:
-                _WORKER = _SciWorker()
-            w = _WORKER
+        if self._ensure_started() != "ready":
+            return "busy", None            # jamais bloqué, jamais 500
+        with self._lock:
             try:
-                if w.proc is None or not w.proc.is_alive():
-                    w._kill()
-                    w._spawn()
-                conn = w.conn
+                conn = self.conn
                 if conn is None:
-                    return "timeout", None
+                    return "busy", None
                 conn.send((expr, decimal_places, verify, complex_mode))
                 if not conn.poll(timeout):
-                    w._kill()  # dépassement : le worker est LIBERE, pas attendu
+                    self._kill()  # dépassement : worker LIBÉRÉ, pas attendu
                     return "timeout", None
                 try:
                     kind, payload = conn.recv()
                 except (EOFError, OSError):
-                    w._kill()
+                    self._kill()
                     return "timeout", None
                 return kind, payload
             except (BrokenPipeError, OSError):
-                w._kill()
+                self._kill()
                 return "timeout", None
 
 
 def _worker_call(expr, decimal_places, verify, complex_mode, timeout):
-    return _SciWorker().call(expr, decimal_places, verify, complex_mode,
-                             timeout)
+    return _pool().call(expr, decimal_places, verify, complex_mode, timeout)
 
 
 def mechacalculator(expr, decimal_places=20, verify=False, complex_mode=False):
@@ -761,10 +967,21 @@ def mechacalculator(expr, decimal_places=20, verify=False, complex_mode=False):
     guard = _resource_guard(expr)
     if guard is not None:
         return guard
-    kind, payload = _worker_call(expr, decimal_places, verify, complex_mode,
-                                 EVAL_TIMEOUT_S)
+    try:
+        kind, payload = _worker_call(expr, decimal_places, verify,
+                                     complex_mode, EVAL_TIMEOUT_S)
+    except RuntimeError as e:
+        # Klicky §1 : cycle de vie worker (spawn jamais prêt / corrompu) =
+        # refus structuré nommé, JAMAIS une remonte qui finirait en 500.
+        return _refuse("resource_limit",
+                       _RESOURCE_MSG + " (worker: %s)" % e, 0)
     if kind in ("ok", "err"):
         return payload
+    if kind == "busy":
+        # saturation du pool (file > EVAL_TIMEOUT_S) : signal distincté du
+        # timeout -> l'endpoint rend un 503 + Retry-After, pas un 400.
+        return _refuse("worker_busy",
+                       _RESOURCE_MSG + " (pool scientifique saturé)", 0)
     return _refuse_resource()
 
 
@@ -801,8 +1018,12 @@ def _compute_contract(expr, decimal_places=20, verify=False, complex_mode=False)
         known = {pi, E}
         unknown = result.free_symbols - known
         if unknown:
+            # tri par NOM (string) : sorted(set(Symbol)) comparaisonne les
+            # symboles entre eux -> Relational -> "cannot determine truth"
+            # (bug latent préexistant, révélé par expand((x+y)**3)).
             return _refuse("parse_error",
-                           f"symbole inconnu : {', '.join(map(str, sorted(unknown)))}", 0)
+                           f"symbole inconnu : "
+                           f"{', '.join(sorted(str(s) for s in unknown))}", 0)
 
     # sûreté : un résultat complexe OU non-réel en mode RÉEL doit être un refus nommé.
     if result is not None and not complex_mode and hasattr(result, "is_real"):
