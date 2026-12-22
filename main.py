@@ -218,7 +218,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError, UnknownType
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
+from pydantic import (AliasChoices, BaseModel, ConfigDict, Field,
+                      StrictBool, StrictInt)
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 import chart
@@ -3698,8 +3699,13 @@ def api_rates(date: Optional[str] = None,
 
 
 class CalcRequest(BaseModel):
-    expr: str
-    digits: Optional[int] = None
+    # Klicky 7946606923 §5: alias naturels, normalisation deterministe
+    # AVANT evaluation; le nom canonique gagne en cas de doublon;
+    # une cle INCONNUE est un 400 nomme, jamais un silence.
+    model_config = ConfigDict(extra="forbid")
+    expr: str = Field(validation_alias=AliasChoices("expr", "expression"))
+    digits: Optional[int] = Field(
+        None, validation_alias=AliasChoices("digits", "precision"))
 
 
 def run_calc(args: dict):
@@ -3719,9 +3725,12 @@ def api_calc(req: CalcRequest):
 
 
 class SciCalcRequest(BaseModel):
-    expr: str
+    model_config = ConfigDict(extra="forbid")
+    expr: str = Field(validation_alias=AliasChoices("expr", "expression"))
     complex_mode: Optional[bool] = False
-    decimal_places: Optional[int] = 20
+    decimal_places: Optional[int] = Field(
+        20, validation_alias=AliasChoices("decimal_places", "precision",
+                                          "digits"))
 
 
 def run_mecha_scientific_calc(args: dict):
@@ -3730,9 +3739,22 @@ def run_mecha_scientific_calc(args: dict):
             expr=args.get("expr"),
             complex_mode=bool(args.get("complex_mode")),
             decimal_places=args.get("decimal_places") or 20)
-    except (ValueError, SyntaxError, TypeError) as e:
+    except (ValueError, SyntaxError, TypeError, RuntimeError) as e:
+        # Klicky §1 : RuntimeError du cycle worker ne monte PLUS en 500.
         return None, bad_request([{"field": "expr",
-                                   "message": "mecha_scientific_calc: %s" % e}])
+                                   "message": "mecha_scientific_calc: %s"
+                                   % e}])
+    if isinstance(out, dict) and out.get("error") == "worker_busy":
+        # Klicky §1 : saturation du pool = 503 structuré + Retry-After,
+        # JAMAIS un 500 nu, jamais un 400 qui ment sur la cause.
+        return None, JSONResponse(
+            status_code=503,
+            content={"error": "worker_busy",
+                     "errors": [{"field": "expr",
+                                 "message": str(out.get("message", "")),
+                                 "expected": "réessayer dans quelques "
+                                             "secondes"}]},
+            headers={"Retry-After": "2"})
     if isinstance(out, dict) and "error" in out:
         return None, bad_request([{"field": "expr",
                                    "message": "mecha_scientific_calc: %s (%s)"
@@ -7496,8 +7518,11 @@ def api_json_query(req: JsonQueryRequest):
 # ------------------------------------------- bundle 16: volume & recipes
 
 class BatchRequest(BaseModel):
-    tool: str
-    payloads: List[Dict[str, Any]]
+    model_config = ConfigDict(extra="forbid")
+    tool: str = Field(validation_alias=AliasChoices("tool", "name"))
+    payloads: List[Dict[str, Any]] = Field(
+        validation_alias=AliasChoices("payloads", "inputs", "items",
+                                      "vars", "variables"))
     stop_on_error: bool = False
 
 
