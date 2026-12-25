@@ -516,6 +516,11 @@ def _coerce_2d_lists(text):
                 fname = "_matadd" if isinstance(node.op, ast.Add) else "_matsub"
                 return ast.Call(func=ast.Name(id=fname, ctx=ast.Load()),
                                 args=[node.left, node.right], keywords=[])
+            if isinstance(node.op, ast.Div) and (
+                    _has_matrix(node.left) or _has_matrix(node.right)):
+                hit[0] = True
+                return ast.Call(func=ast.Name(id="_matdiv", ctx=ast.Load()),
+                                args=[node.left, node.right], keywords=[])
             if isinstance(node.op, ast.Mult):
                 for side in (node.left, node.right):
                     if (isinstance(side, ast.List) and side.elts and
@@ -791,7 +796,9 @@ def _doit_finite(s, cap=MAX_SEQ):
                                    + " (produit de %s termes > borne %s)"
                                    % (total, cap), 0))
     try:
-        return s.doit()
+        return _resolve_idx(s.doit())
+    except _Refusal:
+        raise
     except Exception:
         # corps non additifs (Matrix, indexations) : terme a terme manuel.
         try:
@@ -818,12 +825,38 @@ _SYMPY_GLOBALS["_badlistmul"] = None  # filled below (def later in module)
 
 
 def _matadd(a, b):
-    """Add avec un cote Matrix : broadcast scalaire via eye()."""
+    """Add avec un cote Matrix : broadcast scalaire elementwise."""
     return _matbin(a, b, lambda x, y: x + y)
 
 
 def _matsub(a, b):
     return _matbin(a, b, lambda x, y: x - y)
+
+
+def _matdiv(a, b):
+    """RED3 #1 / #385 : M / M meme forme = quotient elementwise (la
+    division sympy M*N**-1 est un solve toxique ici) ; M / scalaire
+    reste l'operation sympy usuelle ; scalaire / M refuse nommement."""
+    def _M(z):
+        return z if isinstance(z, sympy.MatrixBase) else \
+            (sympy.Matrix(z) if isinstance(z, (list, tuple)) and z and
+             all(isinstance(r, (list, tuple)) for r in z) else None)
+
+    ma, mb = _M(a), _M(b)
+    if ma is not None and mb is not None:
+        if ma.shape != mb.shape:
+            raise _Refusal(_refuse("parse_error",
+                                   "division elementwise: formes differentes",
+                                   0))
+        return sympy.Matrix(ma.rows, ma.cols,
+                            lambda i, j: ma[i, j] / mb[i, j])
+    if ma is not None and mb is None:
+        return ma / b
+    if mb is not None:
+        raise _Refusal(_refuse("parse_error",
+                               "scalaire / Matrix non defini — utilisez"
+                               " Matrix inversible et matmul", 0))
+    return a / b
 
 
 _ELEM = sympy.Function("elem")
@@ -832,7 +865,7 @@ _ELEM = sympy.Function("elem")
 def _resolve_idx(expr):
     """elem(Matrix, k) -> Matrix[k] quand l'index est devenu concret."""
     def _hit(e):
-        return (isinstance(e, sympy.AppliedUndef) and e.func is _ELEM
+        return (getattr(e, "func", None) is _ELEM and len(e.args) == 2
                 and isinstance(e.args[0], sympy.MatrixBase)
                 and getattr(e.args[1], "is_number", False))
 
@@ -918,12 +951,14 @@ def _matbin(a, b, op):
     ma, mb = _M(a), _M(b)
     if ma is not None and mb is None:
         try:
-            return op(ma, b * sympy.eye(ma.rows))
+            # RED3 #1 : eye() ne diffuse que la diagonale (9-M rendait
+            # [[8,-2],[-3,5]]) — broadcast ELEMENTWISE via ones(r, c).
+            return op(ma, b * sympy.ones(ma.rows, ma.cols))
         except (TypeError, ValueError):
             pass
     if mb is not None and ma is None:
         try:
-            return op(a * sympy.eye(mb.rows), mb)
+            return op(a * sympy.ones(mb.rows, mb.cols), mb)
         except (TypeError, ValueError):
             pass
     try:
@@ -945,6 +980,7 @@ def _badlistmul(*a):
 
 _SYMPY_GLOBALS["_badlistmul"] = _badlistmul
 _SYMPY_GLOBALS["_matadd"] = _matadd
+_SYMPY_GLOBALS["_matdiv"] = _matdiv
 _SYMPY_GLOBALS["_matindex"] = _matindex
 _SYMPY_GLOBALS["elem"] = _ELEM
 _SYMPY_GLOBALS["_matsub"] = _matsub

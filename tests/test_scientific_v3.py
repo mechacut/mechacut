@@ -1,3 +1,4 @@
+import re
 # Run 4 T1 (Vince 8062441743 + addendum no-band-aids 8062527079 + exigences
 # architecturales Klicky 8062713575) — mecha_scientific_calc v3.
 # Familles : sablon AST (lambda/comprehensions/dunders hors), contrat
@@ -306,7 +307,8 @@ def test_scope_a11_a6_a7():
     j = _value("Sum(Mod(floor(Matrix([13, 7])/2**k), 2), (k, 0, 3))")
     assert j is not None
     assert _value("Matrix(3, 3, {(0, 1): 1, (1, 0): 1})")["kind"] == "matrix"
-    assert _value("Sum(Matrix([1, 2, 3])[x], (x, 0, 2))") is not None
+    # RED3 #2 : elem() doit se RESOUDRE, pas ressortir brut
+    assert _value("Sum(Matrix([1, 2, 3])[x], (x, 0, 2))")["value"] == "6"
     j = _value("nsolve(x - sin(1), x)", decimal_places=6)
     assert j["decimal"].startswith("0.84147"), j
 
@@ -319,3 +321,23 @@ def test_scope_400_maintenus():
     _refused("foo(1)", "foo")
     _refused("list(Matrix([[1, 2]]))", "inconnue")
     _refused("[1, 2] * 1000000", "liste")
+
+
+def test_red3_broadcast_and_div_elementwise():
+    # RED3 #1 : broadcast elementwise (eye ne touchait que la diagonale)
+    def _flat(s):
+        return re.sub(r"\s+", "", s)
+
+    j = _value("9 - Matrix([[1, 2], [3, 4]])")
+    assert j["kind"] == "matrix", j
+    assert _flat(j["value"]) == "Matrix([[8,7],[6,5]])", j
+    j = _value("Matrix([[1, 2, 3], [4, 5, 6]]) + 1")
+    assert j["kind"] == "matrix" and "2,3,4" in _flat(j["value"]).replace(",", ","), j
+    assert _flat(j["value"]) == "Matrix([[2,3,4],[5,6,7]])", j
+    j = _value("abs(Matrix([[-2, -1], [0, 1]]) + 1)"
+               " - abs(Matrix([[-2, -1], [0, 1]]) - 1)")
+    assert _flat(j["value"]) == "Matrix([[-2,-2],[0,2]])", j
+    # #385 : ceil(M/(M+1)) elementwise
+    j = _value("ceil(Matrix([[0, 2], [3, 0]])"
+               " / (Matrix([[0, 2], [3, 0]]) + 1))")
+    assert _flat(j["value"]) == "Matrix([[0,1],[1,0]])", j
