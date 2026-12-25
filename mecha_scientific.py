@@ -1250,8 +1250,13 @@ def _hadamard(a, b=None):
             " : hadamard_product(A, B) ou hadamard_product([A, B])", 0))
 
 
-class _SymTimeout(Exception):
-    """La forme fermee sympy depasse le budget symbolique."""
+class _SymTimeout(BaseException):
+    """La forme fermee sympy depasse le budget symbolique.
+
+    RED7 8073644825 #1 : DOIT heriter de BaseException — les heuristiques
+    internes de sympy (meijerint, heurisch, …) contiennent de larges
+    `except Exception:` qui avaleraient le delai et laisseraient
+    sympy.integrate tourner au lieu de deboucler."""
 
 
 def _time_call(fn, budget):
@@ -1269,23 +1274,45 @@ def _time_call(fn, budget):
             or not hasattr(signal, "setitimer")):
         return fn()
 
-    def _handler(signum, frame):
-        raise _SymTimeout()
-
-    old_handler = signal.signal(signal.SIGALRM, _handler)
     prev = signal.setitimer(signal.ITIMER_REAL, 0)
     outer_remaining, outer_interval = prev[0], prev[1]
     t0 = _time.monotonic()
+    # RED7 #2 : ne jamais differer l'echeance EXTERNE — budget effectif
+    # = min(budget, restant externe). Si c'est l'echeance externe qui
+    # sonne, on la DELEGUE a l'ancien handler au lieu de la muer en
+    # _SymTimeout.
+    has_outer = bool(outer_remaining and outer_remaining > 0)
+    eff = min(budget, outer_remaining) if has_outer else budget
+
+    def _handler(signum, frame):
+        elapsed = _time.monotonic() - t0
+        if has_outer and elapsed >= outer_remaining - 0.02:
+            if callable(old_handler):
+                return old_handler(signum, frame)
+            raise _SymTimeout()
+        raise _SymTimeout()
+
+    old_handler = signal.signal(signal.SIGALRM, _handler)
+
+    outer_fired = [False]
     try:
-        signal.setitimer(signal.ITIMER_REAL, budget)
+        signal.setitimer(signal.ITIMER_REAL, eff)
         return fn()
+    except _SymTimeout:
+        if has_outer and (_time.monotonic() - t0) >= outer_remaining - 0.02:
+            outer_fired[0] = True
+            if callable(old_handler):
+                old_handler(signal.SIGALRM, None)  # effet de bord seulement
+            raise
+        raise
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
         signal.signal(signal.SIGALRM, old_handler)
-        if outer_remaining and outer_remaining > 0:
+        if has_outer and not outer_fired[0]:
             left = outer_remaining - (_time.monotonic() - t0)
-            signal.setitimer(signal.ITIMER_REAL, max(left, 0.01),
-                             outer_interval or 0)
+            if left > 0:
+                signal.setitimer(signal.ITIMER_REAL, left,
+                                 outer_interval or 0)
 
 
 def _integrate(*a):

@@ -1,4 +1,5 @@
 import re
+import time
 import sympy
 
 import mecha_scientific as ms
@@ -410,3 +411,51 @@ def test_red6_determinisme_sequentiel():
     _post("exp(1)/pi*integrate((2*cos(w)+w*sin(w))/(4+w**2), (w, 0, 20))")
     j = _value("integrate(sin(1/x), (x, 0, 1))")
     assert j["exact"] is True and j["value"] == "-Ci(1) + sin(1)", j
+
+def test_red7_symtimeout_frappe_les_except_exception():
+    # RED7 #1 : une heuristic sympy a `except Exception:` ne doit pas
+    # avaler le delai — _SymTimeout est un BaseException.
+    def _swallower():
+        try:
+            while True:
+                pass
+        except Exception:
+            return "swallowed"
+    t0 = time.monotonic()
+    try:
+        ms._time_call(_swallower, 0.3)
+        raise AssertionError("delai avale par except Exception")
+    except ms._SymTimeout:
+        pass
+    assert time.monotonic() - t0 < 1.5
+
+
+def test_red7_budget_clampe_sur_minuteur_externe():
+    # RED7 #2 : un ITIMER_REAL externe plus court que le budget doit
+    # sonner a SON echeance et etre delegue, pas differes.
+    import signal
+    class _OuterFired(BaseException):
+        pass
+
+    def _outer_handler(signum, frame):
+        raise _OuterFired()
+
+    def _slow():
+        time.sleep(2.0)
+        return "late"
+
+    old = signal.signal(signal.SIGALRM, _outer_handler)
+    signal.setitimer(signal.ITIMER_REAL, 0.4)
+    t0 = time.monotonic()
+    try:
+        try:
+            ms._time_call(_slow, 1.5)
+            raise AssertionError("echeance externe non honoree")
+        except _OuterFired:
+            pass
+        except ms._SymTimeout:
+            raise AssertionError("externe muet en _SymTimeout")
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, old)
+    assert time.monotonic() - t0 < 1.2
