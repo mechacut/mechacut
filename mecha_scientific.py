@@ -1299,7 +1299,7 @@ def _integrate(*a):
     # Sympy d'abord, sous budget symbolique 1.2 s ; depasse ou forme a
     # risque de branches Si/Ci/Fresnel -> quadrature.
     try:
-        out = _time_call(lambda: sympy.integrate(*a), 1.2)
+        out = _time_call(lambda: sympy.integrate(*a), 2.0)
     except _SymTimeout:
         if len(a) == 2 and isinstance(a[1], (tuple, list)) and len(a[1]) == 3:
             return _quadrature(sympy.Integral(*a))
