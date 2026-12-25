@@ -27,7 +27,7 @@ def _sha(s):
 # Version du MOTEUR (formule + parsing + refus). Chaque résultat la porte pour
 # qu'on puisse rejouer un vieux calcul à l'identique — la règle « pin de
 # version » que CalculatorX a, nous aussi, en petit et intégré au contrat.
-ENGINE_VERSION = "1.0.0"
+ENGINE_VERSION = "1.1.0"
 
 
 def _canonical(v, decimal_places=20):
@@ -62,17 +62,23 @@ def _canonical(v, decimal_places=20):
         return {"value": str(v), "decimal": str(v), "kind": "integer",
                 "exact": True, "note": None}
     # listes (solve rend une liste de solutions)
-    if isinstance(v, (list, tuple)):
-        items = ", ".join(sympy.sstr(x) for x in v)
-        return {"value": f"[{items}]", "decimal": None, "kind": "list",
-                "exact": True, "note": None}
     # tableau d'amortissement : liste de dicts -> rendu structuré
+    # (Klicky §5 : cette branche était MORTE — le cas list|tuple général la
+    # capturait avant ; le test doit venir avant, la liste simple après.)
     if isinstance(v, list) and v and isinstance(v[0], dict):
         import json
         return {"value": json.dumps(v, ensure_ascii=False), "decimal": None,
                 "kind": "amortization", "exact": False,
                 "note": "montants arrondis au centime"}
-    v = sympy.simplify(v)
+    # listes (solve rend une liste de solutions)
+    if isinstance(v, (list, tuple)):
+        items = ", ".join(sympy.sstr(x) for x in v)
+        return {"value": f"[{items}]", "decimal": None, "kind": "list",
+                "exact": True, "note": None}
+    # PAS de simplify global ici (Task 1) : il DEFABRIQUER le travail du
+    # calcul (factor(x**2-1) -> (x-1)(x+1) -> re-expandé en x**2-1) et peut
+    # exploser sur les rats multi-termes. sympy auto-évalue déjà les nombres.
+
     # entier
     if v.is_Integer:
         return {"value": str(v), "decimal": str(v), "kind": "integer",
@@ -91,6 +97,13 @@ def _canonical(v, decimal_places=20):
         # fraction mixte si |n|>d
         return {"value": frac, "decimal": dec, "kind": "rational",
                 "exact": True, "note": None}
+    # résultat SYMBOLIQUE à variables libres — contrat Klicky 8062713575 §3 :
+    # kind "symbolic", exact true, decimal null, free_symbols trié.
+    # (AVANT le cas complexe : x + I reste symbolic, pas « complex ».)
+    if getattr(v, "free_symbols", None) and not v.is_number:
+        return {"value": sympy.sstr(v), "decimal": None, "kind": "symbolic",
+                "exact": True, "note": "résultat symbolique (variables libres)",
+                "free_symbols": sorted(str(s) for s in v.free_symbols)}
     # complexe
     if v.has(I) and not v.is_real:
         return {"value": sympy.sstr(v), "decimal": None, "kind": "complex",
@@ -144,6 +157,51 @@ _RESOURCE_MSG = ("demande au-delà des limites de ressources du moteur "
 
 def _refuse_resource():
     return _refuse("resource_limit", _RESOURCE_MSG, 0)
+
+
+def _friendly_map(e):
+    """Run 4 T1 (8062441743 §5) : jamais de levée brute SymPy/Python dans un
+    400 — message concis, déterministe, nommant la syntaxe acceptée. Retourne
+    (code, message)."""
+    m = str(e)
+    if "recursion depth" in m:
+        return ("resource_limit", _RESOURCE_MSG + " (récursion trop profonde)")
+    if "Invalid NaN comparison" in m:
+        return ("parse_error", "comparaison impossible : NaN impliqué — "
+                "un des côtés n'a pas de valeur définie (0/0, log(0)…)")
+    if "BooleanAtom not allowed" in m:
+        return ("parse_error", "test de vérité interdit — remplacez "
+                "True/False par Eq(a, b) ou solve(expr, var)")
+    if "Matrix size mismatch" in m:
+        return ("parse_error", "produit matriciel invalide : (m,n)*(n,p) "
+                "exige n commun — vérifiez lignes/colonnes")
+    if "unsupported operand type" in m:
+        return ("parse_error", "opérandes incompatibles pour cet opérateur — "
+                "ex. liste*entier non supporté, utilisez Matrix([...]) ou "
+                "Sum(...) ; voir /tools/mecha_scientific_calc.json")
+    if "can't multiply sequence" in m:
+        return ("parse_error", "multiplication liste × nombre interdite — "
+                "utilisez Matrix([...]) ou une somme explicite")
+    if "index out of range" in m:
+        return ("parse_error", "indice hors bornes — liste/Matrix plus "
+                "courte que l'index demandé")
+    if "is not defined" in m:
+        return ("parse_error", "nom interne du moteur non résolu — "
+                "écrivez l'expression sans imports ni lambdas ; voir "
+                "/tools/mecha_scientific_calc.json")
+    if "takes " in m and "argument" in m:
+        return ("parse_error", "nombre d'arguments invalide — vérifiez la "
+                "signature dans /tools/mecha_scientific_calc.json")
+    if "Invalid limits" in m:
+        return ("parse_error", "bornes de limite invalides — limit(expr, "
+                "var, point) avec var variable libre de expr")
+    if "mpf" in m and "cannot create" in m:
+        return ("resource_limit", _RESOURCE_MSG + " (valeur non numérique)")
+    if "<lambda>" in m or "_lambdifygenerated" in m or "<string>" in m:
+        return ("parse_error", "construction non supportée (lambda/éval) — "
+                "écrivez l'expression en arithmetic/sympy direct")
+    return ("parse_error", "expression invalide (%s) — syntaxe acceptée : "
+            "voir /tools/mecha_scientific_calc.json" % type(e).__name__)
 
 
 def _const_int(node, budget=10 ** 18):
@@ -262,15 +320,65 @@ ALLOWED_NAMES = {
     'nsolve', 'Sum', 'Product', 'Eq', 'oo', 'zoo', 'doit', 'subs',
     'a', 'b', 'd', 'f', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r',
     's', 't', 'u', 'v', 'w',
+    # Run 4 (autopsie Vince 8062441743 T1, 454 payloads) — primitives vus
+    # dans les rejets. range/len ABOLIS (Klicky 8062713575 §1 prime) :
+    # concepts Python, remplacés par seq borné et les sommes math.
+    'i', 'g', 'erf', 'erfc', 're', 'im', 'summation', 'Derivative',
+    'diag', 'eye', 'N', 'matrix', 'zeros', 'ones', 'dsolve', 'bell',
+    'partitions', 'hadamard_product', 'laplace_transform', 'Piecewise',
+    'seq',
 }
+
+# Variables libres dynamiques (run 4 : s0/hi/lo/step/row/run, V/H/A/S/mu/rho
+# refusés — exigeance Klicky 8062713575 §3 : identifiants math propres,
+# majuscules incluses, en plus du parametre explicite `symbols`).
+_DYNVAR_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,15}$")
+# collecté par _ast_allowed, consommé par _evaluate (worker mono-thread)
+DYNAMIC_NAMES = set()
+
+# Types de noeuds autorisés dans l'AST (allowlist EXPLICITE — exigence
+# Klicky 8062713575 §1 : Lambda, ListComp, GeneratorExp, DictComp, SetComp,
+# NamedExpr, Starred, IfExp, Await, Yield étaient laissés passer et
+# exécutés par sympify — trou CRITIQUE, Y-combinateur en HTTP 200).
+_ALLOWED_NODE_TYPES = (
+    ast.Expression, ast.Load, ast.Constant, ast.Name, ast.BinOp,
+    ast.UnaryOp, ast.Call, ast.Attribute, ast.Subscript, ast.List,
+    ast.Tuple, ast.keyword, ast.Slice, ast.Compare, ast.BitXor,
+    ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod,
+    ast.Pow, ast.MatMult, ast.USub, ast.UAdd,
+    ast.Eq, ast.NotEq, ast.Gt, ast.Lt, ast.GtE, ast.LtE,
+)
+# imports sympy du module : l'espace de noms math exposé au parseur
+_SYMPY_GLOBALS = {
+    "Rational": Rational, "Integer": Integer, "Float": Float, "pi": pi,
+    "E": E, "I": I, "sqrt": sqrt, "sin": sin, "cos": cos, "tan": tan,
+    "asin": asin, "acos": acos, "atan": atan, "sinh": sinh, "cosh": cosh,
+    "tanh": tanh, "asinh": asinh, "acosh": acosh, "atanh": atanh,
+    "log": log, "exp": exp, "Matrix": Matrix, "nsimplify": nsimplify,
+    "N": N, "symbols": symbols,
+}
+# méthodes nommées sûres sur les objets math (les seules autorisées)
+_SAFE_METHODS = {"det", "inv", "exp", "applyfunc", "dot", "T", "norm",
+                 "row_join", "col_join", "doit", "subs", "evalf", "simplify",
+                 "expand", "factor", "rewrite", "srepr", "free_symbols",
+                 "is_zero", "args", "shape", "rows", "cols"}
+# constructions explicitement refusées avec message nommé
+_BANNED_NODES = {ast.Lambda: "lambda", ast.ListComp: "compréhension de liste",
+                 ast.GeneratorExp: "générateur", ast.DictComp: "compréhension de dict",
+                 ast.SetComp: "compréhension de set", ast.NamedExpr: "walrus :=",
+                 ast.IfExp: "conditionnelle inline — utilisez Piecewise((a, cond), (b, True))",
+                 ast.Starred: "étoilement d'arguments", ast.Await: "await",
+                 ast.Yield: "yield", ast.YieldFrom: "yield from"}
 
 
 def _ast_allowed(expr):
-    """Filtre AST STRICT : refuser toute expression non pure (injection de
-    code). sympify est UNSAFE sur entrée non fiable ; on filtre l'AST AVANT.
-    Klicky 7945560485 §3 : retourne la LISTE des symboles rejetés (message
-    actionnable, plus de refus aveugle) — [] = autorisé, None = SyntaxError
-    (laissé au parser sympy, comme avant)."""
+    """Filtre AST STRICT (allowlist de types de noeuds, pas de noms seuls).
+    Klicky 7945560485 §3 (refus nommant) + 8062713575 §1 (sablon).
+    Retourne la LISTE des raisons de refus — [] = autorisé, None =
+    SyntaxError (laissé au parser sympy). Les noms inconnus qui sont des
+    identifiants math propres (^[A-Za-z][A-Za-z0-9_]{0,15}$) et ne sont pas
+    en position d'appel deviennent des variables symboliques (DYNAMIC_NAMES) ;
+    les appels inconnus (sqrtt(2), foo(x), os.system, dunder) restent refusés."""
     expr = expr.replace(" deg", " *pi/180").replace("deg", "pi/180")
     expr = re.sub(r"(\d+(?:\.\d+)?)\s*rad\b", r"\1", expr)  # rad = unité canonique
     rejected = []
@@ -278,14 +386,58 @@ def _ast_allowed(expr):
         tree = ast.parse(expr, mode='eval')
     except SyntaxError:
         return None  # sera traité par sympify -> parse_error
+    called = set()
     for n in ast.walk(tree):
-        if isinstance(n, ast.Name) and n.id not in ALLOWED_NAMES:
-            rejected.append(n.id)
-        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute):
-            return ["<attribut-appel>"]
-        if isinstance(n, ast.Attribute):
-            return ["<attribut>"]
+        if isinstance(n, tuple(_BANNED_NODES)):
+            for cls, why in _BANNED_NODES.items():
+                if isinstance(n, cls):
+                    return ["construction interdite (%s) — expression mathématique pure uniquement ; voir /tools/mecha_scientific_calc.json" % why]
+        if isinstance(n, ast.Call):
+            if isinstance(n.func, ast.Name):
+                called.add(n.func.id)
+                _f = LOCALS.get(n.func.id, _SYMPY_GLOBALS.get(n.func.id))
+                if _f is not None and not callable(_f):
+                    return ["%s est une variable/constante, pas une fonction — ne pas l'appeler" % n.func.id]
+            elif isinstance(n.func, ast.Attribute):
+                if n.func.attr not in _SAFE_METHODS:
+                    return ["méthode %r hors liste sûre — méthodes : det inv exp applyfunc dot T norm row_join col_join doit subs evalf simplify ; voir /tools/mecha_scientific_calc.json" % n.func.attr]
+    for n in ast.walk(tree):
+        if type(n) not in _ALLOWED_NODE_TYPES:
+            return ["type de syntaxe non supporté : %s" % type(n).__name__]
+        if isinstance(n, ast.Attribute) and not isinstance(n.value, ast.Call):
+            if n.attr not in _SAFE_METHODS:
+                return ["attribut %r inconnu — seules les méthodes sûres sont permises (.det, .inv .doit .subs .T .norm .applyfunc…)" % n.attr]
+        if isinstance(n, ast.Name) and n.id not in LOCALS \
+                and n.id not in _SYMPY_GLOBALS:
+            if _DYNVAR_RE.match(n.id) and n.id not in called:
+                DYNAMIC_NAMES.add(n.id)   # variable libre légitime
+            elif n.id not in called:
+                rejected.append(n.id)
+            else:
+                rejected.append(n.id + "(appel de fonction inconnue)")
+        if isinstance(n, ast.Name) and n.id.startswith("__"):
+            return ["nom dunder interdit : %s" % n.id]
     return rejected
+
+
+def _global_dict(extra=None):
+    """Portée de sympify CORRIGÉE (Klicky 8062713575 §2) : un global_dict
+    EXPLICITE — imports sympy du module + LOCALS + variables déclarées — avec
+    __builtins__ vide. Avant la correction, les fonctions (sin, sqrt,
+    Rational…) vivaient dans le global_dict PAR DÉFAUT de sympify, c.-à-d.
+    le namespace sympy complet avec ses fuites ; ici seul le jeu documenté."""
+    g = dict(_SYMPY_GLOBALS)
+    g.update(LOCALS)
+    g["__builtins__"] = {}
+    if extra:
+        g.update(extra)
+    return g
+
+
+def _symp(s):
+    from sympy.parsing.sympy_parser import parse_expr
+    return parse_expr(s, local_dict={}, global_dict=_global_dict(),
+                      transformations=None, evaluate=True)
 
 
 def _mk_matrix(obj):
@@ -307,31 +459,80 @@ def _inv(obj):
 
 
 def _solve(equation, var="x"):
-    """Résout une équation (ou un système) et rend les solutions.
-
-    Accepte une expression '=0' implicite (x^2-4) ou explicite (x^2=4).
-    """
-    v = sympy.Symbol(str(var))
-    eq = equation
-    # équation explicite "a = b" -> a - b
-    if isinstance(eq, sympy.Equality):
-        eq = eq.lhs - eq.rhs
+    """Résout une équation, un système, et accepte les variables en liste.
+    Klicky 8062713575 §5 : `Symbol(str([a,b]))` cassait TOUS les systèmes ;
+    ici var peut etre str/Symbol/liste/tuple, equation liste ou expr.
+    Accepte une expression '=0' implicite (x^2-4) ou explicite (x^2=4)."""
+    def _as_sym(v):
+        if getattr(v, "free_symbols", None):
+            return v
+        return sympy.Symbol(str(v))
+    vs = ([_as_sym(v) for v in var] if isinstance(var, (list, tuple))
+          else [_as_sym(var)])
+    eqs = list(equation) if isinstance(equation, (list, tuple)) else [equation]
+    eqs = [(e.lhs - e.rhs) if isinstance(e, sympy.Equality) else e
+           for e in eqs]
     try:
-        sol = sympy.solve(eq, v)
+        sol = sympy.solve(eqs if len(eqs) > 1 else eqs[0], *vs)
     except Exception:
-        return _refuse("domain_error", f"impossible de résoudre en {var}", 0)
+        return _refuse("domain_error",
+                       "impossible de résoudre en %s"
+                       % ", ".join(str(v) for v in vs), 0)
     if not sol:
         return _refuse("domain_error", "aucune solution réelle", 0)
     return sol
 
 
+def _normalize_inner_eq(expr):
+    """solve(x = 4, x) -> solve(Eq(x, 4), x) (exigence Klicky §5 : `=`
+    normalise en Eq a l'interieur de solve/roots/nsolve). Un seul '=' de
+    niveau 0 dans un argument, non adjacent a = ! < >."""
+    out, i, n = [], 0, len(expr)
+    while i < n:
+        m = re.match(r"(solve|roots|nsolve)\s*\(", expr[i:])
+        if not m:
+            out.append(expr[i]); i += 1
+            continue
+        head = m.end(0)
+        depth, j = 1, i + head
+        while j < n and depth:
+            if expr[j] in "([{":
+                depth += 1
+            elif expr[j] in ")]}":
+                depth -= 1
+            j += 1
+        inner = expr[i + head:j - 1]
+        parts, d, start = [], 0, 0
+        k = 0
+        while k < len(inner):
+            ch = inner[k]
+            if ch in "([{":
+                d += 1
+            elif ch in ")]}":
+                d -= 1
+            elif ch == "," and d == 0:
+                parts.append(inner[start:k]); start = k + 1
+            k += 1
+        parts.append(inner[start:])
+        new_parts = []
+        for p in parts:
+            if re.search(r"(?<![=!<>])=(?!=)", p) and \
+                    not re.search(r"[=!<>]=|<=|>=", p):
+                l, r = re.split(r"(?<![=!<>])=(?!=)", p, 1)
+                p = "Eq(%s,%s)" % (l.strip(), r.strip())
+            new_parts.append(p)
+        out.append(expr[i:i + head] + ",".join(new_parts) + ")")
+        i = j
+    return "".join(out)
+
+
 def _roots(expr, var="x"):
-    """Racines d'un polynôme en var."""
-    v = sympy.Symbol(str(var))
+    """Racines d'un polynôme en var (var : str, Symbol ou liste)."""
+    v = var if getattr(var, "free_symbols", None) else sympy.Symbol(str(var))
     try:
         return sympy.roots(expr, v)
     except Exception:
-        return _refuse("domain_error", f"pas un polynôme en {var}", 0)
+        return _refuse("domain_error", f"pas un polynôme en {v}", 0)
 
 
 def _to_base(n, b):
@@ -401,8 +602,136 @@ def _stdev(xs, sample=True):
     return sympy.sqrt(sympy.simplify(var))
 
 
-def _sum(xs):
-    return sympy.simplify(sum(xs))
+def _sum(*args, **kw):
+    """sum(liste [, start]) et sum(expr, (var, a, b)) — la forme
+    mathématique du run 4 (`sum(exp(-k),(k,1,10))`) renvoie la valeur,
+    pas un TypeError."""
+    if len(args) == 2 and isinstance(args[1], (list, tuple)) \
+            and len(args[1]) == 3 and getattr(args[1][0], "free_symbols", None):
+        var, lo, hi = args[1]
+        return _doit_finite(sympy.Sum(args[0], (var, lo, hi)))
+    xs = args[0] if args else []
+    start = kw.get("start", 0) or (args[1] if len(args) == 2 else 0)
+    try:
+        return sympy.simplify(sum(xs, start))
+    except TypeError:
+        return _refuse("parse_error",
+                       "sum attend une liste, ou sum(expr, (var, debut, fin))"
+                       " — pas de générateur Python ; voir la fonction Sum", 0)
+
+
+MAX_SEQ = 10_000          # borne commune seq / Sum doit-evalue (Klicky §4/§6)
+
+
+def _doit_finite(s, cap=MAX_SEQ):
+    """Doit-evalue Sum/Product FINIS dont le nombre de termes est borne
+    (<= cap). Une somme a bornes symboliques reste l'expression symbolique
+    (contrat §3), jamais une exécution sans limites."""
+    try:
+        lims = s.limits
+    except AttributeError:
+        return s
+    total = 1
+    for (var, lo, hi) in lims:
+        try:
+            n = int(sympy.simplify(hi - lo)) + 1
+        except (TypeError, ValueError, SyntaxError):
+            return s                      # bornes symboliques : laisser tel quel
+        if n > cap or n < 0:
+            return _refuse("resource_limit", _RESOURCE_MSG
+                           + " (somme de %s termes > borne %s)" % (n, cap), 0)
+        total = min(total, n) if total else n
+    if total > cap:
+        return _refuse("resource_limit", _RESOURCE_MSG
+                       + " (somme > borne %s termes)" % cap, 0)
+    try:
+        return s.doit()
+    except Exception:
+        return s
+
+
+def _seq(expr, bound):
+    """seq(expr, (var, debut, fin)) — liste bornee (MAX_SEQ elements),
+    substitut mathematique de range() (interdit, Klicky 8062713575 §1)."""
+    try:
+        var, lo, hi = bound
+        lo, hi = int(sympy.N(lo)), int(sympy.N(hi))
+    except (TypeError, ValueError, SyntaxError):
+        return _refuse("parse_error",
+                       "seq attend seq(expr, (var, debut, fin)) avec debut/fin"
+                       " numériques", 0)
+    n = hi - lo + 1
+    if n > MAX_SEQ or n <= 0:
+        return _refuse("resource_limit", _RESOURCE_MSG
+                       + " (seq de %s elements, borne %s)" % (n, MAX_SEQ), 0)
+    v = getattr(var, "free_symbols", None) and var or sympy.Symbol(str(var))
+    return [sympy.simplify(expr.subs(v, sympy.Integer(i))) for i in range(lo, hi + 1)]
+
+
+def _hadamard(a, b=None):
+    """Produit de Hadamard (element par element) — Matrix*Matrix elementwise.
+    Accepte listes de listes (coercition Matrix)."""
+    def _m(x):
+        return x if isinstance(x, (sympy.Matrix, sympy.ImmutableMatrix)) \
+            else sympy.Matrix(x)
+    try:
+        if b is None:
+            mats = [_m(x) for x in a]
+            out = mats[0]
+            for mm in mats[1:]:
+                out = out.multiply_elementwise(mm)
+            return out
+        return _m(a).multiply_elementwise(_m(b))
+    except (AttributeError, ValueError, TypeError):
+        return _refuse("parse_error",
+                       "hadamard_product attend des Matrix de memes dimensions"
+                       " : hadamard_product(A, B) ou hadamard_product([A, B])", 0)
+
+
+def _integrate(*a):
+    """integrate — 2/3 args sympy + la forme 4 args du run 4
+    `integrate(f, x, 0, 1)` + integrale definie non elementaire ->
+    quadrature mpmath BORNEE marquee exact:false (Klicky §6, 21 timeouts)."""
+    if len(a) == 4:
+        f, x, lo, hi = a
+        x = sympy.Symbol(str(x)) if not getattr(x, "free_symbols", None) else x
+        a = (f, (x, lo, hi))
+    try:
+        out = sympy.integrate(*a)
+    except TypeError:
+        return _refuse("parse_error",
+                       "integrate(f, var) ou integrate(f, (var, a, b)) ou"
+                       " integrate(f, var, a, b)", 0)
+    if isinstance(out, sympy.Integral):
+        return _quadrature(out)
+    if out.has(sympy.Integral):
+        return _quadrature(out)
+    return out
+
+
+def _quadrature(integral_expr, prec_digits=25):
+    """Faute primitive elementaire : quadrature mpmad sur bornes NUMERIQUES,
+    valeur approchee honnetement marquee. Bornes symboliques -> l'expression
+    symbolique reste (contrat §3), jamais une quadrature inventee."""
+    try:
+        import mpmath
+        f, lo, hi = None, None, None
+        arg = integral_expr.args[0]
+        lims = integral_expr.limits
+        if len(lims) != 1:
+            return integral_expr
+        var, lo, hi = lims[0]
+        if not (lo.is_number and hi.is_number):
+            return integral_expr
+        if getattr(var, "free_symbols", None) is None:
+            var = sympy.Symbol(str(var))
+        lam = sympy.lambdify(var, arg, modules=["mpmath"])
+        val = mpmath.quad(lam, [mpmath.mpf(str(sympy.N(lo, 20))),
+                                mpmath.mpf(str(sympy.N(hi, 20)))])
+        out = sympy.nsimplify(val, rational=False)
+        return sympy.Float(str(out), 20)
+    except Exception:
+        return integral_expr   # laisse le contrat decider (symbolique)
 
 
 # --- finance (bloc 12, cœur métier) ---
@@ -601,6 +930,9 @@ def _exactify(s):
     s = re.sub(r"\d+\.\d+",
                lambda mm: "Rational(%s)" % _dec_to_frac(mm.group(0)), s)
     s = re.sub(r"\be\b", "E", s)
+    # ^ = puissance (contrat historique g3 : solve(x^2-4)). convert_xor de
+    # sympy n'est pas fiable selon les versions : normalisation texte.
+    s = re.sub(r"\^(?!\^)", "**", s)
     return s
 
 
@@ -616,7 +948,7 @@ LOCALS = {
     "divisors": lambda n: [int(d) for d in sympy.divisors(int(n))],
     "totient": sympy.totient, "diff": sympy.diff,
     "subs": lambda e_, old, new: sympy.sympify(e_).subs(
-        sympy.sympify(old, locals=LOCALS), sympy.sympify(new, locals=LOCALS)),
+        _symp(str(old)), _symp(str(new))),
     "integrate": sympy.integrate, "limit": sympy.limit,
     "series": sympy.series, "simplify": sympy.simplify,
     "expand": sympy.expand, "factor": sympy.factor, "nsolve": sympy.nsolve,
@@ -674,55 +1006,195 @@ LOCALS = {
     "gamma": sympy.EulerGamma,
     "EulerGamma": sympy.EulerGamma,
     "Catalan": sympy.Catalan,
-    "c": _CODE["c"][0],
-    "e_charge": _CODE["e_charge"][0],
-    "h": _CODE["h"][0],
-    "k_B": _CODE["k_B"][0],
-    "N_A": _CODE["N_A"][0],
-    "G": _CODE["G"][0],
-    "mu_0": _CODE["mu_0"][0],
+    # CODATA — NAMESPACE EXPLICITE (Klicky 8062713575 §2, CRITIQUE) : les
+    # lettres nues c/h/G etaient des constantes silencieuses et corrompaient
+    # l'algèbre (solve(x-c, x) -> [299792458], det([[1,2],[c,4]]) -> -599584912).
+    # c/h/G/e nus = variables ; la physique passe par c_light, h_planck,
+    # G_newton, e_elementary (k_B/N_A/mu_0 multi-caractères, sans collision,
+    # restent). Préfixes documentés dans /tools/mecha_scientific_calc.json.
+    "c_light": _CODE["c"][0], "h_planck": _CODE["h"][0],
+    "G_newton": _CODE["G"][0], "e_elementary": _CODE["e_charge"][0],
+    "k_B": _CODE["k_B"][0], "N_A": _CODE["N_A"][0], "mu_0": _CODE["mu_0"][0],
     "x": sympy.Symbol("x"),
     "y": sympy.Symbol("y"),
     "z": sympy.Symbol("z"),
+    # Run 4 T1 (8062441743 + exigences Klicky 8062713575 §6) — primitives
+    # standard vues dans les 454 payloads. PAS de range ni len (Klicky
+    # 8062713575 §1 prime : seq borné + somme math ; range est un concept
+    # Python, pas mathématique).
+    "i": sympy.I,                      # unité imaginaire en minuscule
+    "erf": sympy.erf, "erfc": sympy.erfc,
+    "re": sympy.re, "im": sympy.im,
+    "summation": sympy.summation, "Derivative": sympy.Derivative,
+    "diag": sympy.diag, "eye": sympy.eye,
+    "zeros": sympy.zeros, "ones": sympy.ones, "matrix": sympy.Matrix,
+    "N": sympy.N, "dsolve": sympy.dsolve,
+    "bell": sympy.functions.combinatorial.numbers.bell,
+    "partitions": sympy.npartitions,
+    "laplace_transform": sympy.laplace_transform,
+    "Piecewise": sympy.Piecewise,
+    "seq": _seq, "hadamard_product": _hadamard, "integrate": _integrate,
 }
+
+
+def _force_var_slots(tree):
+    """Run 4 T1 collision constante/variable : quand diff/integrate/limit/
+    series reçoit un NOM en position de variable (limit(..., c, 0)), ce nom
+    doit rester un Symbol même s'il désigne une constante CODATA (c, h, G,
+    k_B, N_A, mu_0, e_charge). Retourne l'ensemble des noms forcés."""
+    forced = set()
+    SLOT = {"diff": slice(1, None), "integrate": slice(1, 2),
+            "limit": slice(1, 2), "series": slice(1, 2),
+            "solve": slice(1, None), "roots": slice(1, 2),
+            "nsolve": slice(1, 2)}
+
+    def _name_of(node):
+        if isinstance(node, ast.Name):
+            return node.id
+        if isinstance(node, ast.Tuple) and node.elts \
+                and isinstance(node.elts[0], ast.Name):
+            return node.elts[0].id   # integrate(f, (c, 0, 1))
+        return None
+
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) \
+                and n.func.id in SLOT:
+            for arg in n.args[SLOT[n.func.id]]:
+                v = _name_of(arg)
+                if v:
+                    forced.add(v)
+    return forced
+
+
+def _split_top(expr, op):
+    """Découpe sur `op` seulement à profondeur 0 de parenthèses — le regex
+    naïf cassait limit(f == 0, x, 0) et Eq(a==b, c) (exigence ==-à-l'AST,
+    Klicky 8062713575 §6). Retourne la liste des côtés, ou None si absent."""
+    depth = 0
+    parts, i, start = [], 0, 0
+    n, m = len(expr), len(op)
+    while i < n:
+        ch = expr[i]
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        elif depth == 0 and expr.startswith(op, i):
+            parts.append(expr[start:i])
+            i += m
+            start = i
+            continue
+        i += 1
+    if not parts:
+        return None
+    parts.append(expr[start:])
+    return [p.strip() for p in parts]
 
 
 def _evaluate(expr, complex_mode=False):
     """Évalue une expression sympy en gérant deg/rad, fractions, comparaison."""
-    # BARRIÈRE DE SÉCURITÉ : refuser toute expression non pure (injection de code).
+    global DYNAMIC_NAMES
+    DYNAMIC_NAMES = set()
+    expr = _normalize_inner_eq(expr)      # solve(x = 4, x) -> Eq(x, 4)
+    # BARRIÈRE DE SÉCURITÉ : allowlist de types de noeuds + méthodes sûres.
     rejected = _ast_allowed(expr)
     if rejected:
         return _refuse(
             "parse_error",
-            "expression non autorisée : symboles hors whitelist %s — "
-            "fonctions disponibles : sqrt sin cos tan log ln exp solve "
-            "floor ceil Mod comb perm binomial factorial isprime factorint "
-            "divisors totient diff integrate limit series simplify expand "
-            "factor nsolve Sum Product Eq det Matrix mean median stdev hex "
-            "bin oct dec tobase frombase fv pv npv irr pmt nper rate amort, "
-            "constantes pi e E I phi gamma Catalan c h k_B N_A G mu_0 oo, "
-            "variables a-z ; voir /tools/mecha_scientific_calc.json"
-            % ", ".join(sorted(set(rejected))), 0)
+            "expression non autorisée : %s — fonctions disponibles : sqrt sin "
+            "cos tan log ln exp solve floor ceil Mod comb perm binomial "
+            "factorial isprime factorint divisors totient diff integrate limit "
+            "series simplify expand factor nsolve Sum Product Eq Piecewise det "
+            "Matrix mean median stdev hex bin oct dec tobase frombase fv pv "
+            "npv irr pmt nper rate amort erf erfc re im summation Derivative "
+            "diag eye zeros ones hadamard_product laplace_transform dsolve "
+            "bell partitions seq N i, constantes pi e E I oo phi gamma "
+            "Catalan c_light h_planck G_newton e_elementary k_B N_A mu_0 ; "
+            "variables : tout identifiant propre (a-z, A-Z, s0, mu…), "
+            "déclarables via 'vars: a, c; <expr>' ; méthodes Matrix : .det "
+            ".inv .doit .subs .T .norm .applyfunc ; voir "
+            "/tools/mecha_scientific_calc.json"
+            % ", ".join(sorted(set(str(r) for r in rejected))), 0)
 
-    # comparaison d'équivalence : "a == b"  (equiv 0.5 == 1/2)
-    m = re.search(r"(.+?)\s*==\s*(.+)", expr)
-    if m:
-        left = _parse_value(m.group(1))
-        right = _parse_value(m.group(2))
-        if left is None or right is None:
-            return _refuse("parse_error", "comparaison invalide", 0)
-        return sympy.simplify(left - right) == 0
+    # déclarations explicites « vars: a, c, t; expr » — variables même sur
+    # noms réservés courts (e -> Euler ici, c/h/G nus = variables déja)
+    mvar = re.match(r"\s*vars\s*:\s*([A-Za-z_][A-Za-z_0-9,\s]*)\s*;\s*", expr)
+    declared = set()
+    if mvar:
+        declared = {w for w in re.findall(r"[A-Za-z_][A-Za-z_0-9]*",
+                                          mvar.group(1))}
+        expr = expr[mvar.end():]
 
-    # résoudre la syntaxe 'deg' : sin(30 deg) -> sin(pi/6)
-    expr2 = re.sub(r"(\d+(?:\.\d+)?)\s*deg", r"(\1)*pi/180", expr)
-    expr2 = re.sub(r"deg", "pi/180", expr2)
-    expr2 = re.sub(r"(\d+(?:\.\d+)?)\s*rad\b", r"\1", expr2)  # rad canonique
+    extra = {}
+    try:
+        _tree = ast.parse(_deg_pre(expr), mode="eval")
+        for _v in _force_var_slots(_tree) | declared | DYNAMIC_NAMES:
+            extra.setdefault(_v, sympy.Symbol(_v))
+    except SyntaxError:
+        pass
+    for _d in DYNAMIC_NAMES:
+        extra.setdefault(_d, sympy.Symbol(_d))
 
-    # NOTATION SCIENTIFIQUE EXACTE + décimaux exacts + e->E : normalisation
-    # partagée avec les côtés de '==' (_exactify), Klicky §2/§3.
-    expr2 = _exactify(expr2)
+    # comparaison/équivalence : découpe PROFONDEUR-0 uniquement (==-à-l'AST).
+    sides = _split_top(expr, "==")
+    if sides and len(sides) >= 2:
+        vals = [_parse_value(s, extra) for s in sides]
+        if all(v is not None for v in vals):
+            return all(sympy.simplify(vals[i] - vals[i + 1]) == 0
+                       for i in range(len(vals) - 1))
+        return _refuse(
+            "parse_error",
+            "comparaison invalide : un côté de « == » n'est pas calculable —"
+            " comparez deux expressions valides (ex. 0.5 == 1/2), ou"
+            " résolvez avec solve(expr, var)", 0)
+    for _op, _cls in (((">="), sympy.Ge), (("<="), sympy.Le),
+                      (("!="), sympy.Ne), ((">"), sympy.Gt), (("<"), sympy.Lt)):
+        pair = _split_top(expr, _op)
+        if pair and len(pair) == 2:
+            left = _parse_value(pair[0], extra)
+            right = _parse_value(pair[1], extra)
+            if left is not None and right is not None:
+                return _cls(left, right)
+            break
 
-    return sympy.sympify(expr2, locals=LOCALS)
+    expr2 = _exactify(_deg_pre(expr))
+    # implicite numérique × imaginaire : 2i -> 2*I (alias Klicky §6)
+    expr2 = re.sub(r"(\d)\s*i\b", r"\1*I", expr2)
+
+    from sympy.parsing.sympy_parser import parse_expr
+    g = _global_dict(extra)
+    result = parse_expr(expr2, local_dict={}, global_dict=g,
+                        evaluate=True)
+
+    # Sum/Product finis : doit-évalues a terme cap (Klicky §4 — la source
+    # des faux « complexe » et des NaN du run 4).
+    if hasattr(result, "has") and result.has(sympy.Sum, sympy.Product):
+        def _do(node):
+            if isinstance(node, (sympy.Sum, sympy.Product)):
+                return _doit_finite(node)
+            return node
+        if isinstance(result, (sympy.Sum, sympy.Product)):
+            result = _doit_finite(result)
+        else:
+            try:
+                result = result.replace(_do, evaluate=False)
+            except Exception:
+                pass
+        # refus propage depuis _doit_finite (dict) : le rendre tel quel
+        if isinstance(result, dict) and result.get("error"):
+            return result
+    return result
+
+
+def _deg_pre(expr):
+    """Sucre deg/rad robuste (run 4 : « ) deg » et « x deg » cassaient) :
+    30 deg -> 30*pi/180 ; )deg -> )*(pi/180) ; identifiant deg -> *(pi/180)."""
+    e = re.sub(r"(\d+(?:\.\d+)?)\s*deg\b", r"(\1)*pi/180", expr)
+    e = re.sub(r"\)\s*deg\b", ")*(pi/180)", e)
+    e = re.sub(r"([A-Za-z_][A-Za-z_0-9]*)\s+deg\b", r"(\1)*(pi/180)", e)
+    e = re.sub(r"(?<![\w.])deg\b", "(pi/180)", e)
+    e = re.sub(r"(\d+(?:\.\d+)?)\s*rad\b", r"\1", e)
+    return e
 
 
 def _dec_to_frac(s):
@@ -735,13 +1207,16 @@ def _dec_to_frac(s):
     return f"{s},1"
 
 
-def _parse_value(s):
+def _parse_value(s, extra=None):
     """Parse un littéral (nombre, fraction, pi, e, sqrt) en sympy.
-    Klicky §3 : locals=LOCALS d'abord — ln/det/binomial/CODATA marchent
-    dans les égalités comme dans le corps des expressions."""
+    Klicky §3 : LOCALS d'abord — ln/det/binomial/CODATA marchent
+    dans les égalités comme dans le corps des expressions. Portee corrigee
+    (global_dict, __builtins__ vide) + variables declarees (extra)."""
     s = s.strip()
     try:
-        v = sympy.sympify(_exactify(s), locals=LOCALS)
+        from sympy.parsing.sympy_parser import parse_expr
+        v = parse_expr(_exactify(s), local_dict={},
+                       global_dict=_global_dict(extra), evaluate=True)
         if v is not None:
             return v
     except Exception:
@@ -837,8 +1312,8 @@ def _worker_main(conn):
                     or "Exceeds the limit" in msg):
                 conn.send(("err", _refuse_resource()))
             else:
-                conn.send(("err", _refuse("parse_error",
-                                          f"expression invalide : {e}", 0)))
+                code, friendly = _friendly_map(e)
+                conn.send(("err", _refuse(code, friendly, 0)))
     conn.close()
 
 
@@ -998,7 +1473,8 @@ def _compute_contract(expr, decimal_places=20, verify=False, complex_mode=False)
                 or "set_int_max_str_digits" in msg
                 or "Exceeds the limit" in msg):
             return _refuse_resource()
-        return _refuse("parse_error", f"expression invalide : {e}", 0)
+        code, friendly = _friendly_map(e)
+        return _refuse(code, friendly, 0)
     except ZeroDivisionError:
         return _refuse("division_by_zero", "division par zéro", 0)
 
@@ -1013,37 +1489,23 @@ def _compute_contract(expr, decimal_places=20, verify=False, complex_mode=False)
         if result is sympy.nan:
             return _refuse("domain_error", "résultat indéfini (0/0 ou domaine)", 0)
 
-    # symboles INCONNUS : toute variable libre qui n'est pas une constante connue -> parse_error
-    if result is not None and getattr(result, "free_symbols", None):
-        known = {pi, E}
-        unknown = result.free_symbols - known
-        if unknown:
-            # tri par NOM (string) : sorted(set(Symbol)) comparaisonne les
-            # symboles entre eux -> Relational -> "cannot determine truth"
-            # (bug latent préexistant, révélé par expand((x+y)**3)).
-            return _refuse("parse_error",
-                           f"symbole inconnu : "
-                           f"{', '.join(sorted(str(s) for s in unknown))}", 0)
+    # symboles libres : LAISSER le résultat symbolique (run 4 T1, 8062441743 :
+    # 72 rejets « symbole inconnu » sur des sorties légitimes de diff/
+    # integrate/limit/expand — toute variable ayant passé la barque AST est
+    # licite par contrat ; _canonical rend un kind « expression »).
 
-    # sûreté : un résultat complexe OU non-réel en mode RÉEL doit être un refus nommé.
-    if result is not None and not complex_mode and hasattr(result, "is_real"):
-        is_real = result.is_real
-        if is_real is False or (hasattr(result, "has") and result.has(I) and not result.has(pi) and not result.has(E)):
-            return _refuse(
-                "domain_error",
-                "résultat complexe en mode réel (√-1, log de négatif, asin>1…)",
-                0)
-        elif is_real is None:
-            # indéterminé symbolique (ex. asin(2)) : trancher numériquement
-            try:
-                num = sympy.N(result)
-                if sympy.im(num) != 0:
-                    return _refuse(
-                        "domain_error",
-                        "résultat complexe en mode réel (√-1, log de négatif, asin>1…)",
-                        0)
-            except Exception:
-                pass
+    # PAS de refus « complexe en mode réel » (exigence Klicky 8062713575 §4
+    # + addendum no-band-aids §4) : sqrt(-4) -> 2*I, solve(x**2+1) -> [-I, I].
+    # Le champ complex_mode reste accepté (no-op, compat API). Les résultats
+    # scalaires, listes et matrices suivent le MEME chemin (kind complex ou
+    # symbolic par _canonical). L'infini/NaN restent des refus nommés.
+
+    # NOTE: le test « is_real is None -> N() -> im(num) != 0 » qui rejetait
+    # comme « complexe » des expressions RÉELLES non évaluées (Sum/Product
+    # inertes, Integral) était FAUX en Python : sur un im(...) symbolique,
+    # `!= 0` répond toujours True (Klicky §4, ligne 1040 de la review).
+    # Supprimé à la racine — la quadrature et doit-évaluation de _evaluate
+    # rendent la valeur, pas un refus.
 
     out = _canonical(result, decimal_places)
 

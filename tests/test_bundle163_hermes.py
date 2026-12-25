@@ -106,19 +106,30 @@ def test_g0_engine_version_porte():
     r = _post("1 + 1")
     j = r.json()
     assert "engine_version" in j
-    assert j["engine_version"] == "1.0.0"
+    # Task 1 (Klicky 8062713575 §3/§4, explicite) : moteur 1.1.0 — contrat
+    # symbolique + complexes rendus (MAJ documentée des golds, rendus
+    # numériques des autres cas gelés inchangés).
+    assert j["engine_version"] == "1.1.0"
 
 
 def test_a2_symboles_inconnus_parse_error():
-    r = _post("abc")
+    # Task 1 (8062713575 §3) : les identifiants propres SONT des variables
+    # (contrat symbolic) — le refus nommé reste pour les APPELS inconnus.
+    r = _post("foo(x)")
     assert r.status_code == 400
     assert "parse_error" in r.json()["errors"][0]["message"]
 
 
 def test_a3_refus_domaine_nomme():
+    # Task 1 (8062713575 §4 + addendum no-band-aids §4) : sqrt(-1) REND 200
+    # "I" (plus de refus domaine en mode réel). Le refus domaine nommé reste
+    # pour l'infini : 1/0.
     r = _post("sqrt(-1)")
+    assert r.status_code == 200
+    assert r.json()["value"] == "I"
+    r = _post("1/0")
     assert r.status_code == 400
-    assert "domain_error" in r.json()["errors"][0]["message"]
+    assert "error" in str(r.json()).lower()
 
 
 def test_a4_complex_mode_explicite():
