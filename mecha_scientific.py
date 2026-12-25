@@ -1254,6 +1254,16 @@ def _integrate(*a):
                 return _quadrature(sympy.Integral(a[0], a[1]))
         except (TypeError, ValueError):
             pass
+    # bornes numeriques FINIES avec integrande trigno/oscillante : la forme
+    # fermee (Si/Ci) est lente (5-6 s -> timeout worker) et FAUSSE par
+    # branches (RED2 B4). Quadrature d'abord; le symbolique garde son chemin.
+    if len(a) == 2 and isinstance(a[1], (tuple, list)) and len(a[1]) == 3:
+        _lo, _hi = a[1][1], a[1][2]
+        if (getattr(_lo, "is_number", False) and getattr(_hi, "is_number", False)
+                and _lo.is_finite and _hi.is_finite
+                and a[0].has(sympy.sin, sympy.cos, sympy.tan)
+                and not (a[0].free_symbols - {a[1][0]})):
+            return _quadrature(sympy.Integral(a[0], a[1]))
     try:
         out = sympy.integrate(*a)
     except TypeError:
@@ -1339,7 +1349,7 @@ def _quadrature(integral_expr):
             return tot, errs
 
         span = b - a
-        n0 = min(150, max(8, int(abs(span) / 4)))
+        n0 = min(150, max(16, int(abs(span) / 2)))
         va, ea = _chunked(n0)
         vb, eb = _chunked(2 * n0)
         # convergence par double resolution (Richardson) : l'accord vaut
