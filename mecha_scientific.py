@@ -864,10 +864,17 @@ _ELEM = sympy.Function("elem")
 
 def _resolve_idx(expr):
     """elem(Matrix, k) -> Matrix[k] quand l'index est devenu concret."""
+    def _numeric_key(k):
+        if isinstance(k, sympy.Tuple):
+            return bool(k.args) and all(getattr(a, "is_number", False)
+                                        and getattr(a, "is_integer", False)
+                                        for a in k.args)
+        return getattr(k, "is_number", False)
+
     def _hit(e):
         return (getattr(e, "func", None) is _ELEM and len(e.args) == 2
                 and isinstance(e.args[0], sympy.MatrixBase)
-                and getattr(e.args[1], "is_number", False))
+                and _numeric_key(e.args[1]))
 
     def _repl(e):
         try:
@@ -875,7 +882,12 @@ def _resolve_idx(expr):
             if isinstance(idx, sympy.Tuple):
                 return e.args[0][tuple(int(i) for i in idx)]
             return e.args[0][int(idx)]
-        except (IndexError, TypeError, ValueError):
+        except IndexError:
+            # RED4 #1 : hors limites = refus nomme, JAMAIS un elem()
+            # residual qui fuse en HTTP 200.
+            raise _Refusal(_refuse("domain_error",
+                                   "index hors matrice", 0))
+        except (TypeError, ValueError):
             return e
     try:
         return expr.replace(_hit, _repl)
@@ -887,14 +899,17 @@ def _matindex(base, key):
     """M[k] avec k symbolique : Python ne peut pas souscrire — on pose
     elem(M, k), résolu a la resolution des sommes (RED scope A7 #317)."""
     try:
-        if isinstance(key, (list, tuple)):
-            kk = tuple(int(i) for i in key)
-        elif getattr(key, "is_number", False) and getattr(key, "is_integer", False):
-            kk = int(key)
-        else:
-            return _ELEM(base, sympy.Tuple(*key) if isinstance(key, (list, tuple))
-                         else key)
-        return base[kk]
+        if isinstance(key, (list, tuple, sympy.Tuple)):
+            parts = tuple(key)
+            if all(getattr(i, "is_number", False)
+                   and getattr(i, "is_integer", False) for i in parts):
+                return base[tuple(int(i) for i in parts)]
+            # RED4 #2 : cle mixte/symbolique (x, x) -> _ELEM differe,
+            # resolu terme a terme par les sommes.
+            return _ELEM(base, sympy.Tuple(*parts))
+        if getattr(key, "is_number", False) and getattr(key, "is_integer", False):
+            return base[int(key)]
+        return _ELEM(base, key)
     except (IndexError, TypeError, ValueError):
         raise _Refusal(_refuse("domain_error", "index hors matrice", 0))
 

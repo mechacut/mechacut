@@ -341,3 +341,15 @@ def test_red3_broadcast_and_div_elementwise():
     j = _value("ceil(Matrix([[0, 2], [3, 0]])"
                " / (Matrix([[0, 2], [3, 0]]) + 1))")
     assert _flat(j["value"]) == "Matrix([[0,1],[1,0]])", j
+
+
+def test_red4_index_hors_limites_et_2d():
+    # RED4 #1 : OOB en 200 interdit — 400 nomme, zero "elem("
+    for e in ("Sum(Matrix([1, 2, 3])[x], (x, 0, 5))",
+              "Product(Matrix([2, 3, 4])[x], (x, 0, 5))"):
+        r = _post(e)
+        assert r.status_code == 400, (e, r.text[:120])
+        assert "elem(" not in r.text, (e, r.text[:120])
+    # RED4 #2 : indexation 2D symbolique dans les sommes
+    j = _value("Sum(Matrix([[1, 2], [3, 4]])[x, x], (x, 0, 1))")
+    assert j["value"] == "5", j
