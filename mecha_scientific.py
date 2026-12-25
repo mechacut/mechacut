@@ -1250,6 +1250,31 @@ def _hadamard(a, b=None):
             " : hadamard_product(A, B) ou hadamard_product([A, B])", 0))
 
 
+class _SymTimeout(Exception):
+    """La forme fermee sympy depasse le budget symbolique."""
+
+
+def _time_call(fn, budget):
+    import threading
+
+    box = {}
+
+    def _run():
+        try:
+            box["v"] = fn()
+        except BaseException as e:   # noqa: BLE001 — releve dans le parent
+            box["e"] = e
+
+    th = threading.Thread(target=_run, daemon=True)
+    th.start()
+    th.join(budget)
+    if th.is_alive():
+        raise _SymTimeout()
+    if "e" in box:
+        raise box["e"]
+    return box["v"]
+
+
 def _integrate(*a):
     """integrate — 2/3 args sympy + la forme 4 args du run 4
     `integrate(f, x, 0, 1)` + integrale definie non elementaire ->
@@ -1269,18 +1294,17 @@ def _integrate(*a):
                 return _quadrature(sympy.Integral(a[0], a[1]))
         except (TypeError, ValueError):
             pass
-    # bornes numeriques FINIES avec integrande trigno/oscillante : la forme
-    # fermee (Si/Ci) est lente (5-6 s -> timeout worker) et FAUSSE par
-    # branches (RED2 B4). Quadrature d'abord; le symbolique garde son chemin.
-    if len(a) == 2 and isinstance(a[1], (tuple, list)) and len(a[1]) == 3:
-        _lo, _hi = a[1][1], a[1][2]
-        if (getattr(_lo, "is_number", False) and getattr(_hi, "is_number", False)
-                and _lo.is_finite and _hi.is_finite
-                and a[0].has(sympy.sin, sympy.cos, sympy.tan)
-                and not (a[0].free_symbols - {a[1][0]})):
-            return _quadrature(sympy.Integral(a[0], a[1]))
+    # RED5 8071200671 : le bypass trig-first de 956b996f etait TROP large
+    # (regressions sin(1000x), tan(x), et degradation des fermees exactes).
+    # Sympy d'abord, sous budget symbolique 1.2 s ; depasse ou forme a
+    # risque de branches Si/Ci/Fresnel -> quadrature.
     try:
-        out = sympy.integrate(*a)
+        out = _time_call(lambda: sympy.integrate(*a), 1.2)
+    except _SymTimeout:
+        if len(a) == 2 and isinstance(a[1], (tuple, list)) and len(a[1]) == 3:
+            return _quadrature(sympy.Integral(*a))
+        raise _Refusal(_refuse("resource_limit", _RESOURCE_MSG
+                               + " (forme fermee trop couteuse)", 0))
     except TypeError:
         raise _Refusal(_refuse(
             "parse_error",
@@ -1295,8 +1319,15 @@ def _integrate(*a):
     # faux, branches Si/Ci). Desaccord -> la quadrature maitrisee gagne
     # (exact:false) ; quadrature impossible -> refus nomme, jamais un 200
     # silencieusement faux.
-    if len(a) == 1 and isinstance(a[0], (tuple, list)) and len(a[0]) == 3:
-        lo, hi = a[0][1], a[0][2]
+    _BRANCHY = (sympy.Si, sympy.Ci, sympy.Shi, sympy.Chi,
+                sympy.fresnels, sympy.fresnelc)
+    _lims = None
+    if len(a) == 2 and isinstance(a[1], (tuple, list)) and len(a[1]) == 3:
+        _lims = a[1]
+    elif len(a) == 1 and isinstance(a[0], (tuple, list)) and len(a[0]) == 3:
+        _lims = a[0]
+    if _lims is not None and out.has(*_BRANCHY):
+        lo, hi = _lims[1], _lims[2]
         if getattr(lo, "is_number", False) and getattr(hi, "is_number", False):
             try:
                 closed = sympy.N(out, 15)

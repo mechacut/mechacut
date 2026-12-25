@@ -1,4 +1,5 @@
 import re
+import sympy
 # Run 4 T1 (Vince 8062441743 + addendum no-band-aids 8062527079 + exigences
 # architecturales Klicky 8062713575) — mecha_scientific_calc v3.
 # Familles : sablon AST (lambda/comprehensions/dunders hors), contrat
@@ -353,3 +354,29 @@ def test_red4_index_hors_limites_et_2d():
     # RED4 #2 : indexation 2D symbolique dans les sommes
     j = _value("Sum(Matrix([[1, 2], [3, 4]])[x, x], (x, 0, 1))")
     assert j["value"] == "5", j
+
+
+def test_red5_formes_exactes_retablies():
+    # RED5 8071200671 : le trig-first degradaient les fermees licites
+    for e, want in (("integrate(sin(x), (x, 0, pi))", "2"),
+                    ("integrate(sin(x)**2, (x, 0, pi))", "pi/2"),
+                    ("integrate(sin(1000*x), (x, 0, pi))", "0"),
+                    ("integrate(tan(x), (x, -1, 1))", "0"),
+                    ("integrate(cos(x), (x, 0, pi/2))", "1"),
+                    ("integrate(tan(x), (x, 0, pi/4))",
+                     "-log(sqrt(2)/2)")):
+        j = _value(e)
+        assert j["exact"] is True, (e, j)
+        got = re.sub(r"\s+", "", j["value"])
+        assert got == want or sympy.simplify(
+            sympy.sympify(got) - sympy.sympify(want)) == 0, (e, j)
+    # Si(1) licite : recale mais d'accord -> exact:true conserve
+    j = _value("integrate(sin(x)/x, (x, 0, 1))")
+    assert j["exact"] is True and "Si" in j["value"], j
+    # les deux quadratures ORACLE restent exact:false
+    j = _value("exp(1)/pi*integrate((2*cos(w)+w*sin(w))/(4+w**2),"
+               " (w, 0, 1000))")
+    assert j["exact"] is False and j["decimal"].startswith("0.367393"), j
+    j = _value("exp(1)/pi*integrate((2*cos(w)+w*sin(w))/(4+w**2),"
+               " (w, 0, 10))")
+    assert j["exact"] is False and j["decimal"].startswith("0.434469"), j
