@@ -77,10 +77,11 @@ def test_stem_primitives():
     assert j["kind"] == "list" and j["value"] == "[1, 2, 3, 4, 6, 12]", j
     j = _value("factorint(360)")
     assert j["kind"] == "map" and j["value"] == "{2: 3, 3: 2, 5: 1}", j
-    # diff -> contrat numérique : la forme symbolique est refusée NOMMÉE,
-    # le chemin utile est subs(...) (Klicky §1/§4).
-    r = _post("diff(sin(x)*x, x)")
-    assert r.status_code == 400 and "x" in r.text, r.text
+    # MAJ Task 1 (8062713575 §3, explicitement autorisée) : la forme
+    # symbolique est DÉSORMAIS LE RÉSULTAT (kind symbolic + free_symbols),
+    # plus un refus. Le chemin subs(...) reste valable.
+    j = _value("diff(sin(x)*x, x)")
+    assert j["kind"] == "symbolic" and j["free_symbols"] == ["x"], j
     j = _value("subs(diff(sin(x)*x, x), x, 2)", decimal_places=6)
     assert j["value"] == "2*cos(2) + sin(2)", j  # symbolique mais évaluable
     assert j["decimal"].startswith("0.07700"), j
@@ -90,25 +91,28 @@ def test_stem_primitives():
     assert j["value"] == "true", j
     j = _value("simplify((x + y)**2 - x**2 - 2*x*y - y**2)")
     assert j["decimal"] == "0", j
-    # Eq librement symbolique -> refus NOMMÉ (tous les symboles libres)
-    r = _post("Eq(x + a, b)")
-    assert r.status_code == 400, r.text
-    assert "x" in r.text and "a" in r.text and "b" in r.text, r.text
+    # MAJ Task 1 (8062713575 §3, même autorisation que pour diff) : une Eq à
+    # variables libres REND le résultat symbolique au lieu d'un refus nommé.
+    j = _value("Eq(x + a, b)")
+    assert j["kind"] == "symbolic" and j["free_symbols"] == ["a", "b", "x"], j
     j = _value("Eq(2 + 2, 4)")
     assert j["value"] == "true", j
     # régression §2 (Klicky): solve accepte la forme Equation directe
     j = _value("solve(Eq(x**2 - 5*x + 6, 0), x)")
     assert j["value"] == "[2, 3]", j
-    r = _post("Sum(k, (k, 1, n))")
-    assert r.status_code == 400 and "n" in r.text, r.text
+    # MAJ Task 1 (8062713575 §3) : Sum à borne symbolique reste l'expression
+    # symbolique licite (free_symbols), plus un refus.
+    j = _value("Sum(k, (k, 1, n))")
+    assert j["kind"] == "symbolic" and j["free_symbols"] == ["n"], j
     j = _value("doit(Sum(k, (k, 1, 100)))", decimal_places=0)
     assert j["decimal"] == "5050", j
     _value("atan2(1, 1)", decimal_places=10)
     # résultats symboliques -> refus NOMMÉ (contrat numérique, préexistant)
-    r = _post("expand((x + y)**3)")
-    assert r.status_code == 400 and "x" in r.text and "y" in r.text, r.text
-    r = _post("factor(x**2 - 1)")
-    assert r.status_code == 400 and "x" in r.text, r.text
+    # MAJ Task 1 (8062713575 §3) : expand rend la forme développée symbolic.
+    j = _value("expand((x + y)**3)")
+    assert j["kind"] == "symbolic" and j["free_symbols"] == ["x", "y"], j
+    j = _value("factor(x**2 - 1)")
+    assert j["kind"] == "symbolic" and "(x - 1)" in j["value"], j
     _value("expand((1 + 2)**3)", decimal_places=0)  # arithmétique -> ok
     _value("solve(t**2 - 5*t + 6, t)")  # 't' symbolique désormais permis
 
@@ -128,8 +132,12 @@ def test_refusals_name_the_symbol():
     r = _post("foo(x)")
     assert r.status_code == 400
     assert "foo" in r.text
-    r = _post("x + zz1")
-    assert r.status_code == 400 and "zz1" in r.text, r.text
+    # MAJ Task 1 (8062713575 §3) : zz1 était refusé ; les identifiants math
+    # propres sont DÉSORMAIS des variables licites (contrat symbolic). Le
+    # refus nommé reste pour les noms HORS contrat (trop longs) et les
+    # appels inconnus.
+    r = _post("x + QQQQQQQQQQQQQQQQQQQQ")
+    assert r.status_code == 400 and "QQQQQQQQQQQQQQQQQQQQ" in r.text, r.text
     r = _post("__import__('os').system('ls')")
     assert r.status_code == 400  # attribut -> refus nommé, pas de fuite
 
