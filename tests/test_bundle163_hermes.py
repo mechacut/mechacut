@@ -129,7 +129,8 @@ def test_a3_refus_domaine_nomme():
     assert r.json()["value"] == "I"
     r = _post("1/0")
     assert r.status_code == 400
-    assert "error" in str(r.json()).lower()
+    assert "infini" in r.json()["errors"][0]["message"] or \
+        "division" in r.json()["errors"][0]["message"], r.json()
 
 
 def test_a4_complex_mode_explicite():
