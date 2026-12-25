@@ -1255,24 +1255,37 @@ class _SymTimeout(Exception):
 
 
 def _time_call(fn, budget):
+    """RED6 8072452258 : la version daemon-thread laissait un sympy.integrate
+    zombie consumer le CPU/GIL apres le delai (flake non deterministe +
+    accumulation de threads dans le worker reuse). SIGALRM sur le thread
+    PRINCIPAL du child : unwind immediat, zero thread. Sauvegarde/restaure
+    le handler et le minuteur externe eventuel. Hors thread principal
+    (chemin direct sans pool), pas de budget : le tueur de child encadre."""
+    import signal
     import threading
+    import time as _time
 
-    box = {}
+    if (threading.current_thread() is not threading.main_thread()
+            or not hasattr(signal, "setitimer")):
+        return fn()
 
-    def _run():
-        try:
-            box["v"] = fn()
-        except BaseException as e:   # noqa: BLE001 — releve dans le parent
-            box["e"] = e
-
-    th = threading.Thread(target=_run, daemon=True)
-    th.start()
-    th.join(budget)
-    if th.is_alive():
+    def _handler(signum, frame):
         raise _SymTimeout()
-    if "e" in box:
-        raise box["e"]
-    return box["v"]
+
+    old_handler = signal.signal(signal.SIGALRM, _handler)
+    prev = signal.setitimer(signal.ITIMER_REAL, 0)
+    outer_remaining, outer_interval = prev[0], prev[1]
+    t0 = _time.monotonic()
+    try:
+        signal.setitimer(signal.ITIMER_REAL, budget)
+        return fn()
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, old_handler)
+        if outer_remaining and outer_remaining > 0:
+            left = outer_remaining - (_time.monotonic() - t0)
+            signal.setitimer(signal.ITIMER_REAL, max(left, 0.01),
+                             outer_interval or 0)
 
 
 def _integrate(*a):
@@ -1296,7 +1309,7 @@ def _integrate(*a):
             pass
     # RED5 8071200671 : le bypass trig-first de 956b996f etait TROP large
     # (regressions sin(1000x), tan(x), et degradation des fermees exactes).
-    # Sympy d'abord, sous budget symbolique 1.2 s ; depasse ou forme a
+    # Sympy d'abord, sous budget symbolique 2.0 s ; depasse ou forme a
     # risque de branches Si/Ci/Fresnel -> quadrature.
     try:
         out = _time_call(lambda: sympy.integrate(*a), 2.0)

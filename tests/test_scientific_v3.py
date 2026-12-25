@@ -1,5 +1,7 @@
 import re
 import sympy
+
+import mecha_scientific as ms
 # Run 4 T1 (Vince 8062441743 + addendum no-band-aids 8062527079 + exigences
 # architecturales Klicky 8062713575) — mecha_scientific_calc v3.
 # Familles : sablon AST (lambda/comprehensions/dunders hors), contrat
@@ -383,3 +385,28 @@ def test_red5_formes_exactes_retablies():
     j = _value("exp(1)/pi*integrate((2*cos(w)+w*sin(w))/(4+w**2),"
                " (w, 0, 10))")
     assert j["exact"] is False and j["decimal"].startswith("0.434469"), j
+
+
+def test_red6_time_call_sans_fuite_de_threads():
+    # RED6 8072452258 : _time_call ne doit laisser AUCUN thread zombie.
+    import threading
+    e10 = ("exp(1)/pi*integrate((2*cos(w)+w*sin(w))/(4+w**2),"
+           " (w, 0, 10))")
+    before = threading.active_count()
+    out = ms._compute_contract(e10, 12, False, False)   # in-process, main
+    assert threading.active_count() == before, (
+        "thread leak: %d -> %d" % (before, threading.active_count()))
+    assert out.get("exact") is False and out.get("decimal", "").startswith(
+        "0.434469"), out
+    # le delai SIGALRM doit DEGAGER immediatement (pas de cumul)
+    for _ in range(3):
+        ms._compute_contract(e10, 12, False, False)
+    assert threading.active_count() == before
+
+
+def test_red6_determinisme_sequentiel():
+    # Le flake produit : I_20 (timeout symbolique -> quadrature) suivi de
+    # sin(1/x) devait rester 200 exact:true.
+    _post("exp(1)/pi*integrate((2*cos(w)+w*sin(w))/(4+w**2), (w, 0, 20))")
+    j = _value("integrate(sin(1/x), (x, 0, 1))")
+    assert j["exact"] is True and j["value"] == "-Ci(1) + sin(1)", j
