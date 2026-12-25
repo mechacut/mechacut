@@ -217,3 +217,105 @@ def test_red_c3_dsolve_e_I_deg_sum_matrices():
     assert _value("sum(k, k, 1, 10)")["value"] == "55"
     j = _value("Matrix([[1, 2], [3, 4]]).row(0)")
     assert j["kind"] in ("matrix", "list") and "1" in j["value"], j
+
+
+# ========== RED2 8067956481 + addendum + scope 8068023878 ==========
+
+def test_red2_1_exact_honnete_embarque():
+    # Mul(..., Float) et N() bruts ne portent plus exact:true. Valeur de
+    # reference analytique 3*pi*exp(-2) = 0.42460... (validee par deux
+    # methodes mpmath : quadosc/pi-points et chunk 250/500 concordants).
+    j = _value("exp(1)/pi*integrate((2*cos(w)+w*sin(w))/(4+w**2),(w,0,1000))"
+               if False else "integrate((2*cos(w)+w*sin(w))/(4+w**2),"
+                            " (w, 0, 1000))")
+    assert j["exact"] is False, j
+    assert j["decimal"].startswith("0.4246"), j
+    j = _value("erf(1)")
+    assert j["exact"] is True and j["kind"] == "irrational" \
+        and j["value"] == "erf(1)", j
+    assert j["decimal"].startswith("0.8427"), j
+
+
+def test_red2_2_quadrature_symbolique_sauvee():
+    j = _value("integrate(exp(-x**2), (x, -oo, oo))")
+    assert "pi" in j["value"], j
+    j = _value("integrate(sin(a*x), (x, 0, 1))")
+    assert j["kind"] in ("symbolic", "irrational"), j
+    assert "Piecewise" in j["value"] or "cos" in j["value"], j
+
+
+def test_red2_3_sum_start_et_chaines():
+    j = _value("sum([1, 2, 3], 10)")
+    assert j["value"] == "16", j
+    _refused("sum(['a', 'b', 'c'], '')", "cha")
+    assert _value("sum([Matrix([[1, 2]]), Matrix([[10, 20]])])") is not None
+
+
+def test_red2_4_mod_matrix_scalaire():
+    j = _value("Mod(Matrix([[1, 2], [3, 4]]), 2)")
+    assert j["kind"] == "matrix" and "1" in j["value"], j
+    j = _value("Mod(Matrix([[1, 2], [3, 4]]), Matrix([[1, 1], [1, 1]]))")
+    assert j["kind"] == "matrix", j
+
+
+def test_red2_5_refus_propage_dans_expression():
+    # Le dict de refus au milieu d'un produit ne doit JAMAIS se muer en
+    # "liste*entier" menteur (payloads #90/#93). Singularite 1/x sur
+    # [-1, 1] : refus nomme "indefini/infini", pas un message d'operateur.
+    r = _post("2*integrate(1/x, (x, -1, 1)) + 1")
+    assert r.status_code == 400, r.text[:150]
+    assert "liste" not in r.text, r.text[:200]
+    # 4*sqrt(6)*integrate(1/sqrt(3x^2+2), (x,0,1e12)) = asinh legitime -> 200
+    j = _value("4*sqrt(6)*integrate(1/sqrt(3*x**2+2), (x, 0, 10**12))")
+    assert j is not None
+    # 1/sqrt(negatif) : 200 complexe exact:false ou refus nomme, jamais toxique
+    r = _post("4*sqrt(6)*integrate(1/sqrt(2*(u-u**2-u**3/3)), (u, -0.5, 0))")
+    assert r.status_code in (200, 400), r.text[:150]
+    if r.status_code == 200:
+        assert r.json()["exact"] is False, r.json()
+
+
+def test_red2_6_tan_matrix_exp_liste_round_decimal():
+    assert _value("tan(Matrix([[0, 1], [1, 0]]))")["kind"] == "matrix"
+    j = _value("exp([[1, 0], [0, 2]])")
+    assert j["kind"] == "matrix", j
+    # Decimal HALF_UP exact : 0.615 -> 0.62 (l'IEEE binaire donnait 0.61)
+    assert _value("round(0.615, 2)")["value"] == "31/50", _value("round(0.615, 2)")
+    assert _value("round(2.675, 2)")["value"] == "67/25", _value("round(2.675, 2)")
+    j = _value("round((1+2*i)/3, 5)")
+    assert j is not None
+
+
+def test_scope_a11_a6_a7():
+    assert _value("summation(i, (i, 1, 3))")["value"] == "6"
+    j = _value("cross([1, 0, 0], [0, 1, 0])")
+    assert j["kind"] == "matrix" and "1" in j["value"], j
+    j = _value("matmul([[1, 2], [3, 4]], [[5, 6], [7, 8]])")
+    assert j["kind"] == "matrix" and "19" in j["value"], j
+    assert _value("Mean([1, 2, 3])")["value"] == "2"
+    j = _value("dsolve(Eq(Derivative(E(t), t), k*E(t)), E(t))")
+    assert "E(" in j["value"], j
+    j = _value("MatrixSymbol('A', 2, 2)**2")
+    assert "A**2" in j["value"], j
+    assert _value("Permutation([0, 2, 1])") is not None
+    j = _value("[[1, 2], [3, 4]] * [[5, 6], [7, 8]]")
+    assert j["kind"] == "matrix" and "19" in j["value"], j
+    assert _value("[[1, 0], [0, 1]]**2")["kind"] == "matrix"
+    assert _value("9 - Matrix([[1, 2], [3, 4]])")["kind"] == "matrix"
+    assert _value("abs(Matrix([[1, -2]]))")["kind"] == "matrix"
+    j = _value("Sum(Mod(floor(Matrix([13, 7])/2**k), 2), (k, 0, 3))")
+    assert j is not None
+    assert _value("Matrix(3, 3, {(0, 1): 1, (1, 0): 1})")["kind"] == "matrix"
+    assert _value("Sum(Matrix([1, 2, 3])[x], (x, 0, 2))") is not None
+    j = _value("nsolve(x - sin(1), x)", decimal_places=6)
+    assert j["decimal"].startswith("0.84147"), j
+
+
+def test_scope_400_maintenus():
+    _refused("Matrix(3, 3, lambda i, j: i + j)", "lambda")
+    _refused("[i for i in (0, 1, 2)]", "interdit")
+    _refused("range(5)", "inconnue")
+    _refused("chr(65)", "inconnue")
+    _refused("foo(1)", "foo")
+    _refused("list(Matrix([[1, 2]]))", "inconnue")
+    _refused("[1, 2] * 1000000", "liste")
