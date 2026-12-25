@@ -373,6 +373,9 @@ def test_red5_formes_exactes_retablies():
     # Si(1) licite : recale mais d'accord -> exact:true conserve
     j = _value("integrate(sin(x)/x, (x, 0, 1))")
     assert j["exact"] is True and "Si" in j["value"], j
+    # sin(1/x) ferme a 1.57 s sous budget 2.0 s -> -Ci(1)+sin(1) exact
+    j = _value("integrate(sin(1/x), (x, 0, 1))")
+    assert j["exact"] is True and "Ci(1)" in j["value"], j
     # les deux quadratures ORACLE restent exact:false
     j = _value("exp(1)/pi*integrate((2*cos(w)+w*sin(w))/(4+w**2),"
                " (w, 0, 1000))")
