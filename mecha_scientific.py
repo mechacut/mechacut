@@ -2155,15 +2155,15 @@ def _nquad_impl(f_src, var_name, a_src, b_src, dps=None):
         # relatif a |vb| est INUTILABLE : mp rend des |vb| astronomiques
         # (1e27 sur integre(1)) qui noieraient le test — le garbage
         # d'ordre 1 est atrape par le ratio pur, pas par le sol.
-        if _abs1 > mpmath.mpf("1e-4"):
-            if _abs2 > mpmath.mpf("0.9") * _abs1:
+        if _abs1 > mpmath.mpf("1e-30"):
+            if _abs2 > mpmath.mpf("0.7") * _abs1:
                 raise _Refusal(_refuse(
                     "domain_error",
                     "N(integrate) : queue impropre non decroissante entre "
                     "tranches successives (critere de Cauchy) — integrale "
                     "divergente ou convergence trop lente pour le budget "
                     "— decomposer ou appeler sans N", 0))
-            if _abs3 > mpmath.mpf("0.9") * _abs2:
+            if _abs3 > mpmath.mpf("0.7") * _abs2:
                 raise _Refusal(_refuse(
                     "domain_error",
                     "N(integrate) : queue impropre non decroissante entre "

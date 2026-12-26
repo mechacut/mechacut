@@ -95,6 +95,33 @@ def test_b3v2_divergents_full():
         assert r.status_code == 400, (e, r.text[:80])
 
 
+# R3 (RED 8099969375) — ratio 0.9 laissait passer les queues
+# logarithmiques lentes (ratio dyadique -> 1 par construction :
+# 1/(x log x) = 0.75..0.8) et le plancher 1e-4 etait contournable
+# par echelle (1e-6 constant). Constantes MESUREES 0.7 / 1e-30 :
+# toutes les algebriques p>=2 restent <= 0.5882.
+def test_r3_slow_log_tails_refused():
+    for e in ("N(integrate(1/(x*log(x)), (x, 2, oo)))",
+              "N(integrate(1/(x*log(x+2)), (x, 1, oo)))",
+              "N(integrate(1/(x*log(x)*log(log(x))), (x, 3, oo)))",
+              "N(integrate(1/(x*log(x)**2), (x, 2, oo)))",
+              "N(integrate(1/(x*log(x)**1.5), (x, 2, oo)))"):
+        r = _post(e)
+        assert r.status_code == 400, (e, r.text[:80])
+
+
+def test_r3_scaled_constant_refused():
+    r = _post("N(integrate(1e-6, (x, 0, oo)))")
+    assert r.status_code == 400, r.text[:80]
+
+
+def test_r3_algebraic_still_green():
+    v = _val("N(integrate(1/x**6, (x, 1, oo)))")["value"]
+    assert v.startswith("0.2"), v
+    v = _val("N(integrate(1/x**2, (x, 1, oo)))")["value"]
+    assert v.startswith("1.0"), v
+
+
 # B4 : .doit() reste SYMBOLIQUE exact
 def test_b4_doit_symbolic_untouched():
     o = _val("integrate(x**2, (x, 0, 1)).doit()")
