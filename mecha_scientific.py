@@ -14,6 +14,7 @@ import hashlib
 import itertools as _itertools
 import json
 import re
+import time
 
 import sympy
 from sympy import (Rational, Integer, Float, pi, E, I, sqrt, sin, cos, tan,
@@ -28,7 +29,7 @@ def _sha(s):
 # Version du MOTEUR (formule + parsing + refus). Chaque résultat la porte pour
 # qu'on puisse rejouer un vieux calcul à l'identique — la règle « pin de
 # version » que CalculatorX a, nous aussi, en petit et intégré au contrat.
-ENGINE_VERSION = "1.2.0"
+ENGINE_VERSION = "1.2.1"
 
 
 def _canonical(v, decimal_places=20):
@@ -400,7 +401,7 @@ _BANNED_NODES = {ast.Lambda: "lambda", ast.ListComp: "compréhension de liste",
                  ast.Yield: "yield", ast.YieldFrom: "yield from"}
 
 
-def _ast_allowed(expr):
+def _ast_allowed(expr, internal=False):
     """Filtre AST STRICT (allowlist de types de noeuds, pas de noms seuls).
     Klicky 7945560485 §3 + 8062713575 §1 + RED 8065892617 B1/B2 : recoit le
     texte DEJA NORMALISE (vars: retiré, deg/uniformisé, 3i/2I réécrits) —
@@ -441,20 +442,23 @@ def _ast_allowed(expr):
         if isinstance(n, ast.Name):
             if n.id.startswith("_"):
                 # B1/B2 (audit 8091447623) : noms internes (_seq_lazy,
-                # _matmul_dyn, _matadd…) et dunder ne sont jamais des
-                # identifiants utilisateur — synthesises PAR
-                # _coerce_2d_lists APRES cette barriere, donc invisibles
-                # ici pour le code interne. Un user qui les tape =
-                # contournement du garde. (Le mot « dunder » est conserve
-                # pour les doubles soulignes — pinglages v3 anterieurs.)
-                if n.id.startswith("__"):
-                    return ["nom dunder interdit : %s — les doubles "
-                            "soulignes ne sont pas des identifiants "
-                            "mathematiques" % n.id]
-                return ["nom souligné interdit : %s — les fonctions "
-                        "internes du moteur ne sont pas appelables ; "
-                        "identifiants attendus : lettres/chiffres, "
-                        "commence par une lettre" % n.id]
+                # _matmul_dyn, _matadd, _nquad…) et dunder ne sont jamais
+                # des identifiants utilisateur. EXCEPTION ETROITE :
+                # internal=True — re-evaluation d'un texte FABRIQUE PAR
+                # LE MOTEUR lui-meme (closure d'integrand imbrique,
+                # corps de seq apres rewriting). Ces textes sortent
+                # d'un ast.unparse d'un arbre DEJA barriere-valide : la
+                # surface attackable est identique a l'arbre parent, et
+                # le texte utilisateur brut ne passe JAMAIS internal.
+                if not internal or n.id.startswith("__"):
+                    if n.id.startswith("__"):
+                        return ["nom dunder interdit : %s — les doubles "
+                                "soulignes ne sont pas des identifiants "
+                                "mathematiques" % n.id]
+                    return ["nom souligné interdit : %s — les fonctions "
+                            "internes du moteur ne sont pas appelables ; "
+                            "identifiants attendus : lettres/chiffres, "
+                            "commence par une lettre" % n.id]
             if n.id not in LOCALS and n.id not in _SYMPY_GLOBALS:
                 if not _DYNVAR_RE.match(n.id):
                     rejected.append(n.id)
@@ -835,6 +839,8 @@ def _sum(*args, **kw):
                        " — pas de générateur Python ; voir la fonction Sum", 0)
 
 
+_EVAL_ENV = [{}]        # env courant publie aux _nquad imbriques
+_NQ_STATE = [0, None]   # profondeur d'imbrication _nquad + deadline partagee
 MAX_SEQ = 10_000          # borne commune seq / Sum doit-evalue (Klicky §4/§6)
 _SEQ_BUDGET = [0, 0]      # T2 (audit) : [elements cumules, profondeur]
 
@@ -1892,6 +1898,351 @@ def _quadrature(integral_expr):
     return out
 
 
+
+def _nquad(f_src, var_name, a_src, b_src, dps=None):
+    """Enveloppe : depth + deadline PARTAGEE sur tout l'arbre imbrique —
+    sinon chaque niveau interne recoit son propre budget de 4.2 s et
+    l'ensemble explose le EVAL_TIMEOUT. Nom public conserve pour le
+    registre."""
+    _NQ_STATE[0] += 1
+    if _NQ_STATE[0] == 1:
+        _NQ_STATE[1] = time.monotonic() + 4.2
+    try:
+        return _nquad_impl(f_src, var_name, a_src, b_src, dps)
+    finally:
+        _NQ_STATE[0] -= 1
+        if _NQ_STATE[0] == 0:
+            _NQ_STATE[1] = None
+
+
+def _nquad_impl(f_src, var_name, a_src, b_src, dps=None):
+    """SPEC 8091992068 (PR #46) : N(integrate(f,(x,a,b))) -> mpmath.quad
+    DIRECT, sans tentative d'anti-derivee symbolique. Produit par la
+    reecriture AST _coerce_nquad sous contexte N()/evalf ; l'utilisateur
+    ne peut pas l'appeler (nom souligne, barriere B2).
+
+    Honnete : symboles libres hors variable = parse_error NOMME ;
+    divergence = refus nomme ; stabilite exigee par double resolution
+    (Richardson, error=True) ; resultat Float -> exact:false par
+    _canonical. Jamais une Integral posee en 200 sous N(), jamais un
+    chiffre faux tolere. Bornes impropres a une seule extremite via
+    mpmath.quad sur [a, +/-inf] (transformation interne)."""
+    import mpmath
+    _amb = dict(_EVAL_ENV[0] or {})
+    deep = _NQ_STATE[0] >= 2
+    v = sympy.Symbol(var_name)
+    lo = _evaluate(a_src, _env=dict(_amb))
+    hi = _evaluate(b_src, _env=dict(_amb))
+    if isinstance(lo, dict) or isinstance(hi, dict):
+        raise _Refusal(_refuse("parse_error",
+                               "bornes d'integration non numeriques "
+                               "pour la quadrature directe", 0))
+    try:
+        dps_n = int(dps) if dps is not None else 15
+    except (TypeError, ValueError):
+        dps_n = 15
+    dps_n = max(1, min(dps_n, 60))
+    for lim in (lo, hi):
+        if getattr(lim, "is_number", False) and not lim.is_real \
+                and not getattr(lim, "is_infinite", False):
+            raise _Refusal(_refuse("parse_error",
+                                   "les bornes de quadrature doivent "
+                                   "etre reelles", 0))
+    inf_lo = bool(getattr(lo, "is_infinite", False))
+    inf_hi = bool(getattr(hi, "is_infinite", False))
+    if inf_lo and inf_hi:
+        raise _Refusal(_refuse("parse_error",
+                               "quadrature directe sur (-oo, +oo) — "
+                               "decomposer en deux integrales a borne "
+                               "finie", 0))
+    nested = "_nquad(" in f_src
+    if nested:
+        # N(integrate(N-immbrique)) : chaque noeud externe re-evaluerait
+        # le pipeline complet de l'interne — hors budget 6.0 s garantissable.
+        # Refus NOMME + sortie proposee (la voie symbolique sans N calcule
+        # deja l'iteratee exacte). Aucun payload pilote n'imbrique.
+        raise _Refusal(_refuse(
+            "parse_error",
+            "integrales imbriquees sous N() non quadraturees — "
+            "evaluer sans N (chemin symbolique exact) ou decomposer "
+            "en appels separes", 0))
+    if not nested:
+        f0 = _evaluate(f_src, _env=dict(_amb))
+        if isinstance(f0, dict):
+            raise _Refusal(_refuse("parse_error",
+                                   "integrand non evalue : "
+                                   + str(f0.get("message", ""))[:60], 0))
+        if _blocked_elem(f0):
+            raise _Refusal(_refuse("domain_error",
+                                   "integrand porte un index conteneur "
+                                   "non resolu — evaluer par valeur "
+                                   "d'abord (seq / bornes)", 0))
+        free = set(f0.free_symbols) - {v}
+        if free:
+            raise _Refusal(_refuse(
+                "parse_error",
+                "N(integrate) : symbole(s) libre(s) hors variable "
+                "d'integration : %s — fixer la constante ou changer la "
+                "variable"
+                % ", ".join(sorted(str(x) for x in free)), 0))
+    fn = None
+    if not nested:
+        try:
+            fn = sympy.lambdify(v, f0, modules=["mpmath"])
+        except Exception:
+            fn = None
+    if fn is None:
+        nested = True
+    if nested:
+        def fn(xv):
+            _c = dict(_amb)
+            _c[var_name] = sympy.Float(str(xv), 20)
+            # _internal : ce texte est un sous-arbre DEJA barriere-valide
+            # (unparse du tree parent), pas une entree utilisateur.
+            r = _evaluate(f_src, _env=_c, _internal=True)
+            if isinstance(r, dict):
+                raise ValueError(str(r.get("message", ""))[:40])
+            return complex(sympy.N(r, 20))
+    improper = inf_lo or inf_hi
+    if improper:
+        aa = (-mpmath.inf if inf_lo
+              else mpmath.mpf(str(sympy.N(lo, 20))))
+        bb = (mpmath.inf if inf_hi
+              else mpmath.mpf(str(sympy.N(hi, 20))))
+    else:
+        aa = mpmath.mpf(str(sympy.N(lo, 20)))
+        bb = mpmath.mpf(str(sympy.N(hi, 20)))
+        if aa > bb:
+            aa, bb = bb, aa
+        if aa == bb:
+            return sympy.Float("0")
+    def _segs(fine):
+        if improper:
+            return [[aa, bb]]
+        if deep:
+            # interne imbrique : une passe adaptative globale + une
+            # coupe au milieu — l'escalier complet couterait plus que
+            # tout le budget parent.
+            if not fine:
+                return [[aa, bb]]
+            return [[aa, (aa + bb) / 2], [(aa + bb) / 2, bb]]
+        n = 16 if fine else 8
+        q1 = mpmath.mpf("0.002")
+        q2 = mpmath.mpf("0.0002")
+        q3 = mpmath.mpf("2e-5")
+        q4 = mpmath.mpf("0.25")
+        q5 = mpmath.mpf("0.0625")
+        pts = [aa + (bb - aa) * mpmath.mpf(str(i)) / n for i in range(n + 1)]
+        # cluster geometrique aux bornes : le pic 1/u pres de 0 des
+        # contours de Bromwich est la que la maille uniforme aveuglait
+        for w in (q1, q2, q3, q4, q5):
+            pts.append(aa + (bb - aa) * w)
+            pts.append(bb - (bb - aa) * w)
+        pts = sorted({p for p in pts if aa <= p <= bb})
+        return [[pts[i], pts[i + 1]] for i in range(len(pts) - 1)]
+
+    t_lim = _NQ_STATE[1]
+
+
+    qdps = [20]
+
+    def _run(segs):
+        tot = mpmath.mpc(0)
+        errs = mpmath.mpf(0)
+        for s0, s1 in segs:
+            if time.monotonic() > t_lim:
+                raise _Refusal(_refuse(
+                    "resource_limit", _RESOURCE_MSG
+                    + " (quadrature trop couteuse — borne raide ;"
+                    " decomposer l'integrale)", 0))
+            try:
+                with mpmath.workdps(qdps[0]):
+                    val, err = mpmath.quad(fn, [s0, s1], error=True)
+            except _Refusal:
+                raise
+            except Exception:
+                raise _Refusal(_refuse(
+                    "domain_error",
+                    "N(integrate) : quadrature divergente ou non "
+                    "integrable (singularite sur la borne ?)", 0))
+            if (err != err or err == mpmath.inf
+                    or not mpmath.isfinite(val)):
+                raise _Refusal(_refuse(
+                    "domain_error",
+                    "N(integrate) : quadrature non convergente "
+                    "(valeur ou estimation infinie)", 0))
+            tot += val
+            errs += err
+        return tot, errs
+
+    va, ea = _run(_segs(False))
+    vb, eb = _run(_segs(True))
+    # tol : 5e-7 relatif ~ 6-7 chiffres convenus (heritage _quadrature,
+    # sortie marquee exact:false). deep (interne imbrique) : 5e-5 —
+    # l'erreur interne se propage en additive, resultat approche anyway.
+    tol = max(abs(vb), mpmath.mpf("1e-12")) \
+        * mpmath.mpf("5e-5" if deep else "5e-7")
+    needed_third = False
+    if abs(va - vb) > tol:
+        if improper or deep:
+            raise _Refusal(_refuse(
+                "resource_limit", _RESOURCE_MSG + (
+                    " (quadrature impropre instable entre resolutions)"
+                    if improper else
+                    " (quadrature interne instable — integrande externe "
+                    "trop raide pour le budget)"), 0))
+
+        def _segs3():
+            pts = [aa + (bb - aa) * mpmath.mpf(i) / 64
+                   for i in range(65)]
+            clus = []
+            for w in (mpmath.mpf("0.004"), mpmath.mpf("0.0008")):
+                clus.append(aa + (bb - aa) * w)
+                clus.append(bb - (bb - aa) * w)
+            pts = sorted({x for x in pts + clus if aa <= x <= bb})
+            return [[pts[i], pts[i + 1]] for i in range(len(pts) - 1)]
+
+        v3, e3 = _run(_segs3())
+        if abs(vb - v3) > tol:
+            raise _Refusal(_refuse(
+                "resource_limit", _RESOURCE_MSG
+                + " (quadrature instable entre resolutions — affiner "
+                "les bornes ou decomposer l'integrale)", 0))
+        vb, eb = v3, e3
+        needed_third = True
+    # Arbitre de divergence : l'erreur formelle de mpmath est
+    # conservatrice sur les oscillantes CONVERGENTES (le vrai signal de
+    # divergence est l'independance vis-a-vis de la precision des
+    # noeuds). Donc : test dps (maille globale, ~0.4 s) seulement si
+    # l'erreur formelle est grosse (rel > 1e-3) OU si l'echelle a du
+    # tripler. Lissage convergeant + erreur petite = accepte.
+    vabs = max(abs(vb), mpmath.mpf("1e-30"))
+    if (needed_third or abs(eb) > vabs * mpmath.mpf("1e-3")) \
+            and not deep:
+        if improper:
+            raise _Refusal(_refuse(
+                "domain_error",
+                "N(integrate) : erreur de quadrature non dominee sur "
+                "borne impropre — decomposer l'integrale", 0))
+        _one = [[aa, bb]]
+        qdps[0] = 15
+        try:
+            ws, _es = _run(_one)
+        finally:
+            qdps[0] = 20
+        qdps[0] = 32
+        try:
+            wd, _ed = _run(_one)
+        finally:
+            qdps[0] = 20
+        tol2 = vabs * mpmath.mpf("1e-5") + mpmath.mpf("1e-30")
+        if abs(ws - wd) > tol2:
+            raise _Refusal(_refuse(
+                "domain_error",
+                "N(integrate) : valeur sensible a la precision — "
+                "divergence logarithmique probable (singularite sur "
+                "une borne) — decomposer ou regulariser", 0))
+    # Complexe -> Float(re) + I*Float(im) : _nquad vit DANS
+    # l'expression (ex. N(integrate(...))/pi) — un tuple casserait
+    # l'arithmetique sympy en amont.
+    if mpmath.im(vb) != 0:
+        return (sympy.Float(str(mpmath.re(vb)), dps_n)
+                + sympy.I * sympy.Float(str(mpmath.im(vb)), dps_n))
+    return sympy.Float(str(mpmath.re(vb)), dps_n)
+
+
+def _coerce_nquad(text):
+    """SPEC 8091992068 (PR #46) : sous N(...) ou integrate(...).evalf/.doit,
+    reecrit integrate(f,(x,a,b)) DEFINI en _nquad(f_src, 'x', a_src, b_src,
+    dps) — quadrature directe, aucune anti-derivee symbolique n'est tentee.
+    integrate() HORS contexte N garde son chemin exact (test (f)).
+    Indefini (integrate(f,x)) : non touche. Les integrales imbriquent se reecrirent de bas en
+    haut : le f_src externe capture le texte _nquad deja reecrit."""
+    try:
+        tree = ast.parse(text, mode="eval")
+    except SyntaxError:
+        return text
+    hit = [False]
+
+    def nq_call(call_node, dps_node):
+        args = call_node.args
+        if len(args) == 2 and isinstance(args[1], ast.Tuple) \
+                and len(args[1].elts) == 3:
+            t = args[1]
+            fsrc = ast.unparse(args[0])
+            vs = ast.unparse(t.elts[0])
+            a_s = ast.unparse(t.elts[1])
+            b_s = ast.unparse(t.elts[2])
+        elif len(args) == 4:
+            fsrc = ast.unparse(args[0])
+            vs = ast.unparse(args[1])
+            a_s = ast.unparse(args[2])
+            b_s = ast.unparse(args[3])
+        else:
+            return None
+        dp = (dps_node if isinstance(dps_node, ast.Constant)
+              else ast.Constant(None))
+        return ast.Call(
+            func=ast.Name(id="_nquad", ctx=ast.Load()),
+            args=[ast.Constant(fsrc), ast.Constant(vs),
+                  ast.Constant(a_s), ast.Constant(b_s), dp],
+            keywords=[])
+
+    def rw(node, dps_node):
+        if isinstance(node, ast.Call):
+            node.func = rw(node.func, dps_node)
+            node.args = [rw(a, dps_node) for a in node.args]
+            if isinstance(node.func, ast.Name) \
+                    and node.func.id == "integrate":
+                new = nq_call(node, dps_node)
+                if new is not None:
+                    hit[0] = True
+                    return new
+            return node
+        for field, val in ast.iter_fields(node):
+            if isinstance(val, list):
+                for i, ch in enumerate(val):
+                    if isinstance(ch, ast.AST):
+                        val[i] = rw(ch, dps_node)
+            elif isinstance(val, ast.AST):
+                setattr(node, field, rw(val, dps_node))
+        return node
+
+    class T(ast.NodeTransformer):
+        def visit_Call(self, node):
+            self.generic_visit(node)
+            if isinstance(node.func, ast.Name) and node.func.id == "N":
+                dps = node.args[1] if len(node.args) >= 2 else None
+                before = hit[0]
+                node.args[0] = rw(node.args[0], dps)
+                return node
+            if isinstance(node.func, ast.Attribute) \
+                    and node.func.attr in ("evalf", "doit"):
+                dps = None
+                if node.func.attr == "evalf" and node.args \
+                        and isinstance(node.args[0], ast.Constant):
+                    dps = node.args[0]
+                v0 = node.func.value
+                was_int = (isinstance(v0, ast.Call)
+                           and isinstance(v0.func, ast.Name)
+                           and v0.func.id == "integrate")
+                newv = rw(v0, dps)
+                node.func.value = newv
+                if was_int and hit[0]:
+                    # integrate(...).evalf/.doit -> valeur deja
+                    # numerique : le wrapper n'a plus de sens (et
+                    # Float.doit nexiste pas) — on le retire.
+                    return newv
+                return node
+            return node
+
+    tree2 = T().visit(tree)
+    if not hit[0]:
+        return text
+    ast.fix_missing_locations(tree2)
+    return ast.unparse(tree2)
+
+
 # --- finance (bloc 12, cœur métier) ---
 def _fv(pv, rate, nper, pmt=0):
     """Valeur future. rate = taux par période (décimal, ex. 0.08)."""
@@ -2220,7 +2571,8 @@ LOCALS = {
     "partitions": sympy.npartitions,
     "laplace_transform": sympy.laplace_transform,
     "Piecewise": sympy.Piecewise,
-    "seq": _seq, "_seq_lazy": _seq_lazy, "_matmul_dyn": _matmul_dyn, "hadamard_product": _hadamard, "integrate": _integrate,
+    "seq": _seq, "_seq_lazy": _seq_lazy, "_matmul_dyn": _matmul_dyn,
+    "_nquad": _nquad, "hadamard_product": _hadamard, "integrate": _integrate,
 }
 
 
@@ -2362,7 +2714,8 @@ def _eval_bindings(segs, complex_mode, env, declared):
     return _evaluate(final, complex_mode, _env=env, _declared=declared)
 
 
-def _evaluate(expr, complex_mode=False, _env=None, _declared=None):
+def _evaluate(expr, complex_mode=False, _env=None, _declared=None,
+              _internal=False):
     """Évalue une expression sympy. Pipeline RED 8065892617 B1 : TOUTES les
     normalisations (vars:, = interne, deg, 3i/2I, exactify) passent AVANT la
     barrière AST ; un parse qui échoue après normalisation = refus dur,
@@ -2399,8 +2752,10 @@ def _evaluate(expr, complex_mode=False, _env=None, _declared=None):
     expr = re.sub(r"(\d)\s*[iI]\b", r"\1*I", expr)   # 2i et 3I (C3/upper)
 
     # 3) BARRIÈRE AST sur le texte normalisé — SyntaxError = refus (B1),
-    #    attributs sans condition + dunder (B2).
-    rejected = _ast_allowed(expr)
+    #    attributs sans condition + dunder (B2). internal=True UNIQUEMENT
+    #    pour les textes que le moteur re-parse lui-meme (closure
+    #    d'integrand imbrique) — jamais une entree utilisateur.
+    rejected = _ast_allowed(expr, internal=_internal)
     if rejected:
         return _refuse(
             "parse_error",
@@ -2477,6 +2832,8 @@ def _evaluate(expr, complex_mode=False, _env=None, _declared=None):
     # liste1D * int reste refusee (DoS) par le eval Python natif.
     _mnames = {k for k, v in (_env or {}).items()
                if isinstance(v, (sympy.MatrixBase, sympy.ImmutableMatrix))}
+    _EVAL_ENV[0] = dict(extra) if extra else {}
+    expr2 = _coerce_nquad(expr2)
     expr2 = _coerce_2d_lists(expr2, _mnames or None)
 
     from sympy.parsing.sympy_parser import parse_expr
