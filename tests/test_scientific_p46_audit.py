@@ -43,7 +43,8 @@ def test_b3_divergent_improper_refused():
         r = _post(e)
         assert r.status_code == 400, (e, r.text[:90])
         assert "diverge" in r.text or "non decroissante" in r.text \
-            or "instable" in r.text or "NOM" in r.text, (e, r.text[:90])
+            or "instable" in r.text or "convergente" in r.text \
+            or "non dominee" in r.text, (e, r.text[:90])
 
 
 # B3 bis : queues convergentes rapides -> calculees, signe preserve
@@ -52,6 +53,46 @@ def test_b3_convergent_improper_ok():
         .startswith("1.0")
     v = _val("N(integrate(exp(-x**2), (x, 0, oo)))")["value"]
     assert v.startswith("0.886226925452758"), v
+
+
+# B3 v2 (re-audit 8098150618) — convergentes ALGEBRIQUES : le ratio
+# 0.05 sur-refusait 1/x^2, 1/(1+x^2), etc. Elles doivent revenir,
+# justes, avec l'orientation preservee.
+def test_b3v2_algebraic_convergent():
+    v = _val("N(integrate(1/(1+x**2), (x, 0, oo)))")["value"]
+    assert v.startswith("1.5707963267948966192"), v
+    v = _val("N(integrate(1/(1+x**2), (x, oo, 0)))")["value"]
+    assert v.startswith("-1.5707963267948966192"), v
+    v = _val("N(integrate(1/(1+x**2), (x, -oo, 0)))")["value"]
+    assert v.startswith("1.5707963267948966192"), v
+    assert _val("N(integrate(1/x**2, (x, 1, oo)))")["value"] \
+        .startswith("1.0")
+    assert _val("N(integrate(1/x**2, (x, oo, 1)))")["value"] \
+        .startswith("-1.0")
+    assert _val("N(integrate(1/x**2, (x, -oo, -1)))")["value"] \
+        .startswith("1.0")
+    assert _val("N(integrate(1/x**3, (x, 1, oo)))")["value"] \
+        .startswith("0.5")
+    assert _val("N(integrate(1/x**4, (x, 1, oo)))")["value"] \
+        .startswith("0.3333333333")
+    assert _val("N(integrate(1/x**6, (x, 1, oo)))")["value"] \
+        .startswith("0.2")
+    v = _val("N(integrate(1/(1+x**2)**2, (x, 0, oo)))")["value"]
+    assert v.startswith("0.7853981633974483096"), v
+    # voie .evalf() (hook) identique
+    v = _val("integrate(1/(1+x**2), (x, 0, oo)).evalf()")["value"]
+    assert v.startswith("1.5707963267948966192"), v
+
+
+# B3 v2 bis — divergentes completes du re-audit restent 400 nomme
+def test_b3v2_divergents_full():
+    for e in ("N(integrate(1/x, (x, 1, oo)))",
+              "N(integrate(1/sqrt(x), (x, 1, oo)))",
+              "N(integrate(sin(pi*x/2), (x, 0, oo)))",
+              "N(integrate(exp(x), (x, 0, oo)))",
+              "N(integrate(cos(x), (x, 0, oo)))"):
+        r = _post(e)
+        assert r.status_code == 400, (e, r.text[:80])
 
 
 # B4 : .doit() reste SYMBOLIQUE exact

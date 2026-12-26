@@ -1916,6 +1916,15 @@ def _nquad(f_src, var_name, a_src, b_src, dps=None):
         _NQ_STATE[1] = time.monotonic() + 4.2
     try:
         with mpmath.workdps(_req + 8):
+            # mpmath CACHED ses tables de noeuds PAR PRECISION D'USAGE:
+            # si un quad a eu lieu a l'ambiant 15 avant ce workdps
+            # (worker chaud, tests precedents), workdps seul laisse
+            # tout fige en float64. Purger les methodes de quadrature
+            # force le recalcul au dps verrouille ici.
+            for _qm in ("quadts", "quadrature", "quadgl", "quadvanilla"):
+                _qo = getattr(mpmath.mp, _qm, None)
+                if _qo is not None and hasattr(_qo, "clear"):
+                    _qo.clear()
             return _nquad_impl(f_src, var_name, a_src, b_src, dps)
     finally:
         _NQ_STATE[0] -= 1
@@ -2123,27 +2132,44 @@ def _nquad_impl(f_src, var_name, a_src, b_src, dps=None):
     va, ea = _run(_segs(False))
     vb, eb = _run(_segs(True))
     if improper:
-        # B3 (audit 8096282943) — test de DECROISSANCE de queue. Les
-        # ordures des transformations mp sur queues divergentes sont
-        # invariantes par cut — la seule invariance par coupure ne
-        # suffit PAS. Tranches
-        # successives [T,2T] puis [2T,4T] : une queue convergente
-        # s'effondre (ratio <= 0.05 — exp(-x), gaussienne); une queue
-        # divergente ou trop lente (1, x, sin, 1/x, exp(x)) reste ->
-        # domain_error NOMME. Jamais un float douteux en 200.
+        # B3 v2 (verdict 8098150618) — le ratio 0.05 sur-refusait les
+        # convergentes algebriques (1/x^2 -> 0.513, 1/(1+x^2) -> 0.588,
+        # 1/x^3 -> 0.321, 1/x^4 -> 0.176, 1/x^6 -> 0.0536). Regles
+        # mesurees (p46_slice.py): (1) la stabilite par coupures croissantes tue DEJA tout le
+        # lot oscillatoire/exponentiel divergent — mp rend des va/vb astronomiques NON egaux (sin/cos/sin(pi x/2):
+        # ecart >> tol; exp(x): 1e742 vs 1e742±1e742).
+        # (2) le DECAY geometrique des tranches tue les ordures
+        # invariantes par cut (1/x: ratio 1.08, 1: 2.0, x: 4, sqrt:
+        # 1.47) pendant que les convergentes algebriques sont <= 0.588
+        # — seuil 0.9 avec garde plancher absolu.
         _t1 = _fin + _dir * _T0
         _t2 = _fin + _dir * _T0 * 2
         _t3 = _fin + _dir * _T0 * 4
+        _t4 = _fin + _dir * _T0 * 8
         i1, _e1 = _run([[_t1, _t2]])
         i2, _e2 = _run([[_t2, _t3]])
-        if abs(i1) > mpmath.mpf("1e-30") \
-                and abs(i2) > mpmath.mpf("0.05") * abs(i1):
-            raise _Refusal(_refuse(
-                "domain_error",
-                "N(integrate) : queue impropre non decroissante entre "
-                "tranches successives (critere de Cauchy) — integrale "
-                "divergente ou convergence trop lente pour le budget "
-                "— decomposer ou appeler sans N", 0))
+        i3, _e3 = _run([[_t3, _t4]])
+        _abs1, _abs2, _abs3 = abs(i1), abs(i2), abs(i3)
+        # Plancher ABSOLU : une queue convergente a tranches -> 0 (les
+        # algebriques 1/x^p, p>=2, rendent 1e-2..1e-8 ici). Le sol
+        # relatif a |vb| est INUTILABLE : mp rend des |vb| astronomiques
+        # (1e27 sur integre(1)) qui noieraient le test — le garbage
+        # d'ordre 1 est atrape par le ratio pur, pas par le sol.
+        if _abs1 > mpmath.mpf("1e-4"):
+            if _abs2 > mpmath.mpf("0.9") * _abs1:
+                raise _Refusal(_refuse(
+                    "domain_error",
+                    "N(integrate) : queue impropre non decroissante entre "
+                    "tranches successives (critere de Cauchy) — integrale "
+                    "divergente ou convergence trop lente pour le budget "
+                    "— decomposer ou appeler sans N", 0))
+            if _abs3 > mpmath.mpf("0.9") * _abs2:
+                raise _Refusal(_refuse(
+                    "domain_error",
+                    "N(integrate) : queue impropre non decroissante entre "
+                    "tranches successives (critere de Cauchy) — integrale "
+                    "divergente ou convergence trop lente pour le budget "
+                    "— decomposer ou appeler sans N", 0))
     # tol : 5e-7 relatif ~ 6-7 chiffres convenus (heritage _quadrature,
     # sortie marquee exact:false). deep (interne imbrique) : 5e-5 —
     # l'erreur interne se propage en additive, resultat approche anyway.
@@ -2211,16 +2237,18 @@ def _nquad_impl(f_src, var_name, a_src, b_src, dps=None):
                 "N(integrate) : valeur sensible a la precision — "
                 "divergence logarithmique probable (singularite sur "
                 "une borne) — decomposer ou regulariser", 0))
-    # T1 (audit 8096282943) : formatage DANS workdps — l'ancien str()
-    # hors contexte tronquait a la precision ambiante (N(..., 30)
-    # rendait 15 chiffres + padding 00000).
-    with mpmath.workdps(dps_n + 8):
-        _rs = mpmath.nstr(mpmath.re(vb), dps_n + 2)
-        _is = mpmath.nstr(mpmath.im(vb), dps_n + 2)
+    # T1 v2 (re-audit 8098150618): rendre la PLEINE precision calculee,
+    # pas dps_n+2 — l'endpoint affiche 20 chiffres; tronquer a 17 faisait
+    # ressortir la dilatation binaire (pi/2@17 -> ...8965580 au lieu de
+    # ...8966192). dps_n reste le contrat UTILISATEUR (N(x,dps)).
+    _fmt = max(dps_n, 23)
+    with mpmath.workdps(_fmt + 8):
+        _rs = mpmath.nstr(mpmath.re(vb), _fmt)
+        _is = mpmath.nstr(mpmath.im(vb), _fmt)
     if mpmath.im(vb) != 0:
-        return (sympy.Float(_rs, dps_n)
-                + sympy.I * sympy.Float(_is, dps_n))
-    return sympy.Float(_rs, dps_n)
+        return (sympy.Float(_rs, _fmt)
+                + sympy.I * sympy.Float(_is, _fmt))
+    return sympy.Float(_rs, _fmt)
 
 
 def _coerce_nquad(text):
@@ -2300,6 +2328,17 @@ def _coerce_nquad(text):
                 dps = node.args[1] if len(node.args) >= 2 else None
                 before = hit[0]
                 node.args[0] = rw(node.args[0], dps)
+                if hit[0] and not before:
+                    # T1 v3 (re-audit 8098150618) : un N(x) reecrit est
+                    # evalue par sympy a 15 chiffres PAR DEFAUT puis
+                    # dilate en binaire par le rendu endpoint
+                    # (pi/2@23 -> ...8965580). On injecte le plancher
+                    # 23 — la precision reellement calculee par
+                    # _nquad — sauf demande utilisateur plus forte.
+                    _u = (dps.value if isinstance(dps, ast.Constant)
+                          and isinstance(dps.value, int) else 0)
+                    if _u < 23:
+                        node.args = [node.args[0], ast.Constant(23)]
                 return node
             # B4 (audit 8096282943) : .doit() est une demande SYMBOLIQUE
             # exacte — ne jamais l'intercepter. Seul evalf est hook.
@@ -2316,10 +2355,17 @@ def _coerce_nquad(text):
                 newv = rw(v0, dps)
                 node.func.value = newv
                 if was_int and hit[0]:
-                    # integrate(...).evalf/.doit -> valeur deja
-                    # numerique : le wrapper n'a plus de sens (et
-                    # Float.doit nexiste pas) — on le retire.
-                    return newv
+                    # integrate(...).evalf -> valeur deja numerique : le
+                    # wrapper n'a plus de sens (et Float.evalf ramenerait
+                    # au defaut 15). T1 v3 : on le REMPLACE par
+                    # N(valeur, dps_demandee>=23) — plancher de la
+                    # precision calculee, rendu exact en aval.
+                    _u = (dps.value if isinstance(dps, ast.Constant)
+                          and isinstance(dps.value, int) else 0)
+                    return ast.Call(
+                        func=ast.Name(id="N", ctx=ast.Load()),
+                        args=[newv, ast.Constant(max(_u, 23))],
+                        keywords=[])
                 return node
             return node
 
