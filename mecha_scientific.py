@@ -2643,6 +2643,11 @@ def _compute_contract(expr, decimal_places=20, verify=False, complex_mode=False)
         tort)."""
         if isinstance(obj, sympy.Piecewise):
             return any(_infini_valeur(e) for e, _c in obj.args)
+        if isinstance(obj, (list, tuple)):
+            # containers Python nus (seq, eigenvals en liste) : le test
+            # hasattr(has) etait AVEUGLE — zoo/nan y passaient en 200
+            # toxique (rejeu i=645 : base [zoo,...], apres _Nn [nan,...]).
+            return any(_infini_valeur(e) for e in obj)
         if not hasattr(obj, "has") or isinstance(obj, sympy.Integral):
             # Integral non evaluee : ses BORNES portent oo legitimately.
             return False

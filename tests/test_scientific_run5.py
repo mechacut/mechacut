@@ -221,3 +221,19 @@ def test_nsolve_matrix_column_system_replay_regression():
                  decimal_places=8)
     txt = str(out["value"]).replace("\n", "").replace(" ", "")
     assert "2" in txt and "1" in txt, out
+
+
+def test_seq_container_nan_zoo_honesty():
+    # Rejeu i=645 : un zoo sortant d'un seq (1/0 interne a k=0) sortait
+    # en 200 container [zoo, ...] — le gate infini ne savait pas lire les
+    # listes Python. desormais refuse nommement.
+    r = _post("seq(N(re(1-(2*(sin(N(k*0.523598776,6)-0.174532925)"
+             "+sin(0.174532925))/Abs(1-1/((-0.1+1.1*exp(I*N(k*0.523598776,"
+             "6)))^2)))^2),5),(k,0,12))")
+    assert r.status_code == 400, r.text[:150]
+    assert "infini" in r.text or "indefini" in r.text.lower(), r.text[:150]
+
+
+def test_seq_finite_still_ok():
+    out = _value("seq(k^2, (k, 1, 3))")
+    assert out["value"] == "[1, 4, 9]", out
