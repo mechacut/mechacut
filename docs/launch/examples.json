@@ -1819,7 +1819,7 @@
    },
    "query": null,
    "status": 200,
-   "result": "{\"value\":\"1/2\",\"decimal\":\"0.5\",\"kind\":\"rational\",\"exact\":true,\"note\":null,\"expr\":\"sin(30 deg)\",\"engine_version\":\"1.2.0\",\"sha256\":\"f8e92988922c1e2f2bf660400f7f0a80a1da247bdf43c8fec6315dde20df032b\"}",
+   "result": "{\"value\":\"1/2\",\"decimal\":\"0.5\",\"kind\":\"rational\",\"exact\":true,\"note\":null,\"expr\":\"sin(30 deg)\",\"engine_version\":\"1.2.1\",\"sha256\":\"94f93f9e6a0f7525c1f311dd802915628c32f47abe56c4df443b1d0febebc1be\"}",
    "source": "DLMF",
    "source_kind": "sources_table"
   },
