@@ -1900,15 +1900,23 @@ def _quadrature(integral_expr):
 
 
 def _nquad(f_src, var_name, a_src, b_src, dps=None):
-    """Enveloppe : depth + deadline PARTAGEE sur tout l'arbre imbrique —
-    sinon chaque niveau interne recoit son propre budget de 4.2 s et
-    l'ensemble explose le EVAL_TIMEOUT. Nom public conserve pour le
-    registre."""
+    """Enveloppe : workdps AMBIANT verrouille sur la precision demandee
+    (mpmath.quad consomme des tables de noeuds PRE-CALCULEES a la
+    precision ambiante — un workdps interne seul laisse tout fige a 15,
+    cause racine du T1 audit 8096282943) ; + depth & deadline PARTAGEE
+    sur tout l'arbre imbrique."""
+    import mpmath
+    try:
+        _req = int(dps) if dps is not None else 15
+    except (TypeError, ValueError):
+        _req = 15
+    _req = max(15, min(_req, 60))
     _NQ_STATE[0] += 1
     if _NQ_STATE[0] == 1:
         _NQ_STATE[1] = time.monotonic() + 4.2
     try:
-        return _nquad_impl(f_src, var_name, a_src, b_src, dps)
+        with mpmath.workdps(_req + 8):
+            return _nquad_impl(f_src, var_name, a_src, b_src, dps)
     finally:
         _NQ_STATE[0] -= 1
         if _NQ_STATE[0] == 0:
@@ -1942,12 +1950,24 @@ def _nquad_impl(f_src, var_name, a_src, b_src, dps=None):
     except (TypeError, ValueError):
         dps_n = 15
     dps_n = max(1, min(dps_n, 60))
-    for lim in (lo, hi):
-        if getattr(lim, "is_number", False) and not lim.is_real \
-                and not getattr(lim, "is_infinite", False):
+    # T2 (audit 8096282943) : borne symbolique -> parse_error NOMME,
+    # plus jamais un ValueError generique.
+    for lim, lsrc in ((lo, a_src), (hi, b_src)):
+        if not getattr(lim, "is_number", False):
+            _nm = ", ".join(sorted(str(x) for x in
+                               getattr(lim, "free_symbols", set()))) \
+                or str(lim)[:16] or lsrc[:16]
+            raise _Refusal(_refuse(
+                "parse_error",
+                "borne d'integration non numerique (%s) : symbole(s) "
+                "libre(s) %s — fixer la borne avant N(integrate)"
+                % (lsrc.strip()[:16], _nm), 0))
+        if not lim.is_real and not getattr(lim, "is_infinite", False):
             raise _Refusal(_refuse("parse_error",
                                    "les bornes de quadrature doivent "
                                    "etre reelles", 0))
+    # B2 (audit) : le SIGNE de l'infini est une donnee, pas un detail —
+    # oo et -oo distincts, plus jamais is_infinite seul.
     inf_lo = bool(getattr(lo, "is_infinite", False))
     inf_hi = bool(getattr(hi, "is_infinite", False))
     if inf_lo and inf_hi:
@@ -2004,21 +2024,41 @@ def _nquad_impl(f_src, var_name, a_src, b_src, dps=None):
                 raise ValueError(str(r.get("message", ""))[:40])
             return complex(sympy.N(r, 20))
     improper = inf_lo or inf_hi
+
+    def _mplim(x):
+        # B1+B2 (audit 8096282943) : mpmath.quad respecte l'orientation
+        # du chemin, bornes finies INVERSES comme infinis signes
+        # (verifie : quad(t,[1,0])=-0.5 ; quad(exp(-t^2),[inf,0])=-0.886…).
+        # L'ancien echange aa/bb sans signe etait un Toxic-200.
+        if x is sympy.oo:
+            return mpmath.inf
+        if x == -sympy.oo:
+            return -mpmath.inf
+        return mpmath.mpf(str(sympy.N(x, 20)))
+
+    aa = _mplim(lo)
+    bb = _mplim(hi)
+    if aa == bb:
+        return sympy.Float("0")
+    # B3 (audit 8096282943) — ancres du critere de Cauchy impropre :
+    # le cut se calcule depuis la borne FINIE vers le coté infini.
     if improper:
-        aa = (-mpmath.inf if inf_lo
-              else mpmath.mpf(str(sympy.N(lo, 20))))
-        bb = (mpmath.inf if inf_hi
-              else mpmath.mpf(str(sympy.N(hi, 20))))
-    else:
-        aa = mpmath.mpf(str(sympy.N(lo, 20)))
-        bb = mpmath.mpf(str(sympy.N(hi, 20)))
-        if aa > bb:
-            aa, bb = bb, aa
-        if aa == bb:
-            return sympy.Float("0")
+        _fin = aa if mpmath.isfinite(aa) else bb
+        _infpt = bb if mpmath.isfinite(aa) else aa
+        _dir = 1 if _infpt > 0 else -1
+        _T0 = max(mpmath.mpf("1"), abs(_fin)) * 4
+
     def _segs(fine):
         if improper:
-            return [[aa, bb]]
+            # Stabilite FACTICE supprimee : l'ancien double [[aa,bb]]
+            # rendait va==vb identique — les queues divergentes (exp,
+            # 1, sin) passaient en 200. Cut fini croissant (T puis
+            # 2T) du cote infini : une queue convergente est invariante
+            # du cut (la transformation mp de [cut,inf] rend la vraie
+            # queue), une bombe diverge -> domain_error nomme.
+            t = _T0 * (2 if fine else 1)
+            c1 = _fin + _dir * t
+            return [[aa, c1], [c1, bb]]
         if deep:
             # interne imbrique : une passe adaptative globale + une
             # coupe au milieu — l'escalier complet couterait plus que
@@ -2032,19 +2072,24 @@ def _nquad_impl(f_src, var_name, a_src, b_src, dps=None):
         q3 = mpmath.mpf("2e-5")
         q4 = mpmath.mpf("0.25")
         q5 = mpmath.mpf("0.0625")
-        pts = [aa + (bb - aa) * mpmath.mpf(str(i)) / n for i in range(n + 1)]
+        pts = [aa + (bb - aa) * mpmath.mpf(i) / n for i in range(n + 1)]
         # cluster geometrique aux bornes : le pic 1/u pres de 0 des
         # contours de Bromwich est la que la maille uniforme aveuglait
         for w in (q1, q2, q3, q4, q5):
             pts.append(aa + (bb - aa) * w)
             pts.append(bb - (bb - aa) * w)
-        pts = sorted({p for p in pts if aa <= p <= bb})
+        # B1 (audit 8096282943) : l'orientation est conservee — le fil-
+        # trage et l'ordre suivent le chemin aa -> bb, jamais un echange.
+        _pmin, _pmax = (aa, bb) if aa < bb else (bb, aa)
+        pts = sorted({p for p in pts if _pmin <= p <= _pmax})
+        if bb < aa:
+            pts = list(reversed(pts))
         return [[pts[i], pts[i + 1]] for i in range(len(pts) - 1)]
 
     t_lim = _NQ_STATE[1]
 
 
-    qdps = [20]
+    qdps = [max(20, dps_n + 8)]
 
     def _run(segs):
         tot = mpmath.mpc(0)
@@ -2077,6 +2122,28 @@ def _nquad_impl(f_src, var_name, a_src, b_src, dps=None):
 
     va, ea = _run(_segs(False))
     vb, eb = _run(_segs(True))
+    if improper:
+        # B3 (audit 8096282943) — test de DECROISSANCE de queue. Les
+        # ordures des transformations mp sur queues divergentes sont
+        # invariantes par cut — la seule invariance par coupure ne
+        # suffit PAS. Tranches
+        # successives [T,2T] puis [2T,4T] : une queue convergente
+        # s'effondre (ratio <= 0.05 — exp(-x), gaussienne); une queue
+        # divergente ou trop lente (1, x, sin, 1/x, exp(x)) reste ->
+        # domain_error NOMME. Jamais un float douteux en 200.
+        _t1 = _fin + _dir * _T0
+        _t2 = _fin + _dir * _T0 * 2
+        _t3 = _fin + _dir * _T0 * 4
+        i1, _e1 = _run([[_t1, _t2]])
+        i2, _e2 = _run([[_t2, _t3]])
+        if abs(i1) > mpmath.mpf("1e-30") \
+                and abs(i2) > mpmath.mpf("0.05") * abs(i1):
+            raise _Refusal(_refuse(
+                "domain_error",
+                "N(integrate) : queue impropre non decroissante entre "
+                "tranches successives (critere de Cauchy) — integrale "
+                "divergente ou convergence trop lente pour le budget "
+                "— decomposer ou appeler sans N", 0))
     # tol : 5e-7 relatif ~ 6-7 chiffres convenus (heritage _quadrature,
     # sortie marquee exact:false). deep (interne imbrique) : 5e-5 —
     # l'erreur interne se propage en additive, resultat approche anyway.
@@ -2086,11 +2153,13 @@ def _nquad_impl(f_src, var_name, a_src, b_src, dps=None):
     if abs(va - vb) > tol:
         if improper or deep:
             raise _Refusal(_refuse(
-                "resource_limit", _RESOURCE_MSG + (
-                    " (quadrature impropre instable entre resolutions)"
-                    if improper else
-                    " (quadrature interne instable — integrande externe "
-                    "trop raide pour le budget)"), 0))
+                "domain_error" if improper else "resource_limit",
+                ("N(integrate) : queue impropre non convergente "
+                 "(critere de Cauchy echoue sur cuts croissants) — "
+                 "refus plutot qu'une valeur fausse"
+                 if improper else
+                 _RESOURCE_MSG + " (quadrature interne instable — "
+                 "integrande externe trop raide pour le budget)"), 0))
 
         def _segs3():
             pts = [aa + (bb - aa) * mpmath.mpf(i) / 64
@@ -2142,13 +2211,16 @@ def _nquad_impl(f_src, var_name, a_src, b_src, dps=None):
                 "N(integrate) : valeur sensible a la precision — "
                 "divergence logarithmique probable (singularite sur "
                 "une borne) — decomposer ou regulariser", 0))
-    # Complexe -> Float(re) + I*Float(im) : _nquad vit DANS
-    # l'expression (ex. N(integrate(...))/pi) — un tuple casserait
-    # l'arithmetique sympy en amont.
+    # T1 (audit 8096282943) : formatage DANS workdps — l'ancien str()
+    # hors contexte tronquait a la precision ambiante (N(..., 30)
+    # rendait 15 chiffres + padding 00000).
+    with mpmath.workdps(dps_n + 8):
+        _rs = mpmath.nstr(mpmath.re(vb), dps_n + 2)
+        _is = mpmath.nstr(mpmath.im(vb), dps_n + 2)
     if mpmath.im(vb) != 0:
-        return (sympy.Float(str(mpmath.re(vb)), dps_n)
-                + sympy.I * sympy.Float(str(mpmath.im(vb)), dps_n))
-    return sympy.Float(str(mpmath.re(vb)), dps_n)
+        return (sympy.Float(_rs, dps_n)
+                + sympy.I * sympy.Float(_is, dps_n))
+    return sympy.Float(_rs, dps_n)
 
 
 def _coerce_nquad(text):
@@ -2178,6 +2250,15 @@ def _coerce_nquad(text):
             vs = ast.unparse(args[1])
             a_s = ast.unparse(args[2])
             b_s = ast.unparse(args[3])
+        elif len(args) >= 3:
+            # B5 (audit) : formes multi-variables ou inconnues -> refus
+            # NOMME. Jamais un Integral(...) inevalue en 200 sous N().
+            raise _Refusal(_refuse(
+                "parse_error",
+                "N(integrate) : seule la forme integrate(f,(x,a,b)) ou"
+                " integrate(f,x,a,b) est quadraturee sous N — decomposer"
+                " les variables ou appeler sans N (chemin symbolique)",
+                0))
         else:
             return None
         dp = (dps_node if isinstance(dps_node, ast.Constant)
@@ -2212,12 +2293,18 @@ def _coerce_nquad(text):
         def visit_Call(self, node):
             self.generic_visit(node)
             if isinstance(node.func, ast.Name) and node.func.id == "N":
+                if not node.args:
+                    # T3 (audit) : N() sans argument ne doit jamais
+                    # IndexError — laisser le pipeline repondre.
+                    return node
                 dps = node.args[1] if len(node.args) >= 2 else None
                 before = hit[0]
                 node.args[0] = rw(node.args[0], dps)
                 return node
+            # B4 (audit 8096282943) : .doit() est une demande SYMBOLIQUE
+            # exacte — ne jamais l'intercepter. Seul evalf est hook.
             if isinstance(node.func, ast.Attribute) \
-                    and node.func.attr in ("evalf", "doit"):
+                    and node.func.attr == "evalf":
                 dps = None
                 if node.func.attr == "evalf" and node.args \
                         and isinstance(node.args[0], ast.Constant):
