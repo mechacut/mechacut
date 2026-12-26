@@ -1191,10 +1191,61 @@ def _perm_n(*a):
 
 
 def _nsolve(expr, var=None, x0=None):
-    """nsolve(f, x) sans valeur initiale : guess 0 puis 1 (RED A7 #97)."""
+    """nsolve(f, x) sans valeur initiale : guess 0 puis 1 (RED A7 #97).
+
+    SPEC 8088410343 §1 : systèmes multivariés nsolve([eq1, eq2, ...],
+    [v1, v2, ...], [g1, g2, ...]). Un système (expr ou var vectorielle)
+    n'utilise JAMAIS les guesses scalaires : fallbacks vectoriels de la
+    meme dimension n. x0 fourni = valide en dimension, tente en premier.
+    Symboles libres hors liste de variables = parse_error NOMME (le
+    mensonger « aucune convergence » est fini). Precisions, tolerances,
+    cap d'etapes et EVAL_TIMEOUT_S inchanges."""
     if var is None:
         raise _Refusal(_refuse("parse_error",
                                "nsolve(expr, var) ou nsolve(expr, var, x0)", 0))
+    _isvec = lambda z: isinstance(z, (list, tuple, sympy.Tuple))
+    if _isvec(expr) or _isvec(var):
+        eqs = list(expr) if _isvec(expr) else [expr]
+        rawv = list(var) if _isvec(var) else [var]
+        syms = [v if isinstance(v, sympy.Symbol) else sympy.Symbol(str(v))
+                for v in rawv]
+        n = len(eqs)
+        if len(syms) != n or n == 0:
+            raise _Refusal(_refuse(
+                "parse_error",
+                "nsolve: %d equation(s), %d variable(s) — les dimensions "
+                "doivent correspondre" % (n, len(syms)), 0))
+        unbound = sorted({str(s) for e in eqs
+                          for s in getattr(e, "free_symbols", set())
+                          } - {s.name for s in syms})
+        if unbound:
+            raise _Refusal(_refuse(
+                "parse_error",
+                "nsolve: symbole(s) libre(s) non resolu(s) : %s — "
+                "declarez-les dans la liste des variables ou fixez-les"
+                % ", ".join(unbound), 0))
+        guesses = []
+        if x0 is not None:
+            g0 = list(x0) if _isvec(x0) else [x0]
+            if len(g0) != n:
+                raise _Refusal(_refuse(
+                    "parse_error",
+                    "nsolve: x0 de dimension %d pour un systeme de %d "
+                    "equation(s)" % (len(g0), n), 0))
+            guesses.append(g0)
+        guesses += [[sympy.Integer(0)] * n, [sympy.Integer(1)] * n,
+                    [sympy.Rational(1, 2)] * n]
+        last = None
+        for g in guesses:
+            try:
+                return sympy.nsolve(eqs, syms, g, prec=30, tol=1e-14,
+                                    maxsteps=40)
+            except Exception as e:
+                last = e
+        raise _Refusal(_refuse(
+            "domain_error",
+            "nsolve: aucune convergence depuis %d guesses vectoriels "
+            "(%s)" % (len(guesses), type(last).__name__), 0))
     guesses = [x0 if x0 is not None else sympy.Integer(0), sympy.Integer(1),
                sympy.Rational(1, 2)]
     last = None
