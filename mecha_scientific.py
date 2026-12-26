@@ -28,7 +28,7 @@ def _sha(s):
 # Version du MOTEUR (formule + parsing + refus). Chaque résultat la porte pour
 # qu'on puisse rejouer un vieux calcul à l'identique — la règle « pin de
 # version » que CalculatorX a, nous aussi, en petit et intégré au contrat.
-ENGINE_VERSION = "1.1.0"
+ENGINE_VERSION = "1.2.0"
 
 
 def _canonical(v, decimal_places=20):
