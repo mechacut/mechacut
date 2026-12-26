@@ -77,11 +77,11 @@ def test_wall_clock_kill_frees_the_worker(monkeypatch):
 
 def test_legit_big_results_unchanged():
     # les gardes ne touchent AUCUN résultat légitime : ces cas ont des
-    # valeurs gelées et leurs sha sont produits par le moteur (1.1.0 depuis
+    # valeurs gelées et leurs sha sont produits par le moteur (1.2.0 depuis
     # Task 1 8062713575 — rendu numérique des cas gelé inchangé, revifie).
     j = _post("factorial(100)").json()
     assert int(j["value"]) == math.factorial(100)
-    assert j["engine_version"] == "1.1.0"
+    assert j["engine_version"] == "1.2.0"
     j2 = _post("2**64").json()
     assert j2["value"] == "18446744073709551616"
     j3 = _post("sin(30 deg)").json()
