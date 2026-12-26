@@ -237,3 +237,84 @@ def test_seq_container_nan_zoo_honesty():
 def test_seq_finite_still_ok():
     out = _value("seq(k^2, (k, 1, 3))")
     assert out["value"] == "[1, 4, 9]", out
+
+
+# ---- AUDIT 8091447623 (RED #1) : B1-B5 + T1-T4 -----------------------
+
+
+def test_B1_no_underscore_binding_target():
+    for e in ("_foo = 1; 2 + 2", "__builtins__ = {1: 2}; 1 + 1",
+              "_x = 3; _x * 2"):
+        r = _post(e)
+        assert r.status_code == 400, (e, r.text[:120])
+        assert "soulign" in r.text or "dunder" in r.text, (e, r.text[:120])
+
+
+def test_B2_internal_helpers_not_callable():
+    for e in ("_seq_lazy('a=1; a+k', '(k, 1, 3)')",
+              "_matmul_dyn(Matrix([[2]]), Matrix([[3]]))",
+              "_matindex([1, 2], 0)"):
+        r = _post(e)
+        assert r.status_code == 400, (e, r.text[:120])
+        assert "soulign" in r.text, (e, r.text[:120])
+
+
+def test_B3_dict_result_honesty():
+    for e in ("Matrix([[1/0, 0], [0, 1]]).eigenvals()", "{1: 1/0}",
+              "Matrix([[oo, 0], [0, 1]]).eigenvals()"):
+        r = _post(e)
+        assert r.status_code == 400, (e, r.text[:120])
+        assert "infini" in r.text or "ind\u00e9fini" in r.text, (e,
+                                                                r.text[:120])
+
+
+def test_B4_N_on_dict_no_crash():
+    # MS._Nn(sympy.Dict) plantait ('method' object is not iterable).
+    # Par l'endpoint : N() sur un Dict -> valeur \u00e9valu\u00e9e, pas
+    # d'AttributeError/TypeError interne.
+    r = _post("N(Matrix([[1, 0], [0, 2]]).eigenvals(), 5)")
+    assert r.status_code == 200, r.text[:150]
+
+
+def test_B5_1d_matrix_everywhere():
+    # expr, var ET x0 en Matrix 1-D = systeme (repro audit).
+    r = _post("nsolve(Matrix([x+y-3, x-y-1]), Matrix([x, y]),"
+              " Matrix([1, 1]))")
+    assert r.status_code == 200, r.text[:150]
+    assert "2.0" in r.text and "1.0" in r.text, r.text[:150]
+    r = _post("nsolve([x+y-3, x-y-1], [x, y], Matrix([0, 0]))")
+    assert r.status_code == 200, r.text[:150]
+
+
+def test_T1_symbol_subscript_lazy_is_indexed():
+    # Rejeu i=342/i=415 : ss[k] sous seq lazy = Indexed(ss, k), JAMAIS
+    # « index hors matrice » (le moteur gel rend ss[k] tel quel).
+    out = _value("seq(ss[k], (k, 0, 2))")
+    assert out["value"].replace(" ", "") == "[ss[0],ss[1],ss[2]]", out
+    out = _value("summation(a[k+1]-a[k], (k, 0, 2))")
+    assert out["value"].replace(" ", "") == "-a[0]+a[3]", out
+
+
+def test_T2_nested_seq_cumulative_budget():
+    r = _post("seq(seq(1, (j, 1, 105)), (i, 1, 105))")
+    assert r.status_code == 400, r.text[:150]
+    assert "cumul" in r.text, r.text[:150]
+    r = _post("seq(seq(i + j, (j, 1, 3)), (i, 1, 3))")
+    assert r.status_code == 200, r.text[:150]
+    assert r.json()["value"] == "[[2, 3, 4], [3, 4, 5], [4, 5, 6]]", r.json()["value"]
+
+
+def test_T3_scalar_nsolve_unbound_named():
+    r = _post("nsolve(x + a - 1, x)")
+    assert r.status_code == 400, r.text[:150]
+    assert "libre" in r.text and "a" in r.text, r.text[:150]
+    assert "convergence" not in r.text, r.text[:150]
+
+
+def test_T4_unresolved_elem_refused_not_rendered():
+    for e in ("x[k+1]",
+              "Matrix([x0,x1,x2])[Piecewise((0,Eq(k,0)),(1,Eq(k,1)),"
+              "(2,True))]"):
+        r = _post(e)
+        assert r.status_code == 400, (e, r.text[:150])
+        assert "elem(" in r.text or "index symbolique" in r.text, r.text[:150]

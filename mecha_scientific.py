@@ -439,8 +439,22 @@ def _ast_allowed(expr):
             if n.attr.startswith("_") or n.attr not in _SAFE_METHODS:
                 return ["attribut %r interdit — seules les méthodes sûres sont permises (.det .inv .doit .subs .T .norm .row .col .tolist .applyfunc…) ; pas de .__class__ ni dunder" % n.attr]
         if isinstance(n, ast.Name):
-            if n.id.startswith("__"):
-                return ["nom dunder interdit : %s" % n.id]
+            if n.id.startswith("_"):
+                # B1/B2 (audit 8091447623) : noms internes (_seq_lazy,
+                # _matmul_dyn, _matadd…) et dunder ne sont jamais des
+                # identifiants utilisateur — synthesises PAR
+                # _coerce_2d_lists APRES cette barriere, donc invisibles
+                # ici pour le code interne. Un user qui les tape =
+                # contournement du garde. (Le mot « dunder » est conserve
+                # pour les doubles soulignes — pinglages v3 anterieurs.)
+                if n.id.startswith("__"):
+                    return ["nom dunder interdit : %s — les doubles "
+                            "soulignes ne sont pas des identifiants "
+                            "mathematiques" % n.id]
+                return ["nom souligné interdit : %s — les fonctions "
+                        "internes du moteur ne sont pas appelables ; "
+                        "identifiants attendus : lettres/chiffres, "
+                        "commence par une lettre" % n.id]
             if n.id not in LOCALS and n.id not in _SYMPY_GLOBALS:
                 if not _DYNVAR_RE.match(n.id):
                     rejected.append(n.id)
@@ -461,9 +475,12 @@ def _global_dict(extra=None):
     le namespace sympy complet avec ses fuites ; ici seul le jeu documenté."""
     g = dict(_SYMPY_GLOBALS)
     g.update(LOCALS)
-    g["__builtins__"] = {}
     if extra:
-        g.update(extra)
+        g.update({k: v for k, v in extra.items()
+                  if not str(k).startswith("_")})
+    # B1 (audit) : __builtins__ vide APRES toute injection — une cle
+    # utilisateur ne peut plus ecraser le sandbox builtins.
+    g["__builtins__"] = {}
     return g
 
 
@@ -819,6 +836,7 @@ def _sum(*args, **kw):
 
 
 MAX_SEQ = 10_000          # borne commune seq / Sum doit-evalue (Klicky §4/§6)
+_SEQ_BUDGET = [0, 0]      # T2 (audit) : [elements cumules, profondeur]
 
 
 def _doit_finite(s, cap=MAX_SEQ):
@@ -911,6 +929,23 @@ def _matdiv(a, b):
 _ELEM = sympy.Function("elem")
 
 
+def _has_live_elem(obj, _d=0):
+    """T4 (audit 8091447623) : un elem(...) qui survit au rendu porte
+    une cle non numerique — rendu litterel "elem(...)" en 200 = faux
+    resultat. Le garde le refuse nommement. Profondeur plafonnee."""
+    if _d > 12:
+        return False
+    if getattr(obj, "func", None) is _ELEM:
+        return True
+    if isinstance(obj, dict):
+        return any(_has_live_elem(k, _d + 1)
+                   or _has_live_elem(v, _d + 1) for k, v in obj.items())
+    if isinstance(obj, (list, tuple, set, frozenset)):
+        return any(_has_live_elem(e, _d + 1) for e in obj)
+    return any(_has_live_elem(a, _d + 1) for a in getattr(obj, "args", ()))
+
+
+
 def _resolve_idx(expr):
     """elem(Matrix, k) -> Matrix[k] quand l'index est devenu concret."""
     def _numeric_key(k):
@@ -921,15 +956,25 @@ def _resolve_idx(expr):
         return getattr(k, "is_number", False)
 
     def _hit(e):
-        return (getattr(e, "func", None) is _ELEM and len(e.args) == 2
-                and (isinstance(e.args[0], sympy.MatrixBase)
-                     or isinstance(e.args[0], sympy.Tuple))
-                and _numeric_key(e.args[1]))
+        if (getattr(e, "func", None) is not _ELEM or len(e.args) != 2
+                or not _numeric_key(e.args[1])):
+            return False
+        b, k = e.args
+        if isinstance(b, (sympy.MatrixBase, sympy.Tuple)):
+            return True
+        # T1 (audit 8091447623) : base Symbol/Expr (ss[j]) avec cle
+        # concrete -> Indexed(ss, j), le ss[j] legitimate que le moteur
+        # gel rendait deja. Sans ceci, le seq lazy laisse des elem(...)
+        # pleins de solutions solve() (i=342) que le garde T4 refuserait.
+        return isinstance(b, sympy.Expr) and not isinstance(k, sympy.Tuple)
 
     def _repl(e):
         try:
             idx = e.args[1]
             base = e.args[0]
+            if not isinstance(base, (sympy.MatrixBase, sympy.Tuple,
+                                     list, tuple)):
+                return sympy.Indexed(base, int(idx))
             if isinstance(base, sympy.Tuple) and isinstance(idx, sympy.Tuple):
                 raise IndexError("cle doublee sur liste simple")
             if isinstance(idx, sympy.Tuple):
@@ -966,6 +1011,16 @@ def _matindex(base, key):
             # resolu terme a terme par les sommes.
             return _ELEM(base, sympy.Tuple(*parts))
         if getattr(key, "is_number", False) and getattr(key, "is_integer", False):
+            if isinstance(base, (sympy.MatrixBase, sympy.ImmutableMatrix,
+                                 sympy.Tuple, list, tuple)):
+                return base[int(key)]
+            # T1 (audit 8091447623, rejeu i=342) : base Symbol/Expr —
+            # ss[k] est une SEQUENCE indexee, pas une matrice. Le
+            # seq lazy concretise k ; Indexed(ss, 1) est l'equivalent
+            # exact du ss[1] rendu par le moteur gele (atome lineaire
+            # pour solve), jamais un « index hors matrice ».
+            if isinstance(base, sympy.Expr):
+                return sympy.Indexed(base, int(key))
             return base[int(key)]
         return _ELEM(base, key)
     except (IndexError, TypeError, ValueError):
@@ -1223,7 +1278,7 @@ def _Nn(x, *prec):
         return sympy.Tuple(*[_Nn(e, *prec) for e in x.args])
     if isinstance(x, sympy.Dict):
         return sympy.Dict({_Nn(k, *prec): _Nn(v, *prec)
-                           for k, v in x.items})
+                           for k, v in x.items()})
     if isinstance(x, dict):
         return {_Nn(k, *prec): _Nn(v, *prec) for k, v in x.items()}
     if isinstance(x, (sympy.MatrixBase, sympy.ImmutableMatrix)):
@@ -1302,6 +1357,18 @@ def _perm_n(*a):
     return Permutation(lst).cyclic_form
 
 
+def _flatvec(z):
+    """B5 (audit 8091447623) — UN seul aplatisseur vectoriel pour expr,
+    var et x0 : list/tuple/Tuple sympy OU Matrix 1-D (colonne ou ligne).
+    Renvoie None si z n'est pas vectoriel."""
+    if isinstance(z, (list, tuple, sympy.Tuple)):
+        return list(z)
+    if isinstance(z, (sympy.MatrixBase, sympy.ImmutableMatrix)) \
+            and min(z.shape) == 1 and max(z.shape) > 1:
+        return [z[r, c] for r in range(z.rows) for c in range(z.cols)]
+    return None
+
+
 def _nsolve(expr, var=None, x0=None):
     """nsolve(f, x) sans valeur initiale : guess 0 puis 1 (RED A7 #97).
 
@@ -1315,17 +1382,10 @@ def _nsolve(expr, var=None, x0=None):
     if var is None:
         raise _Refusal(_refuse("parse_error",
                                "nsolve(expr, var) ou nsolve(expr, var, x0)", 0))
-    _isvec = lambda z: isinstance(z, (list, tuple, sympy.Tuple))
-    if _isvec(expr) or _isvec(var):
-        # Matrice-colonne/ligne = systeme (sympy aplatit — regression
-        # capturee par le rejeu: Matrix([e1..e4]) comptait pour 1).
-        if isinstance(expr, (sympy.MatrixBase, sympy.ImmutableMatrix)) \
-                and min(expr.shape) == 1 and max(expr.shape) > 1:
-            eqs = [expr[r, c] for r in range(expr.rows)
-                   for c in range(expr.cols)]
-        else:
-            eqs = list(expr) if _isvec(expr) else [expr]
-        rawv = list(var) if _isvec(var) else [var]
+    fe, fv = _flatvec(expr), _flatvec(var)
+    if fe is not None or fv is not None:
+        eqs = fe if fe is not None else [expr]
+        rawv = fv if fv is not None else [var]
         syms = [v if isinstance(v, sympy.Symbol) else sympy.Symbol(str(v))
                 for v in rawv]
         n = len(eqs)
@@ -1345,7 +1405,9 @@ def _nsolve(expr, var=None, x0=None):
                 % ", ".join(unbound), 0))
         guesses = []
         if x0 is not None:
-            g0 = list(x0) if _isvec(x0) else [x0]
+            g0 = _flatvec(x0)
+            if g0 is None:
+                g0 = [x0]
             if len(g0) != n:
                 raise _Refusal(_refuse(
                     "parse_error",
@@ -1365,6 +1427,19 @@ def _nsolve(expr, var=None, x0=None):
             "domain_error",
             "nsolve: aucune convergence depuis %d guesses vectoriels "
             "(%s)" % (len(guesses), type(last).__name__), 0))
+    # T3 (audit) : le chemin scalaire refuse d'abord les symboles
+    # libres hors variable — plus de domain_error mensonger.
+    _vname = str(var) if isinstance(var, (str, sympy.Symbol)) else None
+    if _vname is not None:
+        _unbound = sorted({str(x) for x in
+                           getattr(expr, "free_symbols", set())}
+                          - {_vname})
+        if _unbound:
+            raise _Refusal(_refuse(
+                "parse_error",
+                "nsolve: symbole(s) libre(s) non resolu(s) : %s — "
+                "declarez la variable ou fixez la constante"
+                % ", ".join(_unbound), 0))
     guesses = [x0 if x0 is not None else sympy.Integer(0), sympy.Integer(1),
                sympy.Rational(1, 2)]
     last = None
@@ -1486,18 +1561,33 @@ def _seq_lazy(body_src, *bound_srcs):
             raise _Refusal(_refuse("resource_limit", _RESOURCE_MSG
                                    + " (seq de %s elements, borne %s)"
                                    % (prod, MAX_SEQ), 0))
-    out = []
-    ranges = [range(t[1], t[2] + 1) for t in parsed]
-    for combo in _itertools.product(*ranges):
-        cenv = dict(env0)
-        for (v, _lo, _hi, _n), val in zip(parsed, combo):
-            cenv[str(v)] = sympy.Integer(val)
-        _SEQ_ENV[0] = env0
-        r = _evaluate(body_src, _env=cenv)
-        if isinstance(r, dict) and "error" in r:
-            return r
-        out.append(sympy.simplify(r) if hasattr(r, "simplify") else r)
-    return out
+    # T2 (audit 8091447623) : budget CUMULATIF d'elements sur tout
+    # l'arbre de seq imbriques — le produit par appel laissait passer
+    # seq(seq(1,(j,1,105)),(i,1,105)) = 11 025 elements.
+    _SEQ_BUDGET[1] += 1
+    if _SEQ_BUDGET[1] == 1:
+        _SEQ_BUDGET[0] = 0
+    try:
+        if _SEQ_BUDGET[0] + prod > MAX_SEQ:
+            raise _Refusal(_refuse(
+                "resource_limit",
+                _RESOURCE_MSG + " (seq imbriques : %d elements cumules, "
+                "borne %d)" % (_SEQ_BUDGET[0] + prod, MAX_SEQ), 0))
+        _SEQ_BUDGET[0] += prod
+        out = []
+        ranges = [range(t[1], t[2] + 1) for t in parsed]
+        for combo in _itertools.product(*ranges):
+            cenv = dict(env0)
+            for (v, _lo, _hi, _n), val in zip(parsed, combo):
+                cenv[str(v)] = sympy.Integer(val)
+            _SEQ_ENV[0] = env0
+            r = _evaluate(body_src, _env=cenv)
+            if isinstance(r, dict) and "error" in r:
+                return r
+            out.append(sympy.simplify(r) if hasattr(r, "simplify") else r)
+        return out
+    finally:
+        _SEQ_BUDGET[1] -= 1
 
 
 def _hadamard(a, b=None):
@@ -2165,6 +2255,14 @@ def _eval_bindings(segs, complex_mode, env, declared):
                            "partie est une expression sans '=')"
                            % seg.strip()[:40], 0)
         name, rhs = mm.group(1), mm.group(2)
+        if name.startswith("_"):
+            # B1 (audit 8091447623) : aucun nom souligne ne peut etre
+            # lie — les slots internes (_matadd, _seq_lazy,
+            # __builtins__…) ne sont pas une surface utilisateur.
+            return _refuse("parse_error",
+                           "nom souligne interdit en cible d'affectation"
+                           " : %s — identifiant attendu : lettre puis "
+                           "lettres/chiffres" % name, 0)
         if name in prot:
             return _refuse("parse_error",
                            "nom reserve, non reassignable : %s — "
@@ -2643,6 +2741,13 @@ def _compute_contract(expr, decimal_places=20, verify=False, complex_mode=False)
         tort)."""
         if isinstance(obj, sympy.Piecewise):
             return any(_infini_valeur(e) for e, _c in obj.args)
+        if isinstance(obj, dict):
+            return any(_infini_valeur(k) or _infini_valeur(v)
+                       for k, v in obj.items())
+        if isinstance(obj, (set, frozenset)):
+            return any(_infini_valeur(e) for e in obj)
+        if isinstance(obj, sympy.Dict):
+            return any(_infini_valeur(a) for a in obj.args)
         if isinstance(obj, (list, tuple)):
             # containers Python nus (seq, eigenvals en liste) : le test
             # hasattr(has) etait AVEUGLE — zoo/nan y passaient en 200
@@ -2665,6 +2770,15 @@ def _compute_contract(expr, decimal_places=20, verify=False, complex_mode=False)
         return _refuse("domain_error", "résultat infini (division par zéro ou divergence)", 0)
     elif result is sympy.nan:
         return _refuse("domain_error", "résultat indéfini (0/0 ou domaine)", 0)
+    if _has_live_elem(result):
+        # T4 (audit) : cle restee symbolique -> jamais un rendu
+        # "elem(base, k)" en 200 ; refus nomme + sortie proposee.
+        return _refuse(
+            "domain_error",
+            "index symbolique non résolu : elem(...) porte "
+            "une cle non numérique \u2014 évaluer par "
+            "valeur avec seq(base[k], (k, a, b)) ou réoudre "
+            "la cle", 0)
 
     # symboles libres : LAISSER le résultat symbolique (run 4 T1, 8062441743 :
     # 72 rejets « symbole inconnu » sur des sorties légitimes de diff/
