@@ -1880,7 +1880,75 @@ def _split_top(expr, op):
     return [p.strip() for p in parts]
 
 
-def _evaluate(expr, complex_mode=False):
+MAX_BINDINGS = 16              # spec 8088410343 §2 (cap bloquant)
+_ASSIGN_RE = re.compile(r"^\s*([A-Za-z_][A-Za-z_0-9]*)\s*=(?!=)\s*([\s\S]+)$")
+
+
+def _protected_names():
+    """Noms que les bindings locaux ne peuvent pas masquer : fonctions,
+    constantes et operateseurs du namespace. EXCLUSION deliberee : les
+    slots Symbol purs de LOCALS (a, b, x, k…) sont des variables, pas des
+    proteges — « i » (ImaginaryUnit), « pi »/« e »/« E » (NumberSymbol)
+    restent proteges."""
+    prot = set()
+    for d in (_SYMPY_GLOBALS, LOCALS):
+        for name, obj in d.items():
+            if isinstance(obj, sympy.Symbol):
+                continue
+            prot.add(name)
+    return prot
+
+
+def _eval_bindings(segs, complex_mode, env, declared):
+    """SPEC 8088410343 §2 — affectations locales sequentielles bornees,
+    sans aucun relachement du sandbox : chaque RHS et l'expression
+    finale passent le pipeline COMPLET (garde de ressources incluse via
+    _evaluate appelant, barriere AST, exactify) dans l'environnement
+    accumule. Contrat exact : n-1 segments « nom = rhs » (<= MAX_BINDINGS)
+    puis une expression finale. Noms : identifiant simple, non protege
+    (aucun masque de builtin/constante/fonction), lie une seule fois.
+    Segment final nu en « = » = parse_error nomme (rendu jamais ambigu).
+    La valeur rendue est celle de l'EXPRESSION FINALE."""
+    if len(segs) - 1 > MAX_BINDINGS:
+        return _refuse("parse_error",
+                       "plus de %d affectations locales — factorisez"
+                       % MAX_BINDINGS, 0)
+    prot = _protected_names()
+    for seg in segs[:-1]:
+        mm = _ASSIGN_RE.match(seg)
+        if not mm:
+            return _refuse("parse_error",
+                           "segment d'affectation invalide : %r — forme "
+                           "attendue 'nom = expression' (seule la derniere "
+                           "partie est une expression sans '=')"
+                           % seg.strip()[:40], 0)
+        name, rhs = mm.group(1), mm.group(2)
+        if name in prot:
+            return _refuse("parse_error",
+                           "nom reserve, non reassignable : %s — "
+                           "choisissez un identifiant libre" % name, 0)
+        if name in env:
+            return _refuse("parse_error",
+                           "double affectation locale : %s — chaque nom "
+                           "ne peut etre lie qu'une fois" % name, 0)
+        val = _evaluate(rhs, complex_mode, _env=env, _declared=declared)
+        if isinstance(val, dict) and "error" in val:
+            return val
+        env[name] = val
+    final = segs[-1].strip()
+    if not final:
+        return _refuse("parse_error", "expression finale vide — terminez "
+                                      "par l'expression a evaluer", 0)
+    if _ASSIGN_RE.match(final):
+        return _refuse("parse_error",
+                       "segment final nu : une expression est requise "
+                       "apres les affectations locales (ex. 'a = 1+1; a') "
+                       "— la derniere partie ne doit pas etre une "
+                       "affectation", 0)
+    return _evaluate(final, complex_mode, _env=env, _declared=declared)
+
+
+def _evaluate(expr, complex_mode=False, _env=None, _declared=None):
     """Évalue une expression sympy. Pipeline RED 8065892617 B1 : TOUTES les
     normalisations (vars:, = interne, deg, 3i/2I, exactify) passent AVANT la
     barrière AST ; un parse qui échoue après normalisation = refus dur,
@@ -1897,6 +1965,18 @@ def _evaluate(expr, complex_mode=False):
         declared = {w for w in re.findall(r"[A-Za-z_][A-Za-z_0-9]*",
                                           mvar.group(1))}
         expr = expr[mvar.end():]
+    if _declared:
+        declared |= set(_declared)
+
+    # 1b) SPEC 8088410343 §2 : « a = e1; b = e2; finale » — decoupe EN
+    #     PROFONDEUR 0 UNIQUEMENT (_split_top, jamais un regex : « ; » est
+    #     legal dans Sum(...;...) — non, jamais ici — mais l'awareness de
+    #     priorite est exigee pour les tuples imbriques). Un seul segment
+    #     = comportement historique strict (aucun impact v11/v12).
+    _segs = _split_top(expr, ";")
+    if _segs and len(_segs) >= 2:
+        return _eval_bindings(_segs, complex_mode, dict(_env or {}),
+                              declared)
 
     # 2) normalisations texte (unitaires, réversibles, sans exécution)
     expr = _normalize_inner_eq(expr)          # solve(x = 4, x) -> Eq(x, 4)
@@ -1937,6 +2017,11 @@ def _evaluate(expr, complex_mode=False):
         extra.setdefault(_v, sympy.Symbol(_v))
     for _f in DYNAMIC_FUNCS:
         extra[_f] = sympy.Function(_f)
+    if _env:
+        # spec §2 : les valeurs d'affectations locales entrent dans le MEME
+        # namespace sandbox — aucun nom supplementaire n'y est injecte.
+        for _k, _v in _env.items():
+            extra[_k] = _v
     try:
         for _f in _ode_funcs(ast.parse(expr, mode="eval")):
             extra[_f] = sympy.Function(_f)   # y(t) : Fonction, pas le Symbol LOCALS
@@ -1980,7 +2065,12 @@ def _evaluate(expr, complex_mode=False):
 
     from sympy.parsing.sympy_parser import parse_expr
     g = _global_dict(extra)
-    result = parse_expr(expr2, local_dict={}, global_dict=g,
+    # SPEC 8088410343 §2: local_dict porte le MEME namespace (extra) —
+    # auto_symbol de sympy ne fuit les noms deja lies que via local_dict
+    # pour les valeurs non-Basic (int nus, Matrix: ne sont pas Basic);
+    # sans ca, « a=1; a*3 » symbolifiait « a » et NameError sur le
+    # sandbox. Les variables forcees (Symbol) passent pareil : meme objet.
+    result = parse_expr(expr2, local_dict=dict(extra), global_dict=g,
                         evaluate=True)
 
     # Sum/Product finis doit-évalués, cap de termes (C2 : atomes énumérés,
@@ -2028,7 +2118,8 @@ def _parse_value(s, extra=None, protect_e=False):
     s = s.strip()
     try:
         from sympy.parsing.sympy_parser import parse_expr
-        v = parse_expr(_exactify(s, protect_e=protect_e), local_dict={},
+        v = parse_expr(_exactify(s, protect_e=protect_e),
+                       local_dict=dict(extra or {}),
                        global_dict=_global_dict(extra), evaluate=True)
         if v is not None:
             return v

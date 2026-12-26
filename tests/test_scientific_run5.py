@@ -90,3 +90,57 @@ def test_nsolve_scalar_path_unchanged():
 def test_nsolve_dim_mismatch_eqs_vs_vars():
     msg = _err("nsolve([x**2-2, y-1], [x], [1])")
     assert "equation" in msg.lower() or "dimension" in msg.lower(), msg
+
+
+# ---------------------------------------------------------------- item 2
+def test_binding_simple_chain():
+    out = _value("a = 1+1; b = a*3; b")
+    assert out["value"] in (6, "6", 6.0), out
+
+
+def test_binding_pilot_shape_vars_header():
+    # forme exacte du cluster 400 du pilot (56 syntaxe + resource bloat)
+    out = _value("vars: k, d, W, q; R=sqrt((2*k*q-d/2)^2+W^2/4);"
+                 " diff(k^2+q^2-R,k)", decimal_places=10)
+    assert out["kind"] == "symbolic", out  # contrat v3 free-symbols
+    txt = str(out["value"])
+    assert "sqrt" in txt and "k" in txt, txt[:120]
+
+
+def test_binding_matrix_chain():
+    out = _value("X = Matrix([[1,2],[3,4]]); Y = X.T; X*Y")
+    txt = str(out["value"]).replace("\n", "").replace(" ", "")
+    assert "[[5,11],[11,25]]" in txt, out
+
+
+def test_binding_bare_final_assignment_named():
+    msg = _err("a=1+1; b=a;")
+    assert "finale" in msg.lower(), msg[:160]
+
+
+def test_binding_protected_name_refused():
+    msg = _err("solve = 1; solve")
+    assert "reserve" in msg.lower(), msg[:160]
+
+
+def test_binding_double_refused():
+    msg = _err("a=1; a=2; a")
+    assert "double" in msg.lower(), msg[:160]
+
+
+def test_binding_over_cap_refused():
+    expr = ";".join(["x%d=%d" % (i, i) for i in range(20)]) + ";x0"
+    msg = _err(expr)
+    assert "16" in msg, msg[:160]
+
+
+def test_binding_sandbox_not_relaxed():
+    msg = _err("p = __import__('os'); p")
+    assert "dunder" in msg.lower() or "non autoris" in msg.lower(), msg[:160]
+    msg2 = _err("f = lambda t: t; f(1)")
+    assert "lambda" in msg2.lower() or "construction" in msg2.lower(), msg2[:160]
+
+
+def test_binding_equality_segment():
+    out = _value("a=0.5; b=1/2; a==b")
+    assert out["value"] in (True, "true"), out
