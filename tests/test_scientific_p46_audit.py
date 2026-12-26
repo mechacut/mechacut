@@ -115,6 +115,38 @@ def test_r3_scaled_constant_refused():
     assert r.status_code == 400, r.text[:80]
 
 
+# R4 (RED 8101879435) — les coupures sont aveugles aux queues log
+# ultra-lentes (troncature identique dps-proches) : la certification
+# du reste passe par la SENSIBILITE DE PRECISION de la queue, seuil
+# 5e-7 relatif SANS plancher (invariance d'echelle).
+def test_r4_ultra_slow_logs_refused():
+    for e in ("N(integrate(1/(x*log(x)**2*log(log(x))), (x, 3, oo)))",
+              "N(integrate(1/(x*log(x)**3), (x, 2, oo)))",
+              "N(integrate(1/(x*log(x)**4), (x, 2, oo)))"):
+        r = _post(e)
+        assert r.status_code == 400, (e, r.text[:80])
+        assert "certifiable" in r.text or "Cauchy" in r.text, r.text[:80]
+
+
+def test_r4_scale_invariance():
+    # l'echelle 1e-35/1e-50/1e-100 ne deplace plus la garde
+    for e in ("N(integrate(1e-35/x, (x, 1, oo)))",
+              "N(integrate(1e-50, (x, 1, oo)))",
+              "N(integrate(1e-100/x, (x, 1, oo)))"):
+        r = _post(e)
+        assert r.status_code == 400, (e, r.text[:80])
+
+
+def test_r4_convergentes_toutes_vertes():
+    # non-regression obligatoires du verdict, ttes orientations
+    v = _val("N(integrate(1/(1+x**4), (x, 0, oo)))")["value"]
+    assert v.startswith("1.1107207345395915618"), v
+    assert _val("N(integrate(1/x**2, (x, -oo, -1)))")["value"] \
+        .startswith("1.0")
+    assert _val("N(integrate(exp(-x), (x, 0, oo)))")["value"] \
+        .startswith("1.0")
+
+
 def test_r3_algebraic_still_green():
     v = _val("N(integrate(1/x**6, (x, 1, oo)))")["value"]
     assert v.startswith("0.2"), v

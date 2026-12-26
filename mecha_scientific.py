@@ -2150,26 +2150,56 @@ def _nquad_impl(f_src, var_name, a_src, b_src, dps=None):
         i2, _e2 = _run([[_t2, _t3]])
         i3, _e3 = _run([[_t3, _t4]])
         _abs1, _abs2, _abs3 = abs(i1), abs(i2), abs(i3)
-        # Plancher ABSOLU : une queue convergente a tranches -> 0 (les
-        # algebriques 1/x^p, p>=2, rendent 1e-2..1e-8 ici). Le sol
-        # relatif a |vb| est INUTILABLE : mp rend des |vb| astronomiques
-        # (1e27 sur integre(1)) qui noieraient le test — le garbage
-        # d'ordre 1 est atrape par le ratio pur, pas par le sol.
-        if _abs1 > mpmath.mpf("1e-30"):
-            if _abs2 > mpmath.mpf("0.7") * _abs1:
-                raise _Refusal(_refuse(
-                    "domain_error",
-                    "N(integrate) : queue impropre non decroissante entre "
-                    "tranches successives (critere de Cauchy) — integrale "
-                    "divergente ou convergence trop lente pour le budget "
-                    "— decomposer ou appeler sans N", 0))
-            if _abs3 > mpmath.mpf("0.7") * _abs2:
-                raise _Refusal(_refuse(
-                    "domain_error",
-                    "N(integrate) : queue impropre non decroissante entre "
-                    "tranches successives (critere de Cauchy) — integrale "
-                    "divergente ou convergence trop lente pour le budget "
-                    "— decomposer ou appeler sans N", 0))
+        # R4 (RED 8101879435) — SUPPRESSION du plancher absolu : les
+        # comparaisons sont HOMOGENES en l'echelle de l'integrande
+        # (produits), donc 1e-35/x, 1e-50, 1e-100/x se font refuser
+        # exactement comme leurs versions non mise a l'echelle. Le
+        # sol "1e-30" etait lui-meme le contournement.
+        if _abs2 > mpmath.mpf("0.7") * _abs1 or (
+                _abs1 == 0 and _abs2 > 0):
+            raise _Refusal(_refuse(
+                "domain_error",
+                "N(integrate) : queue impropre non decroissante entre "
+                "tranches successives (critere de Cauchy) — integrale "
+                "divergente ou convergence trop lente pour le budget "
+                "— decomposer ou appeler sans N", 0))
+        if _abs3 > mpmath.mpf("0.7") * _abs2 or (
+                _abs2 == 0 and _abs3 > 0):
+            raise _Refusal(_refuse(
+                "domain_error",
+                "N(integrate) : queue impropre non decroissante entre "
+                "tranches successives (critere de Cauchy) — integrale "
+                "divergente ou convergence trop lente pour le budget "
+                "— decomposer ou appeler sans N", 0))
+        # R4.1 — CERTIFICATION du reste de queue par SENSIBILITE DE
+        # PRECISION. Limite structurelle des coupures (message du
+        # verdict, verifiee en mesure p46_r4meas.py) : tanh-sinh rend
+        # la MEME troncature aux coupures comme aux dps proches pour
+        # les queues log ultra-lentes — 1/(x log^2 x loglog x) passe
+        # les ratios (0.63/0.66) et rend 1.8754 (vrai 1.8786, rel
+        # 1.7e-3). Ce que la coupure ne voit pas, le dps le voit :
+        # queue [T0, inf] recomputee a dps 34 vs 23. MESURES : toutes
+        # les convergentes epinglees <= 7.8e-26 (1/x^2 EXACTEMENT 0),
+        # toutes les toxiques >= 8.5e-7 REEL — seuil = 5e-7 * max
+        # (|vb|, |queue|), PAS de plancher (invariance d'echelle :
+        # 1e-35/x a dA 2.9e-34 vs tol 5e-7*2.5e-34 -> refuse).
+        _qd0 = qdps[0]
+        _tq = _fin + _dir * mpmath.inf
+        _q23, _ = _run([[_t1, _tq]])
+        qdps[0] = _qd0 + 12
+        try:
+            _q34, _ = _run([[_t1, _tq]])
+        finally:
+            qdps[0] = _qd0
+        _qtol = mpmath.mpf("5e-5" if deep else "5e-7") \
+            * max(abs(vb), abs(_q23))
+        if abs(_q34 - _q23) > _qtol:
+            raise _Refusal(_refuse(
+                "domain_error",
+                "N(integrate) : reste de troncature de la queue "
+                "impropre non certifiable sous la tolerance 5e-7 "
+                "(convergence trop lente pour le budget) — "
+                "decomposer, borner finement, ou appeler sans N", 0))
     # tol : 5e-7 relatif ~ 6-7 chiffres convenus (heritage _quadrature,
     # sortie marquee exact:false). deep (interne imbrique) : 5e-5 —
     # l'erreur interne se propage en additive, resultat approche anyway.
