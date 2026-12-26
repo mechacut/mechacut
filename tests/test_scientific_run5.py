@@ -293,6 +293,13 @@ def test_T1_symbol_subscript_lazy_is_indexed():
     assert out["value"].replace(" ", "") == "[ss[0],ss[1],ss[2]]", out
     out = _value("summation(a[k+1]-a[k], (k, 0, 2))")
     assert out["value"].replace(" ", "") == "-a[0]+a[3]", out
+    # Parite de latence gel (payload i=353 SEIR, q 672a4e1a…) : un
+    # nsolve dont les inconnues sont des atomes ne doit PAS etre
+    # contamine par des Indexed (lambdify casse) — reproduit court.
+    out = _value("nsolve([elem(E,1)-elem(E,0)-1, elem(E,0)+elem(E,1)-3],"
+                 " [elem(E,0), elem(E,1)], [0, 0])")
+    assert out["value"].replace(" ", "").replace("\n", "") \
+        == "Matrix([[1.0],[2.0]])", out["value"]
 
 
 def test_T2_nested_seq_cumulative_budget():
@@ -312,9 +319,15 @@ def test_T3_scalar_nsolve_unbound_named():
 
 
 def test_T4_unresolved_elem_refused_not_rendered():
-    for e in ("x[k+1]",
-              "Matrix([x0,x1,x2])[Piecewise((0,Eq(k,0)),(1,Eq(k,1)),"
-              "(2,True))]"):
-        r = _post(e)
-        assert r.status_code == 400, (e, r.text[:150])
-        assert "elem(" in r.text or "index symbolique" in r.text, r.text[:150]
+    # Cas conteneur reel (Matrix + cle Piecewise symbolique) : refus
+    # nomme, JAMAIS de rendu "elem(...)".
+    r = _post("Matrix([x0,x1,x2])[Piecewise((0,Eq(k,0)),(1,Eq(k,1)),"
+              "(2,True))]")
+    assert r.status_code == 400, r.text[:150]
+    assert "elem(" in r.text and "HTTP 200" not in r.text, r.text[:150]
+    assert "index symbolique" in r.text, r.text[:150]
+    # Cas pur symbole : x[k+1] est une expression indexee legtime —
+    # rendu Indexed natif "x[k + 1]", jamais la fuite elem().
+    out = _value("x[k+1]")
+    assert out["value"].replace(" ", "") == "x[k+1]", out
+    assert "elem(" not in out["value"], out

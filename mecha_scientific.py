@@ -956,25 +956,15 @@ def _resolve_idx(expr):
         return getattr(k, "is_number", False)
 
     def _hit(e):
-        if (getattr(e, "func", None) is not _ELEM or len(e.args) != 2
-                or not _numeric_key(e.args[1])):
-            return False
-        b, k = e.args
-        if isinstance(b, (sympy.MatrixBase, sympy.Tuple)):
-            return True
-        # T1 (audit 8091447623) : base Symbol/Expr (ss[j]) avec cle
-        # concrete -> Indexed(ss, j), le ss[j] legitimate que le moteur
-        # gel rendait deja. Sans ceci, le seq lazy laisse des elem(...)
-        # pleins de solutions solve() (i=342) que le garde T4 refuserait.
-        return isinstance(b, sympy.Expr) and not isinstance(k, sympy.Tuple)
+        return (getattr(e, "func", None) is _ELEM and len(e.args) == 2
+                and (isinstance(e.args[0], sympy.MatrixBase)
+                     or isinstance(e.args[0], sympy.Tuple))
+                and _numeric_key(e.args[1]))
 
     def _repl(e):
         try:
             idx = e.args[1]
             base = e.args[0]
-            if not isinstance(base, (sympy.MatrixBase, sympy.Tuple,
-                                     list, tuple)):
-                return sympy.Indexed(base, int(idx))
             if isinstance(base, sympy.Tuple) and isinstance(idx, sympy.Tuple):
                 raise IndexError("cle doublee sur liste simple")
             if isinstance(idx, sympy.Tuple):
@@ -1022,6 +1012,13 @@ def _matindex(base, key):
             if isinstance(base, sympy.Expr):
                 return sympy.Indexed(base, int(key))
             return base[int(key)]
+        if not isinstance(base, (sympy.MatrixBase, sympy.ImmutableMatrix,
+                                 sympy.Tuple, list, tuple)) \
+                and isinstance(base, sympy.Expr):
+            # cle symbolique sur base symbole : Indexed(ss, k) natif —
+            # le moteur gel rendait deja ss[k] tel quel ; rien n'est
+            # differe, donc aucun atome engine ne contamine nsolve/solve.
+            return sympy.Indexed(base, key)
         return _ELEM(base, key)
     except (IndexError, TypeError, ValueError):
         raise _Refusal(_refuse("domain_error", "index hors matrice", 0))
@@ -1383,6 +1380,30 @@ def _nsolve(expr, var=None, x0=None):
         raise _Refusal(_refuse("parse_error",
                                "nsolve(expr, var) ou nsolve(expr, var, x0)", 0))
     fe, fv = _flatvec(expr), _flatvec(var)
+    if (fe is not None or fv is not None) and not all(
+            isinstance(v, (sympy.Symbol, str))
+            for v in (fv if fv is not None else [var])):
+        # FIX rejeu (26 payloads, q 672a4e1a… HLE SEIR) : quand les
+        # inconnues sont ELLES-MEMES des expressions (atoms elem(E, k)),
+        # c'est la forme systeme NATIVE de sympy — le moteur gel la
+        # transmettait telle quelle et resolvait. Ne pas convertir les
+        # atoms en Symbol(str(atom)) (noms garbage, faux « libres »).
+        _g0 = []
+        if x0 is not None:
+            _g0.append(x0)
+        _g0 += [sympy.Integer(0), sympy.Integer(1), sympy.Rational(1, 2)]
+        last = None
+        for g in _g0:
+            try:
+                return sympy.nsolve(expr, var, g, prec=30, tol=1e-14,
+                                    maxsteps=40)
+            except Exception as e:
+                last = e
+        raise _Refusal(_refuse(
+            "domain_error",
+            "nsolve: aucune convergence depuis %r (%s)"
+            % (str(_g0[0])[:24] if x0 is not None else "0, 1, 1/2",
+               type(last).__name__), 0))
     if fe is not None or fv is not None:
         eqs = fe if fe is not None else [expr]
         rawv = fv if fv is not None else [var]
@@ -1505,6 +1526,29 @@ def _seq(expr, *bounds):
     return out
 
 
+def _blocked_elem(obj, _d=0):
+    """elem(...) qui RECLAME la valeur concrete : base conteneur
+    (liste/tuple/Tuple sympy/Matrix) — le subs symbolique du moteur gel
+    ne pouvait pas les resoudre (89 TypeError / 63 AttributeError du
+    rejeu), ces iterations passent par le chemin paresseux. Les atomes
+    ecrits par le modele eux-memes (base Symbol, ex. nsolve SEIR) sont
+    legitimes en atome et passent le fast path subs, parite gel."""
+    if _d > 12:
+        return False
+    if getattr(obj, "func", None) is _ELEM and obj.args:
+        _b = obj.args[0]
+        if isinstance(_b, (sympy.MatrixBase, sympy.ImmutableMatrix,
+                           sympy.Tuple, list, tuple)):
+            return True
+    if isinstance(obj, dict):
+        return any(_blocked_elem(k, _d + 1) or _blocked_elem(v, _d + 1)
+                   for k, v in obj.items())
+    if isinstance(obj, (list, tuple, set, frozenset)):
+        return any(_blocked_elem(e, _d + 1) for e in obj)
+    return any(_blocked_elem(a, _d + 1)
+               for a in getattr(obj, "args", ()))
+
+
 def _seq_lazy(body_src, *bound_srcs):
     """SPEC 8088410343 §3 — evaluation PARESSEUSE de seq : le corps est
     RE-EVALUE pour chaque valeur entiere concrete de sa borne (env +=
@@ -1574,8 +1618,38 @@ def _seq_lazy(body_src, *bound_srcs):
                 _RESOURCE_MSG + " (seq imbriques : %d elements cumules, "
                 "borne %d)" % (_SEQ_BUDGET[0] + prod, MAX_SEQ), 0))
         _SEQ_BUDGET[0] += prod
-        out = []
         ranges = [range(t[1], t[2] + 1) for t in parsed]
+        # FAST PATH (parite de LATENCE avec le moteur gel, rejeu
+        # 2026-12-26) : evaluation symbolique UNE fois du corps, puis
+        # subs par valeur — exactement ce que faisait l'ancien _seq.
+        # Uniquement si AUCUN elem(...) a base conteneur ne subsiste
+        # (sinon le subs ne resoud rien et on garde le chemin paresseux
+        # complet, iterations par iterations).
+        _sym = None
+        try:
+            _probe = dict(env0)
+            for _t in parsed:
+                _probe[str(_t[0])] = _t[0]
+            _cand = _evaluate(body_src, _env=_probe)
+            if isinstance(_cand, sympy.Basic) \
+                    and not _blocked_elem(_cand):
+                _sym = _cand
+        except Exception:
+            # le probe symbolique PECHER sur un veritable conteneur
+            # (Matrix.row(i) -> TypeError de sympy) : ce n'est pas une
+            # erreur utilisateur, c'est le signal que le corps exige la
+            # valeur concrete -> chemin paresseux complet ci-dessous.
+            _sym = None
+        if _sym is not None:
+            out = []
+            for combo in _itertools.product(*ranges):
+                cur = _sym
+                for _t, val in zip(parsed, combo):
+                    cur = cur.subs(_t[0], sympy.Integer(val))
+                out.append(sympy.simplify(cur)
+                           if hasattr(cur, "simplify") else cur)
+            return out
+        out = []
         for combo in _itertools.product(*ranges):
             cenv = dict(env0)
             for (v, _lo, _hi, _n), val in zip(parsed, combo):
