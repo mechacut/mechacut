@@ -11,6 +11,7 @@ Spécification : mechacalculator/SPEC.md (gelée).
 Usage : mechacalculator("0.1 + 0.2")  ->  contrat JSON
 """
 import hashlib
+import itertools as _itertools
 import json
 import re
 
@@ -385,6 +386,7 @@ _SYMPY_GLOBALS = {
 }
 # méthodes nommées sûres sur les objets math (les seules autorisées)
 _SAFE_METHODS = {"det", "inv", "exp", "applyfunc", "dot", "T", "norm",
+                 "eigenvals",
                  "row_join", "col_join", "row", "col", "tolist", "diagonal",
                  "doit", "subs", "evalf", "simplify",
                  "expand", "factor", "rewrite", "srepr", "free_symbols",
@@ -465,7 +467,19 @@ def _global_dict(extra=None):
     return g
 
 
-def _coerce_2d_lists(text):
+_MATRIX_CALLS = {"Matrix", "eye", "zeros", "ones", "diag", "matrix",
+                 "hadamard_product", "matmul", "_matmul_dyn", "transpose",
+                 "eigenvals"}
+
+
+def _symbolic_key(k):
+    """SPEC 8088410343 §3 : une cle de subscript est symbolique des qu'un
+    identifiant y apparait (k, Mod(k,3), floor(k/5), i+1…) — elle est
+    diferee par _matindex/elem, jamais evaluee anticipeement."""
+    return any(isinstance(n, ast.Name) for n in ast.walk(k))
+
+
+def _coerce_2d_lists(text, matrix_names=None):
     """Reecrit les litteraux [[...],[...]] (rectangle, >=2 lignes de
     nombres) en Matrix([...]) au niveau AST puis unparsed. No-op si
     SyntaxError (la barriere rendra deja son refus)."""
@@ -494,7 +508,7 @@ def _coerce_2d_lists(text):
     def _has_matrix(node):
         for d in ast.walk(node):
             if isinstance(d, ast.Call) and isinstance(d.func, ast.Name) \
-                    and d.func.id == "Matrix":
+                    and d.func.id in _MATRIX_CALLS:
                 return True
             if _rect(d):
                 return True
@@ -505,6 +519,18 @@ def _coerce_2d_lists(text):
             if isinstance(node.func, ast.Name) and node.func.id == "Matrix" \
                     and len(node.args) == 1:
                 return node          # contenu deja matrix: ne pas doubler
+            # SPEC 8088410343 §3 : seq reecrit en _seq_lazy avec la
+            # SOURCE brute du corps et de chaque borne — evaluee par
+            # valeur concrete, plus d'anticipation Python.
+            if isinstance(node.func, ast.Name) \
+                    and node.func.id == "seq" and 2 <= len(node.args) <= 5:
+                srcs = [ast.get_source_segment(text, a) for a in node.args]
+                if all(x is not None for x in srcs):
+                    hit[0] = True
+                    return ast.Call(
+                        func=ast.Name(id="_seq_lazy", ctx=ast.Load()),
+                        args=[ast.Constant(value=x) for x in srcs],
+                        keywords=[])
             self.generic_visit(node)
             return node
 
@@ -522,6 +548,20 @@ def _coerce_2d_lists(text):
                 return ast.Call(func=ast.Name(id="_matdiv", ctx=ast.Load()),
                                 args=[node.left, node.right], keywords=[])
             if isinstance(node.op, ast.Mult):
+                # spec §3 : des qu'un cote est matriciel (litteral, appel
+                # Matrix/construction, OU nom lie a une Matrix — env des
+                # affectations locales),router par _matmul_dyn (1x1 =
+                # scaling, dims nommees).
+                def _mat_side(x):
+                    return _has_matrix(x) or (
+                        isinstance(x, ast.Name) and matrix_names
+                        and x.id in matrix_names)
+
+                if _mat_side(node.left) or _mat_side(node.right):
+                    hit[0] = True
+                    return ast.Call(
+                        func=ast.Name(id="_matmul_dyn", ctx=ast.Load()),
+                        args=[node.left, node.right], keywords=[])
                 for side in (node.left, node.right):
                     if (isinstance(side, ast.List) and side.elts and
                             all(not isinstance(e, ast.List)
@@ -536,7 +576,7 @@ def _coerce_2d_lists(text):
             self.generic_visit(node)
             keys = (node.slice.elts if isinstance(node.slice, ast.Tuple)
                     else [node.slice])
-            if any(isinstance(k, ast.Name) for k in keys):
+            if any(_symbolic_key(k) for k in keys):
                 hit[0] = True
                 key = (node.slice if isinstance(node.slice, ast.Tuple)
                        else keys[0])
@@ -557,6 +597,15 @@ def _coerce_2d_lists(text):
     tree = _T().visit(tree)
     ast.fix_missing_locations(tree)
     return ast.unparse(tree) if hit[0] else text
+
+
+def _sympify0(x):
+    """Objet python (int, list, tuple) -> structure sympy ; Basic passe."""
+    if isinstance(x, (sympy.Basic, bool, int, float)):
+        return sympy.sympify(x)
+    if isinstance(x, (list, tuple)):
+        return sympy.Tuple(*[_sympify0(e) for e in x])
+    return sympy.sympify(x)
 
 
 def _symp(s):
@@ -873,15 +922,19 @@ def _resolve_idx(expr):
 
     def _hit(e):
         return (getattr(e, "func", None) is _ELEM and len(e.args) == 2
-                and isinstance(e.args[0], sympy.MatrixBase)
+                and (isinstance(e.args[0], sympy.MatrixBase)
+                     or isinstance(e.args[0], sympy.Tuple))
                 and _numeric_key(e.args[1]))
 
     def _repl(e):
         try:
             idx = e.args[1]
+            base = e.args[0]
+            if isinstance(base, sympy.Tuple) and isinstance(idx, sympy.Tuple):
+                raise IndexError("cle doublee sur liste simple")
             if isinstance(idx, sympy.Tuple):
-                return e.args[0][tuple(int(i) for i in idx)]
-            return e.args[0][int(idx)]
+                return base[tuple(int(i) for i in idx)]
+            return base[int(idx)]
         except IndexError:
             # RED4 #1 : hors limites = refus nomme, JAMAIS un elem()
             # residual qui fuse en HTTP 200.
@@ -898,6 +951,11 @@ def _resolve_idx(expr):
 def _matindex(base, key):
     """M[k] avec k symbolique : Python ne peut pas souscrire — on pose
     elem(M, k), résolu a la resolution des sommes (RED scope A7 #317)."""
+    # SPEC 8088410343 §3 : base liste/tuple Python -> sympy.Tuple avant
+    # la pose de elem (sympy garde l'objet brut dans args et
+    # _should_evalf casse sur list.is_Float).
+    if isinstance(base, (list, tuple)) and not isinstance(base, sympy.Tuple):
+        base = sympy.Tuple(*[_sympify0(b) for b in base])
     try:
         if isinstance(key, (list, tuple, sympy.Tuple)):
             parts = tuple(key)
@@ -1154,6 +1212,60 @@ def _matmul(*mats):
                                0))
 
 
+def _Nn(x, *prec):
+    """SPEC 8088410343 §3 : N recursif aux conteneurs — sympy.N casse sur
+    list/Tuple/Dict ('no attribute evalf'). N(eigenvals(M)) rend les
+    valeurs numeriques sans AttributeError ; la signature complete
+    sympy.N(expr, precision) est preservee (N(pi, 50) — RED B4)."""
+    if isinstance(x, (list, tuple)):
+        return [_Nn(e, *prec) for e in x]
+    if isinstance(x, sympy.Tuple):
+        return sympy.Tuple(*[_Nn(e, *prec) for e in x.args])
+    if isinstance(x, sympy.Dict):
+        return sympy.Dict({_Nn(k, *prec): _Nn(v, *prec)
+                           for k, v in x.items})
+    if isinstance(x, dict):
+        return {_Nn(k, *prec): _Nn(v, *prec) for k, v in x.items()}
+    if isinstance(x, (sympy.MatrixBase, sympy.ImmutableMatrix)):
+        if prec:
+            return x.applyfunc(lambda e: sympy.N(e, *prec))
+        return x.applyfunc(_Nn)
+    return sympy.N(x, *prec)
+
+
+def _matmul_dyn(a, b):
+    """SPEC 8088410343 §3 : (1,1)*(m,n) et (m,n)*(1,1) = scaling par le
+    scalaire 1x1 (sans ambiguïté mathématique, plus de crash de
+    dimensions). Les vrais incompatibles (4,4)*(2,2) restent refusés,
+    DIMENSIONS NOMMEES. Scalaire x Matrix garde la multiplication sympy
+    native."""
+    def _is_mat(x):
+        return isinstance(x, (sympy.MatrixBase, sympy.ImmutableMatrix))
+
+    def _is11(x):
+        return _is_mat(x) and tuple(x.shape) == (1, 1)
+
+    try:
+        if _is11(a) and _is_mat(b):
+            return b * a[0, 0]
+        if _is11(b) and _is_mat(a):
+            return a * b[0, 0]
+        return a * b
+    except (TypeError, ValueError, NotImplementedError) as e:
+        sa = getattr(a, "shape", None)
+        sb = getattr(b, "shape", None)
+        if sa is not None and sb is not None:
+            raise _Refusal(_refuse(
+                "parse_error",
+                "produit matriciel invalide : (%d,%d)*(%d,%d) exige "
+                "n commun — verifiez lignes/colonnes"
+                % (sa[0], sa[1], sb[0], sb[1]), 0))
+        raise _Refusal(_refuse(
+            "parse_error",
+            "produit matriciel invalide : (m,n)*(n,p) exige n commun — "
+            "verifiez lignes/colonnes (%s)" % type(e).__name__, 0))
+
+
 def _cross(u, v):
     try:
         return sympy.Matrix(u).cross(sympy.Matrix(v))
@@ -1260,24 +1372,125 @@ def _nsolve(expr, var=None, x0=None):
                            % type(last).__name__, 0))
 
 
-def _seq(expr, bound):
+def _seq(expr, *bounds):
     """seq(expr, (var, debut, fin)) — liste bornee (MAX_SEQ elements),
-    substitut mathematique de range() (interdit, Klicky 8062713575 §1)."""
-    try:
-        var, lo, hi = bound
-        lo, hi = int(sympy.N(lo)), int(sympy.N(hi))
-    except (TypeError, ValueError, SyntaxError):
+    substitut mathematique de range() (interdit, Klicky 8062713575 §1).
+
+    SPEC 8088410343 §3 : bornes imbriquees seq(e, (i,a,b), (j,c,d)) —
+    parcours produit (1re borne = boucle externe), PRODUIT des longueurs
+    strictement borne par MAX_SEQ. Le corps est re-ecrit par l'AST pour
+    que les indices symboliques (liste[Mod(k,3)], M.row(i)…) deviennent
+    des elem(...) resolves PAR VALEUR CONCRETE a chaque iteration —
+    plus de crash d'evaluation anticipee. Garde de ressources et
+    timeout intacts."""
+    if not bounds:
         raise _Refusal(_refuse(
             "parse_error",
             "seq attend seq(expr, (var, debut, fin)) avec debut/fin"
             " numériques", 0))
-    n = hi - lo + 1
-    if n > MAX_SEQ or n <= 0:
-        raise _Refusal(_refuse("resource_limit", _RESOURCE_MSG
-                               + " (seq de %s elements, borne %s)"
-                               % (n, MAX_SEQ), 0))
-    v = getattr(var, "free_symbols", None) and var or sympy.Symbol(str(var))
-    return [sympy.simplify(expr.subs(v, sympy.Integer(i))) for i in range(lo, hi + 1)]
+    parsed = []
+    for bound in bounds:
+        try:
+            var, lo, hi = bound
+            lo, hi = int(sympy.N(lo)), int(sympy.N(hi))
+        except (TypeError, ValueError, SyntaxError):
+            raise _Refusal(_refuse(
+                "parse_error",
+                "seq attend seq(expr, (var, debut, fin)) avec debut/fin"
+                " numériques", 0))
+        n = hi - lo + 1
+        if n <= 0:
+            raise _Refusal(_refuse("resource_limit", _RESOURCE_MSG
+                                   + " (seq de %s elements, borne %s)"
+                                   % (n, MAX_SEQ), 0))
+        v = (getattr(var, "free_symbols", None) and var
+             or sympy.Symbol(str(var)))
+        parsed.append((v, lo, hi, n))
+    prod = 1
+    for _t in parsed:
+        prod *= _t[3]
+        if prod > MAX_SEQ:
+            raise _Refusal(_refuse("resource_limit", _RESOURCE_MSG
+                                   + " (seq de %s elements, borne %s)"
+                                   % (prod, MAX_SEQ), 0))
+    out = []
+    ranges = [range(t[1], t[2] + 1) for t in parsed]
+    for combo in _itertools.product(*ranges):
+        e = expr
+        for (v, _lo, _hi, _n), val in zip(parsed, combo):
+            e = e.subs(v, sympy.Integer(val)) if hasattr(e, "subs") else e
+        out.append(sympy.simplify(_resolve_idx(e)))
+    return out
+
+
+def _seq_lazy(body_src, *bound_srcs):
+    """SPEC 8088410343 §3 — evaluation PARESSEUSE de seq : le corps est
+    RE-EVALUE pour chaque valeur entiere concrete de sa borne (env +=
+    var -> Integer(i)), donc [liste][k], M.row(i).tolist()[0],
+    Mod(k,3)… se resolvent concretement a chaque tour au lieu de crasher
+    a l'evaluation anticipee de Python. Chaque iteration repasse le
+    pipeline COMPLET (barriere AST incluse) : aucune echappatoire.
+    Bornes imbriquees : produit des longueurs strictement <= MAX_SEQ,
+    premiere borne = boucle externe. Messages identiques a _seq."""
+    env0 = dict(_SEQ_ENV[0] or {})
+    parsed = []
+    for bs in bound_srcs:
+        try:
+            t = ast.parse(bs, mode="eval").body
+        except SyntaxError:
+            t = None
+        if not isinstance(t, ast.Tuple) or len(t.elts) != 3:
+            raise _Refusal(_refuse(
+                "parse_error",
+                "seq attend seq(expr, (var, debut, fin)) avec debut/fin"
+                " numeriques", 0))
+        vs = ast.unparse(t.elts[0])
+        vnode = ast.parse(vs, mode="eval").body
+        if not isinstance(vnode, ast.Name):
+            raise _Refusal(_refuse(
+                "parse_error",
+                "seq: la variable de borne doit etre un identifiant"
+                " simple", 0))
+        v = sympy.Symbol(vs)
+        nums = []
+        for node in (t.elts[1], t.elts[2]):
+            _SEQ_ENV[0] = env0
+            val = _evaluate(ast.unparse(node), _env=dict(env0))
+            if isinstance(val, dict) and "error" in val:
+                return val
+            try:
+                nums.append(int(sympy.N(val)))
+            except (TypeError, ValueError):
+                raise _Refusal(_refuse(
+                    "parse_error",
+                    "seq attend seq(expr, (var, debut, fin)) avec"
+                    " debut/fin numeriques", 0))
+        lo, hi = nums
+        n = hi - lo + 1
+        if n <= 0:
+            raise _Refusal(_refuse("resource_limit", _RESOURCE_MSG
+                                   + " (seq de %s elements, borne %s)"
+                                   % (n, MAX_SEQ), 0))
+        parsed.append((v, lo, hi, n))
+    prod = 1
+    for t in parsed:
+        prod *= t[3]
+        if prod > MAX_SEQ:
+            raise _Refusal(_refuse("resource_limit", _RESOURCE_MSG
+                                   + " (seq de %s elements, borne %s)"
+                                   % (prod, MAX_SEQ), 0))
+    out = []
+    ranges = [range(t[1], t[2] + 1) for t in parsed]
+    for combo in _itertools.product(*ranges):
+        cenv = dict(env0)
+        for (v, _lo, _hi, _n), val in zip(parsed, combo):
+            cenv[str(v)] = sympy.Integer(val)
+        _SEQ_ENV[0] = env0
+        r = _evaluate(body_src, _env=cenv)
+        if isinstance(r, dict) and "error" in r:
+            return r
+        out.append(sympy.simplify(r) if hasattr(r, "simplify") else r)
+    return out
 
 
 def _hadamard(a, b=None):
@@ -1649,8 +1862,24 @@ def _rref(obj):
 
 
 def _eigenvals(obj):
+    """SPEC 8088410343 §3 : eigenvals accepte Matrix OU liste de listes
+    (_mk_matrix) et rend une LISTE DETERMINISTE [[valeur, multiplicite]]
+    triee par (re(N(v)), im(N(v)), str(v)) — plus de dict Python brute :
+    N(eigenvals(...)) évalue sans AttributeError et _canonical rend un
+    kind liste. La METHODE M.eigenvals() (Dict sympy, ajoute aux methodes
+    sures) garde son rendu mapping."""
     m = _mk_matrix(obj)
-    return {str(k): v for k, v in m.eigenvals().items()}
+
+    def _key(kv):
+        v = kv[0]
+        try:
+            nv = sympy.N(v)
+            return (float(sympy.re(nv)), float(sympy.im(nv)), str(v))
+        except (TypeError, ValueError, AttributeError):
+            return (0.0, 0.0, str(v))
+
+    return [[k, int(mu)] for k, mu in
+            sorted(m.eigenvals().items(), key=_key)]
 
 
 def _transpose(obj):
@@ -1810,7 +2039,7 @@ LOCALS = {
     "Derivative": sympy.Derivative,
     "diag": sympy.diag, "eye": sympy.eye,
     "zeros": sympy.zeros, "ones": sympy.ones, "matrix": sympy.Matrix,
-    "N": sympy.N, "dsolve": sympy.dsolve,
+    "N": _Nn, "dsolve": sympy.dsolve,
     # RED 8065892617 B3 : abs/Abs/min/max/round vivaient dans les builtins
     # implicites de sympify — la portée corrigée les a tués. Restaurés en
     # wrappers LOCALS explicites (varargs + listes).
@@ -1820,7 +2049,7 @@ LOCALS = {
     "partitions": sympy.npartitions,
     "laplace_transform": sympy.laplace_transform,
     "Piecewise": sympy.Piecewise,
-    "seq": _seq, "hadamard_product": _hadamard, "integrate": _integrate,
+    "seq": _seq, "_seq_lazy": _seq_lazy, "_matmul_dyn": _matmul_dyn, "hadamard_product": _hadamard, "integrate": _integrate,
 }
 
 
@@ -1833,7 +2062,7 @@ def _force_var_slots(tree):
     SLOT = {"diff": slice(1, None), "integrate": slice(1, 2),
             "limit": slice(1, 2), "series": slice(1, 2),
             "solve": slice(1, None), "roots": slice(1, 2),
-            "nsolve": slice(1, 2), "seq": slice(1, 2),
+            "nsolve": slice(1, 2), "seq": slice(1, 5),
             "summation": slice(1, 2),
             "Sum": slice(1, None), "Product": slice(1, None)}
 
@@ -1879,6 +2108,12 @@ def _split_top(expr, op):
     parts.append(expr[start:])
     return [p.strip() for p in parts]
 
+
+# Singleton d'environnement pour la re-evaluation paresseuse du corps de
+# seq (spec 8088410343 §3) : _evaluate pose `extra` juste avant le parse,
+# _seq_lazy le capture puis le REPOSE avant chaque iteration (les enfants
+# _evaluate ecrasent le slot — chaque appel fils voit l'env du pere).
+_SEQ_ENV = [None]
 
 MAX_BINDINGS = 16              # spec 8088410343 §2 (cap bloquant)
 _ASSIGN_RE = re.compile(r"^\s*([A-Za-z_][A-Za-z_0-9]*)\s*=(?!=)\s*([\s\S]+)$")
@@ -2061,7 +2296,9 @@ def _evaluate(expr, complex_mode=False, _env=None, _declared=None):
     # A6 : les listes 2D rectangulaires de nombres sont des matrices —
     # [[1,2],[3,4]]*[[5,6],[7,8]] calcule (coercition AST), alors que
     # liste1D * int reste refusee (DoS) par le eval Python natif.
-    expr2 = _coerce_2d_lists(expr2)
+    _mnames = {k for k, v in (_env or {}).items()
+               if isinstance(v, (sympy.MatrixBase, sympy.ImmutableMatrix))}
+    expr2 = _coerce_2d_lists(expr2, _mnames or None)
 
     from sympy.parsing.sympy_parser import parse_expr
     g = _global_dict(extra)
@@ -2070,8 +2307,12 @@ def _evaluate(expr, complex_mode=False, _env=None, _declared=None):
     # pour les valeurs non-Basic (int nus, Matrix: ne sont pas Basic);
     # sans ca, « a=1; a*3 » symbolifiait « a » et NameError sur le
     # sandbox. Les variables forcees (Symbol) passent pareil : meme objet.
-    result = parse_expr(expr2, local_dict=dict(extra), global_dict=g,
-                        evaluate=True)
+    _SEQ_ENV[0] = extra
+    try:
+        result = parse_expr(expr2, local_dict=dict(extra), global_dict=g,
+                            evaluate=True)
+    finally:
+        _SEQ_ENV[0] = None
 
     # Sum/Product finis doit-évalués, cap de termes (C2 : atomes énumérés,
     # refus propage — plus de replace 1-arg silencieusement mort).

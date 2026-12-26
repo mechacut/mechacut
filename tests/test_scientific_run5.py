@@ -144,3 +144,70 @@ def test_binding_sandbox_not_relaxed():
 def test_binding_equality_segment():
     out = _value("a=0.5; b=1/2; a==b")
     assert out["value"] in (True, "true"), out
+
+
+# ---------------------------------------------------------------- item 3
+def test_seq_symbolic_index_lazy():
+    out = _value("seq([10,20,30][k], (k, 0, 2))")
+    assert out["value"] == "[10, 20, 30]", out
+
+
+def test_seq_mod_index_lazy():
+    out = _value("seq([10,20,30][Mod(k,3)], (k, 0, 5))")
+    assert out["value"] == "[10, 20, 30, 10, 20, 30]", out
+
+
+def test_seq_nested_bounds_product():
+    out = _value("seq((i,j), (i, 1, 2), (j, 1, 2))")
+    assert out["value"] == "[(1, 1), (1, 2), (2, 1), (2, 2)]", out
+
+
+def test_seq_row_tolist_lazy():
+    out = _value("seq(Matrix([[7,8],[9,10]]).row(i).tolist(), (i, 0, 1))")
+    assert out["value"] == "[[[7, 8]], [[9, 10]]]", out
+
+
+def test_seq_out_of_range_named_not_crash():
+    # row(2) hors matrice 2 lignes : refus nomme (borne legitime), jamais
+    # un 200 silencieusement faux.
+    r = _post("seq(Matrix([[7,8],[9,10]]).row(i).tolist()[0], (i, 0, 2))")
+    assert r.status_code == 400, r.text[:120]
+
+
+def test_seq_single_bound_regression():
+    out = _value("seq(k^2, (k, 1, 3))")
+    assert out["value"] == "[1, 4, 9]", out
+
+
+def test_eigenvals_toplevel_list_pairs():
+    out = _value("eigenvals([[4,1],[0,4]])")
+    assert out["value"] == "[[4, 2]]", out
+
+
+def test_eigenvals_N_no_attributeerror():
+    out = _value("N(eigenvals(Matrix([[2,0],[0,3]])))")
+    txt = str(out["value"])
+    assert "2.0" in txt and "3.0" in txt, out
+
+
+def test_eigenvals_method_map():
+    out = _value("Matrix([[2,1],[0,3]]).eigenvals()")
+    assert out["kind"] == "map", out
+
+
+def test_matmul_1x1_scaling():
+    out = _value("Matrix([[6]])*Matrix([[1/32,1/16,1/8],[1/4,1/2,1],"
+                  "[0,1,1]])", decimal_places=6)
+    txt = str(out["value"]).replace("\n", "").replace(" ", "")
+    assert "3/16" in txt and "3/2" in txt and "6" in txt, out
+
+
+def test_matmul_genuine_mismatch_still_refused():
+    msg = _err("eye(4)*eye(2)")
+    assert "4" in msg and "2" in msg, msg[:180]
+
+
+def test_binding_matrix_mul_dyn():
+    out = _value("X = Matrix([[1,2],[3,4]]); Y = X.T; X*Y")
+    txt = str(out["value"]).replace("\n", "").replace(" ", "")
+    assert "[[5,11],[11,25]]" in txt, out
