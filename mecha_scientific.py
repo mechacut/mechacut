@@ -1317,7 +1317,14 @@ def _nsolve(expr, var=None, x0=None):
                                "nsolve(expr, var) ou nsolve(expr, var, x0)", 0))
     _isvec = lambda z: isinstance(z, (list, tuple, sympy.Tuple))
     if _isvec(expr) or _isvec(var):
-        eqs = list(expr) if _isvec(expr) else [expr]
+        # Matrice-colonne/ligne = systeme (sympy aplatit — regression
+        # capturee par le rejeu: Matrix([e1..e4]) comptait pour 1).
+        if isinstance(expr, (sympy.MatrixBase, sympy.ImmutableMatrix)) \
+                and min(expr.shape) == 1 and max(expr.shape) > 1:
+            eqs = [expr[r, c] for r in range(expr.rows)
+                   for c in range(expr.cols)]
+        else:
+            eqs = list(expr) if _isvec(expr) else [expr]
         rawv = list(var) if _isvec(var) else [var]
         syms = [v if isinstance(v, sympy.Symbol) else sympy.Symbol(str(v))
                 for v in rawv]

@@ -211,3 +211,13 @@ def test_binding_matrix_mul_dyn():
     out = _value("X = Matrix([[1,2],[3,4]]); Y = X.T; X*Y")
     txt = str(out["value"]).replace("\n", "").replace(" ", "")
     assert "[[5,11],[11,25]]" in txt, out
+
+
+def test_nsolve_matrix_column_system_replay_regression():
+    # Rejeu after #1: nsolve(Matrix([e1..e4]), [v1..v4], x0) — sympy
+    # aplatit les systemes en colonne; le comptage naive comptait la
+    # matrice pour 1 equation (REGRESSION capturee, payload i=560).
+    out = _value("nsolve(Matrix([x+y-3, x-y-1]), [x, y], [1, 0])",
+                 decimal_places=8)
+    txt = str(out["value"]).replace("\n", "").replace(" ", "")
+    assert "2" in txt and "1" in txt, out
