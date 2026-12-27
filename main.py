@@ -17656,6 +17656,57 @@ _MCP_NAMES = {t["name"] for t in MCP_TOOLS}
 MCP_TOOLS += [sp for sp in RECIPE_SPECS if sp["name"] not in _MCP_NAMES]
 
 
+import catalogue_examples
+import mcpcompactkit
+
+COMPACT_NAMES = ("mechacut_search", "mechacut_call", "mechacut_batch",
+                 "mecha_scientific_calc")
+COMPACT_KIT = mcpcompactkit.Kit(
+    routing, TOOL_RUN, MCP_TOOLS, RECIPE_SPECS,
+    catalogue_examples.agent_description, run_batch,
+    lambda: next(t for t in MCP_TOOLS
+                 if t["name"] == "mecha_scientific_calc"))
+
+
+def _mcp_compact_rpc(rid, name, params):
+    """Compact-surface tools/call dispatcher. Named refusals only;
+    upstream tool errors keep the REST envelope byte-identical."""
+    params = params if isinstance(params, dict) else {}
+    if name == "mecha_scientific_calc":
+        result, err = TOOL_RUN[name](params)
+    elif name == "mechacut_search":
+        result, err = COMPACT_KIT.search(params)
+    elif name == "mechacut_call":
+        result, err = COMPACT_KIT.call(params)
+    else:
+        result, err = COMPACT_KIT.batch(params)
+    if err is not None:
+        _usage_emit("mcp", method="tools/call", name=name,
+                    status="refused", route="compact")
+        if isinstance(err, tuple):
+            field, msg = err
+            if field == "upstream" and hasattr(msg, "body"):
+                # the catalog tool answered with its own named REST
+                # envelope: keep it byte-identical on the wire (same
+                # -32000 shape the flat tools/call path uses)
+                data = json.loads(msg.body)
+                return _rpc_error(rid, -32000,
+                                  data.get("error", "bad_request"),
+                                  data)
+            return _rpc_error(rid, -32602, str(msg),
+                              {"error": "invalid_input",
+                               "errors": [{"field": field,
+                                           "message": str(msg)}]})
+        data = json.loads(err.body)
+        return _rpc_error(rid, -32000,
+                          data.get("error", "bad_request"), data)
+    _usage_emit("mcp", method="tools/call", name=name,
+                status="ok", route="compact")
+    return _rpc({"content": [{
+        "type": "text",
+        "text": json.dumps(result, sort_keys=True)}]}, rid)
+
+
 @app.get("/mcp")
 def mcp_info():
     return {
@@ -17730,6 +17781,16 @@ _MCP_NOTIFICATIONS = (
 
 @app.post("/mcp")
 async def mcp_rpc(request: Request):
+    _full = request.query_params.get("mode") == "full"
+    return await _mcp_serve(request, full=_full)
+
+
+@app.post("/mcp/full")
+async def mcp_rpc_full(request: Request):
+    return await _mcp_serve(request, full=True)
+
+
+async def _mcp_serve(request: Request, full: bool):
     try:
         body = await request.json()
     except Exception:
@@ -17752,6 +17813,10 @@ async def mcp_rpc(request: Request):
                      "capabilities": {"tools": {}},
                      "serverInfo": {"name": "mechacut", "version": app.version}}, rid)
     if method == "tools/list":
+        if not full:
+            _usage_emit("mcp", method=_mlog, status="ok",
+                        route="compact")
+            return _rpc({"tools": COMPACT_KIT.compact_tools()}, rid)
         import catalogue_examples
         tools = []
         for spec in MCP_TOOLS:
@@ -17768,6 +17833,15 @@ async def mcp_rpc(request: Request):
     if method == "tools/call":
         params = body.get("params") or {}
         name = params.get("name")
+        if not full and isinstance(name, str) and name in COMPACT_NAMES:
+            return _mcp_compact_rpc(rid, name, params.get("arguments"))
+        if not full and isinstance(name, str) and name in TOOL_RUN:
+            _usage_emit("mcp", method=_mlog, name=name,
+                        status="refused", route="compact")
+            _hint = ('compact surface: call this tool via '
+                     'mechacut_call {"tool": "%s", "params": {...}}, '
+                     'or POST /mcp/full for the flat catalog') % name
+            return _rpc_error(rid, -32602, _hint)
         args = params.get("arguments") or {}
         runner = TOOL_RUN.get(name)
         if runner is None:
