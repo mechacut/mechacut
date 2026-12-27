@@ -165,17 +165,18 @@ def test_mcp():
     si_ver = r.json()["result"]["serverInfo"]["version"]
     manifest_ver = client.get("/agent/manifest").text.split(" ")[1]
     assert si_ver == manifest_ver, (si_ver, manifest_ver)
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+    # flat contract lives on the canonical flat surface (PR #47)
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
     names = [t["name"] for t in r.json()["result"]["tools"]]
     assert names[:3] == ["chart_from_data", "reshape_json", "validate_json"]
     assert "json_repair" in names and "format_convert" in names
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 3, "method": "tools/call",
                                   "params": {"name": "chart_from_data",
                                              "arguments": {"x": "month", "y": "revenue",
                                                            "data": ROWS}}})
     assert r.status_code == 200
     assert "sha256" in r.json()["result"]["content"][0]["text"]
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 4, "method": "tools/call",
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 4, "method": "tools/call",
                                   "params": {"name": "nope", "arguments": {}}})
     assert r.json()["error"]["code"] == -32602
 
