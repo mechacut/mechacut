@@ -471,7 +471,7 @@ def test_mcp_tools_replay_both():
              ['"drift"', "60 min LATE"])):
         body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                 "params": {"name": name, "arguments": args}}
-        r = client.post("/mcp", json=body)
+        r = client.post("/mcp/full", json=body)
         assert r.status_code == 200, name
         txt = r.json()["result"]["content"][0]["text"]
         for k in keys:

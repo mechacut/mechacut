@@ -174,7 +174,7 @@ def test_env_modes():
 
 
 def test_mcp_exposes_bundle2():
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                                   "method": "tools/call",
                                   "params": {"name": "text_patch",
                                              "arguments": {

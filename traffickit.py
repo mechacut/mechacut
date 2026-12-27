@@ -65,11 +65,11 @@ def surface_of(path):
     if path in ("/", "/index.html"):
         return "site"
     if path.startswith("/SKILL") or path.startswith("/tools") \
-            or path.startswith("/agent/"):
+            or path.startswith("/agent/") or path == "/llms.txt":
         return "manifest"
     if path.startswith("/route"):
         return "route"
-    if path == "/mcp":
+    if path in ("/mcp", "/mcp/full"):
         return "mcp"
     if path.startswith("/api/v1/"):
         return "api"

@@ -82,6 +82,6 @@ def test_endpoint_stable_deux_appels_mêmes_octets():
 
 def test_math_calc_est_dans_le_catalogue():
     names = [t["name"] for t in client.post(
-        "/mcp", json={"jsonrpc": "2.0", "id": 1,
+        "/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                       "method": "tools/list"}).json()["result"]["tools"]]
     assert "math_calc" in names

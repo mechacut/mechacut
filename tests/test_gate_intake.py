@@ -497,8 +497,11 @@ def test_ownership():
 # --------------------------------------------------------------- §11.16
 def test_image_unchanged():
     import hashlib as H
-    base = {"Dockerfile": "8772d32421c236743877c02c5c06449a"
-                          "ac3a9ad446aa02a1fcb436ee83e0bc11",
+    # PR#47 re-pin (précédent 83310da): Dockerfile = +mcpcompactkit.py
+    # dans la ligne COPY des kits, tout le reste verbatim; .dockerignore
+    # inchangé. Ancien Dockerfile 8772d32421c2…0bc11.
+    base = {"Dockerfile": "399f6722d9fd57e4a8624ddad6e92cbe"
+                          "0975db3be6866916f99c0fbdd56ece78",
             ".dockerignore": "5f6d3525e0ef46fa493ad04b1fb93568"
                              "f9f305cad86a83dbf437afc310a83a2c"}
     for f, want in base.items():

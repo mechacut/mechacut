@@ -125,6 +125,6 @@ def test_b87_surfaces_live():
     t = r.text
     assert "/api/v1/agent/propose" in t and "golds" in t.lower()
     names = [x["name"] for x in client.post(
-        "/mcp", json={"jsonrpc": "2.0", "id": 1,
+        "/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                       "method": "tools/list"}).json()["result"]["tools"]]
     assert "agent_propose" in names

@@ -123,7 +123,7 @@ def test_json_query_grammar_closed():
 
 
 def test_mcp_exposes_bundle15():
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                                   "method": "tools/list"})
     names = [t["name"] for t in r.json()["result"]["tools"]]
     for n in ("logic_rules", "sort_multi", "json_query"):

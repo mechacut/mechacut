@@ -286,7 +286,7 @@ def test_route_400_carries_named_field():
 
 
 def test_mcp_lists_the_new_tool():
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                                   "method": "tools/list"})
     names = [t["name"] for t in r.json()["result"]["tools"]]
     assert "agent_mcpsurface" in names

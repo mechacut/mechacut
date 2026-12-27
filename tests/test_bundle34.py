@@ -333,7 +333,7 @@ def test_agent_surfaces():
     assert "id_checkdigit" in hits[:3]
     assert "id_checkdigit" in client.get("/SKILL-checks.md").text
     # callable through MCP, same bytes as the direct route minus sha
-    m = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1,
+    m = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                                   "method": "tools/call",
                                   "params": {"name": "id_checkdigit",
                                              "arguments": {

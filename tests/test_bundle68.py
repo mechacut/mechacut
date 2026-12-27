@@ -297,7 +297,7 @@ def test_route_top1_three_languages():
 
 def test_mcp_tool_call_returns_the_ladder():
     c = _client()
-    r = c.post("/mcp", json={"jsonrpc": "2.0", "id": 2,
+    r = c.post("/mcp/full", json={"jsonrpc": "2.0", "id": 2,
                              "method": "tools/call",
                              "params": {
                                  "name": "agent_modelid",

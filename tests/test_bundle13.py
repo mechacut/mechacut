@@ -79,11 +79,11 @@ def test_refs_all_grounded():
 
 
 def test_mcp_exposes_bundle13():
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                                   "method": "tools/list"})
     names = [t["name"] for t in r.json()["result"]["tools"]]
     assert "check_constraints" in names and "check_refs" in names
-    r2 = client.post("/mcp", json={
+    r2 = client.post("/mcp/full", json={
         "jsonrpc": "2.0", "id": 2, "method": "tools/call",
         "params": {"name": "check_constraints",
                    "arguments": {"text": "1. a\n2. b",

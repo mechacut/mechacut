@@ -1670,6 +1670,11 @@ def manifest_text(version):
           # +26 au pointeur, marge 10 -> ~160.
           + "packs: /SKILL-<pack>.md; "
           "line=free; "
+          # PR#47 B6 (audit RED 8124467014, marge relevee MESUREE):
+          # 35 octets payes sur la tete, aucune ligne ajoutee (le
+          # compte de lignes du budget-test est invariant), 10 079 ->
+          # 10 114 < 10 240 (126 octets restent pour l'elagage).
+          "MCP: /mcp compact, /mcp/full flat; "
           "read /tools/<name>.json description and example before every call; "
           # b155 REMESURE : « plain line=free » REVIENT en tete. La coupe
           # b154 avait tort contre la doctrine b128 (« l'absence a son

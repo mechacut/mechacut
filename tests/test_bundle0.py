@@ -196,7 +196,7 @@ def test_recipe_clean_json_pretty_is_refused_and_unpublished():
     assert err["message"] == (
         "style=pretty is not canonical JSON: RFC 8785 §3.2.1 forbids "
         "whitespace between tokens")
-    listed = client.post("/mcp", json={
+    listed = client.post("/mcp/full", json={
         "jsonrpc": "2.0", "id": 1, "method": "tools/list"}).json()
     tool = next(t for t in listed["result"]["tools"]
                 if t["name"] == "recipe_clean_json")

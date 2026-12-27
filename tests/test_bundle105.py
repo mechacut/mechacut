@@ -438,10 +438,10 @@ def test_g5_extra_field_refuse_pyd():
 
 def test_g6_mcp_outille_et_lance():
     names = [t["name"] for t in client.post(
-        "/mcp", json={"jsonrpc": "2.0", "id": 1,
+        "/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                       "method": "tools/list"}).json()["result"]["tools"]]
     assert "shop_soldes_be" in names
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 2,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 2,
                                   "method": "tools/call",
                                   "params": {"name": "shop_soldes_be",
                                              "arguments": {"year": 2016,

@@ -103,7 +103,7 @@ def test_round_modes():
 
 
 def test_mcp_num_tools():
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                                   "method": "tools/call",
                                   "params": {"name": "num_round",
                                              "arguments": {"value": "2.675",
@@ -185,7 +185,7 @@ def test_split():
 
 
 def test_mcp_units_money():
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                                   "method": "tools/call",
                                   "params": {"name": "units_convert",
                                              "arguments": {"value": 1,
@@ -258,7 +258,7 @@ def test_spell_refusals():
 
 
 def test_spell_mcp():
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                                   "method": "tools/call",
                                   "params": {"name": "number_spell",
                                              "arguments": {

@@ -278,13 +278,13 @@ def test_convert_structural_errors_400():
 # -------------------------------------------------------------- surfaces
 
 def test_mcp_exposes_bundle1():
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                                   "method": "tools/list"})
     names = [t["name"] for t in r.json()["result"]["tools"]]
     assert names == [t["name"] for t in main.MCP_TOOLS]
     # couche livraison: MCP_TOOLS == TOOL_RUN == TABLE (les 12
     # recettes rejoignent MCP_TOOLS depuis RECIPE_SPECS en queue)
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 2,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 2,
                                   "method": "tools/call",
                                   "params": {"name": "json_repair",
                                              "arguments":
