@@ -40,19 +40,29 @@ class Kit:
 
     # ---------------- search ----------------
 
-    # B4 (audit RED 8124467014): the flat surface serves its own
-    # doctrine; the COMPACT surface never shows payment tokens, whatever
-    # the payments state. Sentence-level literal first (routing owns it,
-    # re.escape: its "(" ")" are literals, not groups — the flat path's
-    # re.sub of the same string has that latent flaw; compact does not
-    # inherit it), then the named tokens, position-preserving.
+    @staticmethod
+    def _extra(args, allowed):
+        """R2-T2: the wire specs declare additionalProperties:false —
+        the dispatcher enforces it by name, it is not decoration."""
+        bad = sorted(set(args) - set(allowed))
+        if bad:
+            return ("arguments", "unknown key(s) %s; this tool accepts "
+                    "only: %s" % (", ".join(bad), ", ".join(allowed)))
+        return None
+
+    # B4 (audit RED 8124467014, Round-2 fix 8124895524): the compact
+    # surface never SERVES payment claims — but it never mutates the
+    # canonical example bytes either (round-1 regex rewrite corrupted
+    # served JSON and its sha256: withdrawn). The only transformation
+    # is the pre-existing claim literal, removed from the description
+    # BEFORE agent_description appends the byte-faithful Example block.
+    # Anything else that leaks is fixed AT SOURCE in its kit, so the
+    # served example and its sha256 stay 100 % consistent everywhere
+    # (REST, /mcp/full, compact search all replay the same bytes).
     @staticmethod
     def _pay_clean(text: str) -> str:
         import routing
-        text = text.replace(routing.SCRUB_PAY_CLAIM, "")
-        text = re.sub(r"(?i)\bx402\b", "402-gate", text)
-        text = re.sub(r"(?i)\busdc\b", "metered", text)
-        return re.sub(r"  +", " ", text)
+        return text.replace(routing.SCRUB_PAY_CLAIM, "")
 
     def _catalog(self) -> List[Dict[str, Any]]:
         out = []
@@ -66,6 +76,10 @@ class Kit:
         pack = args.get("pack")
         limit = args.get("limit", 12)
         want_schema = args.get("include_schema", False)
+        e = self._extra(args, ("query", "pack", "limit",
+                               "include_schema"))
+        if e:
+            return None, e
         if not isinstance(q, str) or not q.strip():
             return None, ("query", "query must be a non-empty string "
                           "(or pass an exact tool name)")
@@ -84,7 +98,8 @@ class Kit:
         if (not isinstance(limit, int) or isinstance(limit, bool)
                 or not 1 <= limit <= 100):
             return None, ("limit", "limit must be an integer 1..100")
-        toks = [t for t in re.split(r"[^a-z0-9]+", q.lower()) if t][:24]
+        toks = list(dict.fromkeys(
+            t for t in re.split(r"[^a-z0-9]+", q.lower()) if t))[:24]
         if not toks:
             return None, ("query", "query has no alnum tokens")
         ql = q.strip().lower()
@@ -121,9 +136,9 @@ class Kit:
             if want_schema:
                 spec = self._wire_spec(e["name"])
                 if spec is not None:
-                    h["description"] = self._pay_clean(
-                        self.agent_description(e["name"],
-                                               spec["description"]))
+                    h["description"] = self.agent_description(
+                        e["name"],
+                        self._pay_clean(spec["description"]))
                     h["inputSchema"] = spec["inputSchema"]
                 h["path"] = e["path"]
             hits.append(h)
@@ -148,6 +163,9 @@ class Kit:
     def call(self, args: Dict[str, Any]):
         tool = args.get("tool")
         params = args.get("params")
+        e = self._extra(args, ("tool", "params"))
+        if e:
+            return None, e
         if not isinstance(tool, str) or not tool:
             return None, ("tool", "tool must be a non-empty string; "
                           "discover names via mechacut_search")
@@ -174,6 +192,9 @@ class Kit:
     def batch(self, args: Dict[str, Any]):
         tool = args.get("tool")
         payloads = args.get("payloads")
+        e = self._extra(args, ("tool", "payloads", "stop_on_error"))
+        if e:
+            return None, e
         if (isinstance(tool, str)
                 and (tool.startswith("mechacut_")
                      or tool in ("batch", "pipeline"))):

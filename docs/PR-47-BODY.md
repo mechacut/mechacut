@@ -15,11 +15,18 @@ The flat catalog keeps living, canonical and untouched, at
 
 ## Measurements (exact, offline, this head)
 
+Serialization is stated, not implied: `wire` = the exact HTTP body
+bytes served; `tools array` = `json.dumps(tools)` (identical to
+`sort_keys=True` here, closed dict order).
+
 | surface | tools | bytes | tokens (`o200k_base`) |
 |---|---|---|---|
-| `/mcp` tools/list (before this PR) | 263 | 532 562 | 160 370 |
-| `/mcp` tools/list (after) | 4 | 3 282 | **887** |
-| per-tool: search 238 · call 148 · batch 167 · sci 332 | | | −99.4 % |
+| flat tools/list, wire body | 263 | 516 897 | 148 668 |
+| flat tools/list, array only | 263 | 532 557 | 160 603 unsorted /
+  160 366 sort_keys |
+| compact tools/list, wire body | 4 | **3 199** | **799** |
+| compact tools/list, array only | 4 | 3 282 | 887 |
+| per-tool (array): search 238 · call 148 · batch 167 · sci 332 | | | −99.5 % |
 
 `/mcp/full` and `/mcp?mode=full` responses are byte-identical to each
 other and to the pre-PR `/mcp` listing (same builder, untouched path).

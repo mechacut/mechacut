@@ -501,7 +501,7 @@ def bigint_audit(raw, mode=None):
             "github.com/anthropics/claude-code/issues/11506",
             "github.com/llm4s/llm4s/issues/1597",
             "github.com/infiniflow/ragflow/pull/22064",
-            "llm4agents.com x402 Go #4258 audit 13-nov-2026",
+            "llm4agents.com Go #4258 audit 13-nov-2026",
         ],
     }
 

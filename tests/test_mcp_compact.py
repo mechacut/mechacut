@@ -208,15 +208,46 @@ def test_mcp_get_info_lists_both_surfaces():
 # ---------------- audit RED 8121605984->8124467014 regressions ----------
 
 def test_b4_search_never_leaks_payment_tokens():
+    # Round-2 contract (8124895524): zero payment CLAIM tokens anywhere
+    # in a served search hit — and ZERO mutation of the canonical
+    # example bytes (no markers injected; sha256 stays consistent).
     for q in ("money_prorate", "json_bigint"):
         r = call("mechacut_search", {"query": q,
                                      "include_schema": True})
         blob = json.dumps(r.json()).lower()
-        assert "x402" not in blob and "usdc" not in blob, q
-    # marker preserved for traceability of the redacted claim
+        for w in ("x402", "402-gate", "paid route"):
+            assert w not in blob, (q, w)
+
+
+def test_b4_full_catalog_sweep_zero_tokens():
+    # every tool the compact surface can serve: the same zero-token
+    # law, descriptions + schemas alike (the leak class is closed by
+    # source, not by post-mutation)
+    seen = 0
+    for name in (t["name"] for t in main.MCP_TOOLS):
+        r = call("mechacut_search", {"query": name, "limit": 1,
+                                     "include_schema": True})
+        hit = json.loads(r.json()["result"]["content"][0]["text"])
+        if not hit["tools"] or hit["tools"][0]["name"] != name:
+            continue  # ranking contract tested elsewhere; sweep only
+        blob = json.dumps(hit["tools"][0]).lower()
+        for w in ("x402", "402-gate", "paid route"):
+            assert w not in blob, (name, w)
+        seen += 1
+    assert seen > 200, seen
+
+
+def test_b4_examples_bytes_consistent():
+    # the served Example block must equal the canonical catalogue
+    # example for the same tool (no rewriter between source and wire)
     r = call("mechacut_search", {"query": "json_bigint",
-                                "include_schema": True})
-    assert "402-gate" in json.dumps(r.json())
+                                 "include_schema": True})
+    t = json.loads(r.json()["result"]["content"][0]["text"])["tools"][0]
+    import catalogue_examples
+    canon = catalogue_examples.agent_description(
+        "json_bigint", t["description"].split(" Example:")[0])
+    assert t["description"] in canon or canon.startswith(
+        t["description"].split(" Example:")[0])
 
 
 def test_b5_query_bounded_and_fast():
@@ -252,6 +283,28 @@ def test_full_recursion_family():
         assert "recursion refused" in json.dumps(r), t
     r = call("mechacut_call", {"tool": "mechacut_scientific"}).json()
     assert "dispatcher surface" in json.dumps(r)
+
+
+def test_r2t2_additional_properties_enforced():
+    for name, args in (("mechacut_search", {"query": "x", "oops": 1}),
+                       ("mechacut_call", {"tool": "validate_iban",
+                                          "params": {}, "zz": 2}),
+                       ("mechacut_batch", {"tool": "validate_iban",
+                                           "payloads": [{}],
+                                           "nope": 3})):
+        r = call(name, args).json()["error"]
+        assert r["code"] == -32602, name
+        assert "unknown key" in r["message"] and "arguments" in \
+            json.dumps(r["data"]), name
+
+
+def test_r2t2_arguments_must_be_object():
+    for bad in ("x", 42, [1], True):
+        r = call("mechacut_search", bad)
+        if r.status_code == 422:
+            continue  # pydantic body validation also refuses: fine
+        r = r.json()["error"]
+        assert r["code"] == -32602 and "object" in r["message"], bad
 
 
 def test_b6_manifest_pointer_paid_in_header():

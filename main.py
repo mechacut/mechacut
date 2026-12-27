@@ -790,7 +790,7 @@ async def hardening(request: Request, call_next):
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
     path = request.url.path
-    if path == "/" or path.startswith("/api/") or path in ("/misses.json", "/mcp"):
+    if path == "/" or path.startswith("/api/") or path in ("/misses.json", "/mcp", "/mcp/full"):
         response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -17671,7 +17671,13 @@ COMPACT_KIT = mcpcompactkit.Kit(
 def _mcp_compact_rpc(rid, name, params):
     """Compact-surface tools/call dispatcher. Named refusals only;
     upstream tool errors keep the REST envelope byte-identical."""
-    params = params if isinstance(params, dict) else {}
+    params = params if isinstance(params, dict) else None
+    if params is None:
+        return _rpc_error(
+            rid, -32602, "arguments must be an object",
+            {"error": "invalid_input",
+             "errors": [{"field": "arguments",
+                         "message": "arguments must be a JSON object"}]})
     if name == "mecha_scientific_calc":
         result, err = TOOL_RUN[name](params)
     elif name == "mechacut_search":
@@ -18548,7 +18554,7 @@ async def usage_log_rest(request: Request, call_next):
     """feat/usage-log: one usage line per REST call, route TEMPLATE only
     (matched path pattern, never the query string). POST /mcp answers via
     mcp_rpc's own per-call lines. Status classes: ok / refused / error."""
-    if request.url.path == "/mcp" and request.method == "POST":
+    if request.url.path in ("/mcp", "/mcp/full") and request.method == "POST":
         return await call_next(request)
     try:
         response = await call_next(request)
