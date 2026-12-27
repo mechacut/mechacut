@@ -203,3 +203,67 @@ def test_skill_md_mcp_pointer():
 def test_mcp_get_info_lists_both_surfaces():
     body = json.dumps(client.get("/mcp").json()).lower()
     assert "/mcp/full" in body and "compact" in body
+
+
+# ---------------- audit RED 8121605984->8124467014 regressions ----------
+
+def test_b4_search_never_leaks_payment_tokens():
+    for q in ("money_prorate", "json_bigint"):
+        r = call("mechacut_search", {"query": q,
+                                     "include_schema": True})
+        blob = json.dumps(r.json()).lower()
+        assert "x402" not in blob and "usdc" not in blob, q
+    # marker preserved for traceability of the redacted claim
+    r = call("mechacut_search", {"query": "json_bigint",
+                                "include_schema": True})
+    assert "402-gate" in json.dumps(r.json())
+
+
+def test_b5_query_bounded_and_fast():
+    import time
+    big = "price " * 900
+    r = call("mechacut_search", {"query": big[:5000]})
+    assert "capped at 200" in json.dumps(r.json())
+    q = " ".join(["iban", "date", "json", "csv", "hex", "slug"]) 
+    t0 = time.perf_counter()
+    for _ in range(20):
+        call("mechacut_search", {"query": q})
+    assert (time.perf_counter() - t0) / 20 < 0.05
+
+
+def test_strict_types_named():
+    r = call("mechacut_search", {"query": "x",
+                                 "include_schema": "yes"}).json()
+    assert "boolean" in json.dumps(r)
+    r = call("mechacut_batch", {"tool": "validate_iban",
+                                "payloads": [{}],
+                                "stop_on_error": 1}).json()
+    assert "boolean" in json.dumps(r)
+    r = call("mechacut_search", {"query": "x",
+                                 "pack": 5}).json()
+    assert "string" in json.dumps(r)
+
+
+def test_full_recursion_family():
+    for t in ("mechacut_batch", "mechacut_search", "mechacut_call",
+              "mechacut_whatever", "batch", "pipeline"):
+        r = call("mechacut_batch", {"tool": t,
+                                    "payloads": [{}]}).json()
+        assert "recursion refused" in json.dumps(r), t
+    r = call("mechacut_call", {"tool": "mechacut_scientific"}).json()
+    assert "dispatcher surface" in json.dumps(r)
+
+
+def test_b6_manifest_pointer_paid_in_header():
+    body = client.get("/agent/manifest").text
+    assert "MCP: /mcp compact, /mcp/full flat;" in body.splitlines()[0]
+    assert len(body.encode("utf-8")) <= 10240
+    assert len(body.splitlines()) == len(routing.TABLE) + 1  # no new line
+
+
+def test_free_pages_cover_new_paths():
+    import inspect
+    src = inspect.getsource(main)
+    assert '"/mcp/full", "/llms.txt"' in src or (
+        '"/mcp/full"' in src.split("FREE_PAGES")[1][:400]
+        and '"/llms.txt"' in src.split("FREE_PAGES")[1][:400])

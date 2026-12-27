@@ -40,6 +40,20 @@ class Kit:
 
     # ---------------- search ----------------
 
+    # B4 (audit RED 8124467014): the flat surface serves its own
+    # doctrine; the COMPACT surface never shows payment tokens, whatever
+    # the payments state. Sentence-level literal first (routing owns it,
+    # re.escape: its "(" ")" are literals, not groups — the flat path's
+    # re.sub of the same string has that latent flaw; compact does not
+    # inherit it), then the named tokens, position-preserving.
+    @staticmethod
+    def _pay_clean(text: str) -> str:
+        import routing
+        text = text.replace(routing.SCRUB_PAY_CLAIM, "")
+        text = re.sub(r"(?i)\bx402\b", "402-gate", text)
+        text = re.sub(r"(?i)\busdc\b", "metered", text)
+        return re.sub(r"  +", " ", text)
+
     def _catalog(self) -> List[Dict[str, Any]]:
         out = []
         for name, path, pack, purpose, tags in self.routing.TABLE:
@@ -51,17 +65,26 @@ class Kit:
         q = args.get("query")
         pack = args.get("pack")
         limit = args.get("limit", 12)
-        want_schema = bool(args.get("include_schema"))
+        want_schema = args.get("include_schema", False)
         if not isinstance(q, str) or not q.strip():
             return None, ("query", "query must be a non-empty string "
                           "(or pass an exact tool name)")
+        # B5 (audit RED 8124467014): bounded work per call — a 5 KB
+        # query used to cost seconds of regex inside the event loop.
+        if len(q) > 200:
+            return None, ("query", "query capped at 200 characters")
+        if not isinstance(pack, (str, type(None))):
+            return None, ("pack", "pack must be a string")
+        if not isinstance(want_schema, bool):
+            return None, ("include_schema", "include_schema must be a "
+                          "boolean")
         if pack is not None and pack not in self.routing.PACKS:
             return None, ("pack", "unknown pack %r; packs: %s"
                           % (pack, ", ".join(self.routing.PACKS)))
         if (not isinstance(limit, int) or isinstance(limit, bool)
                 or not 1 <= limit <= 100):
             return None, ("limit", "limit must be an integer 1..100")
-        toks = [t for t in re.split(r"[^a-z0-9]+", q.lower()) if t]
+        toks = [t for t in re.split(r"[^a-z0-9]+", q.lower()) if t][:24]
         if not toks:
             return None, ("query", "query has no alnum tokens")
         ql = q.strip().lower()
@@ -70,8 +93,11 @@ class Kit:
             if pack is not None and e["pack"] != pack:
                 continue
             hay_name = e["name"].lower()
-            hay = "%s %s %s" % (hay_name, e["purpose"].lower(),
-                                e["tags"].lower())
+            # word-boundary semantics WITHOUT per-candidate regex:
+            # tags/purpose split once into sets (bounded, deterministic)
+            purpose_l = e["purpose"].lower()
+            tag_words = set(e["tags"].lower().split())
+            purpose_words = set(re.split(r"[^a-z0-9]+", purpose_l))
             if ql == hay_name:
                 score = 10_000          # exact name lookup wins outright
             else:
@@ -81,9 +107,9 @@ class Kit:
                 for t in toks:
                     if t in hay_name:
                         score += 6
-                    if t in e["purpose"].lower():
+                    if t in purpose_l:
                         score += 3
-                    if re.search(r"\b%s\b" % re.escape(t), hay):
+                    if t in tag_words or t in purpose_words:
                         score += 2
             if score:
                 scored.append((score, e))
@@ -91,12 +117,13 @@ class Kit:
         hits = []
         for score, e in scored[:limit]:
             h = {"name": e["name"], "pack": e["pack"],
-                 "summary": e["purpose"]}
+                 "summary": self._pay_clean(e["purpose"])}
             if want_schema:
                 spec = self._wire_spec(e["name"])
                 if spec is not None:
-                    h["description"] = self.agent_description(
-                        e["name"], spec["description"])
+                    h["description"] = self._pay_clean(
+                        self.agent_description(e["name"],
+                                               spec["description"]))
                     h["inputSchema"] = spec["inputSchema"]
                 h["path"] = e["path"]
             hits.append(h)
@@ -124,7 +151,7 @@ class Kit:
         if not isinstance(tool, str) or not tool:
             return None, ("tool", "tool must be a non-empty string; "
                           "discover names via mechacut_search")
-        if tool in ("mechacut_call", "mechacut_batch", "mechacut_search"):
+        if tool.startswith("mechacut_"):
             return None, ("tool", "%s is dispatcher surface, not a "
                           "catalog tool (no recursion)" % tool)
         runner = self.tool_run.get(tool)
@@ -147,10 +174,16 @@ class Kit:
     def batch(self, args: Dict[str, Any]):
         tool = args.get("tool")
         payloads = args.get("payloads")
-        if tool in ("mechacut_batch", "batch", "pipeline"):
+        if (isinstance(tool, str)
+                and (tool.startswith("mechacut_")
+                     or tool in ("batch", "pipeline"))):
             return None, ("tool", "recursion refused: mechacut_batch "
                           "executes catalog tools, not dispatcher or "
                           "recipe-composition tools")
+        if "stop_on_error" in args and not isinstance(
+                args["stop_on_error"], bool):
+            return None, ("stop_on_error", "stop_on_error must be a "
+                          "boolean")
         if not isinstance(payloads, list) or not payloads:
             return None, ("payloads", "payloads must be a non-empty "
                           "array of param objects")

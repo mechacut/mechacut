@@ -176,7 +176,7 @@ POST /api/v1/eth/receipt      logs + expected effects -> match        (free)
 Surfaces:
 GET  /openapi.json     OpenAPI 3.1
 POST /mcp              stateless MCP JSON-RPC — compact surface: 4 meta-tools
-                         (search/call/batch/sci), ~900 tokens
+                         (search/call/batch/sci), 887 tokens
 POST /mcp/full         the flat catalog, one wire tool per transform
 GET  /SKILL.md         agent skill
 GET  /agent/manifest   one line per tool, closed vocabulary (~500 tokens)
@@ -723,7 +723,8 @@ async def browser_door(request: Request, call_next):
 
     FREE_PAGES = ("/route", "/route/resolve", "/agent/manifest",
                   "/traffic.json",
-                  "/mcp", "/openapi.json", "/recipes", "/proposals",
+                  "/mcp", "/mcp/full", "/llms.txt", "/openapi.json",
+                  "/recipes", "/proposals",
                   "/PAYOUTS", "/SKILL-KIT.md", "/SKILL-MINI.md",
                   "/SKILL-NETWORK.md")
 
@@ -17716,7 +17717,7 @@ def mcp_info():
         "transport": "stateless JSON-RPC 2.0 over HTTP POST",
         "surface": ("compact: 4 meta-tools on POST /mcp "
                     "(mechacut_search, mechacut_call, mechacut_batch, "
-                    "mecha_scientific_calc; tools/list ~900 tokens); "
+                    "mecha_scientific_calc; tools/list 887 tokens); "
                     "flat catalog: POST /mcp/full (canonical) or "
                     "?mode=full"),
         "compact_tools": list(COMPACT_NAMES),
@@ -17904,7 +17905,7 @@ def build_listing_text():
         "  GET  /route?q=...         plain words -> ranked tools, EN/FR/PT",
         "  GET  /skillpack?pack=...  the words of one trade, ~600 tokens",
         "  GET  /integrity.json      replayable golden pins: audit us",
-        "  POST /mcp                 MCP compact: search/call/batch/sci, ~900 tokens",
+        "  POST /mcp                 MCP compact: search/call/batch/sci, 887 tokens",
         "  POST /mcp/full            MCP flat: every tool, one schema each",
         "  POST /api/v1/intent/card  human sentence -> form to fill",
             "  POST /api/v1/intent/reflect  your reading -> mirrored exact",
@@ -18281,7 +18282,7 @@ def index(request: Request):
             "/api/v1/eth/abi-decode": "POST calldata + types -> readable args (cap 32 KB)",
             "/api/v1/eth/eip712": "POST EIP-712 typed data -> digest (free)",
             "/api/v1/eth/receipt": "POST logs + expected -> Transfer/Approval match (free)",
-            "/mcp": "stateless MCP JSON-RPC — compact: 4 meta-tools (~900 tok list)",
+            "/mcp": "stateless MCP JSON-RPC — compact: 4 meta-tools (887 tok list)",
             "/mcp/full": "stateless MCP JSON-RPC — flat catalog, one tool per transform (canonical)",
             "/llms.txt": "agent pointer page: surfaces + compact MCP call pattern",
             "/openapi.json": "OpenAPI 3.1",
@@ -18441,7 +18442,7 @@ def llms_txt():
             "## Surfaces\n"
             "- POST /mcp — MCP JSON-RPC, COMPACT surface: 4 meta-tools "
             "(mechacut_search, mechacut_call, mechacut_batch, "
-            "mecha_scientific_calc), tools/list ~900 tokens\n"
+            "mecha_scientific_calc), tools/list 887 tokens\n"
             "- POST /mcp/full — MCP JSON-RPC, FLAT catalog: one wire "
             "tool per transform (canonical, unchanged since v1)\n"
             "- GET /agent/manifest — whole catalogue, one request\n"
