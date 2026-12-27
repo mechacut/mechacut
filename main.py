@@ -175,9 +175,7 @@ POST /api/v1/eth/receipt      logs + expected effects -> match        (free)
 
 Surfaces:
 GET  /openapi.json     OpenAPI 3.1
-POST /mcp              stateless MCP JSON-RPC — compact surface: 4 meta-tools
-                         (search/call/batch/sci), 887 tokens
-POST /mcp/full         the flat catalog, one wire tool per transform
+POST /mcp[/full]       MCP JSON-RPC: compact 4 meta-tools | flat catalog
 GET  /SKILL.md         agent skill
 GET  /agent/manifest   one line per tool, closed vocabulary (~500 tokens)
 GET  /tools/{name}.json  single tool schema, on demand
@@ -724,9 +722,8 @@ async def browser_door(request: Request, call_next):
     FREE_PAGES = ("/route", "/route/resolve", "/agent/manifest",
                   "/traffic.json",
                   "/mcp", "/mcp/full", "/llms.txt", "/openapi.json",
-                  "/recipes", "/proposals",
-                  "/PAYOUTS", "/SKILL-KIT.md", "/SKILL-MINI.md",
-                  "/SKILL-NETWORK.md")
+                  "/recipes", "/proposals", "/PAYOUTS", "/SKILL-KIT.md",
+                  "/SKILL-MINI.md", "/SKILL-NETWORK.md")
 
     def free_target(p):
         if p in FREE_PAGES or p.startswith("/SKILL-") \
