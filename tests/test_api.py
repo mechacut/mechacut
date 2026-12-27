@@ -157,7 +157,7 @@ def test_openapi_and_index():
 
 
 def test_mcp():
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 1, "method": "initialize"})
     assert r.status_code == 200
     assert r.json()["result"]["serverInfo"]["name"] == "mechacut"
     # version single-source (consigne 24-11 : un serverInfo fige mentait de

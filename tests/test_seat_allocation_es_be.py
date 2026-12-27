@@ -346,7 +346,7 @@ def test_registered_in_catalogue_openapi_and_mcp():
     be_doc = spec["paths"]["/api/v1/vote/seats-be"]["post"]["description"]
     assert "Spain's own law" in es_doc and BOE in es_doc
     assert "Belgium's own law" in be_doc and JUSTEL in be_doc
-    tools = client.post("/mcp", json={
+    tools = client.post("/mcp/full", json={
         "jsonrpc": "2.0", "id": 1, "method": "tools/list"}).json()[
             "result"]["tools"]
     by_name = {t["name"]: t for t in tools}

@@ -102,7 +102,7 @@ def test_g10_batch_et_mcp_conus():
     b = r.json()
     assert b["results"][0]["result"]["hits"] == ["everyone knows"]
     assert b["results"][1]["result"]["clean"] is True
-    names = [t["name"] for t in client.post("/mcp", json={
+    names = [t["name"] for t in client.post("/mcp/full", json={
         "jsonrpc": "2.0", "id": 1, "method": "tools/list"}).json()["result"]["tools"]]
     assert "text_claimsweep" in names
 

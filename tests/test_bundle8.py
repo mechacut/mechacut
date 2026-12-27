@@ -68,7 +68,7 @@ def test_dark_color_hsl_sane():
 
 
 def test_palette_mcp():
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                                   "method": "tools/call",
                                   "params": {"name": "color_palette",
                                              "arguments": {

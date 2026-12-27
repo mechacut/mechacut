@@ -126,7 +126,7 @@ def test_n5_boundary_three_is_echo_four_is_novel():
 
 def test_b88_surfaces():
     names = [x["name"] for x in client.post(
-        "/mcp", json={"jsonrpc": "2.0", "id": 1,
+        "/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                       "method": "tools/list"}).json()["result"]["tools"]]
     assert "text_fold_report" in names and "text_novel_words" in names
     m = client.get("/agent/manifest").text

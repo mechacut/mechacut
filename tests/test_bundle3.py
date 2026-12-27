@@ -249,7 +249,7 @@ def test_ics_garbage_400():
 # ---------------------------------------------------------------- surfaces
 
 def test_mcp_dates_tools():
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                                   "method": "tools/list"})
     names = [t["name"] for t in r.json()["result"]["tools"]]
     assert len(names) == 263  # +seat_allocation_es +seat_allocation_be  # +money_tip bundle170  # +pdf_provenance_audit bundle169  # +money_vatnetgross bundle168  # +4 recettes 167_hermes  # +money_basispoints bundle166 ; +money_copycheck bundle165 ; +check_partial bundle164 ; +agent_toolcallboundary 161_hermes ; +3 pack verification bundle146_hermes ; +3 pack celeste bundle145_hermes ; +3 pack geodesie bundle137_hermes ; +easter_computus +maya_long_count bundle133_hermes ; +2 bundle136_hermes ; +2 bundle135_hermes ; +2 bundle134_hermes ; +3 bundle132_hermes ; +text_claimsweep bundle127_hermes ; +text_mojibake bundle125_hermes ; +pdf_provenance bundle124_hermes ; +stats_rate_ci bundle123 ; +money_payscale bundle120 ; +agent_resultcliff bundle116 ; +money_settle bundle115 ; +json_bigint bundle114 ; +agent_mcplist bundle113 ; +agent_tooloverlap bundle111 ; +shop_soldes_lu bundle110 ; +shop_withdrawal bundle107 ; +agent_tooltrim bundle106 ; +shop_soldes_be bundle105 ; +agent_costdiff bundle104 ; # +4 money eu/us
@@ -264,7 +264,7 @@ def test_mcp_dates_tools():
     for t in ("date_parse", "date_tz", "date_calc", "cron_next",
               "cron_humanize", "ics_generate", "ics_parse"):
         assert t in names
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 2,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 2,
                                   "method": "tools/call",
                                   "params": {"name": "date_parse",
                                              "arguments":

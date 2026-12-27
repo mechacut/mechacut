@@ -124,7 +124,7 @@ def test_c4_unknown_zone_named():
 
 def test_b89_surfaces():
     names = [x["name"] for x in client.post(
-        "/mcp", json={"jsonrpc": "2.0", "id": 1,
+        "/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                       "method": "tools/list"}).json()["result"]["tools"]]
     assert "address_parse" in names and "date_civil" in names
     m = client.get("/agent/manifest").text

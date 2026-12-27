@@ -83,7 +83,7 @@ def test_recipe_schedule_weekly_ics():
 
 
 def test_mcp_exposes_batch_and_recipes_visible():
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                                   "method": "tools/list"})
     names = [t["name"] for t in r.json()["result"]["tools"]]
     assert "batch" in names

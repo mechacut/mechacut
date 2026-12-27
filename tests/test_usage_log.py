@@ -28,20 +28,20 @@ def _lines(capsys):
 
 
 def test_usage_lines_shape_and_leaks(capsys):
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                                   "method": "initialize"})
     assert r.status_code == 200
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 2,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 2,
                                   "method": "tools/list"})
     assert r.status_code == 200
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 3,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 3,
                                   "method": "tools/call",
                                   "params": {"name": "validate_iban",
                                              "arguments": {"iban": MARK}}})
     assert r.status_code == 200
     r = client.post("/api/v1/validate/iban", json={"iban": MARK})
     assert r.status_code in (200, 400)
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 9,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 9,
                                   "method": MARK + "-evil"})
     us = _lines(capsys)
     by = {}
@@ -65,15 +65,15 @@ def test_usage_lines_shape_and_leaks(capsys):
 
 
 def test_notifications_allowlisted(capsys):
-    r = client.post("/mcp", json={"jsonrpc": "2.0",
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0",
                                   "method": "notifications/" + MARK})
     assert r.status_code == 202
     try:  # batches end 500 on master too; TestClient re-raises
-        client.post("/mcp", json=[{"jsonrpc": "2.0",
+        client.post("/mcp/full", json=[{"jsonrpc": "2.0",
                                    "method": "notifications/" + MARK}])
     except Exception:
         pass
-    r = client.post("/mcp", json={"jsonrpc": "2.0",
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0",
                                   "method": "notifications/initialized"})
     assert r.status_code == 202
     us = _lines(capsys)

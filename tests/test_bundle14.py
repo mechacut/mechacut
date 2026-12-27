@@ -70,11 +70,11 @@ def test_select_free_keyless_but_facts_capped_under_32k():
 
 
 def test_mcp_exposes_bundle14():
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                                   "method": "tools/list"})
     names = [t["name"] for t in r.json()["result"]["tools"]]
     assert "extract_facts" in names and "text_select" in names
-    r2 = client.post("/mcp", json={
+    r2 = client.post("/mcp/full", json={
         "jsonrpc": "2.0", "id": 2, "method": "tools/call",
         "params": {"name": "extract_facts",
                    "arguments": {"text": "paid $10.00 on 2026-01-02",

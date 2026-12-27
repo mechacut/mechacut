@@ -80,7 +80,7 @@ def test_r5_iso_is_untouched():
 
 def test_r6_prose_follows_behaviour():
     names = {t["name"]: t["description"] for t in client.post(
-        "/mcp", json={"jsonrpc": "2.0", "id": 1,
+        "/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                       "method": "tools/list"}).json()["result"]["tools"]}
     assert "slash" in names["date_parse"].lower()
     docs = client.get("/docs").text if client.get("/docs").status_code == 200 \

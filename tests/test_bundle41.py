@@ -316,7 +316,7 @@ def test_api_error_is_named_400():
 def test_mcp_tool_registered():
     names = [t["name"] for t in main.MCP_TOOLS]
     assert "table_sql_dump" in names
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                                   "method": "tools/call",
                                   "params": {"name": "table_sql_dump",
                                              "arguments":

@@ -18,8 +18,13 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import gate_version_check as gvc  # noqa: E402
 
 FIXED_SHA = {                       # instructions §1 unchanged files
-    "Dockerfile": "8772d32421c236743877c02c5c06449a"
-                  "ac3a9ad446aa02a1fcb436ee83e0bc11",
+    # PR#47 re-pin (précédent 83310da): Dockerfile gagne exactement
+    # `mcpcompactkit.py` dans la ligne COPY des kits — tout le reste
+    # verbatim (base digest, install, chaque COPY existant, CMD, ENV,
+    # EXPOSE) et .dockerignore intact (5f6d3525…). Ancienne valeur
+    # 8772d32421c236743877c02c5c06449aac3a9ad446aa02a1fcb436ee83e0bc11.
+    "Dockerfile": "399f6722d9fd57e4a8624ddad6e92cbe"
+                  "0975db3be6866916f99c0fbdd56ece78",
     "requirements.txt": "911703f9ed6470a819a938f2905dd140"
                         "490ed573f0d400214c8e4f2e4ce81c7b",
     "docs/gate/segments/dates.json":

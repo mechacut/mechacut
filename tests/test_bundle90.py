@@ -138,7 +138,7 @@ def test_l6_monetization_gate_on_propose():
 
 def test_b90_surfaces():
     names = [x["name"] for x in client.post(
-        "/mcp", json={"jsonrpc": "2.0", "id": 1,
+        "/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                       "method": "tools/list"}).json()["result"]["tools"]]
     assert "proposals_registry" in names
     m = client.get("/agent/manifest").text

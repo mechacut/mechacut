@@ -240,7 +240,7 @@ def test_contexttax_quote_key_is_consistent_not_500():
 
 
 def test_proposals_registry_mcp_and_pipeline_call():
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                                   "method": "tools/call",
                                   "params": {"name": "proposals_registry",
                                              "arguments": {}}})

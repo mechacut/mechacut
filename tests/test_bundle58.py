@@ -353,7 +353,7 @@ def test_determinism_both_routes():
 
 
 def test_mcp_replay_both_tools():
-    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1,
+    r = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 1,
                                   "method": "tools/call",
                                   "params": {"name": "json_coerce",
                                              "arguments": {
@@ -363,7 +363,7 @@ def test_mcp_replay_both_tools():
     assert r.status_code == 200
     text = json.dumps(r.json())
     assert '"limit": 8' in text.replace('\\"', '"')
-    r2 = client.post("/mcp", json={"jsonrpc": "2.0", "id": 2,
+    r2 = client.post("/mcp/full", json={"jsonrpc": "2.0", "id": 2,
                                    "method": "tools/call",
                                    "params": {"name": "ship_dimweight",
                                               "arguments": {
