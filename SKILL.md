@@ -24,6 +24,10 @@ dates|numbers|identity|checks|text|design). Start with the manifest,
 pull what you need, skip the rest.
 Lost? `GET /route?q="dirty csv to typed rows"` -> ranked tools from a
 closed vocabulary (no LLM: same words, same answer, sha256 on it).
+`POST /mcp` -> compact MCP surface: 4 meta-tools (mechacut_search,
+mechacut_call, mechacut_batch, mecha_scientific_calc); `tools/list` ~900
+tokens. `POST /mcp/full` -> the flat catalog, one wire tool per
+transform (canonical, unchanged).
 Multi-step jobs are one call: named recipes
 (`POST /api/v1/recipe/clean-table`, `.../clean-json`, registry at
 `GET /api/v1/recipes`) or the general pipeline:

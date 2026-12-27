@@ -175,7 +175,9 @@ POST /api/v1/eth/receipt      logs + expected effects -> match        (free)
 
 Surfaces:
 GET  /openapi.json     OpenAPI 3.1
-POST /mcp              stateless MCP JSON-RPC (one tool per transform)
+POST /mcp              stateless MCP JSON-RPC — compact surface: 4 meta-tools
+                         (search/call/batch/sci), ~900 tokens
+POST /mcp/full         the flat catalog, one wire tool per transform
 GET  /SKILL.md         agent skill
 GET  /agent/manifest   one line per tool, closed vocabulary (~500 tokens)
 GET  /tools/{name}.json  single tool schema, on demand
@@ -17712,6 +17714,12 @@ def mcp_info():
     return {
         "service": "mechacut",
         "transport": "stateless JSON-RPC 2.0 over HTTP POST",
+        "surface": ("compact: 4 meta-tools on POST /mcp "
+                    "(mechacut_search, mechacut_call, mechacut_batch, "
+                    "mecha_scientific_calc; tools/list ~900 tokens); "
+                    "flat catalog: POST /mcp/full (canonical) or "
+                    "?mode=full"),
+        "compact_tools": list(COMPACT_NAMES),
         "tools": [t["name"] for t in MCP_TOOLS],
         "limits": f"{RATE_LIMIT} requests per minute per IP",
         "payments": payments.pricing_info(),
@@ -17896,7 +17904,8 @@ def build_listing_text():
         "  GET  /route?q=...         plain words -> ranked tools, EN/FR/PT",
         "  GET  /skillpack?pack=...  the words of one trade, ~600 tokens",
         "  GET  /integrity.json      replayable golden pins: audit us",
-        "  POST /mcp                 MCP: every tool, one schema each",
+        "  POST /mcp                 MCP compact: search/call/batch/sci, ~900 tokens",
+        "  POST /mcp/full            MCP flat: every tool, one schema each",
         "  POST /api/v1/intent/card  human sentence -> form to fill",
             "  POST /api/v1/intent/reflect  your reading -> mirrored exact",
             "  GET  /api/v1/formula  the 12-formula catalog with sources",
@@ -18272,7 +18281,9 @@ def index(request: Request):
             "/api/v1/eth/abi-decode": "POST calldata + types -> readable args (cap 32 KB)",
             "/api/v1/eth/eip712": "POST EIP-712 typed data -> digest (free)",
             "/api/v1/eth/receipt": "POST logs + expected -> Transfer/Approval match (free)",
-            "/mcp": "stateless MCP JSON-RPC: one tool per transform",
+            "/mcp": "stateless MCP JSON-RPC — compact: 4 meta-tools (~900 tok list)",
+            "/mcp/full": "stateless MCP JSON-RPC — flat catalog, one tool per transform (canonical)",
+            "/llms.txt": "agent pointer page: surfaces + compact MCP call pattern",
             "/openapi.json": "OpenAPI 3.1",
             "/SKILL.md": "agent skill",
             "/SKILL-MINI.md": "one-page skill for weak models (~1,000 tokens)",
@@ -18413,6 +18424,43 @@ def privacy_page():
     if not path.exists():
         return HTMLResponse("<h1>privacy policy not found</h1>", status_code=404)
     return HTMLResponse(path.read_text())
+
+
+@app.get("/llms.txt", response_class=PlainTextResponse)
+def llms_txt():
+    """Agent-facing pointer page (PR #47): every machine-readable surface
+    of mechacut, live counts from the registries — never stale copy."""
+    n_tools = len(routing.TABLE)
+    n_rec = sum(1 for t in routing.TABLE
+                if t[0].startswith("recipe_"))
+    return ("# mechacut.studio\n\n"
+            "Deterministic data transforms: same request, same sha256, "
+            "forever.\nNo key, no account, nothing stored. "
+            f"{n_tools} tools, {n_rec} recipes, engine v{app.version}."
+            "\n\n"
+            "## Surfaces\n"
+            "- POST /mcp — MCP JSON-RPC, COMPACT surface: 4 meta-tools "
+            "(mechacut_search, mechacut_call, mechacut_batch, "
+            "mecha_scientific_calc), tools/list ~900 tokens\n"
+            "- POST /mcp/full — MCP JSON-RPC, FLAT catalog: one wire "
+            "tool per transform (canonical, unchanged since v1)\n"
+            "- GET /agent/manifest — whole catalogue, one request\n"
+            "- GET /route?q=... — plain words -> ranked tools "
+            "(EN/FR/PT)\n"
+            "- GET /tools/<name>.json — single contract, schema + "
+            "example\n"
+            "- GET /skillpack?pack=... — the words of one trade\n"
+            "- GET /SKILL.md — agent skill\n"
+            "- GET /openapi.json — OpenAPI 3.1\n"
+            "- GET /integrity.json — replayable golden pins\n\n"
+            "## Call pattern (compact MCP)\n"
+            "1. mechacut_search {\"query\": \"your words\"} -> exact "
+            "tool names\n"
+            "2. mechacut_call {\"tool\": \"<name>\", \"params\": "
+            "{...}} -> same bytes as REST\n"
+            "3. mechacut_batch for 1..100 payloads in one round trip\n\n"
+            "Discovery is free; each tool states its own terms in its "
+            "listing.\n")
 
 
 @app.get("/SKILL.md", response_class=PlainTextResponse)

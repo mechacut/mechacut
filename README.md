@@ -389,8 +389,10 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
 
 - OpenAPI: http://127.0.0.1:8898/openapi.json
-- MCP (stateless JSON-RPC): POST http://127.0.0.1:8898/mcp — one tool per
-  transform, listed by `tools/list`
+- MCP (stateless JSON-RPC): POST http://127.0.0.1:8898/mcp — compact surface:
+  4 meta-tools (search/call/batch/sci), `tools/list` ~900 tokens
+- MCP flat catalog (canonical): POST http://127.0.0.1:8898/mcp/full — one tool
+  per transform, listed by `tools/list` (identical to /mcp?mode=full)
 - Agent skill: http://127.0.0.1:8898/SKILL.md
 
 ## Determinism / continuity
