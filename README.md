@@ -390,8 +390,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 - OpenAPI: http://127.0.0.1:8898/openapi.json
 - MCP (stateless JSON-RPC): POST http://127.0.0.1:8898/mcp — compact surface:
-  4 meta-tools (search/call/batch/sci), `tools/list` = 3,199 B / 799
-  o200k tokens on the wire (tools array alone: 3,282 B / 887)
+  4 meta-tools (search/call/batch/sci), `tools/list` = 3,382 B / 838
+  o200k tokens on the wire (tools array alone: 3,475 B / 932)
 - MCP flat catalog (canonical): POST http://127.0.0.1:8898/mcp/full — one tool
   per transform, listed by `tools/list` (identical to /mcp?mode=full)
 - Agent skill: http://127.0.0.1:8898/SKILL.md

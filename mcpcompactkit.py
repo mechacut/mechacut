@@ -230,7 +230,9 @@ SEARCH_SPEC = {
         "tool name (ranked by name > purpose > tags, FR+EN tags). "
         "Optional pack filter, limit 1..100 (default 12), "
         "include_schema:true adds the exact inputSchema and the served "
-        "example for each hit. Same registry as REST and /mcp/full: "
+        "example for each hit. pack=\"web\" means OFFLINE deterministic "
+        "URL/HTML/HTTP-header transforms only — no internet access, no "
+        "web search. Same registry as REST and /mcp/full: "
         "never stale, never hardcoded. No key, no account, nothing "
         "stored."),
     "inputSchema": {
