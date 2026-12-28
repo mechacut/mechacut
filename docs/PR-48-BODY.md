@@ -20,9 +20,15 @@ note reaches the compact surface, the flat catalog and every consumer of
 
 | surface | before (#47 merge) | after | delta |
 |---|---|---|---|
-| compact `tools/list` wire body | 3 199 B / 799 tok | **3 382 B / 838 tok** | +183 B / +39 |
+| compact `tools/list` wire body | 3 203 B / 799 tok | **3 390 B / 838 tok** | +187 B / +39 |
 | compact tools array alone | 3 282 B / 887 | 3 475 B / 932 | +193 B / +45 |
-| flat wire body (263 tools) | 516 897 B / 148 668 | 516 965 B / 148 682 | +68 B / +14 |
+| flat wire body (263 tools) | 519 193 B / 148 668 | 519 263 B / 148 682 | +70 B / +14 |
+
+Byte counts are UTF-8 wire (`len(body)`), corrected per RED 8152045593
+#5 — the round-1 figures for non-array serializations were character
+counts (em dashes and accented tool text inflate +4 to +2 298 bytes;
+the tools-array figures, `json.dumps` ASCII-escaped, were already exact
+bytes). Token counts (o200k_base) were exact in both rounds.
 
 Budget stays −99.4 % against the flat wire (838 vs 148 682 tokens).
 README and SKILL.md carry the new exact numbers.
