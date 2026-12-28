@@ -11,10 +11,11 @@ rebinding `N` as a variable inside `mecha_scientific_calc`.
 - `mecha_scientific_calc` spec: states `N` is **reserved** — the
   numeric-evaluation function, never a variable name.
 
-Both strings serve from their single source (`mcpcompactkit.SEARCH_SPEC`;
-the MCP_TOOLS sci entry, shared byte-faithfully by `/mcp/full`), so the
-note reaches the compact surface, the flat catalog and every consumer of
-`/agent/manifest` without duplication.
+Both strings serve from their single source
+(`mcpcompactkit.SEARCH_SPEC`; the MCP_TOOLS sci entry, also served by
+`/mcp/full`). The note thus reaches the compact surface and the flat
+catalog directly; `/agent/manifest` carries route/surface pointers (it
+lists the compact MCP pointer line), not per-tool descriptions.
 
 ## Measured, labeled serialization (o200k_base)
 
