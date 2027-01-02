@@ -149,7 +149,7 @@ def test_guards_intact():
 
 
 def test_engine_version():
-    assert _value("2+2")["engine_version"] == "1.2.1"
+    assert _value("2+2")["engine_version"] == "1.2.2"
 
 
 # ================= RED 8065892617 — regressions verrouillees =============
