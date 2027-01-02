@@ -13,6 +13,7 @@ Usage : mechacalculator("0.1 + 0.2")  ->  contrat JSON
 import hashlib
 import itertools as _itertools
 import json
+import math as _math
 import re
 import time
 
@@ -29,7 +30,78 @@ def _sha(s):
 # Version du MOTEUR (formule + parsing + refus). Chaque résultat la porte pour
 # qu'on puisse rejouer un vieux calcul à l'identique — la règle « pin de
 # version » que CalculatorX a, nous aussi, en petit et intégré au contrat.
-ENGINE_VERSION = "1.2.1"
+ENGINE_VERSION = "1.2.2"
+
+
+# --- rendu numérique (Klicky 01-01, bugs A + B) --------------------------
+# REGLE A : un Float ne rend JAMAIS plus de chiffres significatifs qu'il
+#           n'en porte. Un Float sympy a _prec bits utiles -> chiffres
+#           décimaux fiables d = floor((_prec - 1) * log10(2)). str(N(v,20))
+#           ré-inflait le binaire et exposait le bruit (N(1025/74,6) ->
+#           "13.851350784301757813" au lieu de "13.8514").
+# REGLE B : decimal_places compte les DECIMALES APRES LA VIRGULE quand il
+#           est pose explicitement. La valeur 20 est la DEFAUT DU SCHEMA
+#           (sentinelle) : elle garde la sémantique historique « chiffres
+#           significatifs plafonnés à 20, bornée par les chiffres réels du
+#           Float » — les appels par défaut et les pins gelés ne dérivent
+#           pas. 0 garde l'arrondi à l'unité.
+_DIG_PER_BIT = 0.3010299956639812          # log10(2)
+
+
+def _dec_places(num, den, dp):
+    """num/den (den != 0) arrondi a dp DECIMALES, ROUND_HALF_EVEN — seule-
+    ment des entiers Python : pas d'IEEE, pas d'etat global, deterministe.
+    Renvoie une chaine simple ; zeros de queue retranches ( convention
+    rstrip du rendu rationnel ) ; dp <= 0 -> forme entiere."""
+    if den < 0:
+        num, den = -num, -den
+    sign = "-" if num < 0 else ""
+    num, den = abs(num), abs(den)
+    if dp <= 0:
+        q, r = divmod(num, den)
+        if 2 * r > den or (2 * r == den and q % 2 == 1):
+            q += 1
+        return (sign + str(q)) if q else "0"
+    q, r = divmod(num * 10 ** dp, den)
+    if 2 * r > den or (2 * r == den and q % 2 == 1):
+        q += 1
+    s = str(q).rjust(dp + 1, "0")
+    intpart, frac = s[:-dp], s[-dp:].rstrip("0")
+    out = intpart + ("." + frac if frac else "")
+    if out == "0":
+        return "0"
+    return sign + out
+
+
+def _float_sig_digits(fv):
+    """Chiffres décimaux réellement portés par un Float sympy (_prec bits)."""
+    return max(1, int(_math.floor((fv._prec - 1) * _DIG_PER_BIT)))
+
+
+def _render_float(v, decimal_places):
+    """Rendu sans bruit binaire d'une valeur numérique Float (ou expression
+    dont N() rend un Float — Mul/Add embarqués, RED2 #1a).
+
+    decimal_places == 20 : SENTINELLE du schéma -> mpmath.nstr au nombre de
+    chiffres significatifs réels, plafonné à 20 (fixe le bug A).
+    sinon (1..n) : DECIMALES exactes de la valeur binaire du Float (bug B).
+    Complexe / infini / NaN / expression non-Float : rendu historique."""
+    fv = v if getattr(v, "is_Float", False) else sympy.N(v)
+    mpf_ = getattr(fv, "_mpf_", None)
+    if isinstance(fv, sympy.Float) and mpf_ is not None and fv.is_finite:
+        if decimal_places == 20:
+            sig = min(_float_sig_digits(fv), 20)
+            import mpmath
+            with mpmath.workdps(max(12, sig + 4)):
+                return mpmath.nstr(mpmath.mpf(mpf_), sig, strip_zeros=True)
+        sign, man, exp, bc = mpf_
+        num = -man if sign else man
+        if exp >= 0:
+            num, den = num << exp, 1
+        else:
+            den = 1 << -exp
+        return _dec_places(num, den, decimal_places)
+    return str(sympy.N(v, decimal_places))
 
 
 def _canonical(v, decimal_places=20):
@@ -86,7 +158,9 @@ def _canonical(v, decimal_places=20):
     # portent plus jamais exact:true.
     if getattr(v, "is_Float", False) or (
             hasattr(v, "has") and v.args and v.has(sympy.Float)):
-        dec = str(sympy.N(v, decimal_places))
+        # bug A : jamais plus de chiffres que le Float n'en porte ;
+        # bug B : dp explicite = decimales, dp==20 = sentinelle sigrees.
+        dec = _render_float(v, decimal_places)
         return {"value": dec, "decimal": dec, "kind": "number",
                 "exact": False, "note": "valeur numérique approchée"}
     # entier
@@ -102,8 +176,13 @@ def _canonical(v, decimal_places=20):
             # faux 20 : N(v, 0) rendait "0.e+" et v.round(0) rend un FLOAT
             # "3.00000000000000" -> int(rounding) exact, propre, sans float.
             dec = str(int(v.round(0)))
-        else:
+        elif decimal_places == 20:
+            # sentinelle du schéma : rendu historique 20 chiffres SIGNIF.
             dec = str(sympy.N(v, decimal_places)).rstrip("0").rstrip(".")
+        else:
+            # bug B : dp explicite = DECIMALES APRES LA VIRGULE, arrondies
+            # sur la valeur EXACTE du rationnel (entiers Python, HALF_EVEN).
+            dec = _dec_places(n, d, decimal_places)
         # fraction mixte si |n|>d
         return {"value": frac, "decimal": dec, "kind": "rational",
                 "exact": True, "note": None}

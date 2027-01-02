@@ -11344,7 +11344,10 @@ MCP_TOOLS = [
         "inputSchema": {"type": "object", "properties": {
             "expr": {"type": "string"},
             "complex_mode": {"type": "boolean", "default": False},
-            "decimal_places": {"type": "integer", "default": 20}},
+            "decimal_places": {"type": "integer", "default": 20,
+                               "description": "digits after the decimal "
+                               "point (when set); default 20 = "
+                               "significant digits cap"}},
             "required": ["expr"]}},
     {
         "name": "money_discount",

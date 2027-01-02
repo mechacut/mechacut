@@ -106,10 +106,11 @@ def test_g0_engine_version_porte():
     r = _post("1 + 1")
     j = r.json()
     assert "engine_version" in j
-    # Task 1 (Klicky 8062713575 §3/§4, explicite) : moteur 1.2.1 — contrat
-    # symbolique + complexes rendus (MAJ documentée des golds, rendus
-    # numériques des autres cas gelés inchangés).
-    assert j["engine_version"] == "1.2.1"
+    # Task 1 (Klicky 8062713575 §3/§4, explicite) : moteur versionné —
+    # contrat symbolique + complexes rendus (MAJ documentée des golds, rendus
+    # numériques des autres cas gelés inchangés). 1.2.2 = fix Klicky
+    # N()/decimal_places (bug A bruit binaire, bug B sémantique décimales).
+    assert j["engine_version"] == "1.2.2"
 
 
 def test_a2_symboles_inconnus_parse_error():
